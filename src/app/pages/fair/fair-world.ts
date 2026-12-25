@@ -1,4 +1,5 @@
 import {
+  Color,
   CylinderGeometry,
   Group,
   InstancedMesh,
@@ -28,7 +29,9 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { BALLOON_COLORS } from './fair-art';
 import { mixedOrder, SHELVE_SECONDS, type FairFrame, type GuestView } from './fair-frame';
+import { StringLights, type Bulb } from './fair-lights';
 import {
+  AWNING_BULBS,
   barRoom,
   CAMERA,
   cameraPlace,
@@ -89,7 +92,9 @@ const TILT = (CAMERA.tilt * Math.PI) / 180;
 /** Where things stand behind and in front of the counter's plane. */
 const Z = {
   sky: -80,
+  dusk: -5.4,
   strings: -5,
+  flies: -3,
   rosa: -1.5,
   board: -0.42,
   wheel: 0.95,
@@ -97,6 +102,8 @@ const Z = {
   awning: 1.15,
 } as const;
 const FLAGS = 12;
+const DAY = new Color('#ffe6bf');
+const NIGHT = new Color('#bccaff');
 /** The most chips one bar can hold. */
 const CHIPS = 128;
 /** A drawn ball is this long on its way to its bar. */
@@ -182,6 +189,9 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
   private readonly crowd = new Group();
   private readonly lantern = new Group();
   private readonly flame: Mesh;
+  private readonly lights: StringLights;
+  /** The plain bulbs of a stall without a lantern. */
+  private readonly plain = new Group();
   private readonly glow: Sprite;
 
   private stall: Stall = stallFor(0, 0);
@@ -284,6 +294,9 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     shine.material.color.set('#ffe9b0');
     shine.material.opacity = 0.35;
     shine.scale.setScalar(3.2);
+    // In the list of see-through things, so the moon shines over the dusk of the string lights.
+    face.material.transparent = true;
+    shine.renderOrder = face.renderOrder = -1;
     this.moon.add(shine, face);
     this.sky.renderOrder = -3;
     this.stars.renderOrder = -2;
@@ -296,6 +309,8 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     const pane = new Mesh(kit.ball, this.glass);
     pane.scale.set(0.135, 0.2, 0.135);
     this.lantern.add(metal, this.flame, this.glow, pane);
+
+    this.lights = new StringLights(this.fx, this.halo.map);
 
     for (const part of this.rides.values()) scene.add(part.root);
     scene.add(
@@ -312,6 +327,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
       this.desk,
       this.crowd,
       this.lantern,
+      this.lights.root,
       this.fx,
     );
   }
@@ -339,7 +355,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
 
   protected override layout(aspect: number) {
     super.layout(aspect);
-    this.stall = stallFor(this.width, this.height);
+    this.stall = stallFor(this.width, this.height, this.frame?.timed);
     this.lens = cameraPlace(this.stall);
     const { camera, stall, kit } = this;
     camera.position.set(this.lens.x, this.lens.y, this.lens.z);
@@ -384,6 +400,8 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     });
 
     this.shell.clear();
+    this.plain.clear();
+    this.shell.add(this.plain);
     const span = (shown.width * this.depth(Z.awning)) / FLAGS;
     const rise = (shown.height - top) * 1.15 + 0.35;
     const awning = makeAwning(kit, FLAGS, span, rise, 1.1);
@@ -399,7 +417,8 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     });
     bulbs.material = this.lampLight as unknown as typeof bulbs.material;
     bulbs.position.copy(awning.position).add(this.spot.set(0, -0.06, 0.06));
-    this.shell.add(bulbs);
+    this.plain.add(bulbs);
+    const behind: Bulb[] = [];
     [-1, 1].forEach((side) => {
       const line = makeString(
         kit,
@@ -412,8 +431,39 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
       const k = this.depth(Z.strings);
       line.scale.setScalar(k);
       line.position.copy(this.at((side * inner) / 4, top + 0.12, Z.strings));
-      this.shell.add(line);
+      this.plain.add(line);
+      const wide = (stall.narrow ? 3.6 : 5.4) * k;
+      for (let n = 1; n < 13; n++) {
+        const a = Math.PI + (n / 13) * Math.PI;
+        const at = new Vector3((Math.cos(a) * wide) / 2, Math.sin(a) * 0.5 * k, 0.05);
+        behind.push({ at: at.add(line.position), size: 0.085 * k });
+      }
     });
+    // On the scallops, in a zigzag: never lower than the awning hangs.
+    const front = Array.from({ length: AWNING_BULBS }, (_, n): Bulb => {
+      const x = (n - (AWNING_BULBS - 1) / 2) * (span / 2);
+      const drop = n % 2 ? span * 0.06 : span * 0.32 - 0.04;
+      return {
+        at: new Vector3(x, awning.position.y - drop, Z.awning + 0.16),
+        size: Math.min(0.12, span * 0.12),
+      };
+    });
+    const veil = this.depth(Z.dusk);
+    this.lights.hang(
+      [...behind.slice(0, 12), ...front, ...behind.slice(12)],
+      {
+        at: this.at(0, middle, Z.dusk),
+        width: shown.width * veil * 1.2,
+        height: shown.height * veil * 1.2,
+      },
+      {
+        x: (inner / 2) * this.depth(Z.flies),
+        low: this.at(0, counter + 0.5, Z.flies).y,
+        high: this.at(0, top - 0.3, Z.flies).y,
+        z: Z.flies,
+        size: 0.42,
+      },
+    );
 
     // Everything on the counter and before it is placed again for this size.
     this.sized = true;
@@ -426,9 +476,12 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
   // ---- The frame ---------------------------------------------------------------------------------------
 
   setState(frame: FairFrame) {
-    const fresh = this.frame;
+    const before = this.frame;
     this.frame = frame;
-    if (this.sized) this.sync(frame, !fresh);
+    if (!this.sized) return;
+    // The time track needs room at the top of the scene.
+    if (!!before?.timed !== frame.timed) this.layout(this.width / this.height);
+    else this.sync(frame, !before);
   }
 
   /** Brings the scene in line with the frame; `still` puts everything in place at once. */
@@ -463,7 +516,8 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
 
     const lamp = placeLantern(this.stall, frame.kind);
     this.put(this.lantern, lamp.x, lamp.y, 1.5, 0.5);
-    this.lantern.visible = frame.timer !== null;
+    this.lantern.visible = frame.timed;
+    this.plain.visible = !frame.timed;
     if (frame.gone && !this.wasGone && !still) this.smoke();
     this.wasGone = frame.gone;
     if (this.slips.take(frame.misses) && !still) this.slipAt = now;
@@ -943,16 +997,23 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     rosaAt.y = approach(rosaAt.y, rosaGoal.y, pace, dt);
     rosaAt.size = approach(rosaAt.size, rosaGoal.size, pace, dt);
     const cheering = frame.mood === 'happy';
-    this.arms = approach(this.arms, cheering ? 1 : 0, 9, dt);
+    this.lights.update(frame, dt, t, calm);
+    this.nightfall();
+    // The lights pop: everybody jumps, and looks up at the dark string.
+    const shock = calm ? 0 : clamp01(1 - (t - this.lights.outAt) / 1.3);
+    this.gaze = approach(this.gaze, frame.gone ? 1 : 0, calm ? 60 : 5, dt);
+    this.arms = approach(this.arms, cheering ? 1 : shock > 0.2 ? 0.8 : 0, shock ? 16 : 9, dt);
     this.tip = approach(this.tip, frame.mood === 'oops' ? 1 : 0, 9, dt);
     const age = t - this.cheerAt;
     const hop =
-      calm || !cheering || age > 1.3 ? 0 : Math.abs(Math.sin(age * 7.3)) * (1.3 - age) * 0.14;
+      calm || !cheering || age > 1.3
+        ? this.startle(t) * 0.12
+        : Math.abs(Math.sin(age * 7.3)) * (1.3 - age) * 0.14;
     rosa.root.position.set(rosaAt.x, rosaAt.y + hop * rosaAt.size, Z.rosa);
     rosa.root.scale.setScalar(rosaAt.size);
     rosa.pose(this.arms, calm ? 0 : Math.sin(t * 9) * this.arms, !calm && t % 3.7 > 3.58);
     rosa.head.rotation.set(
-      this.arms * -0.12,
+      this.arms * -0.12 - this.gaze * 0.2,
       calm ? 0 : Math.sin(t * 0.7) * 0.16 * (1 - this.tip),
       this.tip * 0.24 + (calm ? 0 : Math.sin(t * 1.3) * 0.025),
     );
@@ -970,7 +1031,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     this.moveItems(t, dt, calm);
     this.moveGuests(dt, t, calm);
 
-    const light = frame.timer === null ? 0 : frame.gone ? 0 : 0.35 + 0.65 * frame.timer;
+    const light = frame.gone ? 0 : 0.35 + 0.65 * (frame.timer ?? 1);
     this.flameSize = approach(this.flameSize, light, 8, dt);
     const flicker = calm ? 1 : 1 + Math.sin(t * 13) * 0.05 + Math.sin(t * 7.7) * 0.05;
     const size = this.flameSize * flicker;
@@ -1002,6 +1063,23 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
         }
       }
     }
+  }
+
+  private gaze = 0;
+  /** The jump of fright when the last bulb pops, 0 to 1. */
+  private startle(t: number): number {
+    const age = t - this.lights.outAt;
+    return this.calm || age < 0 || age > 0.8
+      ? 0
+      : Math.abs(Math.sin((age / 0.4) * Math.PI)) * (1 - age / 0.8);
+  }
+  /** Evening light: cooler and lower, but always enough to tell the balls apart. */
+  private nightfall() {
+    const { dusk } = this.lights;
+    this.sun.color.copy(DAY).lerp(NIGHT, dusk);
+    this.sun.intensity = 2.3 - dusk * 0.95;
+    this.fill.intensity = 0.75 - dusk * 0.1;
+    this.scene.environmentIntensity = 0.42 - dusk * 0.14;
   }
 
   /** How high over the counter this turn's things still are while they are put down, 1 to 0. */
@@ -1133,11 +1211,13 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
       const joy = n === last && this.frame?.solved && age < 1.6 ? 1.6 - age : 0;
       const hop = calm
         ? 0
-        : Math.abs(Math.sin(t * 9)) * 0.12 * walking + Math.abs(Math.sin(age * 8)) * joy * 0.2;
+        : Math.abs(Math.sin(t * 9)) * 0.12 * walking +
+          Math.abs(Math.sin(age * 8)) * joy * 0.2 +
+          this.startle(t - n * 0.05) * 0.2;
       root.position.y = goal.y + hop * guest.size;
       const slip = n === last && !calm ? shake(t, this.slipAt, 0.6, 0.12) : 0;
       figure.rotation.set(
-        n === last && this.frame?.mood === 'wait' ? -0.1 : 0,
+        (n === last && this.frame?.mood === 'wait' ? -0.1 : 0) - this.gaze * 0.22,
         slip * 2 + (calm ? 0 : Math.sin(t * 0.8 + n * 1.7) * 0.14),
         calm ? 0 : Math.sin(t * 1.4 + n) * 0.035,
       );
@@ -1156,6 +1236,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
 
   override dispose() {
     this.clearChart();
+    this.lights.dispose();
     this.scene.environment?.dispose();
     super.dispose();
     for (const ride of this.rides.values()) ride.dispose();

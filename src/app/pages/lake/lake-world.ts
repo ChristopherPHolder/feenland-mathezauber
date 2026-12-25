@@ -24,8 +24,19 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import type { Side } from './lake-board';
 import { FLIGHT, type LakeFrame, RISE_STEP, RISE_WAIT } from './lake-frame';
-import { DISTANCE, type Layout, layoutFor, padSpot, PITCH, rivalSize } from './lake-layout';
 import {
+  COS,
+  besideThePads,
+  DISTANCE,
+  type Layout,
+  layoutFor,
+  padSpot,
+  PITCH,
+  rivalSize,
+  SIN,
+} from './lake-layout';
+import {
+  Candle,
   Firefly,
   LanternShop,
   makeBush,
@@ -41,6 +52,10 @@ import {
 const MOST = 36;
 /** Fireflies that belong to nobody, over the reeds. */
 const WILD = 14;
+/** Banks of mist round the lake; they roll in as the candle burns down. */
+const MIST = 22;
+/** What the child's candle light still reaches: the rest of the lake lies in the dark. */
+const DARK = new Color('#7f7fb4');
 
 interface PadView {
   readonly root: Group;
@@ -65,7 +80,7 @@ interface PadView {
 export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
   private readonly kit = new Kit();
   private readonly shop = new LanternShop(this.kit);
-  private readonly fx = new ParticleSystem({ capacity: 420, pinned: MOST + WILD + 2 });
+  private readonly fx = new ParticleSystem({ capacity: 420, pinned: MOST + WILD + 2 + MIST + 1 });
   private readonly ripples = new Ripples();
   private readonly pads: PadView[] = [];
   private readonly lake = new Group();
@@ -81,9 +96,19 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
   private readonly placed = new EventCounter();
   private readonly slips = new EventCounter();
   private readonly tmp = new Vector3();
+  private readonly candle = new Candle(this.kit);
+  private readonly fire = new Color('#ffab3d');
+  private readonly mist = new Color('#b9c6ee');
+  private readonly leaf = new Color('#8fd47a');
+  /** How far the candle has burned down: 0 fresh or none, 1 out. */
+  private gone = 0;
+  private isOut = false;
+  private outAt = -100;
   private rival?: Critter;
   private frame?: LakeFrame;
   private at: Layout = layoutFor(0, 0, { cols: 4, rows: 4 });
+  /** The open water left and right of the pads. */
+  private beside = [-1, 1].map((side) => besideThePads(this.at, side));
   private sized = false;
   private lakeKey = '';
   private bornAt = 0;
@@ -107,6 +132,8 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
     this.water.position.y = -0.14;
     scene.add(this.water, this.lake, this.shore, this.ripples.root, this.fx);
     for (const { root } of this.flies) scene.add(root);
+    this.candle.root.visible = false;
+    scene.add(this.candle.root);
   }
 
   protected override layout() {
@@ -122,6 +149,17 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
   // ---- Bringing the scene in line with the frame ------------------------------------------------
 
   private sync(frame: LakeFrame) {
+    if (frame.timed !== this.candle.root.visible) {
+      this.candle.root.visible = frame.timed;
+      this.beside = [-1, 1].map((side) => besideThePads(this.at, side));
+      if (this.lakeKey) this.build(frame);
+    }
+    const out = frame.candle === 0;
+    if (out && !this.isOut) {
+      this.outAt = this.elapsed;
+      if (!this.calm) this.gust();
+    }
+    this.isOut = out;
     const key = `${frame.lake} ${frame.cols}x${frame.rows} ${frame.guest}`;
     if (key !== this.lakeKey) {
       this.lakeKey = key;
@@ -161,7 +199,8 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
   private build(frame: LakeFrame) {
     const { kit, lake, shore } = this;
     const { cols, rows } = frame;
-    this.at = layoutFor(this.width, this.height, { cols, rows });
+    this.at = layoutFor(this.width, this.height, { cols, rows }, frame.timed);
+    this.candle.root.visible = frame.timed;
     aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     lake.clear();
     this.pads.length = 0;
@@ -209,6 +248,10 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
     this.rival.root.scale.setScalar(size);
     // Leaning back a little, so the child looks into its face and not on its head.
     this.rival.root.rotation.x = -0.42;
+    // The candle floats on the free water beside the rival.
+    if (rival.aside) this.candle.root.position.set(rival.x, 0, rival.z + 2.15 * size + 0.35);
+    else this.candle.root.position.set(-1.42 * size, 0, rival.z + 0.1);
+    this.candle.root.scale.setScalar(size);
     shore.clear();
     const jetty = makeJetty(kit);
     jetty.position.set(rival.x, 0, rival.z - 0.05);
@@ -285,19 +328,28 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
   protected update(dt: number, t: number) {
     const { frame, calm } = this;
     if (!frame) return;
+    this.burn(frame, dt, t);
     this.pads.forEach((pad, index) => this.float(pad, index, frame, dt, t));
     for (const side of [0, 1] as const) this.fly(frame, side, dt, t);
     this.rival?.update(t, {
       calm,
       munchAt: -10,
       frownAt: this.glumAt > 0 && t > this.glumAt ? this.glumAt : -10,
-      dancing: this.happyAt > 0 && t > this.happyAt && (!calm || t < this.happyAt + 0.8),
+      dancing:
+        (this.happyAt > 0 && t > this.happyAt && (!calm || t < this.happyAt + 0.8)) ||
+        (!calm && t > this.outAt + 0.7 && t < this.outAt + 3),
     });
     if (this.rival) {
       // It looks where its turn takes it: over the pads while it thinks.
       const to = frame.mood === 'think' && !calm ? Math.sin(t * 2.1) * 0.35 : 0;
       this.look = approach(this.look, to, 5, dt);
       this.rival.root.rotation.y = this.look + (this.at.rival.aside ? 0.4 : 0);
+      // It cannot wait for its turn: it shifts about, then it hops up and down.
+      const eager = calm ? 0 : clamp01((this.gone - 0.35) / 0.5);
+      const beat = this.isOut ? Math.max(0, Math.sin(t * 2.2)) : eager;
+      this.rival.root.position.y =
+        0.1 + Math.abs(Math.sin(t * (4 + eager * 5))) * 0.16 * eager * beat;
+      this.rival.root.rotation.z = Math.sin(t * (3 + eager * 6)) * 0.13 * eager * beat;
     }
     this.ripples.update(t);
     this.glimmer(t);
@@ -312,9 +364,14 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
     const bob = calm ? 0 : Math.sin(t * 1.3 + index * 1.9) * 0.018;
     const slip = t - pad.slipAt;
     const landed = t - pad.landsAt;
+    // The candle is out: a wave runs over the lake, and every pad bobs on it.
+    const wave = (t - this.outAt - 0.1 - (x + 3) * 0.09) / 0.8;
+    const swell =
+      !calm && wave > 0 && wave < 1 ? Math.sin(wave * Math.PI * 2) * 0.11 * (1 - wave) : 0;
     const dip = landed > 0 && landed < 0.5 ? Math.sin((landed / 0.5) * Math.PI) * 0.07 : 0;
-    root.position.y = bob - dip - (slip < 0.5 ? Math.sin((slip / 0.5) * Math.PI) * 0.1 : 0);
-    root.rotation.z = slip < 0.7 && !calm ? Math.sin(slip * 26) * 0.16 * (1 - slip / 0.7) : 0;
+    root.position.y = bob + swell - dip - (slip < 0.5 ? Math.sin((slip / 0.5) * Math.PI) * 0.1 : 0);
+    root.rotation.z =
+      slip < 0.7 && !calm ? Math.sin(slip * 26) * 0.16 * (1 - slip / 0.7) : swell * 1.6;
     if (!lantern) {
       fx.pin(index, 0, 0, 0, 0, this.wild, 0);
       return;
@@ -417,6 +474,116 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
     );
   }
 
+  /**
+   * The child's time as candlelight: the wax burns down, the lake gets darker and mist rolls in
+   * from its edges. When the candle is out, all that stays until the next lantern shines.
+   */
+  private burn(frame: LakeFrame, dt: number, t: number) {
+    const { calm, candle, fx } = this;
+    const goal = frame.candle === null ? 0 : 1 - frame.candle;
+    this.gone = calm ? goal : approach(this.gone, goal, goal < this.gone ? 5 : 4, dt);
+    const { gone } = this;
+    const water = this.water.material as MeshBasicMaterial;
+    water.color.set('#ffffff').lerp(DARK, gone);
+    this.sun.intensity = 1.9 - gone * 0.4;
+    this.fill.intensity = 0.95 - gone * 0.25;
+
+    const last = MOST + WILD + 2 + MIST;
+    if (!frame.timed) {
+      fx.hide(MOST + WILD + 2, last + 1);
+      return;
+    }
+    candle.burn(1 - gone);
+    const lit = !this.isOut;
+    candle.flame.visible = lit;
+    const wild = calm ? 0 : 0.06 + Math.max(0, gone - 0.6) * 0.8;
+    const lick = 1 + Math.sin(t * 13) * wild * 0.6 + Math.sin(t * 29) * wild * 0.4;
+    candle.flame.scale.set(1.12 - lick * 0.12, lick, 1);
+    candle.flame.rotation.z = Math.sin(t * 9) * wild;
+    if (!calm) candle.root.rotation.z = Math.sin(t * 1.7) * 0.03;
+    const { x, z } = candle.root.position;
+    const high = (candle.flame.position.y + 0.15) * candle.root.scale.y;
+    // Lights and mist stand a step nearer to the camera, or the water would cut them in two.
+    fx.pin(
+      last,
+      x,
+      high + 1.2 * SIN,
+      z + 1.2 * COS,
+      2.7,
+      this.fire,
+      lit ? (0.42 - gone * 0.12) * lick : 0,
+    );
+    if (!lit && !calm && Math.random() < dt * 14) {
+      // The wick smokes on.
+      const spec = fx.spec.reset();
+      spec.shape = ParticleShape.Smoke;
+      spec.life = 1.3;
+      spec.size = 0.16;
+      spec.grow = 2.4;
+      spec.alpha = 0.6;
+      spec.cover = 1;
+      spec.curl = 0.25;
+      spec.curlRate = 4;
+      spec.color.copy(this.mist);
+      fx.emit(x, high - 0.1, z, 0.08, 0.7, -0.1);
+    }
+
+    const { rows } = this.at.grid;
+    for (let n = 0; n < MIST; n++) {
+      // Along both sides, and along the near shore.
+      const side = n % 2 ? 1 : -1;
+      const row = Math.floor(n / 2);
+      const near = row >= 7;
+      const { pads, wide } = this.beside[n % 2]!;
+      const out = wide * ((row % 3) / 2);
+      const slow = calm ? 0 : Math.sin(t * (0.5 + gone * 0.7) + n * 2.1) * 0.22;
+      const far = (1 - gone) * 1.6;
+      fx.pin(
+        MOST + WILD + 2 + n,
+        near ? side * (0.35 + (row - 7) * 0.75) + slow : side * (pads + 0.72 + out + far) + slow,
+        1.2 * SIN,
+        1.2 * COS +
+          (near ? rows / 2 + 0.85 + far : -rows / 2 - 0.3 + (row / 6) * (rows + 0.6) + slow * 0.5),
+        2.1 + (n % 3) * 0.35 + wide * 0.3,
+        this.mist,
+        // Thinner where the rival sits.
+        smooth((gone - 0.15) / 0.75) * (side < 0 && this.at.rival.aside ? 0.3 : 0.5),
+        ParticleShape.Smoke,
+        0.85,
+      );
+    }
+  }
+
+  /** One long breath of wind over the lake, with leaves in it. */
+  private gust() {
+    const { fx } = this;
+    const { cols, rows } = this.at.grid;
+    const from = -Math.max(cols / 2 + 1.5, this.width / this.at.scale / 2);
+    for (let n = 0; n < 46; n++) {
+      const leaf = n % 3 === 0;
+      const spec = fx.spec.reset();
+      spec.shape = leaf ? ParticleShape.Crumb : ParticleShape.Smoke;
+      spec.life = 1 + Math.random() * 0.6;
+      spec.size = leaf ? 0.15 : 0.55 + Math.random() * 0.5;
+      spec.grow = leaf ? 0 : 1.3;
+      spec.alpha = leaf ? 1 : 0.42;
+      spec.fadeIn = 0.1;
+      spec.cover = leaf ? 1 : 0.8;
+      spec.curl = 0.8;
+      spec.curlRate = 6;
+      spec.delay = Math.random() * 0.55;
+      spec.color.copy(leaf ? this.leaf : this.mist);
+      fx.emit(
+        from - Math.random(),
+        0.5 + Math.random() * 0.5,
+        (Math.random() - 0.5) * (rows + 1.5),
+        8 + Math.random() * 3,
+        0,
+        (Math.random() - 0.5) * 0.8,
+      );
+    }
+  }
+
   /** Small lights over the reeds, for company. */
   private glimmer(t: number) {
     const { cols, rows } = this.at.grid;
@@ -427,7 +594,18 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       const z =
         -rows / 2 - 0.7 + ((n * 0.83) % (rows + 0.9)) + Math.cos(t * 0.4 + n * 2) * 0.2 * still;
       const beat = this.calm ? 0.5 : Math.max(0, Math.sin(t * 1.4 + n * 1.7));
-      this.fx.pin(MOST + n, x, 0.7, z, 0.22, this.wild, beat * 0.85);
+      // The gust blows them away; they come back with the light.
+      const blown = this.isOut ? (this.calm ? 9 : Math.max(0, t - this.outAt - 0.15)) : 0;
+      const there = Math.max(0, 1 - blown / 1.1) * (1 - this.gone * 0.3);
+      this.fx.pin(
+        MOST + n,
+        x + blown * blown * 5,
+        0.7 + blown * 1.2,
+        z + Math.sin(n + blown * 9) * blown * 0.5,
+        blown > 0 && blown < 1.1 ? 0.34 : 0.22,
+        this.wild,
+        (blown > 0 ? 1 : beat * 0.85) * there,
+      );
     }
   }
 

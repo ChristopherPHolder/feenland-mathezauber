@@ -185,34 +185,35 @@
         <p class="fever-chip">{{ t('fever') }}</p>
       }
     </ui-play-bar>
-    @if (timed()) {
-      <section class="hourglass" [attr.aria-label]="t('hourglass')">
-        <span class="hourglass-label">{{ t('hourglass') }}</span>
-        <span
-          class="sand"
-          [class.empty]="round().crystal === 'faded'"
-          [class.urgent]="round().crystal === 'shining' && secondsLeft() <= 5"
-          aria-hidden="true"
-          ><span [style.--sand]="sandShare()"></span
-        ></span>
-        <span class="seconds" role="timer" aria-live="off">{{
-          round().crystal === 'shining' ? t('secondsLeft', { n: secondsLeft() }) : ''
-        }}</span>
-        <button type="button" class="hourglass-off" (click)="selectPace('off')">
-          {{ t('hourglassOff') }}
-        </button>
-      </section>
-    }
     <div class="play-area">
       <section
         class="board"
         [class.opened]="round().phase === 'opened'"
         [class.big]="big()"
+        [class.timed]="frame().time !== null"
         [attr.aria-label]="t('dialLabel')"
       >
         <app-three-stage class="dial-stage" [world]="loadWorld" [state]="frame()">
           <app-lock-dial [frame]="frame()" />
         </app-three-stage>
+        @if (
+          frame().time !== null && !(round().phase === 'opened' && round().crystal === 'faded')
+        ) {
+          <ui-time-track
+            figure="sand"
+            prize="+15"
+            [share]="sandShare()"
+            [state]="
+              round().crystal === 'faded' ? 'over' : round().phase === 'opened' ? 'won' : 'running'
+            "
+            [secondsText]="
+              t('secondsLeft', { n: round().crystal === 'shining' ? secondsLeft() : 0 })
+            "
+            [label]="t('hourglass')"
+            [offLabel]="t('hourglassOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (reward(); as reward) {
           <app-lock-reward
             [kind]="reward.kind"

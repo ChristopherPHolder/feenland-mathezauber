@@ -164,6 +164,43 @@ svg {
   stroke: #fffbe6;
 }
 
+/* The cave starts below the time track; the dark reaches past its edges. */
+:host(.is-timed) {
+  box-sizing: border-box;
+  padding-top: 44px;
+}
+:host(.is-timed) svg {
+  overflow: visible;
+}
+/* The lantern's oil: the dark closes in and eyes open in it; out, the crystals light the cave. */
+.dark {
+  transition: opacity 0.3s linear;
+}
+.blue {
+  fill: #2f5fd0;
+  opacity: 0;
+}
+:host(.is-out) .blue {
+  opacity: 0.32;
+}
+:host(.is-out) .crystal path {
+  fill: #c9a8ff;
+  stroke: #fff;
+  filter: drop-shadow(0 0 5px #9fe8ff);
+}
+.eyes {
+  opacity: 0;
+  fill: #ffe45c;
+}
+.eyes.is-open {
+  opacity: 1;
+}
+/* Bats are only ever in flight. */
+.bat {
+  opacity: 0;
+  fill: #120b24;
+}
+
 /* A fuse or a crack: only its animation shows it, so calm motion keeps it hidden. */
 .moment {
   opacity: 0;
@@ -177,6 +214,23 @@ svg {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .eyes path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blink 3.4s linear infinite;
+    animation-delay: inherit;
+  }
+  .bat {
+    animation: swarm 1.5s ease-in both;
+  }
+  :host(.is-out) .moss {
+    animation: startle 0.5s ease-out;
+  }
+  :host(.is-flaring) .lantern .flame {
+    transform-box: fill-box;
+    transform-origin: 50% 80%;
+    animation: flare 0.9s ease-out;
+  }
   .moment {
     animation: moment 1s linear both;
   }
@@ -212,6 +266,42 @@ svg {
 }
 .slot.is-wobble {
   stroke: #ff8fb8;
+}
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes swarm {
+  from {
+    opacity: 1;
+    transform: translate(372px, 30px) scale(0.2);
+  }
+  40% {
+    transform: translate(240px, calc(var(--y) * 0.6)) scale(var(--size), calc(var(--size) * 0.4));
+  }
+  60% {
+    transform: translate(150px, var(--y)) scale(calc(var(--size) * 1.4));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-60px, 20px) scale(calc(var(--size) * 1.8));
+  }
+}
+@keyframes startle {
+  40% {
+    translate: 0 -16px;
+  }
+}
+@keyframes flare {
+  20% {
+    transform: scale(2.6);
+  }
 }
 @keyframes moment {
   0%,

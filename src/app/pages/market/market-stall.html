@@ -113,15 +113,6 @@
       </svg>
       <strong aria-hidden="true">{{ state().tips.length }}</strong>
     </p>
-    @if (timed() && serving()) {
-      <p class="chip hearts" role="img" [attr.aria-label]="t('stallPatience', { n: hearts() })">
-        @for (heart of [1, 2, 3]; track heart) {
-          <svg viewBox="0 0 24 24" aria-hidden="true" [class.full]="heart <= hearts()">
-            <path d="M12 21 3.5 12.6A5 5 0 0 1 12 6a5 5 0 0 1 8.5 6.6z" />
-          </svg>
-        }
-      </p>
-    }
     @if (voice.available()) {
       <button
         uiPlayBarAction
@@ -147,10 +138,22 @@
   </ui-play-bar>
 
   <div class="play-area">
-    <section class="board" [attr.aria-label]="t('stallBoard')">
+    <section class="board" [class.timed]="timed()" [attr.aria-label]="t('stallBoard')">
       <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
         <app-market-shop [frame]="frame()" />
       </app-three-stage>
+      @if (track(); as state) {
+        <ui-time-track
+          figure="steps"
+          [prize]="tipPrize()"
+          [share]="patience.share()"
+          [state]="state"
+          [secondsText]="t('secondsLeft', { n: patience.secondsLeft() })"
+          [label]="t('stallPatience', { n: hearts() })"
+          [offLabel]="t('timerOff')"
+          (off)="paceOff.emit()"
+        />
+      }
       @if (serving()) {
         <div class="bubble" role="group" [attr.aria-label]="t('stallOrder')">
           <span class="bubble-who" aria-hidden="true">{{ customerEmoji[order().customer] }}</span>

@@ -2,9 +2,11 @@
   class="game"
   [class.is-paused]="paused()"
   [class.is-complete]="battle().phase === 'complete'"
+  [style.--deck.px]="room().bottom"
+  [style.--deck-side.px]="room().right"
   aria-labelledby="game-title"
 >
-  @if (playing()) {
+  @if (started()) {
     <h1 class="sr-only" id="game-title">{{ t('title') }}</h1>
   } @else {
     <app-game-header
@@ -21,48 +23,54 @@
     [stageLabel]="stageLabel()"
     [paused]="paused()"
     [started]="started()"
-    [fit]="playing()"
+    [fit]="started()"
     [pressure]="pressure()"
+    [room]="room()"
     (pauseRequested)="openPause()"
   >
     @if (!started()) {
       <div class="start-curtain">
-        <div class="story-panel">
-          <h2>{{ training() ? i.t(training()!.title ?? training()!.skill) : t('intro') }}</h2>
-          <!-- What is at stake before the first tap: three hearts, and which wave is next. -->
-          <p class="stakes">
-            <span class="stake">
-              @for (heart of [1, 2, 3]; track heart) {
-                <svg viewBox="0 0 32 30" aria-hidden="true">
-                  <path d="M16 27S2 19 2 10a7 7 0 0 1 14-3 7 7 0 0 1 14 3c0 9-14 17-14 17Z" />
-                </svg>
+        <!-- The castle and its first attacker stand in the scene above this card. -->
+        <div #startPanel class="story-panel">
+          <div class="story-text">
+            <h2>{{ training() ? i.t(training()!.title ?? training()!.skill) : t('intro') }}</h2>
+            <!-- What is at stake before the first tap: three hearts, and which wave is next. -->
+            <p class="stakes">
+              <span class="stake">
+                @for (heart of [1, 2, 3]; track heart) {
+                  <svg viewBox="0 0 32 30" aria-hidden="true">
+                    <path d="M16 27S2 19 2 10a7 7 0 0 1 14-3 7 7 0 0 1 14 3c0 9-14 17-14 17Z" />
+                  </svg>
+                }
+                <span class="sr-only">{{ t('health', { n: 3 }) }}</span>
+              </span>
+              @if (!training()) {
+                <span class="stake">{{ t('wave', { n: campaign.nextWave() }) }}</span>
               }
-              <span class="sr-only">{{ t('health', { n: 3 }) }}</span>
-            </span>
-            @if (!training()) {
-              <span class="stake">{{ t('wave', { n: campaign.nextWave() }) }}</span>
+            </p>
+            @if (!training() && mathRange() === '10') {
+              <p>{{ t('briefing') }}</p>
             }
-          </p>
-          @if (!training() && mathRange() === '10') {
-            <p>{{ t('briefing') }}</p>
-          }
-          @if (training(); as config) {
-            @if (trickyComing().length) {
-              <!-- Facts missed last time open this round: the facts only, never their answers. -->
-              <div class="tricky-coming">
-                <h3 class="tricky-title">{{ t('trickyComing') }}</h3>
-                <ul class="tricky-facts">
-                  @for (fact of trickyComing(); track fact) {
-                    <li>{{ fact }}</li>
-                  }
-                </ul>
-              </div>
+            @if (training(); as config) {
+              @if (trickyComing().length) {
+                <!-- Facts missed last time open this round: the facts only, never their answers. -->
+                <div class="tricky-coming">
+                  <h3 class="tricky-title">{{ t('trickyComing') }}</h3>
+                  <ul class="tricky-facts">
+                    @for (fact of trickyComing(); track fact) {
+                      <li>{{ fact }}</li>
+                    }
+                  </ul>
+                </div>
+              } @else {
+                <p class="intro-example">{{ question(config.example) }}</p>
+              }
             } @else {
-              <p class="intro-example">{{ question(config.example) }}</p>
+              <p class="rule-copy">
+                {{ mathRange() === '10' ? t('rules') : i.t('mixedMathHelp') }}
+              </p>
             }
-          } @else {
-            <p class="rule-copy">{{ mathRange() === '10' ? t('rules') : i.t('mixedMathHelp') }}</p>
-          }
+          </div>
           <button class="button primary" (click)="play(campaign.nextWave())">
             {{
               t(
@@ -79,11 +87,13 @@
       </div>
     }
     @if (playing() && settingsModel().pace !== 'relaxed') {
-      <app-fuse-timer
-        [seconds]="thinkingTime()"
-        [total]="thinkingTotal()"
+      <ui-time-track
+        figure="monster"
+        goal="castle"
+        [share]="thinkingTime() / thinkingTotal()"
+        [state]="timeState()"
+        [secondsText]="i.format(thinkingTime())"
         [label]="t('timerLabel')"
-        [valueText]="t('timeLeft', { n: thinkingTime() })"
       />
     }
     @if (playing() && slip(); as shown) {
@@ -165,8 +175,9 @@
       </div>
     }
   </app-battle-scene>
-  @if (started() && battle().phase !== 'lost' && battle().phase !== 'complete') {
-    <div class="learning-dock">
+  @if (playing()) {
+    <!-- The sum and the spells lie on the battlefield; the battle is framed above them. -->
+    <div #deck class="battle-deck">
       @if (ruleHintText(); as rule) {
         <p class="rule-hint">{{ rule }}</p>
       } @else if (training(); as config) {
@@ -176,8 +187,17 @@
       <p class="instruction sr-only" role="status" aria-live="polite" aria-atomic="true">
         {{ message() }}
       </p>
-      <div class="ten-frame-wrap">
-        <p class="math-prompt" aria-hidden="true">{{ equation() }}</p>
+      <div class="scroll" [class.long]="equation().length > 16">
+        <!-- The gem in the gap is the spell just cast: it glows when it fits, and shakes off. -->
+        <p class="math-prompt" aria-hidden="true">
+          @for (part of equationParts(); track $index) {
+            @if (part === GAP) {
+              <span class="gap" [attr.data-state]="gapState()">{{ gapText() }}</span>
+            } @else {
+              <span>{{ part }}</span>
+            }
+          }
+        </p>
         @if (!battle().hintVisible && !encounter().question) {
           <button
             class="hint-button"
@@ -203,14 +223,15 @@
           </div>
         }
       </div>
+      <app-spell-bar
+        [spells]="spells()"
+        [locked]="battle().phase !== 'ready'"
+        [selected]="battle().spell"
+        [fizzled]="battle().phase === 'wrong'"
+        [counted]="!encounter().question"
+        (castSpell)="castSpell($event)"
+      />
     </div>
-    <app-spell-bar
-      [spells]="spells()"
-      [locked]="battle().phase !== 'ready'"
-      [selected]="battle().spell"
-      [fizzled]="battle().phase === 'wrong'"
-      (castSpell)="castSpell($event)"
-    />
   }
   @if (!started() || battle().phase === 'lost' || battle().phase === 'complete') {
     @if (!training()) {

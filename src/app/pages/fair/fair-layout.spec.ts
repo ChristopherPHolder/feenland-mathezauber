@@ -20,6 +20,7 @@ import {
   placeWish,
   project,
   stallFor,
+  trackRoom,
 } from './fair-layout';
 
 /** The stall's box on the four devices the game is made for, and one before it is measured. */
@@ -32,12 +33,22 @@ const SIZES = [
 ] as const;
 const KINDS = ['word', 'more', 'bags', 'fill', 'wheel', 'dice', 'ways', 'count'] as const;
 
-describe.each(SIZES)('the stall on a %s', (_, width, height) => {
-  const stall = stallFor(width, height);
+const CASES = SIZES.flatMap(([name, width, height]) =>
+  [false, true].map((timed) => ({ name, width, height, timed })),
+);
+
+describe.each(CASES)('the stall on a $name (timed: $timed)', ({ width, height, timed }) => {
+  const stall = stallFor(width, height, timed);
   const inside = (x: number, y: number) => {
     const at = project(stall, x, y);
     return at.x >= -1 && at.x <= stall.width + 1 && at.y >= -1 && at.y <= stall.height + 1;
   };
+
+  it('keeps everything on the counter clear of the time track', () => {
+    if (!timed) return;
+    const room = trackRoom(stall.width, stall.height);
+    expect(project(stall, 0, stall.top).y).toBeGreaterThan(room);
+  });
 
   it('projects like the 3D camera', () => {
     const camera = new PerspectiveCamera(CAMERA.fov, stall.width / stall.height, 0.1, 200);

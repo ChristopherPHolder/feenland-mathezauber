@@ -19,9 +19,13 @@ import { FairPieces } from './fair-art-view';
 import { bagArt, diceArt, wheelArt } from './fair-pictures';
 import type { FairFrame } from './fair-frame';
 import {
+  AWNING_BULBS,
   barRoom,
+  BULB_TONES,
+  bulbOrder,
   chartBoard,
   guestSpot,
+  isLit,
   placeBags,
   placeDice,
   placeLantern,
@@ -235,6 +239,8 @@ export function drawing(frame: FairFrame, stall: Stall) {
   });
 
   const lamp = placeLantern(stall, kind);
+  const gone = frame.timer === null ? 0 : 1 - frame.timer;
+  const order = bulbOrder(AWNING_BULBS);
   const flags = 12;
   const eave = px(0, top);
   const roof = eave.y;
@@ -270,13 +276,25 @@ export function drawing(frame: FairFrame, stall: Stall) {
         n % 2 ? '#fff3ea' : '#e2486f',
       ),
     ),
-    lantern:
-      frame.timer === null
-        ? null
-        : {
-            ...prop('lantern', LAMP_ART.slice(0, 2), lamp.x, lamp.y, 1.5),
-            flame: frame.gone ? 0 : 0.35 + 0.65 * frame.timer,
-          },
+    lantern: !frame.timed
+      ? null
+      : {
+          ...prop('lantern', LAMP_ART.slice(0, 2), lamp.x, lamp.y, 1.5),
+          flame: frame.gone ? 0 : 0.35 + 0.65 * (frame.timer ?? 1),
+        },
+    /** The string lights along the scallops go out one after another, and evening falls. */
+    dusk: !frame.timed ? 0 : frame.gone ? 0.72 : gone * 0.42,
+    bulbs: !frame.timed
+      ? []
+      : order.map((rank, n) => ({
+          x: ((n + 1) * wide) / 2,
+          y: roof + (n % 2 ? 0 : wide * 0.2),
+          r: Math.min(6.5, wide * 0.12),
+          tone: BULB_TONES[n % BULB_TONES.length],
+          on: !frame.gone && isLit(rank, AWNING_BULBS, gone),
+          // They come back on in a wave from the middle.
+          wait: ((AWNING_BULBS - 1 - rank) / AWNING_BULBS) * 0.7,
+        })),
   };
 }
 
@@ -315,6 +333,20 @@ export function drawing(frame: FairFrame, stall: Stall) {
       </g>
     }
     <rect class="grass" [attr.y]="d.ground" width="100%" height="100%" />
+    @if (d.dusk) {
+      <rect class="dusk" [attr.opacity]="d.dusk" width="100%" height="100%" />
+    }
+    @if (frame().gone) {
+      @for (fly of flies; track $index) {
+        <circle
+          class="fly"
+          r="3"
+          [attr.cx]="fly.x * stall().width"
+          [attr.cy]="fly.y * stall().height"
+          [style.animation-delay.s]="-fly.wait"
+        />
+      }
+    }
     <g [appFairPieces]="d.posts" />
     <g [appFairPieces]="d.counter" />
     @if (frame().ways) {
@@ -322,7 +354,11 @@ export function drawing(frame: FairFrame, stall: Stall) {
     }
     @for (prop of d.props; track prop.key) {
       <g [attr.transform]="'translate(' + prop.x + ' ' + prop.y + ') scale(' + prop.scale + ')'">
-        <g [class]="'prop is-' + prop.look" [appFairPieces]="prop.art" />
+        <g
+          [class]="'prop is-' + prop.look"
+          [class.startled]="frame().gone && prop.key === 'rosa'"
+          [appFairPieces]="prop.art"
+        />
       </g>
     }
     @if (!frame().ways) {
@@ -335,10 +371,25 @@ export function drawing(frame: FairFrame, stall: Stall) {
     }
     @for (prop of d.guests; track prop.key) {
       <g [attr.transform]="'translate(' + prop.x + ' ' + prop.y + ') scale(' + prop.scale + ')'">
-        <g [class]="'guest is-' + prop.look" [appFairPieces]="prop.art" />
+        <g
+          [class]="'guest is-' + prop.look"
+          [class.startled]="frame().gone"
+          [appFairPieces]="prop.art"
+        />
       </g>
     }
     <g [appFairPieces]="d.awning" />
+    @for (bulb of d.bulbs; track $index) {
+      <g
+        class="bulb"
+        [class.on]="bulb.on"
+        [style.--tone]="bulb.tone"
+        [style.transition-delay.s]="frame().solved ? bulb.wait : 0"
+      >
+        <circle class="halo" [attr.cx]="bulb.x" [attr.cy]="bulb.y" [attr.r]="bulb.r * 2.2" />
+        <circle class="glass" [attr.cx]="bulb.x" [attr.cy]="bulb.y" [attr.r]="bulb.r" />
+      </g>
+    }
     @if (d.lantern; as lamp) {
       <g [attr.transform]="'translate(' + lamp.x + ' ' + lamp.y + ') scale(' + lamp.scale + ')'">
         <circle class="glow" [attr.r]="42 * lamp.flame" />
@@ -357,11 +408,19 @@ export class FairScene {
   readonly frame = input.required<FairFrame>();
   readonly width = input(0);
   readonly height = input(0);
-  protected readonly stall = computed(() => stallFor(this.width(), this.height()));
+  protected readonly stall = computed(() =>
+    stallFor(this.width(), this.height(), this.frame().timed),
+  );
   protected readonly view = computed(() => drawing(this.frame(), this.stall()));
   protected readonly stars = Array.from({ length: 26 }, (_, n) => ({
     x: ((n * 61) % 100) / 100,
     y: (((n * 37) % 50) + 12) / 100,
     r: 0.8 + (n % 3) * 0.5,
+  }));
+  /** Fireflies in the dark: behind the counter, so they never lie on what counts. */
+  protected readonly flies = Array.from({ length: 14 }, (_, n) => ({
+    x: ((n * 61.8) % 100) / 100,
+    y: 0.2 + ((n * 75.5) % 45) / 100,
+    wait: (n * 0.7) % 3,
   }));
 }

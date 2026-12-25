@@ -163,7 +163,9 @@ const VOICES: Record<SuitcaseSound, Voice> = {
     s.synth.drum(level <= 1 ? 'woodblock' : 'tock', s.out, at, 0.3 + Math.max(0, 3 - level) * 0.1);
   },
   late: (s, at) => {
-    // The burner sighs and the balloon is gone.
+    // The rope snaps, the burner roars and the balloon is off in a rush of wind.
+    s.synth.drum('woodblock', s.out, at, 0.6);
+    s.synth.whoosh(s.out, at + 0.04, 1, 300, 2600, 0.13);
     s.synth.hiss(s.out, at, 0.7, 900, 0.09, 'bandpass', 0.7, 0.2);
     s.synth.slide(s.out, at + 0.1, 0.7, 420, 240, 0.03, 'sine', 5);
   },

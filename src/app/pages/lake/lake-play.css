@@ -84,70 +84,6 @@
 .slot.is-tie {
   background: repeating-linear-gradient(45deg, #dfe4f3 0 4px, #b4bfde 4px 8px);
 }
-.candle {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  padding: 3px 4px 3px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.candle > svg {
-  width: 20px;
-  height: 34px;
-  overflow: hidden;
-}
-.candle.is-out .flame {
-  opacity: 0;
-}
-.flame {
-  fill: #ffb02e;
-  stroke: #b4500a;
-  stroke-width: 1.2;
-}
-.wax {
-  fill: #fff0cf;
-  stroke: #8a6a4a;
-  stroke-width: 1.4;
-}
-.dish {
-  fill: #b98552;
-}
-.seconds {
-  min-width: 3.4ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid #c3d3e6;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-}
-/* A small cross, but a whole fingertip hits it. */
-.timer-off::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-.timer-off:focus-visible,
 .pad:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
@@ -238,6 +174,10 @@
   white-space: nowrap;
   box-shadow: 0 6px 18px #0004;
   translate: -50% 0;
+}
+/* Below the time track. */
+.board.timed .banner {
+  top: 54px;
 }
 .row-icon {
   display: flex;
@@ -409,13 +349,6 @@
     height: 21px;
     border-radius: 6px 6px 7px 7px;
   }
-  .candle {
-    gap: 3px;
-    padding-left: 5px;
-  }
-  .seconds {
-    font-size: 15px;
-  }
 }
 /* Upright, a hint takes the place of the sentence above the desk. */
 @media (orientation: portrait) {
@@ -428,12 +361,6 @@
   }
   .controls:has(app-lake-desk) .hint {
     order: -1;
-  }
-}
-/* The narrowest phones: the candle itself shows how much is left. */
-@media (max-width: 400px) {
-  .seconds {
-    display: none;
   }
 }
 @media (max-height: 660px) and (orientation: portrait) {

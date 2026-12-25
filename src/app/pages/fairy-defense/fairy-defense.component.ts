@@ -38,7 +38,8 @@ import { LocaleService } from '../../core/locale';
 import { GameHeader } from '../../shared/game-header';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
-import { Icon } from '@feenland/ui';
+import { Icon, TimeTrack, type TimeTrackState } from '@feenland/ui';
+import { OPEN_ROOM, type Room } from './castle-frame';
 import {
   advance,
   Battle,
@@ -52,7 +53,6 @@ import {
   timeOut,
 } from './battle';
 import { CastleOptions, CastleSettings } from './castle-settings';
-import { FuseTimer } from './fuse-timer';
 import { SlipCallout, SlipKind } from './slip-callout';
 import { LostProgress } from './lost-progress';
 import { ruleHint } from './rule-hint';
@@ -67,6 +67,8 @@ import { CASTLE_MUSIC } from './castle-music';
  * A long sum may wrap only in front of a sign, so a "+" starts the next line instead of dangling
  * at the end of this one, and 7 · 2 stays whole. Patterns may also wrap after a comma.
  */
+/** The open place in a sum. */
+const GAP = '□';
 const NO_BREAK = String.fromCharCode(0xa0);
 const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+−=<>≈] )/g, NO_BREAK);
 
@@ -82,7 +84,7 @@ const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+�
     Icon,
     GameHeader,
     WaveReward,
-    FuseTimer,
+    TimeTrack,
     SlipCallout,
     LostProgress,
     LevelWinnings,
@@ -90,9 +92,9 @@ const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+�
   ],
   providers: [GameAudio, GameMusic],
   templateUrl: './fairy-defense.component.html',
-  styleUrl: './fairy-defense.component.css',
+  styleUrls: ['./fairy-defense.component.css', './battle-deck.css'],
   host: {
-    '[class.playing]': 'playing()',
+    '[class.battling]': 'started()',
     '(document:visibilitychange)': 'visibilityChanged()',
     '(document:keydown)': 'onKey($event)',
   },
@@ -183,6 +185,42 @@ export class FairyDefenseComponent {
     const pace = this.settingsModel().pace;
     if (pace === 'relaxed') return 0;
     return 1 - this.thinkingTime() / this.thinkingTotal();
+  });
+  /** The creature on the time track: marching, at the gate, or stopped by a right spell. */
+  protected readonly timeState = computed<TimeTrackState>(() => {
+    const { phase } = this.battle();
+    if (phase === 'transforming') return 'won';
+    return phase === 'wrong' && this.timedOut() ? 'over' : 'running';
+  });
+  /** The sum in pieces, so that the gap can be drawn as a place for a gem. */
+  protected readonly GAP = GAP;
+  protected readonly equationParts = computed(() =>
+    this.equation()
+      .split(/([□?])/)
+      .filter((part) => part !== '')
+      .map((part) => (part === '?' ? GAP : part)),
+  );
+  protected readonly gapState = computed(() => {
+    const { phase, spell } = this.battle();
+    if (spell === null) return 'open';
+    if (phase === 'casting') return 'cast';
+    if (phase === 'transforming') return 'right';
+    return phase === 'wrong' ? 'missed' : 'open';
+  });
+  protected readonly gapText = computed(() =>
+    this.gapState() === 'open' ? GAP : this.i.format(this.battle().spell ?? 0),
+  );
+  private readonly deck = viewChild<ElementRef<HTMLElement>>('deck');
+  private readonly startPanel = viewChild<ElementRef<HTMLElement>>('startPanel');
+  private readonly scene = viewChild.required(BattleScene, { read: ElementRef });
+  private readonly deckRoom = signal<Pick<Room, 'right' | 'bottom'>>({ right: 0, bottom: 0 });
+  /** What the sum, the spells, the hearts and the time track leave of the battlefield. */
+  protected readonly room = computed<Room>(() => {
+    const { right, bottom } = this.deckRoom();
+    if (!this.started()) return { ...OPEN_ROOM, top: 16, bottom: Math.max(6, bottom) };
+    // The last deck still counts under the outcome card, so the win is not cut off by a jump.
+    const timed = this.settingsModel().pace !== 'relaxed';
+    return { top: timed ? 122 : 70, right, bottom: Math.max(6, bottom) };
   });
   protected readonly spells = computed(() => spellsFor(this.battle().wave, this.encounter()));
   protected readonly equation = computed(() => {
@@ -376,6 +414,25 @@ export class FairyDefenseComponent {
         if (left === 0) this.runOutOfTime();
       }, 1000);
       cleanup(() => clearInterval(timer));
+    });
+    // The battle is framed in what the deck leaves free: above it, or beside it on a low screen.
+    effect((cleanup) => {
+      const deck = (this.deck() ?? this.startPanel())?.nativeElement;
+      if (!deck || typeof ResizeObserver === 'undefined') return;
+      const measure = () => {
+        const page = (this.scene().nativeElement as HTMLElement).getBoundingClientRect();
+        const { left, top } = deck.getBoundingClientRect();
+        // In steps, so that a hint of one line does not nudge the camera twice.
+        const step = (size: number) => Math.max(0, Math.ceil(size / 8) * 8);
+        this.deckRoom.set(
+          left - page.left > page.width * 0.3 && top - page.top < page.height * 0.3
+            ? { right: step(page.right - left), bottom: 0 }
+            : { right: 0, bottom: step(page.bottom - top) },
+        );
+      };
+      const observer = new ResizeObserver(measure);
+      observer.observe(deck);
+      cleanup(() => observer.disconnect());
     });
     effect(() => {
       this.audio.updateVoice(this.i.locale());

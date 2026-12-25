@@ -40,7 +40,17 @@ export interface CastleFrame {
   readonly pressure: number;
   /** Who defends the castle: the player's avatar (issue #541). */
   readonly hero: AvatarSpec;
+  /** What lies over the picture: the battle is framed in the rest. */
+  readonly room: Room;
 }
+/** The strips of the picture, in pixels, that something else lies over. */
+export interface Room {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+/** The hearts and the pouch at the top, and a little air. */
+export const OPEN_ROOM: Room = { top: 70, right: 0, bottom: 6 };
 
 /** First-try answers in a row, counted back from the latest one. */
 export function streakOf(independent: readonly boolean[]): number {
@@ -57,6 +67,7 @@ export function castleFrame(
     badge: string;
     pressure?: number;
     hero?: AvatarSpec;
+    room?: Room;
   },
 ): CastleFrame {
   const { wave, encounter } = battle;
@@ -83,5 +94,6 @@ export function castleFrame(
     badge: options.badge,
     pressure: options.pressure ?? 0,
     hero: options.hero ?? LUMI_AVATAR,
+    room: options.room ?? OPEN_ROOM,
   };
 }

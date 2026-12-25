@@ -1,0 +1,247 @@
+/* The battle in play: the battlefield fills the whole screen, and the sum and the spells lie on it. */
+:host.battling {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+}
+:host.battling .game {
+  position: relative;
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+:host.battling app-battle-scene {
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+/* Under the hearts, and beside the deck on a phone on its side. */
+:host.battling ui-time-track {
+  --time-track-top: 66px;
+  --time-track-step: 1s;
+  right: var(--deck-side, 0px);
+}
+:host.battling .audio-notice {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 9;
+}
+.battle-deck {
+  --stone: clamp(56px, min(13.6vw, 14.8dvh), 124px);
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 12px 12px;
+  /* The meadow gets darker towards the spells, so they glow. */
+  background: linear-gradient(#0b261d00, #0b261dcc 38%, #0a2019f2);
+}
+/* The sum on a roll of parchment. */
+.scroll {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 22px;
+  max-width: 100%;
+  min-height: 72px;
+  padding: 8px 34px;
+  border: 3px solid #b9813a;
+  border-radius: 14px;
+  background: linear-gradient(#fffaf0, #fdeccb);
+  box-shadow:
+    0 8px 20px #04140eaa,
+    inset 0 0 0 3px #fff6dc,
+    inset 0 -10px 18px #e9c98a66;
+}
+.scroll::before,
+.scroll::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 18px;
+  border: 3px solid #8a5a22;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #d9a558, #fbe0a8 45%, #c08a3e);
+}
+.scroll::before {
+  left: -12px;
+}
+.scroll::after {
+  right: -12px;
+}
+.math-prompt {
+  /* The sum is the one thing the child must read: it scales with the screen. */
+  margin: 0;
+  font-size: clamp(2.1rem, 1.1rem + 4.6vmin, 3.9rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+/* Long school-book sums (50 dag + 20 dag + …). */
+.long .math-prompt {
+  font-size: clamp(1.5rem, 0.8rem + 3vmin, 2.7rem);
+}
+/* A short sum stays on one line; the ten-frame goes below it when both do not fit. */
+.scroll:not(.long) .math-prompt {
+  white-space: nowrap;
+}
+/* The gap: a dark setting that waits for a gem. */
+.gap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.24em;
+  vertical-align: middle;
+  padding: 0 0.2em;
+  border: 3px dashed #a06a2c;
+  border-radius: 0.26em;
+  background: #f3d9a4;
+  color: #fff;
+}
+.gap[data-state='open'] {
+  color: transparent;
+}
+.gap[data-state='cast'] {
+  border-style: solid;
+  border-color: #4b2a8a;
+  background: #6a43b8;
+}
+.gap[data-state='right'] {
+  border: 3px solid #0f5b3c;
+  background: #1a7a50;
+  box-shadow: 0 0 18px 6px #ffd34d;
+}
+.gap[data-state='missed'] {
+  border: 3px solid #7a1226;
+  background: #a81f3a;
+}
+.rule-hint {
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: #fff1c2;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+.training-position {
+  max-width: 100%;
+  margin: 0 0 4px;
+  padding: 2px 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #0b261dbb;
+  color: #fffaf0;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.battle-deck > * {
+  flex: none;
+}
+.battle-deck app-spell-bar {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  :host.battling ui-time-track {
+    --time-track-top: 58px;
+  }
+  .battle-deck {
+    --stone: clamp(50px, min(16.6vw, 14dvh), 84px);
+    gap: 6px;
+    padding: 22px 8px 8px;
+  }
+  .scroll {
+    min-height: 60px;
+    margin-inline: 12px;
+    padding: 6px 18px;
+    flex-wrap: wrap;
+  }
+}
+/* A phone on its side: the battle on the left, the sum and the spells on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .battle-deck {
+    --stone: clamp(48px, 7.2vw, 70px);
+    --stone-gap: 4px;
+    inset: 0 0 0 auto;
+    width: min(50%, 440px);
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 4px 8px 12px;
+    background: linear-gradient(90deg, #0b261d00, #0b261dcc 14%, #0a2019f2);
+  }
+  .scroll {
+    flex-wrap: wrap;
+    margin-inline: 12px;
+    padding: 6px 18px;
+  }
+  .battle-deck .ten-frame {
+    grid-template-columns: repeat(5, 16px);
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .battle-deck .dot {
+    width: 16px;
+    height: 16px;
+  }
+  :host.battling ui-time-track {
+    --time-track-top: 56px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scroll {
+    animation: unroll 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+  .gap[data-state='open'] {
+    animation: wait 1.5s ease-in-out infinite alternate;
+  }
+  .gap[data-state='cast'],
+  .gap[data-state='right'] {
+    animation: set-in 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .gap[data-state='missed'] {
+    animation: shake-off 0.6s ease-in-out both;
+  }
+  .rule-hint {
+    animation: unroll 0.3s ease-out both;
+  }
+}
+@keyframes unroll {
+  from {
+    transform: scaleX(0.3);
+    opacity: 0;
+  }
+}
+@keyframes wait {
+  to {
+    background: #ffe7a6;
+    box-shadow: 0 0 14px 3px #ffc94a;
+  }
+}
+@keyframes set-in {
+  from {
+    transform: translateY(40px) scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes shake-off {
+  15%,
+  45% {
+    transform: translateX(-7px) rotate(-7deg);
+  }
+  30%,
+  60% {
+    transform: translateX(7px) rotate(7deg);
+  }
+}
+:host-context(.calm-motion) .scroll,
+:host-context(.calm-motion) .gap,
+:host-context(.calm-motion) .rule-hint {
+  animation: none;
+}

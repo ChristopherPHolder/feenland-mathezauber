@@ -23,9 +23,6 @@
       top 0.15s 0.5s ease-out,
       font-size 0.15s 0.5s ease-out;
   }
-  .candle > svg g {
-    transition: translate 0.3s linear;
-  }
 }
 @keyframes star-pop {
   from {

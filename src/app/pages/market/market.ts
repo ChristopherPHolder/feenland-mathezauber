@@ -24,6 +24,7 @@ import {
   PlayBar,
   RewardBurst,
   RewardBurstKind,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -68,6 +69,7 @@ import {
   roundStars,
   Step,
   TOTAL_STAGES,
+  POINTS,
   turnPoints,
   withPlan,
 } from './market-levels';
@@ -172,6 +174,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
 @Component({
   selector: 'app-market',
   imports: [
+    TimeTrack,
     OutsideBook,
     CollectionRow,
     LevelRow,
@@ -286,6 +289,15 @@ export class Market {
   });
   /** How far the sun has gone down this round, 0 to 1. */
   protected readonly sunset = computed(() => (this.sun.total() ? 1 - this.sun.share() : 0));
+  protected readonly sunSeconds = this.sun.secondsLeft;
+  /** What every turn before sunset earns on top. */
+  protected readonly sunPrize = `+${POINTS.sunset}`;
+  /** The prize flies off after each turn in time, and is back for the next one. */
+  protected readonly sunState = computed(() => {
+    const { phase, badges } = this.round();
+    if (phase === 'solved' && badges.includes('badgeSunset')) return 'won';
+    return this.sunset() >= 1 ? 'over' : 'running';
+  });
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
@@ -488,6 +500,8 @@ export class Market {
       basket: round.bought.map((item) => item.good),
       shelf: this.scores.shelf().length,
       sunset: this.timed() && this.started() ? this.sunset() : 0,
+      timed: this.timed() && this.started(),
+      patience: null,
       golden: round.golden,
       big: this.big(),
       coins: round.coins,
@@ -595,6 +609,7 @@ export class Market {
 
   protected selectPace(pace: MarketPace) {
     this.pace.set(pace);
+    if (pace === 'off') this.sun.clear();
   }
 
   protected checkout({ items, purse, errand }: ShoppingTrip) {

@@ -22,7 +22,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
+import { Icon, LevelRow, PaceChooser, PlayBar, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { FrameBottle, liquid, PotionFrame } from './potion-frame';
@@ -150,6 +150,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
     PlayBar,
     GameHeader,
     ThreeStage,
+    TimeTrack,
     PotionShelf,
     PotionReward,
     PotionDemo,
@@ -273,10 +274,9 @@ export class Potions {
       outcome: 'building',
     } as const;
   });
-  protected readonly sandShare = computed(() => {
-    const seconds = hourglassSeconds(this.pace(), this.potion().values.length);
-    return seconds ? Math.min(1, this.sand.secondsLeft() / seconds) : 0;
-  });
+  protected readonly sandShare = this.sand.share;
+  /** Brewed before the sand ran out: the bonus flies off to the coins. */
+  protected readonly inTime = computed(() => this.round().sparkle === 'shining');
   protected readonly fever = computed(() => this.round().streak >= FEVER_STREAK);
   protected readonly starSlots = [1, 2, 3];
   /** Stars of the six potions of the round, mended by their encores; encores add none. */
@@ -328,6 +328,12 @@ export class Potions {
       big: this.big(),
       fever: this.fever(),
       sparkle: round.sparkle,
+      time:
+        this.timed() && round.sparkle !== 'none' && round.phase !== 'complete'
+          ? round.sparkle === 'faded'
+            ? 0
+            : this.sand.share()
+          : null,
       mixes: round.mixes,
       fizzles: round.fizzleCount,
       brews: round.brews,

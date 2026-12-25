@@ -56,6 +56,16 @@ describe('ui-time-track', () => {
     expect(track.querySelector('.burst')).not.toBeNull();
   });
 
+  it('keeps the tap on its cross away from the board it lies over', () => {
+    const { fixture, track } = setup();
+    let taps = 0;
+    (fixture.nativeElement as HTMLElement).addEventListener('pointerdown', () => taps++);
+    track
+      .querySelector('button')!
+      .dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+    expect(taps).toBe(0);
+  });
+
   it('says what it is and the seconds left, and can be turned off', () => {
     const { fixture, track } = setup();
     expect(track.querySelector('.sr-only')?.textContent).toBe('The tide');

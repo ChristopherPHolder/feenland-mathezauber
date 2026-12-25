@@ -285,10 +285,33 @@ describe('The Story Theatre', () => {
   });
 
   it('gives the bonus for a story solved in time', () => {
-    const { start, solve, game } = setup('theatre-1', 'normal');
+    const { start, solve, game, page } = setup('theatre-1', 'normal');
     start();
     solve();
     expect(game.round().score).toBe(35);
+    expect(page.querySelector('ui-time-track')?.getAttribute('data-state')).toBe('won');
+  });
+
+  it('shows the patience on the time track, and nothing of it without a timer', async () => {
+    const { fixture, start, watch, solve, page } = setup('theatre-1', 'fast');
+    const state = () => page.querySelector('ui-time-track')?.getAttribute('data-state');
+    start();
+    watch();
+    expect(state()).toBe('running');
+    for (let second = 0; second < 30; second++) {
+      step(fixture, 1000);
+      await Promise.resolve();
+    }
+    expect(state()).toBe('over');
+    solve();
+    expect(state()).toBeUndefined();
+  });
+
+  it('has no track without a timer', () => {
+    const { start, watch, page } = setup('theatre-1');
+    start();
+    watch();
+    expect(page.querySelector('ui-time-track')).toBeNull();
   });
 
   it('takes the answer from the keyboard', () => {

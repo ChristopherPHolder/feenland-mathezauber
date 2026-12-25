@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
@@ -11,10 +12,20 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CoachDialog, Icon, NumberPad, PlayBar, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import {
+  CoachDialog,
+  Icon,
+  NumberPad,
+  PlayBar,
+  RewardBurst,
+  RewardBurstKind,
+  TimeTrack,
+  type TimeTrackState,
+} from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
+import { countdown } from '../../shared/countdown';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { MarketDemo, Film } from './market-demo';
@@ -43,6 +54,7 @@ import {
   takings,
   takingsPile,
   ticks,
+  TIP,
   tipFor,
 } from './market-stall-day';
 import { stallText, StallMessageKey } from './market-stall-messages';
@@ -114,6 +126,7 @@ const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 
     NumberPad,
     PlayBar,
     RewardBurst,
+    TimeTrack,
     CoachDialog,
     ThreeStage,
     MarketShop,
@@ -133,6 +146,8 @@ export class MarketStall {
   /** The pace picked on the level card; with a timer each customer's patience runs down. */
   readonly pace = input<MarketPace>('off');
   readonly leave = output();
+  /** The child put the timer away in the middle of the day. */
+  readonly paceOff = output();
 
   private readonly i = inject(LocaleService);
   private readonly hero = inject(Hero).words;
@@ -148,8 +163,11 @@ export class MarketStall {
 
   protected readonly state = signal<DayState>(this.fresh());
   protected readonly status = signal<Status | null>({ key: 'stallOpening' });
-  /** Share of this customer's patience left, 1 to 0. Only runs with a timer. */
-  protected readonly patience = signal(1);
+  /** This customer's patience. Only runs with a timer; when it is over, only the tip is lost. */
+  protected readonly patience = countdown(() => {
+    this.sounds.play('huff');
+    if (this.serving()) this.status.set({ key: 'stallWaiting' });
+  });
   private readonly guide = guideCounter(GUIDE_KEY);
   protected readonly guided = signal(this.guide.count() < GUIDED_CUSTOMERS);
   protected readonly idle = signal(false);
@@ -199,7 +217,16 @@ export class MarketStall {
     ),
   );
   protected readonly noteText = computed(() => this.money(this.order().note));
-  protected readonly hearts = computed(() => heartsLeft(this.patience()));
+  protected readonly hearts = computed(() => heartsLeft(this.patience.share()));
+  protected readonly tipPrize = computed(() => `+${this.money(TIP)}`);
+  /** The tip flies off the time track for a customer served in time; nothing shows after a late one. */
+  protected readonly track = computed<TimeTrackState | null>(() => {
+    if (!this.timed()) return null;
+    const { phase, log } = this.state();
+    if (phase === 'served') return log.at(-1)?.tip ? 'won' : null;
+    if (!this.serving()) return null;
+    return this.patience.total() && this.patience.share() <= 0 ? 'over' : 'running';
+  });
   protected readonly takingsAmount = computed(() => takings(this.state().day.orders));
   protected readonly pile = computed(() => takingsPile(this.takingsAmount()));
   protected readonly tipTotal = computed(() => total(this.state().tips));
@@ -289,6 +316,8 @@ export class MarketStall {
       basket: [],
       shelf: this.scores.shelf().length,
       sunset: 0,
+      timed: this.timed(),
+      patience: this.timed() && this.patience.total() && !closed ? this.patience.share() : null,
       golden: false,
       big: false,
       coins: state.coins,
@@ -307,12 +336,13 @@ export class MarketStall {
   private readonly doneCard = viewChild<ElementRef<HTMLElement>>('doneCard');
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private patienceLeft = 0;
-  private patienceDue = 0;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopTimers());
+    // The timer was put away: this customer has all the time in the world.
+    effect(() => {
+      if (!this.timed()) this.patience.clear();
+    });
     afterNextRender(() => {
       this.heading()?.nativeElement.focus({ preventScroll: true });
       this.beginCustomer();
@@ -380,7 +410,7 @@ export class MarketStall {
   }
 
   private beginCustomer() {
-    this.startPatience();
+    this.patience.start(patienceSeconds(this.pace()));
     this.armIdle();
     this.readAloud();
   }
@@ -530,11 +560,11 @@ export class MarketStall {
 
   /** The customer has their goods and their change: a tip if they are happy, and on to the next. */
   private serve(fewest: boolean) {
-    const patience = this.stopPatience();
+    this.patience.stop();
     this.stopIdle();
     const state = this.state();
     const first = state.slips === 0;
-    const tip = tipFor(this.timed(), patience);
+    const tip = tipFor(this.timed(), this.patience.share());
     const gain = turnPoints({ firstTry: first, fewest, golden: false, big: false, sunset: false });
     const badges: Key[] = [];
     if (first) badges.push('badgeFirst');
@@ -624,65 +654,20 @@ export class MarketStall {
     return this.sceneStage()?.ready() ? 1 : 0;
   }
 
-  // Patience runs down while a customer waits, only with a timer, and pauses for help.
-  private startPatience() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-    this.patience.set(1);
-    const seconds = patienceSeconds(this.pace());
-    if (!seconds) return;
-    this.patienceLeft = seconds * 1000;
-    this.armPatience();
-  }
-
-  private armPatience() {
-    clearInterval(this.tick);
-    const span = patienceSeconds(this.pace()) * 1000;
-    this.patienceDue = Date.now() + this.patienceLeft;
-    this.tick = setInterval(() => {
-      const left = Math.max(0, this.patienceDue - Date.now());
-      this.patience.set(left / span);
-      if (left > 0) return;
-      clearInterval(this.tick);
-      this.tick = undefined;
-      this.patienceLeft = 0;
-      if (this.serving()) this.status.set({ key: 'stallWaiting' });
-    }, 250);
-  }
-
-  private pausePatience() {
-    if (!this.tick) return;
-    clearInterval(this.tick);
-    this.tick = undefined;
-    this.patienceLeft = Math.max(0, this.patienceDue - Date.now());
-  }
-
-  /** Stops the meter and says how much patience was left, 0 to 1. */
-  private stopPatience(): number {
-    this.pausePatience();
-    const span = patienceSeconds(this.pace()) * 1000;
-    const left = span ? this.patienceLeft / span : 1;
-    this.patience.set(left);
-    return left;
-  }
-
   protected visibilityChanged() {
     if (this.document.visibilityState === 'hidden') this.voice.stop();
-    if (!this.timed() || !this.serving()) return;
-    if (this.document.visibilityState === 'hidden') this.pausePatience();
-    else if (!this.tick && !this.coaching() && this.patienceLeft > 0) this.armPatience();
   }
 
   protected openHelp() {
     if (this.coaching()) return;
     this.stopIdle();
-    this.pausePatience();
+    this.patience.hold('coach');
     this.coaching.set(true);
   }
 
   protected closeHelp() {
     this.coaching.set(false);
-    if (this.timed() && this.serving() && this.patienceLeft > 0) this.armPatience();
+    this.patience.release('coach');
     if (this.serving() || this.phase() === 'takings') this.armIdle();
   }
 
@@ -699,8 +684,7 @@ export class MarketStall {
   private stopTimers() {
     this.voice.stop();
     clearTimeout(this.timer);
-    clearInterval(this.tick);
-    this.tick = undefined;
+    this.patience.stop();
     this.stopIdle();
   }
 

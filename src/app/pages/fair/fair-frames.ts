@@ -144,6 +144,7 @@ export const QUIET = {
   places: 9,
   lit: [],
   finale: false,
+  timed: false,
   timer: null,
   gone: false,
   mood: 'wait',

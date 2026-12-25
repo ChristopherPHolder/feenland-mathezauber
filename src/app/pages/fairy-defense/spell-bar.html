@@ -9,6 +9,7 @@
     <button
       #primarySpell
       class="spell"
+      [style.--i]="index"
       [class.zero]="spell === 0"
       [class.selected]="selected() === spell && locked()"
       [class.fizzled]="selected() === spell && locked() && fizzled()"
@@ -24,11 +25,13 @@
           alt=""
       /></span>
       <span class="spell-number">{{ i.format(spell) }}</span>
-      <span class="spell-quantity" aria-hidden="true">
-        @for (dot of quantities.slice(0, spell <= 10 ? spell : 0); track dot) {
-          <span></span>
-        }
-      </span>
+      @if (counted()) {
+        <span class="spell-quantity" aria-hidden="true">
+          @for (dot of quantities.slice(0, spell <= 10 ? spell : 0); track dot) {
+            <span></span>
+          }
+        </span>
+      }
     </button>
   }
 </fieldset>

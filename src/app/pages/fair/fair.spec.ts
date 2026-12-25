@@ -73,6 +73,7 @@ function setup(id: string): Page {
 }
 
 const el = (fixture: Page) => fixture.nativeElement as HTMLElement;
+const track = (fixture: Page) => el(fixture).querySelector<HTMLElement>('ui-time-track');
 const inside = (fixture: Page) => fixture.componentInstance as unknown as Internals;
 const round = (fixture: Page) => inside(fixture).round();
 const task = (fixture: Page) => round(fixture).tasks[round(fixture).index];
@@ -320,20 +321,37 @@ describe('the Wishing Fair', () => {
   it('has no lantern at first; with one, running late takes only the bonus spark', () => {
     const fixture = setup('fair-1');
     start(fixture);
-    expect(inside(fixture).frame().timer).toBeNull();
+    expect(inside(fixture).frame()).toMatchObject({ timed: false, timer: null });
+    expect(track(fixture)).toBeNull();
     TestBed.resetTestingModule();
 
     localStorage.setItem('feenland.fair-pace.v1', 'fast');
     const timed = setup('fair-1');
     start(timed);
     expect(inside(timed).frame().timer).toBeGreaterThan(0.9);
+    expect(track(timed)!.dataset['state']).toBe('running');
     solve(timed);
     expect(round(timed).sparks).toBe(1);
+    // The bonus flies off to the score.
+    timed.detectChanges();
+    expect(track(timed)!.dataset['state']).toBe('won');
     goOn(timed);
     step(timed, (lanternSeconds('fast', task(timed)) + 1) * 1000);
     expect(round(timed)).toMatchObject({ gone: true, solved: false });
+    timed.detectChanges();
+    expect(track(timed)!.dataset['state']).toBe('over');
+    expect(inside(timed).frame()).toMatchObject({ timed: true, timer: 0, gone: true });
     solve(timed);
     expect(round(timed)).toMatchObject({ sparks: 1, results: [true, true], misses: 0 });
+    // The lights are back on, and there is no bonus to send off.
+    timed.detectChanges();
+    expect(track(timed)).toBeNull();
+    expect(inside(timed).frame().gone).toBe(false);
+    goOn(timed);
+    timed.detectChanges();
+    click(timed, 'ui-time-track .off');
+    expect(track(timed)).toBeNull();
+    expect(inside(timed).frame().timed).toBe(false);
   });
 
   it('goes on by itself once the draws have been seen', () => {

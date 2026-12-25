@@ -101,10 +101,33 @@ function roomShare(count: number, h: number): number {
   return count > 9 ? 0.46 : 0.52;
 }
 
-export function suitcaseLayout(count: number, width: number, height: number): SuitcaseLayout {
+/** The time track across the top of the scene takes this much of it. */
+const trackRoom = (w: number, h: number) => (w < 500 || h < 330 ? 38 : 48);
+
+/** With `timed` the room and the shelf start below the time track. */
+export function suitcaseLayout(
+  count: number,
+  width: number,
+  height: number,
+  timed = false,
+): SuitcaseLayout {
   const w = width || DEFAULT.width;
-  const h = height || DEFAULT.height;
-  const beside = w / h > 1.25;
+  const full = height || DEFAULT.height;
+  const inset = timed ? trackRoom(w, full) : 0;
+  const plan = layoutBelow(count, w, full - inset, w / full > 1.25);
+  if (!inset) return plan;
+  const down = <B extends Box>(box: B): B => ({ ...box, y: box.y + inset });
+  return {
+    ...plan,
+    height: full,
+    room: down(plan.room),
+    shelf: down(plan.shelf),
+    cells: plan.cells.map((cell) => ({ ...down(cell), footY: cell.footY + inset })),
+    lens: { ...plan.lens, y: plan.lens.y + inset },
+  };
+}
+
+function layoutBelow(count: number, w: number, h: number, beside: boolean): SuitcaseLayout {
   const gap = Math.max(6, Math.min(w, h) * 0.018);
   let room: Box;
   let shelf: Box;

@@ -25,12 +25,21 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       >
       <div class="lane" aria-hidden="true">
         <span class="trail"></span>
-        <span class="prize"
-          ><svg viewBox="0 0 24 24">
-            <path d="M12 1.5 14.8 9.2 22.5 12l-7.7 2.8L12 22.5l-2.8-7.7L1.5 12l7.7-2.8z" /></svg
-          >{{ prize() }}</span
-        >
-        <ui-time-figure class="figure" [kind]="figure()" />
+        @if (goal() === 'castle') {
+          <svg class="castle" viewBox="0 0 40 40">
+            <path d="M4 37V17h8v20zM28 37V17h8v20zM12 37V22h16v15z" fill="#fff3df" />
+            <path d="M8 4l6 13H2zM32 4l6 13H26z" fill="#e8629a" />
+            <path d="M12 22v-4h4v2h3v-2h3v2h3v-2h3v4z" fill="#fff3df" />
+            <path d="M16 37v-6a4 4 0 0 1 8 0v6z" fill="#a4632e" />
+          </svg>
+        } @else {
+          <span class="prize"
+            ><svg viewBox="0 0 24 24">
+              <path d="M12 1.5 14.8 9.2 22.5 12l-7.7 2.8L12 22.5l-2.8-7.7L1.5 12l7.7-2.8z" /></svg
+            >{{ prize() }}</span
+          >
+        }
+        <ui-time-figure class="figure" [kind]="figure()" [out]="state() === 'over'" />
         @if (state() !== 'running') {
           <span class="burst">
             @for (bit of bits; track bit) {
@@ -39,9 +48,18 @@ export type TimeTrackState = 'running' | 'over' | 'won';
           </span>
         }
       </div>
-      <button type="button" class="off" [attr.aria-label]="offLabel()" (click)="off.emit()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
+      @if (offLabel(); as label) {
+        <!-- The board below may follow a finger (a knife, a brush): this tap is not for it. -->
+        <button
+          type="button"
+          class="off"
+          [attr.aria-label]="label"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="off.emit()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      }
     </div>
     <div class="edge" aria-hidden="true"></div>`,
   host: {
@@ -71,7 +89,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
     }
     .strip {
       position: absolute;
-      inset: 8px 8px auto;
+      inset: calc(8px + var(--time-track-top, 0px)) 8px auto;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -98,7 +116,8 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       flex: 1;
       min-width: 0;
       height: 14px;
-      margin-right: 46px;
+      /* Room for the figure at the start and for the prize at the end. */
+      margin: 0 46px 0 calc(var(--figure) / 2 - 8px);
       border-radius: 7px;
       background: #ffffff33;
     }
@@ -110,7 +129,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       border-radius: inherit;
       background: linear-gradient(#ffffff66, #ffffff00 55%), var(--track);
       transition:
-        width 0.26s linear,
+        width var(--time-track-step, 0.26s) linear,
         background-color 0.4s;
     }
     .figure {
@@ -121,7 +140,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       height: var(--figure);
       margin: calc(var(--figure) / -2 - 3px) 0 0 calc(var(--figure) / -2);
       filter: drop-shadow(0 2px 2px #0008);
-      transition: left 0.26s linear;
+      transition: left var(--time-track-step, 0.26s) linear;
     }
     .prize {
       position: absolute;
@@ -150,6 +169,14 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       stroke: var(--gold-deep);
       stroke-width: 1.6;
       stroke-linejoin: round;
+    }
+    .castle {
+      position: absolute;
+      bottom: -8px;
+      left: calc(100% + 4px);
+      width: 42px;
+      height: 42px;
+      transform-origin: 50% 100%;
     }
     :host([data-state='over']) .prize {
       opacity: 0.45;
@@ -227,7 +254,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
         --figure: 32px;
       }
       .strip {
-        inset: 5px 5px auto;
+        inset: calc(5px + var(--time-track-top, 0px)) 5px auto;
         gap: 6px;
         height: 34px;
       }
@@ -286,6 +313,9 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       .burst i {
         animation: track-burst 0.7s ease-out both;
       }
+      :host([data-state='over']) .castle {
+        animation: track-quake 0.6s ease-in-out;
+      }
       :host([data-state='won']) .prize {
         animation: track-fly 0.9s ease-in both;
       }
@@ -293,6 +323,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
     :host-context(.calm-motion) .figure,
     :host-context(.calm-motion) .strip,
     :host-context(.calm-motion) .prize,
+    :host-context(.calm-motion) .castle,
     :host-context(.calm-motion) .edge,
     :host-context(.calm-motion) .beat,
     :host-context(.calm-motion) .burst i {
@@ -353,6 +384,16 @@ export type TimeTrackState = 'running' | 'over' | 'won';
         transform: translateY(-3px);
       }
     }
+    @keyframes track-quake {
+      20%,
+      60% {
+        transform: rotate(-12deg) scale(0.92, 1.05);
+      }
+      40%,
+      80% {
+        transform: rotate(12deg) scale(1.05, 0.92);
+      }
+    }
     @keyframes track-burst {
       from {
         opacity: 1;
@@ -381,13 +422,15 @@ export class TimeTrack {
   /** What the time runs out on in this game. */
   readonly figure = input.required<TimeFigureKind>();
   /** The points for being in time, e.g. "+15". */
-  readonly prize = input.required<string>();
+  readonly prize = input('');
+  /** What stands at the end: the prize, or the castle the figure marches on. */
+  readonly goal = input<'prize' | 'castle'>('prize');
   /** The seconds left, in the player's language; may be empty. */
   readonly secondsText = input('');
   /** What this timer is, read out before the seconds: "The tide". */
   readonly label = input.required<string>();
-  /** The cross that plays on without a timer: "Turn the tide off". */
-  readonly offLabel = input.required<string>();
+  /** The cross that plays on without a timer: "Turn the tide off"; empty leaves it out. */
+  readonly offLabel = input('');
   readonly off = output();
 
   protected readonly bits = [0, 1, 2, 3, 4, 5, 6, 7];

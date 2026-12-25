@@ -109,8 +109,10 @@ const VOICES: Record<FairSound, Voice> = {
   tick: (s, at, _key, level) => {
     s.synth.drum(level <= 1 ? 'woodblock' : 'tock', s.out, at, 0.3 + Math.max(0, 3 - level) * 0.1);
   },
-  // The lantern sighs out.
+  // The last bulb pops, and the lantern sighs out.
   out: (s, at, key) => {
+    s.synth.drum('woodblock', s.out, at, 0.3);
+    s.synth.hiss(s.out, at, 0.09, 5200, 0.12, 'bandpass', 1, 0.004);
     s.synth.hiss(s.out, at, 0.5, 2400, 0.05, 'bandpass', 1, 0.05);
     s.synth.slide(s.out, at, 0.5, 620, 240, 0.05);
     s.synth.note('flute', s.out, at + 0.35, key + 7, 0.35, 0.25);

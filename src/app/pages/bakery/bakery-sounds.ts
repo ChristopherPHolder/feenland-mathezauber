@@ -131,11 +131,13 @@ export class BakerySounds extends SoundEffects {
         synth.drum('conga', out, t + 0.24, 0.4, 0.3);
         break;
       case 'timer':
-        // The oven timer rings and a puff of smoke: crispy, "oh!", never an alarm.
-        for (let i = 0; i < 6; i++) synth.note('bell', out, t + i * 0.09, k + 19, 0.08, 0.4);
-        synth.whoosh(out, t + 0.5, 0.5, 900, 300, 0.07);
-        synth.note('clarinet', out, t + 0.6, k + 4, 0.15, 0.5);
-        synth.note('clarinet', out, t + 0.78, k, 0.3, 0.45);
+        // The oven door flops open, smoke rolls out and the bell on it rings twice: "oh!".
+        synth.drum('lowtom', out, t, 0.4);
+        synth.whoosh(out, t + 0.04, 1.1, 900, 220, 0.1);
+        for (let i = 0; i < 18; i++)
+          synth.note('bell', out, t + 0.12 + i * 0.07 + (i > 8 ? 0.3 : 0), k + 19, 0.07, 0.32);
+        synth.note('clarinet', out, t + 1.8, k + 4, 0.15, 0.5);
+        synth.note('clarinet', out, t + 1.98, k, 0.3, 0.45);
         break;
       case 'tick':
         // The oven timer's last seconds.

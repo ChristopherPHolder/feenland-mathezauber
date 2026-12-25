@@ -48,6 +48,77 @@ svg {
   transform: rotate(-90deg);
   transform-origin: 160px 16px;
 }
+/* The timer's bell, and what a burnt tray does: the oven open and black, smoke all round. */
+.bell circle {
+  fill: #e0433f;
+  stroke: #f1d48a;
+  stroke-width: 1.5;
+}
+.hatch {
+  fill: #3a2318;
+}
+.smoke circle {
+  fill: #6b5f5a;
+  opacity: 0.5;
+}
+:host(.is-burnt) .smoke circle {
+  opacity: 0.72;
+}
+:host(.is-burnt) .wall {
+  fill: #dcc5b0;
+}
+:host(.is-burnt) .oven .oven-window {
+  fill: #150a06;
+}
+.towel {
+  fill: var(--cream);
+  stroke: #f28cb1;
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .smoke circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: drift 2.6s ease-in-out infinite alternate;
+  }
+  :host(.is-burnt) .bell {
+    transform-origin: 160px 16px;
+    animation: ring-out 0.09s linear 28 alternate;
+  }
+  .towel {
+    transform-origin: 30px 18px;
+    animation: fan 0.35s ease-in-out infinite alternate;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translate(-6px, 4px) scale(0.86);
+  }
+  to {
+    transform: translate(7px, -4px) scale(1.12);
+  }
+}
+@keyframes ring-out {
+  from {
+    transform: rotate(-24deg) scale(1.2);
+  }
+  to {
+    transform: rotate(24deg) scale(1.2);
+  }
+}
+@keyframes fan {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+:host-context(.calm-motion) .smoke circle,
+:host-context(.calm-motion) .bell,
+:host-context(.calm-motion) .towel {
+  animation: none;
+}
 .shop-window {
   fill: #cfe8f5;
   stroke: #a0703f;

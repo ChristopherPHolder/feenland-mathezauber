@@ -9,6 +9,7 @@ export type TimeFigureKind =
   | 'cloud'
   | 'comet'
   | 'flame'
+  | 'monster'
   | 'moon'
   | 'sand'
   | 'snow'
@@ -93,6 +94,18 @@ export type TimeFigureKind =
         <path class="flick" d="M20 15q7 7 6 14-1 7-6 7t-6-6q-1-6 6-15z" fill="#ffb52e" />
         <circle cx="17" cy="28" r="1.7" fill="#5a1d00" />
         <circle cx="23" cy="28" r="1.7" fill="#5a1d00" />
+      }
+      @case ('monster') {
+        <path d="M9 12L5 3l9 5zM31 12l4-9-9 5z" fill="#ffd86b" />
+        <path d="M20 6c10 0 15 7 15 16S30 37 20 37 5 31 5 22 10 6 20 6z" fill="#e2433f" />
+        <ellipse cx="20" cy="29" rx="9" ry="6" fill="#f59a7d" />
+        <circle cx="14.5" cy="18" r="4.6" fill="#fff" />
+        <circle cx="26" cy="18" r="4.6" fill="#fff" />
+        <circle cx="16" cy="18.5" r="2.1" fill="#26121a" />
+        <circle cx="27.5" cy="18.5" r="2.1" fill="#26121a" />
+        <path d="M9 12l8 3M31 12l-8 3" stroke="#7c1420" stroke-width="2.6" stroke-linecap="round" />
+        <path class="flick" d="M12 26h16q-1 7-8 7t-8-7z" fill="#5a0f1c" />
+        <path d="M14 26l2 3 2-3M22 26l2 3 2-3" fill="#fff" />
       }
       @case ('moon') {
         <path d="M25 3a17 17 0 1 0 12 25A15 15 0 0 1 25 3z" fill="#f6d878" />
@@ -196,9 +209,13 @@ export type TimeFigureKind =
       }
     }
   </svg>`,
+  host: { '[class.is-out]': 'out()' },
   styles: `
     :host {
       display: block;
+    }
+    :host(.is-out) .flick {
+      filter: grayscale(1) brightness(0.8);
     }
     svg {
       display: block;
@@ -259,4 +276,6 @@ export type TimeFigureKind =
 })
 export class TimeFigure {
   readonly kind = input.required<TimeFigureKind>();
+  /** The time is up: a flame or a candle has burnt out and smokes. */
+  readonly out = input(false);
 }

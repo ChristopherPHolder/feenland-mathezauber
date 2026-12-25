@@ -37,6 +37,8 @@ export interface ExpressFrame {
   /** Share of the time until departure, or null without a clock. */
   readonly clock: number | null;
   readonly late: boolean;
+  /** The journey runs against the clock: the picture leaves room for the time track. */
+  readonly timed: boolean;
   /** Full steam: three in a row. */
   readonly steam: boolean;
   /** The big riddle at the last stop. */

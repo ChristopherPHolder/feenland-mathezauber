@@ -2,7 +2,8 @@
   /* The HUD measures the scene, not the screen: a sideways phone has a narrow scene too. */
   container: battlefield / inline-size;
   position: relative;
-  height: clamp(300px, 42vw, 480px);
+  height: 100%;
+  min-height: 260px;
   isolation: isolate;
   overflow: hidden;
   background: var(--meadow);
@@ -339,16 +340,7 @@
   }
 }
 
-@media (min-width: 1000px) {
-  .battlefield {
-    height: 450px;
-  }
-}
-
 @media (max-width: 600px) {
-  .battlefield {
-    height: 270px;
-  }
   .forest {
     object-position: 40% 65%;
   }
@@ -392,24 +384,10 @@
     font-size: 30px;
     padding: 6px 13px;
   }
-  .battlefield.has-overlay,
-  .battlefield.has-overlay {
-    height: 470px;
-  }
   .equation {
     font-size: 22px;
     top: -8px;
     padding: 8px 10px;
-  }
-}
-
-@media (max-height: 450px) and (min-width: 601px) {
-  .battlefield {
-    height: 260px;
-  }
-  .battlefield.has-overlay,
-  .battlefield.has-overlay {
-    height: 400px;
   }
 }
 
@@ -511,7 +489,7 @@
   display: none;
 }
 
-/* While playing, the page gives the scene a height (see :host.playing in the game) and the
+/* While playing, the page gives the scene a height (see battle-deck.css) and the
    characters size themselves to it. */
 :host.fit .battlefield {
   height: 100%;
@@ -621,5 +599,93 @@
   .hearts svg {
     width: 19px;
     height: 19px;
+  }
+}
+
+/* The same on a phone on its side, where the sum and the spells take the right half. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .battle-hud {
+    left: 8px;
+    right: 8px;
+  }
+  .wave {
+    flex: none;
+    white-space: nowrap;
+  }
+  .wave-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wave-short {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .wave {
+    padding-inline: 9px;
+  }
+  /* A missed fact that comes back adds a dot, so the dots sit closer on a phone. */
+  .encounter-track {
+    gap: 4px;
+  }
+  .battle-actions {
+    gap: 4px;
+  }
+  .hearts {
+    padding: 8px 6px;
+  }
+  .hearts svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+/* The painted battle, for a device without 3D: it stands on what the start card, the sum and the
+   spells leave free at the bottom (or, on a phone on its side, on the left). */
+.battlefield .fairy,
+.battlefield .monster-position,
+.battlefield .monster-position.boss,
+.battlefield .waiting-monster,
+.battlefield .projectile,
+.battlefield .damage-ripple {
+  bottom: 1%;
+  margin-bottom: var(--deck, 0px);
+}
+.battlefield .waiting-monster {
+  bottom: 9%;
+}
+.battlefield .projectile {
+  bottom: 14%;
+}
+.battlefield .fairy {
+  max-height: calc(98% - 118px - var(--deck, 0px));
+  object-fit: contain;
+}
+.battlefield .monster-position,
+.battlefield .monster-position.boss {
+  max-height: calc(98% - 118px - var(--deck, 0px));
+}
+.intro .fairy,
+.intro .monster-position {
+  max-height: calc(96% - var(--deck, 0px));
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host.fit .battle-hud {
+    right: calc(8px + var(--deck-side, 0px));
+  }
+  :host.fit .fairy {
+    left: 0;
+    max-width: 22%;
+  }
+  :host.fit .monster-position,
+  :host.fit .monster-position.boss {
+    left: calc(29% - var(--approach) * 5%);
+    width: 18%;
+  }
+  :host.fit .waiting-monster {
+    display: none;
   }
 }

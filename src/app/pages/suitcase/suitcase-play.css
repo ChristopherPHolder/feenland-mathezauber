@@ -85,41 +85,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.balloon-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #ffe9ee;
-  stroke: #f3bccb;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #a3315a;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.balloon-chip.gone .ring-fill {
-  stroke: #8d8596;
-}
-.seconds {
-  min-width: 3ch;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.timer-off,
 .voice-toggle {
   display: grid;
   place-items: center;
@@ -128,19 +93,6 @@
   border-radius: 50%;
   background: var(--paper);
   cursor: pointer;
-}
-.timer-off {
-  width: 36px;
-  height: 36px;
-  border: 2px solid #e2c3cd;
-  color: var(--ink);
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
 }
 .voice-toggle {
   width: 44px;
@@ -395,7 +347,6 @@
   opacity: 0.45;
   cursor: default;
 }
-.timer-off:focus-visible,
 .voice-toggle:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
@@ -523,14 +474,5 @@
   .name {
     padding: 0 3px;
     font-size: 12px;
-  }
-}
-/* A narrow phone with a timer: the seconds alone say how long is left. */
-@media (max-width: 420px) {
-  .balloon-chip {
-    padding: 0 3px;
-  }
-  .balloon-chip .ring {
-    display: none;
   }
 }

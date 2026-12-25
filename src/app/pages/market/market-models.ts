@@ -737,7 +737,7 @@ export interface CustomerModel {
   readonly basketItems: Group;
 }
 
-const CUSTOMER_LOOKS: Record<
+export const CUSTOMER_LOOKS: Record<
   CustomerKind,
   { readonly fur: string; readonly light: string; readonly paw: string; readonly nose: string }
 > = {

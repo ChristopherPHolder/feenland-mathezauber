@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { TextLabel } from '../../shared/three/labels';
 import {
+  approach,
   clamp01,
   easeOut,
   easeOutBack,
@@ -27,6 +28,7 @@ import {
 import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { MineDark } from './mine-dark';
 import type { MineFrame } from './mine-frame';
 import { SHELVES, type Piles, type Place, type TreasureKind } from './mine-math';
 import { Cart, CART, MineKit, Moss, treasureModel } from './mine-models';
@@ -46,6 +48,23 @@ const LODE_SPOTS = [
   [0.7, 0, 0.85, -1.95, 1.1],
   [1, 0.36, 0, 0.1, 0.95],
 ] as const;
+/** Where eyes look out of the dark, as shares of the screen: left, right and along the top. */
+const EYES = [
+  [-0.9, 0.28],
+  [0.88, 0.42],
+  [-0.55, 0.86],
+  [0.62, 0.84],
+  [-0.92, -0.35],
+  [0.93, -0.2],
+  [0.1, 0.9],
+  [-0.84, 0.7],
+  [0.9, 0.78],
+] as const;
+/** The lantern's cave light, and the light of the crystals alone. */
+const LANTERN_FILL = new Color('#b9a6e8');
+const LANTERN_SUN = new Color('#d8d0ff');
+const CRYSTAL_FILL = new Color('#8f8cff');
+const CRYSTAL_SUN = new Color('#8fc4ff');
 /** The bins only ever hold gems, bars and blocks: the giant crystal is always fused. */
 const BIN_PLACES: readonly Place[] = [0, 1, 2];
 /** Space between the rounding shelves, centre to centre. */
@@ -179,6 +198,15 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
   private slipAt = -10;
   private cheerAt = -10;
   private outAt = -10;
+  /** When the lantern was lit again after going out. */
+  private flareAt = -10;
+  private readonly dark = new MineDark();
+  /** The blue light of the crystals over the cart, once the lantern is out. */
+  private readonly crystalLight = new PointLight('#7fd8ff', 0, 9, 1.2);
+  /** How far the cave has gone blue: 0 lantern light to 1 crystal light. */
+  private blue = 0;
+  /** How much the lantern's light has shrunk, 0 to 1. */
+  private gone = 0;
   private burstAt = -10;
   private lodeSparkle = 0;
   private readonly probe = new Vector3();
@@ -197,9 +225,9 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 36, background: '#231a31', shadows: true });
-    this.fill.color = new Color('#b9a6e8');
+    this.fill.color = LANTERN_FILL.clone();
     this.fill.intensity = 0.95;
-    this.sun.color = new Color('#d8d0ff');
+    this.sun.color = LANTERN_SUN.clone();
     this.sun.intensity = 1.5;
     this.sun.position.set(-3, 9, 7);
     this.sun.shadow.camera.left = -7;
@@ -226,19 +254,23 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       this.sparkPool.push(mesh);
       this.scene.add(mesh);
     }
-    this.scene.add(this.flashLight, this.glow);
+    this.scene.add(this.flashLight, this.glow, this.dark, this.crystalLight);
     this.makeCarts(2);
   }
 
   setState(frame: MineFrame) {
     const prev = this.frame;
     this.frame = frame;
+    if ((prev?.time === undefined || prev.time === null) !== (frame.time === null))
+      this.frameCamera();
+    if (prev?.time === 0 && prev.phase !== 'sent' && frame.phase === 'sent')
+      this.flareAt = this.elapsed;
     const take = Object.fromEntries(
       Object.entries(this.counters).map(([key, counter]) => [
         key,
-        counter.take(frame[key as keyof typeof this.counters]),
+        counter.take(frame[key as keyof MineWorld['counters']]),
       ]),
-    ) as Record<keyof typeof this.counters, number>;
+    ) as Record<keyof MineWorld['counters'], number>;
     if (
       !prev ||
       frame.order !== prev.order ||
@@ -270,7 +302,15 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     if (take.sends) this.playSend(frame);
     if (take.bumps) this.bumpAt = t;
     if (take.slips) this.slipAt = t;
-    if (take.outs) this.outAt = t;
+    if (take.outs) {
+      this.outAt = t;
+      if (!this.calm) {
+        this.dark.fly(t);
+        // The wick puffs out.
+        this.lantern.getWorldPosition(this.probe);
+        this.glow.burst(this.probe, '#ffb35c', 10, { speed: 1.2, life: 0.5 });
+      }
+    }
     this.syncDecor(frame);
   }
 
@@ -1015,6 +1055,10 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
    */
   private frameCamera() {
     if (!this.main) return;
+    // The time track lies across the top: the carts are framed in the room below it.
+    const inset =
+      (this.frame?.time ?? null) === null ? 0 : this.height < 330 || this.width < 480 ? 40 : 50;
+    const room = 1 - inset / Math.max(1, this.height);
     const camera = this.camera;
     camera.clearViewOffset();
     const aspect = this.width / this.height;
@@ -1105,7 +1149,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         box.top = Math.max(box.top, y);
         box.bottom = Math.min(box.bottom, y);
       }
-      return Math.max((box.right - box.left) / 1.9, (box.top - box.bottom) / 1.84);
+      return Math.max((box.right - box.left) / 1.9, (box.top - box.bottom) / (1.84 * room));
     };
     for (let i = 0; i < 80 && fit() > 1; i++) distance *= 1.04;
     for (let i = 0; i < 80 && fit() < 0.94 && distance > 3; i++) distance /= 1.03;
@@ -1113,11 +1157,30 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     // Centre the framed box in the board; spare height goes mostly above (a strip of rock).
     const { width, height } = this;
     const dx = ((box.left + box.right) / 2) * (width / 2);
-    const spare = Math.max(0, 1.84 - (box.top - box.bottom));
+    const spare = Math.max(0, 1.84 * room - (box.top - box.bottom));
     const bottom = -0.95 + spare * 0.3;
     const dy = -(box.bottom - bottom) * (height / 2);
     camera.setViewOffset(width, height, dx, dy, width, height);
     this.cameraBase.copy(camera.position);
+    this.aimDark(room);
+  }
+
+  /** Puts the eyes and the bats' way at the edges of what the camera sees, off the cart. */
+  private aimDark(room: number) {
+    const { camera } = this;
+    camera.updateMatrixWorld();
+    const wall = camera.position.distanceTo(this.probe.set(this.spots.main, 1, -1.6));
+    const at = (x: number, y: number, distance: number) => {
+      // The track hides the top of the picture.
+      const spot = new Vector3(x, y > 0 ? y * (2 * room - 1) : y, 0.5).unproject(camera);
+      return spot.sub(camera.position).setLength(distance).add(camera.position);
+    };
+    this.dark.aim(
+      EYES.map(([x, y]) => at(x, y, wall)),
+      wall * 0.0068,
+      at(0.6, 0.6, wall * 0.9),
+      at(-1.3, 0.62, wall * 0.7),
+    );
   }
 
   // The loop
@@ -1151,7 +1214,8 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.mainPiles.forEach((pile, place) => {
       const shimmer =
         frame?.help.kind === 'shimmer' && frame.help.place === place && frame.phase === 'work';
-      pile.material.emissiveIntensity = shimmer ? 0.4 + 0.9 * pulse : 0.28;
+      // By crystal light the pieces glow a little more, so they stay easy to count.
+      pile.material.emissiveIntensity = shimmer ? 0.4 + 0.9 * pulse : 0.28 + 0.24 * this.blue;
     });
     this.binGroups.forEach((bin, place) => {
       const wobble =
@@ -1273,17 +1337,24 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       const glow = lode
         ? 1.4 + (calm ? 0 : Math.sin(t * 4 + index) * 0.6)
         : 0.6 + (calm ? 0 : Math.sin(t * 0.8 + index * 1.3) * 0.15);
-      material.emissiveIntensity = glow;
+      material.emissiveIntensity = glow + 0.5 * this.gone + 0.9 * this.blue;
     });
     if (!lode) this.lodeAt = -1;
     else if (this.lodeAt < 0) this.lodeAt = t;
-    this.lodeMaterial.emissiveIntensity = calm ? 1 : 0.95 + Math.sin(t * 4) * 0.4;
+    this.lodeMaterial.emissiveIntensity = calm ? 1 : 0.95 + Math.sin(t * (lode ? 4 : 1.6)) * 0.4;
+    this.lodeMaterial.color.set(lode ? '#ffcf40' : '#8fe6ff');
+    this.lodeMaterial.emissive.set(lode ? '#ff9d1e' : '#3f8dff');
     this.lodeClusters.forEach((cluster, index) => {
-      cluster.visible = lode;
-      if (!lode) return;
+      // The same crystals glow blue when the lantern is out.
+      cluster.visible = lode || this.blue > 0;
+      if (!cluster.visible) return;
       const [side, dx, y, z, size] = LODE_SPOTS[index];
       cluster.position.set(this.spots.main + (side * this.main.width) / 2 + dx, y, z);
-      const grown = calm ? 1 : easeOutBack(clamp01((t - this.lodeAt - index * 0.09) / 0.5));
+      const grown = !lode
+        ? this.blue
+        : calm
+          ? 1
+          : easeOutBack(clamp01((t - this.lodeAt - index * 0.09) / 0.5));
       const pulse = calm ? 1 : 1 + Math.sin(t * 4 + index) * 0.05;
       cluster.scale.setScalar(Math.max(0.001, grown * pulse * size));
     });
@@ -1293,35 +1364,72 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       crystal.getWorldPosition(this.probe);
       this.burst(this.probe.clone(), null, t, '#ffe27a', 3);
     }
-    // The lantern: its light follows the oil; out, it is dark until Moss lights a new one.
-    const oil = frame?.lantern === 'lit' ? frame.oil : 1;
-    const out = frame?.lantern === 'lit' && frame.oil <= 0;
-    const flicker = calm ? 1 : 0.92 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.04;
-    this.lanternLight.intensity = out ? 0.4 : (5 + 11 * oil) * flicker;
-    this.flame.visible = !out;
-    this.flame.scale.set(0.07, (0.08 + 0.06 * oil) * flicker, 0.07);
-    this.lantern.rotation.z = calm ? 0 : Math.sin(t * 1.3) * 0.04;
+    this.passTime(frame, dt, t, calm);
     // Moss: breathes, cheers on a send or a payment, shakes his head after a slip.
     const moss = this.moss;
     const cheer = calm ? 0 : Math.max(0, 1 - (t - this.cheerAt) / 0.9);
     const slip = calm ? 0 : Math.max(0, 1 - (t - this.slipAt) / 0.8);
     const complete = frame?.phase === 'complete';
-    moss.body.position.y = (calm ? 0 : Math.sin(t * 2.2) * 0.02) + Math.sin(cheer * Math.PI) * 0.25;
+    // The light goes out: he jumps, holds his cheeks and trembles, then looks about.
+    const since = t - this.outAt;
+    const scared =
+      this.blue > 0 && !calm ? clamp01(since / 0.12) * clamp01((2.6 - since) / 0.5) : 0;
+    const jump = scared && since < 0.55 ? Math.sin((since / 0.55) * Math.PI) * 0.45 : 0;
+    moss.body.position.y =
+      (calm ? 0 : Math.sin(t * 2.2) * 0.02) + Math.sin(cheer * Math.PI) * 0.25 + jump;
+    moss.body.position.x = scared * Math.sin(t * 34) * 0.018;
     moss.head.rotation.y = slip
       ? Math.sin(t * 18) * 0.3 * slip
       : calm
         ? 0
-        : Math.sin(t * 0.7) * 0.15;
+        : Math.sin(t * (this.blue > 0.5 ? 1.7 : 0.7)) * (this.blue > 0.5 ? 0.4 : 0.15);
     moss.head.rotation.z = slip * 0.15;
     const wave = complete && !calm ? Math.sin(t * 6) * 0.4 : 0;
-    moss.paws[0].rotation.z = -0.5 - cheer * 1.8 - (complete ? 2 : 0) + wave;
-    moss.paws[1].rotation.z = 0.5 + cheer * 1.8;
+    moss.paws[0].rotation.z = -0.5 - cheer * 1.8 - (complete ? 2 : 0) + wave - scared * 2.1;
+    moss.paws[1].rotation.z = 0.5 + cheer * 1.8 + scared * 2.1;
     // The treasure rises above the cart and turns.
     if (this.treasure && this.treasureAt >= 0) {
       const k = calm ? 1 : clamp01((t - this.treasureAt) / 0.6);
       this.treasure.scale.setScalar(Math.max(0.001, easeOutBack(k) * 1.4));
       this.treasure.rotation.y = calm ? 0.4 : t * 1.4;
     }
+  }
+
+  /**
+   * The lantern's oil: the flame shrinks, sputters at the end, and the dark comes closer from the
+   * edges. Out, the crystals light the cave blue until the order is right; then the lantern flares
+   * up and the dark is gone.
+   */
+  private passTime(frame: MineFrame | undefined, dt: number, t: number, calm: boolean) {
+    const time = frame?.time ?? null;
+    const lit = time === null || frame?.phase === 'sent';
+    const gone = lit ? 0 : 1 - time;
+    const out = gone >= 1;
+    this.gone = calm ? gone : approach(this.gone, gone, 4, dt);
+    this.blue = calm ? +out : approach(this.blue, +out, out ? 3 : 6, dt);
+    if (this.blue < 0.002) this.blue = 0;
+    const { blue } = this;
+    this.dark.update(gone, dt, t, calm);
+    const fret = calm ? 0 : clamp01((gone - 0.75) / 0.25) * +!out;
+    const flicker = calm
+      ? 1
+      : 0.92 +
+        Math.sin(t * 13) * 0.04 +
+        Math.sin(t * 7.3) * 0.04 -
+        fret * 0.42 * Math.max(0, Math.sin(t * 9) * Math.sin(t * 23));
+    const flare = calm ? 0 : clamp01(1 - (t - this.flareAt) / 0.9);
+    const oil = 1 - gone;
+    this.lanternLight.intensity = out ? 0 : (3 + 13 * oil) * flicker + flare * flare * 26;
+    this.flame.visible = !out;
+    const size = (0.45 + 0.55 * oil) * (1 + flare * 1.4);
+    this.flame.scale.set(0.07 * size, 0.14 * size * flicker, 0.07 * size);
+    this.lantern.rotation.z = calm ? 0 : Math.sin(t * 1.3) * 0.04 + Math.sin(t * 17) * 0.07 * fret;
+    this.fill.color.lerpColors(LANTERN_FILL, CRYSTAL_FILL, blue);
+    this.fill.intensity = 0.95 - 0.3 * this.gone + 0.6 * blue;
+    this.sun.color.lerpColors(LANTERN_SUN, CRYSTAL_SUN, blue);
+    this.sun.intensity = 1.5 - 0.85 * this.gone + 0.6 * blue;
+    this.crystalLight.position.set(this.spots.main, 2.4, 0.9);
+    this.crystalLight.intensity = blue * (calm ? 15 : 15 + Math.sin(t * 1.6) * 1.5);
   }
 
   override dispose() {

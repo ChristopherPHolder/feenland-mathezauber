@@ -268,21 +268,71 @@ const py = (y: number) => FLOOR - y * 100;
           stroke-width="7"
         />
       </g>
-      <g class="curtain" [class.closed]="frame().curtain">
+      @if (gone() > 0) {
+        <rect
+          class="dim"
+          x="-400"
+          y="-300"
+          width="1800"
+          height="800"
+          fill="#5a1a00"
+          [attr.opacity]="gone() * 0.3"
+        />
+      }
+      <g class="curtain" [class.closed]="frame().curtain" [class.slips]="frame().restless">
         <path class="half left" d="M-420 -60H502V500H-420z" fill="#b92a4c" />
         <path class="half right" d="M498 -60H1420V500H498z" fill="#a92444" />
       </g>
+      @if (gone() > 0.75) {
+        <g class="corn">
+          @for (flake of corn; track $index) {
+            @if (frame().restless || $index % 4 === 0) {
+              <path
+                [style.--i]="$index % 7"
+                [attr.transform]="'translate(' + flake[0] + ' ' + flake[1] + ')'"
+                d="M-9 2a7 7 0 0 1 3-11a7 7 0 0 1 12 0a7 7 0 0 1 3 11a7 7 0 0 1-9 5a7 7 0 0 1-9-5z"
+                fill="#fff6dc"
+                stroke="#e2b04a"
+                stroke-width="2.5"
+              />
+            }
+          }
+        </g>
+      }
       <g class="house">
         @for (head of audience; track $index) {
           <g
             class="guest"
             [class.claps]="frame().cheers > 0 && happy()"
-            [class.restless]="frame().restless"
+            [class.bored]="gone() > 0.3"
+            [class.restless]="gone() > 0.75"
             [style.--i]="$index"
           >
             <circle [attr.cx]="head[0]" cy="610" r="46" [attr.fill]="head[1]" />
             <circle [attr.cx]="+head[0] - 30" cy="572" r="16" [attr.fill]="head[1]" />
             <circle [attr.cx]="+head[0] + 30" cy="572" r="16" [attr.fill]="head[1]" />
+            @if (gone() > 0.3 + $index * 0.13) {
+              <g [attr.transform]="'translate(' + (+head[0] + 62) + ' 540)'">
+                <path
+                  d="M-24 34L-30 14A32 25 0 1 1-12 22z"
+                  fill="#fff"
+                  stroke="#6d1730"
+                  stroke-width="4"
+                />
+                <path
+                  [attr.d]="
+                    gone() > 0.75
+                      ? 'M-19 3l7-12 7 18 7-18 7 18 8-14'
+                      : 'M-12-8H0L-12 8H0M8-4h9L8 6h9'
+                  "
+                  fill="none"
+                  stroke="#6d1730"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </g>
+            }
           </g>
         }
       </g>
@@ -299,7 +349,11 @@ export class TheatreScene {
   readonly still = input(false);
 
   protected readonly viewBox = computed(() =>
-    this.bare() ? `${px(-STAGE.half)} 60 ${STAGE.half * 200} 470` : '0 -20 1000 640',
+    this.bare()
+      ? `${px(-STAGE.half)} 60 ${STAGE.half * 200} 470`
+      : this.frame().timed
+        ? '0 -56 1000 676'
+        : '0 -20 1000 640',
   );
   protected readonly look = computed(() => PLACE_LOOKS[this.frame().place]);
   protected readonly trays = computed(() =>
@@ -309,6 +363,16 @@ export class TheatreScene {
   protected readonly happy = computed(() =>
     this.frame().tableau.puppets.some((puppet) => puppet.act === 'happy'),
   );
+  /** How bored the audience is: 0 without a timer, 1 when its patience is over. */
+  protected readonly gone = computed(() => {
+    const { restless, patience } = this.frame();
+    return restless ? 1 : patience === null ? 0 : 1 - patience;
+  });
+  /** Popcorn on the front edge of the stage. */
+  protected readonly corn = Array.from({ length: 34 }, (_, n) => [
+    70 + ((n * 263) % 860),
+    496 + ((n * 37) % 4) * 9,
+  ]);
   protected readonly puppetShapes = puppetArt;
   protected readonly nightStars = [
     [120, 120, 5],

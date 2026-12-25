@@ -20,6 +20,8 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
+  type TimeTrackState,
 } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
@@ -77,6 +79,7 @@ import {
   mostDraws,
   newsOf,
   parseFairPace,
+  POINTS,
   roundStars,
   sameCombo,
   withComeback,
@@ -175,6 +178,7 @@ const HURRY_SECONDS = 5;
     RewardBurst,
     RouterLink,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, FairSounds],
   templateUrl: './fair.html',
@@ -233,6 +237,14 @@ export class Fair {
   protected readonly secondsLeft = this.lantern.secondsLeft;
   protected readonly lanternTotal = this.lantern.total;
   protected readonly lanternShare = this.lantern.share;
+  protected readonly prize = `+${POINTS.spark}`;
+  /** The time track over the stall: until the guest is served, and until the bonus is paid. */
+  protected readonly track = computed<TimeTrackState | null>(() => {
+    const { gone, solved, complete } = this.round();
+    if (!this.timed() || !this.lanternTotal() || complete) return null;
+    if (solved) return gone ? null : 'won';
+    return gone ? 'over' : 'running';
+  });
   protected readonly banner = signal<FairMessageKey | null>(null);
   protected readonly newBest = signal(false);
   /** This round has just switched a part of the fair on. */
@@ -336,6 +348,7 @@ export class Fair {
       places: this.stage().turns.length + MAX_COMEBACKS,
       lit: this.scores.lit(),
       finale: this.finale(),
+      timed: this.timed(),
       timer:
         this.timed() && this.lanternTotal() && !round.solved
           ? round.gone
@@ -357,7 +370,7 @@ export class Fair {
     const round = this.round();
     if (task.kind !== 'wheel' || round.solved) return [];
     const { width, height } = this.size();
-    const stall = stallFor(width, height);
+    const stall = stallFor(width, height, this.timed());
     const wheel = placeWheel(stall);
     const count = round.fields.length;
     // As wide as the slice is where its symbol sits.
@@ -380,7 +393,7 @@ export class Fair {
   protected readonly bagTaps = computed(() => {
     if (this.task().kind !== 'bags' || this.round().solved) return [];
     const { width, height } = this.size();
-    const stall = stallFor(width, height);
+    const stall = stallFor(width, height, this.timed());
     return placeBags(stall, 2).map(({ x, y, r }, n) => ({
       side: n ? ('right' as const) : ('left' as const),
       ...project(stall, x, y),

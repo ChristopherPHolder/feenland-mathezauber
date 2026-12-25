@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { FactMemory } from '../../core/facts/fact-memory';
 import { guideCounter } from '../../core/guide-counter';
@@ -121,6 +122,7 @@ const HURRY_SECONDS = 5;
     RewardBurst,
     RouterLink,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, LakeSounds],
   templateUrl: './lake.html',
@@ -175,6 +177,8 @@ export class LanternLake {
   protected readonly newBest = signal(false);
   protected readonly newLight = signal(false);
   protected readonly gain = signal(0);
+  /** The lantern went down while the candle burned: how much of it was left. */
+  protected readonly spark = signal<number | null>(null);
   private readonly candle = countdown(() => this.sounds.play('out'));
   protected readonly secondsLeft = this.candle.secondsLeft;
   protected readonly candleTotal = this.candle.total;
@@ -211,6 +215,16 @@ export class LanternLake {
   protected readonly candleSeconds = computed(() =>
     this.candleTotal() ? this.secondsLeft() : paceSeconds(this.pace()),
   );
+  /** The next candle stands on the track while the rival plays; none is needed on a full lake. */
+  protected readonly track = computed(() => {
+    if (!this.timed() || this.complete()) return null;
+    const won = this.spark();
+    if (won !== null) return { share: won, state: 'won' as const };
+    if (this.match().end) return null;
+    if (!this.candleTotal()) return { share: 1, state: 'running' as const };
+    const share = this.candleShare();
+    return { share, state: share > 0 ? ('running' as const) : ('over' as const) };
+  });
   /** The longest row of numbers of this level: the desk keeps room for it on every lake. */
   protected readonly most = computed(() =>
     Math.max(...this.stage().plans.flatMap(({ stones }) => stones.map((row) => row.length))),
@@ -255,7 +269,7 @@ export class LanternLake {
   protected readonly size = signal({ width: 0, height: 0 });
   private readonly at = computed(() => {
     const { cols, rows } = this.stage();
-    return layoutFor(this.size().width, this.size().height, { cols, rows });
+    return layoutFor(this.size().width, this.size().height, { cols, rows }, this.timed());
   });
   protected readonly pads = computed(() => {
     const { lake, struck, end } = this.match();
@@ -315,6 +329,8 @@ export class LanternLake {
           : this.started() && lake.turn === 1 && !this.friends() && !end
             ? 'think'
             : 'wait',
+      timed: this.timed(),
+      candle: this.timed() && this.candleTotal() > 0 ? this.candleShare() : null,
     };
   });
   protected readonly loadWorld = earlyWorld<LakeFrame>(() =>
@@ -461,6 +477,7 @@ export class LanternLake {
   private beginTurn() {
     const match = this.match();
     this.solved.set(null);
+    this.spark.set(null);
     this.note.set(null);
     if (match.windy) {
       // Nothing fitted: the other firefly is blown on before the turn begins.
@@ -536,6 +553,7 @@ export class LanternLake {
       return;
     }
     if (counts && !before.slipped) this.facts.known(sumText(before));
+    this.spark.set(inTime ? this.candleShare() : null);
     this.candle.clear();
     this.busy.set(true);
     this.note.set(null);
@@ -571,6 +589,7 @@ export class LanternLake {
     if (!match.end || this.complete()) return;
     this.stopTimers();
     if (!matchOver(match)) {
+      this.spark.set(null);
       this.match.set(nextLake(match));
       this.solved.set(null);
       this.note.set(null);

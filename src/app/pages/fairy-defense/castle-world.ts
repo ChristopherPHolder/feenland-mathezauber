@@ -30,7 +30,7 @@ import { approach, clamp01, easeOut, easeOutBack, shake, smooth } from '../../sh
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
-import type { CastleFrame } from './castle-frame';
+import { type CastleFrame, OPEN_ROOM } from './castle-frame';
 import {
   Billboard,
   blobShadow,
@@ -39,6 +39,7 @@ import {
   buildGate,
   buildGround,
   buildRock,
+  buildScars,
   buildShieldRing,
   buildTree,
   COLOURS,
@@ -92,13 +93,13 @@ const FAIRY_ACROSS = 0.7;
 /** Camera angles for upright and wide scenes. */
 const YAW = { upright: -0.56, wide: -0.08 };
 const PITCH = { upright: 0.36, wide: 0.17 };
-const START_S = 6.2;
-const STEP_S = [START_S, 5.1, 4.0];
+const START_S = 7;
+const STEP_S = [START_S, 5.5, 4];
 /** Where a monster that gets past every stone stomps to, right at the gate. */
 const RUSH_S = 2.7;
 /** It charges past the fairy on the gate's side of the path, not through her. */
 const RUSH_ACROSS = -0.75;
-const WAIT_S = 8.6;
+const WAIT_S = 9.4;
 /** The stones on the path: one under each step, the last one just before the gate. */
 const MARKER_S = [STEP_S[1], STEP_S[2], RUSH_S + 0.4];
 const MONSTER_HEIGHT = 1.75;
@@ -132,8 +133,13 @@ const POP = 0.3;
 const POOF = 0.42;
 /** Little helper fairies that live round the towers. */
 const HELPER_HEIGHT = 0.82;
-/** Pixels kept clear for the HUD at the top and a little air on the other sides. */
-const MARGIN = { top: 70, bottom: 6, side: 8 };
+/** Pixels of air left and right of the battle; the page says what lies over the rest. */
+const SIDE = 8;
+/**
+ * While the time runs, the creature marches on: at the very end it has come this share of the way
+ * to its next stone.
+ */
+const MARCH = 0.85;
 
 /** Writes the point `s` metres along the path (and `across` it, `y` up) into `out`. */
 const alongInto = (out: Vector3, s: number, across = 0, y = 0) =>
@@ -157,6 +163,7 @@ const TINTS = {
   duskSky: new Color('#8e98b8'),
   spark: new Color('#fff3a0'),
   dust: new Color('#efe2c4'),
+  smoke: new Color('#8d8794'),
   puff: new Color('#fff4fb'),
   puffPink: new Color('#ffd2e6'),
   heart: new Color('#ff5c9a'),
@@ -209,8 +216,13 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   private readonly backdrop: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly gate: Group;
   private readonly flags: Mesh[] = [];
+  /** What each lost heart leaves on the castle, in order. */
+  private readonly scars: readonly Group[];
+  private smokeIn = 0;
   private flagRest?: Float32Array;
   private windowLight?: MeshBasicMaterial;
+  /** The left tower's roof: the second blow bends it. */
+  private roof?: Mesh;
   /** Shapes and materials of the defender, shared while she changes looks. */
   private readonly kit = new Kit();
   /** The defender: the player's avatar (issue #541), dressed by the first frame. */
@@ -316,6 +328,10 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   private footfall = 0;
   private walking = 0;
   private danceBeat = -1;
+  /** How far the creature has marched while the time runs: 0 to 1, the share of the time gone. */
+  private march = 0;
+  /** The room the camera frames right now: it glides to the one in the state. */
+  private room: { top: number; right: number; bottom: number } | null = null;
   // Moods that ease in and out: a monster near the gate, a wave lost, a wave won.
   private alarm = 0;
   private dim = 0;
@@ -356,16 +372,17 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.gate = buildGate();
     this.gate.position.copy(GATE_SPOT);
     this.gate.scale.setScalar(GATE_SCALE);
-    // Its arch faces the path, turned a little toward the camera.
-    this.gate.rotation.y = Math.PI / 2 + PATH_ANGLE - 0.75;
     for (const child of this.gate.children) {
       if (!(child instanceof Mesh)) continue;
       if (child.name === 'flag') this.flags.push(child);
+      if (child.name === 'roof') this.roof = child;
       if (child.name === 'window') this.windowLight = child.material as MeshBasicMaterial;
     }
     const flagGeometry = this.flags[0]?.geometry as BufferGeometry | undefined;
     if (flagGeometry)
       this.flagRest = flagGeometry.getAttribute('position').array.slice() as Float32Array;
+    this.scars = buildScars();
+    this.gate.add(...this.scars);
     scene.add(this.gate);
     this.dress();
 
@@ -635,7 +652,11 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     const previous = this.frame;
     this.frame = next;
     this.dressHero(next.hero);
-    if (!previous) return this.sync(next);
+    if (!previous) {
+      this.room = null;
+      this.layout(this.camera.aspect);
+      return this.sync(next);
+    }
     if (next.boss !== previous.boss) this.layout(this.camera.aspect);
     // Shield rings follow the creature count; a fact coming back mid-round only walks in.
     if (next.boss !== previous.boss || (next.boss && next.encounters !== previous.encounters))
@@ -866,6 +887,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       this.lastS = WAIT_S;
     }
     this.monsterS = START_S;
+    this.march = 0;
     this.stepAt = this.wrongAt = -99;
     this.rushStay = false;
   }
@@ -947,14 +969,18 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.yaw = MathUtils.lerp(YAW.upright, YAW.wide, wide);
     this.pitch = MathUtils.lerp(PITCH.upright, PITCH.wide, wide);
     this.badgeSize = MathUtils.lerp(1.5, 1, wide);
+    // The arch faces the path and the child alike, so every crack in the front shows.
+    this.gate.rotation.y = Math.PI / 2 + PATH_ANGLE - 0.75 + (this.yaw - YAW.wide);
     // On an upright screen the width decides the size and leaves spare height. The characters
     // sit low in it, so the spare room is painted sky above them, not empty grass in front.
     const lift = 0.35 * (1 - wide);
     const points = this.keyPoints();
     // The room left between the HUD and the edges, in normalised device units.
-    const roomWidth = 2 - (4 * MARGIN.side) / this.width;
-    const roomHeight = 2 - (2 * (MARGIN.top + MARGIN.bottom)) / this.height;
-    const middleY = (MARGIN.bottom - MARGIN.top) / this.height;
+    const { top, right: beside, bottom } = (this.room ??= { ...(this.frame?.room ?? OPEN_ROOM) });
+    const roomWidth = Math.max(0.5, 2 - (4 * SIDE + 2 * beside) / this.width);
+    const roomHeight = Math.max(0.5, 2 - (2 * (top + bottom)) / this.height);
+    const middleX = -beside / this.width;
+    const middleY = (bottom - top) / this.height;
     this.target.set(0, 0, 0);
     for (const point of points) this.target.add(point);
     this.target.multiplyScalar(1 / points.length);
@@ -980,7 +1006,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       right.setFromMatrixColumn(camera.matrixWorld, 0);
       up.setFromMatrixColumn(camera.matrixWorld, 1);
       this.target
-        .addScaledVector(right, box.x * halfHeight * aspect)
+        .addScaledVector(right, (box.x - middleX) * halfHeight * aspect)
         .addScaledVector(up, (box.y - middleY + low) * halfHeight);
     }
     this.place(this.distance, 0);
@@ -1045,6 +1071,24 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     };
   }
 
+  /** The camera glides to a new frame when a line more or less lies over the picture. */
+  private glide(dt: number, calm: boolean) {
+    const to = this.frame?.room;
+    const room = this.room;
+    if (!to || !room) return;
+    const far = Math.max(
+      Math.abs(to.top - room.top),
+      Math.abs(to.right - room.right),
+      Math.abs(to.bottom - room.bottom),
+    );
+    if (far === 0) return;
+    const share = calm || far < 1 ? 1 : 1 - Math.exp(-dt * 7);
+    room.top += (to.top - room.top) * share;
+    room.right += (to.right - room.right) * share;
+    room.bottom += (to.bottom - room.bottom) * share;
+    this.layout(this.camera.aspect);
+  }
+
   /** Puts the camera `distance` from the target along the framing angles, plus a drift. */
   private place(distance: number, drift: number) {
     const yaw = this.yaw + drift * 0.035;
@@ -1105,6 +1149,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.dim = approach(this.dim, lost ? 1 : 0, 1.8, step);
     this.joy = approach(this.joy, frame.phase === 'complete' ? 1 : 0, 2.5, step);
 
+    this.glide(dt, calm);
     // Camera: a slow drift for parallax, and a shake when something hits (never when calm).
     const drift = calm || frame.paused ? 0 : Math.sin(t * 0.21) * 1.0 + Math.sin(t * 0.13) * 0.5;
     this.place(this.distance, drift);
@@ -1132,6 +1177,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.updateImpact(now);
     this.updateHearts(now);
     this.updateCastle(t, calm);
+    this.updateScars(frame, step, calm);
     this.updateHelpers(frame, now, t, step, calm, faceYaw);
     this.updateButterflies(now, faceYaw);
     this.updateShards(now, step);
@@ -1271,7 +1317,16 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     yaw: number,
   ) {
     const target = STEP_S[Math.min(frame.approach, 2)];
-    let s = target;
+    // The timer is the creature itself: it marches on while the child thinks.
+    const next = STEP_S[frame.approach + 1] ?? RUSH_S + 0.5;
+    if (frame.phase === 'ready' || frame.phase === 'casting')
+      this.march = calm
+        ? frame.pressure
+        : frame.pressure < this.march
+          ? 0
+          : approach(this.march, frame.pressure, 2.5, dt);
+    else if (frame.phase !== 'transforming') this.march = 0;
+    let s = MathUtils.lerp(target, next, this.march * MARCH);
     let air = 0;
     let tilt = 0;
     let stretch = 0;
@@ -1781,6 +1836,34 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.fill.intensity = 1.5 * (1 - dim * 0.3);
     this.backdrop.material.color.copy(TINTS.white).lerp(TINTS.dusk, dim * 0.6);
     (this.scene.background as Color).copy(TINTS.sky).lerp(TINTS.duskSky, dim * 0.6);
+  }
+
+  /** A castle that lost a heart shows it: cracks, a bent roof, and smoke until the wave ends. */
+  private updateScars(frame: CastleFrame, dt: number, calm: boolean) {
+    const won = frame.phase === 'complete';
+    // The blow has to land before anything breaks.
+    const landed = this.now >= this.crackAt + CRACK_AT;
+    const hits = won ? 0 : 3 - frame.hearts - (landed || this.crackAt < 0 ? 0 : 1);
+    this.scars.forEach((scar, n) => (scar.visible = n < hits));
+    if (this.roof) this.roof.rotation.z = hits >= 2 ? -0.3 : 0;
+    if (hits < 1 || calm || frame.paused) return;
+    this.smokeIn -= dt;
+    if (this.smokeIn > 0) return;
+    this.smokeIn = 0.42 / hits;
+    const side = hits > 1 && Math.random() < 0.5 ? -1 : 1;
+    const from = this.gate.localToWorld(this.scratch.set(side * 1.35, 2.3, 0.6));
+    this.puffs.emit(
+      from.x + (Math.random() - 0.5) * 0.2,
+      from.y,
+      from.z,
+      0.12,
+      0.55 + Math.random() * 0.3,
+      0,
+      TINTS.smoke,
+      1.7,
+      -0.1,
+      0.55,
+    );
   }
 
   /** The two little fairies circle the towers, guard the gate in danger and party on a win. */

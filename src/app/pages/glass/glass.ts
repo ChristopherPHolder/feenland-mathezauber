@@ -22,6 +22,7 @@ import {
   PlayBar,
   RewardBurst,
   RewardBurstKind,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { LocaleService } from '../../core/locale';
@@ -55,6 +56,7 @@ import {
   type GlassPace,
   kilnSeconds,
   parseGlassPace,
+  POINTS,
   RAINBOW_STREAK,
   type Task,
   towerDone,
@@ -62,6 +64,7 @@ import {
   viewMismatches,
   withEncore,
 } from './glass-tasks';
+import { GlassChill } from './glass-chill';
 import { glassText, GlassMessageKey } from './glass-messages';
 import { BoardPiece, GlassOutline, OUTLINE_MARGIN } from './glass-outline';
 import { GlassPane } from './glass-pane';
@@ -209,6 +212,8 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
 @Component({
   selector: 'app-glass',
   imports: [
+    GlassChill,
+    TimeTrack,
     OutsideBook,
     CollectionRow,
     LevelRow,
@@ -396,6 +401,8 @@ export class Glass {
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly kilnShare = this.kiln.share;
+  /** What a window finished by a burning fire earns on top. */
+  protected readonly hotPrize = `+${POINTS.hot}`;
 
   // ---- Mirror ---------------------------------------------------------------------------------
 
@@ -568,7 +575,8 @@ export class Glass {
       reach: this.reach(),
       own: this.own(),
       turn: this.turn(),
-      kiln: round.phase === 'fired' || round.cooled ? (round.cooled ? 0 : null) : timer,
+      timed: this.timed(),
+      kiln: round.phase === 'fired' ? null : round.cooled ? 0 : timer,
       customer: this.customer(),
       gallery: this.galleryArt(),
       finished: round.complete,

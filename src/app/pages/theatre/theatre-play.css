@@ -99,61 +99,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.patience-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #fbeee6;
-  stroke: #ead2c4;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #b3541e;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.patience-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid #ead2c4;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-
 /* The stage and the cards */
 .play-area {
   display: grid;
@@ -224,6 +169,13 @@
   font-weight: 600;
   text-align: center;
   box-shadow: 0 6px 18px #0004;
+}
+/* Below the time track. */
+.board.timed .banner {
+  top: 56px;
+}
+.board.timed .sum-poster {
+  top: 56%;
 }
 .banner.gold {
   background: linear-gradient(#ffe680, #ffc21a);
@@ -452,8 +404,7 @@
   stroke-linecap: round;
 }
 .card:focus-visible,
-.replay:focus-visible,
-.timer-off:focus-visible {
+.replay:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -742,10 +693,6 @@
   }
   .chip-short {
     display: inline;
-  }
-  .hud:has(.golden-chip) .seconds,
-  .hud:has(.slot.comeback) .seconds {
-    display: none;
   }
 }
 /* Many cards on a narrow panel: four in two rows, five as three and two. */

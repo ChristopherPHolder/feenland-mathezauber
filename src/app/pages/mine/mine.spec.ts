@@ -93,6 +93,14 @@ function press(fixture: ComponentFixture<Mine>, text: string, times = 1) {
   }
 }
 
+/** Fills the cart with the number on the scroll and sends it. */
+function fillCart(fixture: ComponentFixture<Mine>) {
+  const { orders, index } = internals(fixture).round();
+  press(fixture, en.addBars, Math.floor(orders[index]!.a / 10));
+  press(fixture, en.addGems, orders[index]!.a % 10);
+  press(fixture, en.send);
+}
+
 describe('The Gem Mine', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -493,12 +501,13 @@ describe('The Gem Mine', () => {
     expect(element(fixture).querySelector('.lode-chip')).not.toBeNull();
   });
 
-  it('burns the lantern down and lights a new one without the bonus', () => {
+  it('burns the lantern down, stays dark by crystal light and lights up again without the bonus', () => {
     localStorage.setItem('feenland.mine-pace.v1', 'fast');
     const fixture = setup('mine-1');
     const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
-    expect(element(fixture).querySelector('.lantern-chip')).not.toBeNull();
+    const track = () => element(fixture).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('running');
     // The oil lasts as long as the order takes on Fast: about 15 s for a first-level build.
     step(fixture, 30000);
     fixture.detectChanges();
@@ -506,7 +515,31 @@ describe('The Gem Mine', () => {
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
     fixture.detectChanges();
-    expect(element(fixture).querySelector('.lantern-chip.relit')).not.toBeNull();
+    expect(track()!.dataset['state']).toBe('over');
+    expect(element(fixture).querySelector('app-mine-scene.is-out')).not.toBeNull();
+    // Nothing lights it again but the finished order, and that one has lost the bonus.
+    step(fixture, 5000);
+    expect(track()!.dataset['state']).toBe('over');
+    fillCart(fixture);
+    expect(internals(fixture).round().phase).toBe('sent');
+    expect(track()).toBeNull();
+    expect(element(fixture).querySelector('app-mine-scene.is-out')).toBeNull();
+    expect(element(fixture).querySelector('ui-reward-burst')!.textContent).not.toContain(
+      en.badgeLantern,
+    );
+  });
+
+  it('sends the bonus off with a cart sent in time, and shows no track without a lantern', () => {
+    localStorage.setItem('feenland.mine-pace.v1', 'fast');
+    const fixture = setup('mine-1');
+    start(fixture);
+    fillCart(fixture);
+    const track = () => element(fixture).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('won');
+    track()!.querySelector<HTMLButtonElement>('.off')!.click();
+    fixture.detectChanges();
+    expect(track()).toBeNull();
+    expect(element(fixture).querySelector('.board.timed')).toBeNull();
   });
 
   it('opens the how-to film from ? with other numbers when the order matches the film', () => {

@@ -1,11 +1,11 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { Icon } from '@feenland/ui';
+import { Icon, TimeFigure } from '@feenland/ui';
 import { LocaleService } from '../../../core/locale';
 import { gameText, GameMessageKey } from '../game-messages';
 import { TOTAL_WAVES } from '../waves';
 @Component({
   selector: 'app-wave-path',
-  imports: [Icon],
+  imports: [Icon, TimeFigure],
   template: `<h2 id="wave-path-title">{{ t('chooseWave') }}</h2>
     <p class="wave-status">
       {{ t('savedWaves', { n: completed().length }) }}
@@ -16,7 +16,13 @@ import { TOTAL_WAVES } from '../waves';
     </p>
     <ol class="wave-path" aria-labelledby="wave-path-title">
       @for (wave of waves; track wave) {
-        <li>
+        <li
+          [style.--wide]="place(wave, 10)"
+          [style.--narrow]="place(wave, 5)"
+          [attr.data-wide]="leadsTo(wave, 10)"
+          [attr.data-narrow]="leadsTo(wave, 5)"
+          [class.walked]="done().has(wave)"
+        >
           <button
             type="button"
             [class.done]="done().has(wave)"
@@ -39,10 +45,14 @@ import { TOTAL_WAVES } from '../waves';
                   </svg>
                 }
               </span>
-            } @else {
-              <ui-icon [kind]="done().has(wave) ? 'check' : wave % 5 === 0 ? 'cup' : 'gem'" />
+            } @else if (done().has(wave)) {
+              <ui-icon kind="check" />
             }
           </button>
+          <!-- A big creature guards every fifth wave until it is won. -->
+          @if (wave % 5 === 0 && !done().has(wave)) {
+            <ui-time-figure class="guard" kind="monster" aria-hidden="true" />
+          }
         </li>
       }
     </ol>`,
@@ -62,30 +72,93 @@ import { TOTAL_WAVES } from '../waves';
       color: #4c6079;
       margin: 4px 0 0;
     }
+    /* A road across the meadow, from the first wave to the last: back and forth, row by row. */
     .wave-path {
       display: grid;
       grid-template-columns: repeat(10, minmax(0, 1fr));
-      gap: 12px;
+      gap: 22px 0;
+      margin: 14px 0 0;
+      padding: 26px 14px 18px;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 12% 20%, #a4dc8a 0 9%, #a4dc8a00 9.4%),
+        radial-gradient(circle at 88% 78%, #a4dc8a 0 8%, #a4dc8a00 8.4%),
+        radial-gradient(circle at 55% 48%, #a4dc8a 0 6%, #a4dc8a00 6.4%), #8fce78;
       list-style: none;
-      padding: 14px 0 0;
-      margin: 0;
+    }
+    li {
+      position: relative;
+      display: grid;
+      grid-area: var(--wide);
+      place-items: center;
+    }
+    /* The stretch of road to the next stone. */
+    li::before {
+      content: '';
+      position: absolute;
+      top: calc(50% - 13px);
+      left: 50%;
+      width: 100%;
+      height: 26px;
+      border-block: 4px solid #c99b57;
+      background: #f3d9a4;
+    }
+    li.walked::before {
+      border-color: #d99a1c;
+      background: #ffd95e;
+    }
+    li[data-wide='left']::before {
+      left: -50%;
+    }
+    li[data-wide='down']::before {
+      top: 50%;
+      left: calc(50% - 13px);
+      width: 26px;
+      height: calc(100% + 22px);
+      border-block: 0;
+      border-inline: 4px solid #c99b57;
+    }
+    li.walked[data-wide='down']::before {
+      border-color: #d99a1c;
+    }
+    li[data-wide='end']::before {
+      content: none;
     }
     .wave-path button {
-      width: 100%;
-      min-height: 68px;
+      position: relative;
+      z-index: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 10px 4px;
-      border: 2px solid #75857a;
-      border-radius: 16px;
-      color: #172555;
+      gap: 1px;
+      width: 66px;
+      height: 66px;
+      padding: 0;
+      border: 4px solid #8a7a5c;
+      border-radius: 50%;
       background: #fff9e9;
+      box-shadow:
+        0 5px 0 #6d5f45,
+        0 9px 10px #1c4a2a55;
+      color: #172555;
       font-size: 22px;
       font-weight: 600;
+      line-height: 1.1;
       cursor: pointer;
+    }
+    .wave-path button:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #6d5f45;
+    }
+    .guard {
+      position: absolute;
+      top: -20px;
+      right: calc(50% - 50px);
+      z-index: 2;
+      width: 38px;
+      height: 38px;
+      pointer-events: none;
     }
     .wave-path button:hover {
       background: #fff1cb;
@@ -130,16 +203,19 @@ import { TOTAL_WAVES } from '../waves';
       fill: #f4b622;
       stroke: #8a5300;
     }
-    .wave-path .done {
-      background: #dfefe3;
-      border-color: #28604b;
-    }
     .wave-path .boss {
+      width: 76px;
+      height: 76px;
       border-color: #87502c;
+      font-size: 26px;
+    }
+    .wave-path .done {
+      border-color: #28604b;
+      background: #dfefe3;
     }
     /* The wave Play starts wears the app pink, like the current level in every other game. */
     .wave-path .next {
-      border-color: var(--pink);
+      border-color: var(--paper);
       background: var(--pink);
       color: var(--paper);
       stroke: var(--paper);
@@ -147,17 +223,73 @@ import { TOTAL_WAVES } from '../waves';
     .wave-path .next:hover {
       background: var(--pink-hover);
     }
+    @media (prefers-reduced-motion: no-preference) {
+      .wave-path .next {
+        animation: beckon 1.1s ease-in-out infinite alternate;
+      }
+    }
+    @keyframes beckon {
+      to {
+        transform: translateY(-5px) scale(1.06);
+      }
+    }
+    :host-context(.calm-motion) .next {
+      animation: none;
+    }
     @media (max-width: 700px) {
       :host {
         padding: 16px;
       }
       .wave-path {
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 8px;
+        gap: 16px 0;
+        padding-inline: 4px;
+      }
+      li {
+        grid-area: var(--narrow);
+      }
+      li[data-narrow]::before {
+        content: '';
+        top: calc(50% - 11px);
+        left: 50%;
+        width: 100%;
+        height: 22px;
+        border-inline: 0;
+        border-block: 4px solid #c99b57;
+      }
+      li.walked[data-narrow]::before {
+        border-color: #d99a1c;
+      }
+      li[data-narrow='left']::before {
+        left: -50%;
+      }
+      li[data-narrow='down']::before {
+        top: 50%;
+        left: calc(50% - 11px);
+        width: 22px;
+        height: calc(100% + 16px);
+        border-block: 0;
+        border-inline: 4px solid #c99b57;
+      }
+      li.walked[data-narrow='down']::before {
+        border-color: #d99a1c;
+      }
+      li[data-narrow='end']::before {
+        content: none;
       }
       .wave-path button {
-        min-height: 60px;
-        font-size: 20px;
+        width: 54px;
+        height: 54px;
+        font-size: 19px;
+      }
+      .wave-path .boss {
+        width: 60px;
+        height: 60px;
+        font-size: 21px;
+      }
+      .tile-stars svg {
+        width: 13px;
+        height: 13px;
       }
     }
   `,
@@ -179,6 +311,17 @@ export class WavePathComponent {
   }
   protected readonly waves = Array.from({ length: TOTAL_WAVES }, (_, i) => i + 1);
   protected readonly done = computed(() => new Set(this.completed()));
+  /** The road runs right, then back left, row by row. */
+  protected place(wave: number, perRow: number) {
+    const along = (wave - 1) % perRow;
+    const row = Math.floor((wave - 1) / perRow);
+    return `${row + 1} / ${row % 2 ? perRow - along : along + 1}`;
+  }
+  protected leadsTo(wave: number, perRow: number) {
+    if (wave === TOTAL_WAVES) return 'end';
+    if (wave % perRow === 0) return 'down';
+    return Math.floor((wave - 1) / perRow) % 2 ? 'left' : 'right';
+  }
   private readonly i = inject(LocaleService);
   protected t(key: GameMessageKey, values: Record<string, number> = {}) {
     return gameText(this.i.locale(), key, values);
