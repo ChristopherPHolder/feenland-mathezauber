@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { layoutFor, padBox, project, rivalSize } from './lake-layout';
+import { layoutFor, padBox, project, rivalSize, trackInset } from './lake-layout';
 
 const GRIDS = [
   { cols: 4, rows: 4 },
@@ -17,27 +17,37 @@ const BOXES: readonly (readonly [string, number, number])[] = [
 ];
 
 describe('where everything lies on the lake', () => {
-  it.each(BOXES)('%s: all pads and the rival are in the picture', (_, width, height) => {
+  const everythingFits = (width: number, height: number, timed: boolean) => {
+    // What the time track covers is not free.
+    const top = timed ? trackInset(height) - 2 : 0;
     for (const grid of GRIDS) {
-      const at = layoutFor(width, height, grid);
+      const at = layoutFor(width, height, grid, timed);
       for (let pad = 0; pad < grid.cols * grid.rows; pad++) {
         const box = padBox(at, pad, true);
         expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(top);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
         expect(box.y + box.height).toBeLessThanOrEqual(height);
         expect(box.label.y).toBeGreaterThan(0);
       }
       const size = rivalSize(grid);
       const head = project(at, at.rival.x, 1.3 * size, at.rival.z - 0.3 * size);
-      expect(head.y).toBeGreaterThanOrEqual(0);
+      expect(head.y).toBeGreaterThanOrEqual(top);
       expect(head.x - 0.6 * size * at.scale).toBeGreaterThanOrEqual(0);
     }
-  });
+  };
+
+  it.each(BOXES)('%s: all pads and the rival are in the picture', (_, width, height) =>
+    everythingFits(width, height, false),
+  );
+
+  it.each(BOXES)('%s: they still are under the time track', (_, width, height) =>
+    everythingFits(width, height, true),
+  );
 
   it.each(BOXES)('%s: a finger finds its pad', (_, width, height) => {
     for (const grid of GRIDS) {
-      const at = layoutFor(width, height, grid);
+      const at = layoutFor(width, height, grid, true);
       const boxes = Array.from({ length: grid.cols * grid.rows }, (__, pad) => padBox(at, pad));
       for (const box of boxes) {
         expect(box.width).toBeGreaterThanOrEqual(30);

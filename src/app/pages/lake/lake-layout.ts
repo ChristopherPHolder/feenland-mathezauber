@@ -7,8 +7,8 @@
 export const PITCH = (57 * Math.PI) / 180;
 /** From the camera to the middle of the lake: far away, so the pads at the back stay big. */
 export const DISTANCE = 34;
-const SIN = Math.sin(PITCH);
-const COS = Math.cos(PITCH);
+export const SIN = Math.sin(PITCH);
+export const COS = Math.cos(PITCH);
 /** Half a pad's width; between two pads there is water. */
 export const PAD = 0.455;
 /** How high the number sits on a lantern. */
@@ -59,15 +59,23 @@ export const rivalSize = ({ rows }: Grid): number => 0.76 + (rows - 4) * 0.12;
 
 const DEFAULT = { width: 366, height: 372 };
 
-/** Fits the lake and the rival into a box of so many pixels: behind the pads, or beside them. */
-export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid): Layout {
+/** What the time track takes off the top of a scene this high. */
+export const trackInset = (height: number): number => (height < 300 ? 40 : 50);
+
+/**
+ * Fits the lake and the rival into a box of so many pixels: behind the pads, or beside them.
+ * With a timer the strip at the top stays free for the time track.
+ */
+export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid, timed = false): Layout {
   const width = boxWidth || DEFAULT.width;
-  const height = boxHeight || DEFAULT.height;
+  const full = boxHeight || DEFAULT.height;
+  const inset = timed ? trackInset(full) : 0;
+  const height = full - inset;
   const { cols, rows } = grid;
   const size = rivalSize(grid);
   const pad = Math.min(8, height * 0.02);
   const fit = (rival: Layout['rival']): Layout => {
-    const unit = { grid, width, height, rival, scale: 1, cx: 0, cy: 0 };
+    const unit = { grid, width, height: full, rival, scale: 1, cx: 0, cy: 0 };
     // The top of the farthest pads, or the rival's head: it leans back, away from the lake.
     const top = Math.min(
       project(unit, 0, 0, -rows / 2).y,
@@ -85,13 +93,24 @@ export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid): Layo
       ...unit,
       scale,
       cx: width / 2 - (scale * (front.x + left)) / 2,
-      cy: pad + spare * 0.5 - scale * top,
+      cy: inset + pad + spare * 0.5 - scale * top,
     };
   };
   const behind = fit({ x: 0, z: -rows / 2 - JETTY, aside: false });
   // A wide, low box has room at the sides and none to spare above.
-  const beside = fit({ x: -cols / 2 - 0.2 - 0.95 * size, z: -rows / 2 + 1.05 * size, aside: true });
+  // Under a time track it sits a little lower: it hops there.
+  const beside = fit({
+    x: -cols / 2 - 0.2 - 0.95 * size,
+    z: -rows / 2 + (timed ? 1.3 : 1.05) * size,
+    aside: true,
+  });
   return beside.scale > behind.scale * 1.08 ? beside : behind;
+}
+
+/** The water beside the pads, from their border to the edge of the picture: left −1, right 1. */
+export function besideThePads({ cx, width, scale, grid }: Layout, side: number) {
+  const pads = grid.cols / 2;
+  return { pads, wide: Math.max(0, (side < 0 ? cx : width - cx) / scale - pads - 1.2) };
 }
 
 /** The box of a pad on the screen, for its button and its number. */

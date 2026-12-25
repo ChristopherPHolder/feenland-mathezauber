@@ -7,6 +7,7 @@ import { recordedRounds } from '../../testing/recorded-rounds';
 import { LanternLake } from './lake';
 import { type Move, movesOf } from './lake-board';
 import { finishes } from './lake-mind';
+import type { LakeFrame } from './lake-frame';
 import type { Match } from './lake-match';
 import { lakeMessages } from './lake-messages';
 
@@ -14,6 +15,7 @@ const en = lakeMessages.en;
 
 interface Internals {
   match: WritableSignal<Match>;
+  frame(): LakeFrame;
   complete(): boolean;
   open(): boolean;
   stars(): number;
@@ -187,7 +189,7 @@ describe('the Lantern Lake', () => {
     const lake = setup('lake-1', { opponent: 'friend', pace: 'fast' });
     lake.click('.start-dock .button');
     expect(lake.text('.status')).toBe(en.pickSun);
-    expect(lake.page.querySelector('.candle')).toBeNull();
+    expect(lake.page.querySelector('ui-time-track')).toBeNull();
     lake.turn();
     lake.ready();
     expect(lake.text('.status')).toBe(en.pickMoon);
@@ -220,6 +222,29 @@ describe('the Lantern Lake', () => {
     lake.ready();
     lake.turn();
     expect(lake.game.match().sparks).toBe(1);
+  });
+
+  it('shows the time on a big track over the lake, and lets the candle in the scene follow', () => {
+    const lake = setup('lake-1', { pace: 'fast' });
+    lake.click('.start-dock .button');
+    const track = () => lake.page.querySelector('.board ui-time-track');
+    expect(track()).not.toBeNull();
+    expect(track()!.getAttribute('data-state')).toBe('running');
+    lake.wait(6000);
+    expect(lake.game.frame().candle).toBeLessThan(0.8);
+    lake.wait(11_000);
+    // The candle is out and stays out until a lantern shines.
+    expect(track()!.getAttribute('data-state')).toBe('over');
+    expect(lake.game.frame()).toMatchObject({ timed: true, candle: 0 });
+    lake.turn();
+    expect(lake.game.frame().candle).toBeNull();
+  });
+
+  it('shows no track and lights no candle without a timer', () => {
+    const lake = setup('lake-1', { pace: 'off' });
+    lake.click('.start-dock .button');
+    expect(lake.page.querySelector('ui-time-track')).toBeNull();
+    expect(lake.game.frame()).toMatchObject({ timed: false, candle: null });
   });
 
   it('holds everything while the film is open', () => {
