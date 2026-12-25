@@ -1,0 +1,115 @@
+/* The film: the game's own flat scene laid out for 560 × 420 and scaled
+   to the box it gets. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+  /* A size container takes no width from its content: in the help dialog it has to stretch. */
+  justify-self: stretch;
+}
+.film {
+  position: relative;
+  width: 100%;
+  /* On a short screen the film leaves room for the dialog's title and button. */
+  max-width: min(540px, (100dvh - 224px) * 1.33);
+  aspect-ratio: 400 / 300;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #2a2f6e;
+}
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 420px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+}
+app-ball-scene {
+  width: 560px;
+  height: 326px;
+}
+.desk {
+  position: absolute;
+  inset: 326px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 16px;
+  background: #fbf8ff;
+}
+app-ball-card {
+  flex: 0 1 380px;
+  height: 100%;
+}
+.answer {
+  display: grid;
+  flex: 0 0 132px;
+  justify-items: center;
+  align-content: center;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: #41378a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+.answer.on {
+  box-shadow: 0 0 0 4px #ffc21a;
+}
+.answer app-nobody {
+  width: 44px;
+}
+.finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 39px;
+  height: 52px;
+  fill: #ffe3c2;
+  stroke: #6b4420;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 540px;
+}
+.caption {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@container (max-width: 340px) {
+  .caption {
+    font-size: 15px;
+  }
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+/* A phone on its side: the words need the room of the numbers. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finger {
+    transition: translate 0.45s ease-in-out;
+  }
+}
+:host-context(.calm-motion) .finger {
+  transition: none;
+}

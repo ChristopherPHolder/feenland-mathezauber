@@ -44,6 +44,7 @@ import { Component, input } from '@angular/core';
       line-height: 1.15;
       margin: 0;
       text-wrap: balance;
+      hyphens: auto;
     }
     p {
       margin: 4px 0 0;

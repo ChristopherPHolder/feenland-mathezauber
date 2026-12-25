@@ -77,6 +77,8 @@ import { digLevels } from './pages/dig/dig-levels';
 import { DigScores } from './pages/dig/dig-scores';
 import { nutsLevels } from './pages/nuts/nuts-levels';
 import { NutsScores } from './pages/nuts/nuts-scores';
+import { ballLevels } from './pages/ball/ball-levels';
+import { BallScores } from './pages/ball/ball-scores';
 import { snowLevels } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
@@ -418,6 +420,13 @@ export const worlds: readonly World[] = [
         emblem: '🌰',
         levels: nutsLevels,
       },
+      {
+        id: 'butterfly-ball',
+        title: 'ballChapter',
+        description: 'ballChapterHelp',
+        emblem: '🦋',
+        levels: ballLevels,
+      },
     ],
   },
   {
@@ -527,6 +536,7 @@ export function provideLevelBests(): Provider {
       inject(DigScores).best,
       inject(SnowScores).best,
       inject(NutsScores).best,
+      inject(BallScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
