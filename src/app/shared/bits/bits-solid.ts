@@ -1,4 +1,4 @@
-import { type BufferGeometry, ExtrudeGeometry, Group, Mesh, type Shape, Vector3 } from 'three';
+import { type BufferGeometry, ExtrudeGeometry, Group, Mesh, Shape, Vector2, Vector3 } from 'three';
 import { roundRect } from '../three/heap';
 import type { Kit } from '../three/toy-kit';
 import type { Bit } from './bits';
@@ -18,7 +18,7 @@ export const solid = (shape: Shape, deep: number, bevel: number): BufferGeometry
 
 /** Turns a list of simple shapes into solids. */
 export function solids(kit: Kit, bits: readonly Bit[], into = new Group()): Group {
-  for (const { kind, color, x, y, w, h, r, turn, z, deep } of bits) {
+  for (const { kind, color, x, y, w, h, r, turn, z, deep, points } of bits) {
     const material = kit.mat(color);
     if (kind === 'line') {
       const front = z + deep - r / 2;
@@ -30,14 +30,18 @@ export function solids(kit: Kit, bits: readonly Bit[], into = new Group()): Grou
     }
     let mesh: Mesh;
     if (kind === 'ball') mesh = kit.blob(material, w / 2, h / 2, deep);
-    else {
+    else if (points) {
+      const corners = points.map(([px, py]) => new Vector2(px - x, y - py));
+      mesh = new Mesh(solid(new Shape(corners), deep, 0), material);
+    } else {
       const bevel = Math.min(0.05, deep / 3, w / 5, h / 5);
       mesh = new Mesh(
         solid(roundRect(w - bevel * 2, h - bevel * 2, Math.max(0.005, r - bevel)), deep, bevel),
         material,
       );
     }
-    mesh.position.set(x, -y, kind === 'ball' ? z : z + Math.min(0.05, deep / 3, w / 5, h / 5));
+    const edge = kind === 'box' ? Math.min(0.05, deep / 3, w / 5, h / 5) : 0;
+    mesh.position.set(x, -y, z + edge);
     mesh.rotation.z = -turn * DEG;
     into.add(mesh);
   }

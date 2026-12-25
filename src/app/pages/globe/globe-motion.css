@@ -1,0 +1,108 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .banner {
+    animation: banner 1.7s ease-in-out both;
+  }
+  .label.tip {
+    animation: bead-in 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .beads .done svg {
+    animation: bead-in 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .guide.calls {
+    animation: calls 1.6s ease-in-out infinite;
+  }
+  .hand {
+    animation: turns 2.6s ease-in-out infinite;
+  }
+  .photo {
+    animation: snap 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .stamp {
+    animation: stamp 0.4s 0.5s ease-in both;
+  }
+  .photo .picture::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    animation: flash 0.7s ease-out both;
+  }
+}
+@keyframes turns {
+  0%,
+  100% {
+    transform: translateX(-46px);
+  }
+  50% {
+    transform: translateX(46px);
+  }
+}
+@keyframes snap {
+  from {
+    opacity: 0;
+    scale: 0.3;
+    rotate: 14deg;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+@keyframes flash {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes bead-in {
+  from {
+    scale: 0.3;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes calls {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+  86% {
+    transform: translateY(-2px);
+  }
+}
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .label.tip,
+:host-context(.calm-motion) .beads .done svg,
+:host-context(.calm-motion) .guide.calls,
+:host-context(.calm-motion) .hand,
+:host-context(.calm-motion) .photo,
+:host-context(.calm-motion) .stamp {
+  animation: none;
+}
+:host-context(.calm-motion) .photo .picture::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo .picture::after {
+    display: none;
+  }
+}

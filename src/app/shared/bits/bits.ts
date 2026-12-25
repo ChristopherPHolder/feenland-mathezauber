@@ -3,7 +3,7 @@
  * SVG, and `solids` makes a toy of it for a 3D world, so both show the same thing.
  */
 export interface Bit {
-  readonly kind: 'box' | 'ball' | 'line';
+  readonly kind: 'box' | 'ball' | 'line' | 'shape';
   readonly color: string;
   /** The middle; a line goes from here … */
   readonly x: number;
@@ -18,7 +18,10 @@ export interface Bit {
   /** How far it stands out in front of what is behind it, and how thick it is. */
   readonly z: number;
   readonly deep: number;
+  /** The corners of a shape; its middle and its size are those of the box round them. */
+  readonly points?: readonly Corner[];
 }
+export type Corner = readonly [x: number, y: number];
 export interface More {
   readonly z?: number;
   readonly deep?: number;
@@ -62,3 +65,10 @@ export const line = (
   thick: number,
   more: More = {},
 ): Bit => ({ ...box(color, x, y, toX, toY, more), kind: 'line', w: toX, h: toY, r: thick });
+/** Any flat shape without holes, such as a sail or a mountain. */
+export const shape = (color: string, points: readonly Corner[], more: More = {}): Bit => {
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  const [w, h] = [Math.max(...xs) - left, Math.max(...ys) - top];
+  return { ...box(color, left + w / 2, top + h / 2, w, h, more), kind: 'shape', points };
+};

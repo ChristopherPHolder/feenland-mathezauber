@@ -457,6 +457,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#4a45a8',
     plants: ['crystal', 'rock', 'glowMushroom', 'crystal', 'rock'],
   },
+  /** An airfield for balloons: a mown meadow with flowers, and light, warm water. */
+  'around-the-world': {
+    grass: '#a5dd6e',
+    lip: '#6fb84a',
+    earth: '#b98654',
+    sand: '#fbeab8',
+    path: '#fff5d8',
+    shallow: '#a8ecf2',
+    deep: '#3aa6d6',
+    plants: ['signpost', 'roundTree', 'luggage', 'flowers', 'signpost'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',

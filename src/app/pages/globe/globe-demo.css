@@ -1,0 +1,122 @@
+/* The film: the game's own flat scene laid out for 400 × 300 and scaled
+   to the box it gets. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+  /* A size container takes no width from its content: in the help dialog it has to stretch. */
+  justify-self: stretch;
+}
+.film {
+  position: relative;
+  width: 100%;
+  /* On a short screen the film leaves room for the dialog's title and button. */
+  max-width: min(540px, (100dvh - 224px) * 1.33);
+  aspect-ratio: 400 / 300;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #8fd4f5;
+}
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400px;
+  height: 300px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+}
+app-globe-scene {
+  width: 400px;
+  height: 216px;
+}
+.desk {
+  position: absolute;
+  inset: 216px 0 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 6px 10px 7px;
+  background: #eaf7fd;
+  box-shadow: inset 0 3px 0 #7fbfe0;
+}
+.desk app-globe-stops {
+  gap: 4px;
+}
+.photo {
+  position: absolute;
+  top: 24px;
+  right: 14px;
+  width: 138px;
+  padding: 7px 7px 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 4px 14px #0006;
+  rotate: 4deg;
+}
+.photo svg {
+  display: block;
+  width: 100%;
+}
+.photo p {
+  margin: 0;
+  padding: 2px 0 5px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+.finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 37px;
+  fill: #ffe3c2;
+  stroke: #6b4420;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 540px;
+}
+.caption {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@container (max-width: 340px) {
+  .caption {
+    font-size: 15px;
+  }
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+/* A phone on its side: the words need the room of the numbers. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo {
+    animation: snap 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+}
+@keyframes snap {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+:host-context(.calm-motion) .photo {
+  animation: none;
+}

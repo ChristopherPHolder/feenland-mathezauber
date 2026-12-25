@@ -28,6 +28,13 @@ import type { Bit } from './bits';
             [attr.transform]="turned(bit)"
           />
         }
+        @case ('shape') {
+          <svg:polygon
+            [attr.points]="bit.points!.join(' ')"
+            [attr.fill]="bit.color"
+            [attr.transform]="turned(bit)"
+          />
+        }
         @case ('line') {
           <svg:line
             [attr.x1]="bit.x"

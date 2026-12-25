@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 563 selectable levels across forty games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 577 selectable levels across forty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -58,6 +58,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Runaway Planets  | 2–3 skies, rows of rings or trips, each 2–8 moves                               | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                               |
 | The Sleepy Robots    | 2–3 robots, each 2–7 parts to turn, flip and fit                                | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                |
 | The Meerkat Dig      | 2–3 walls of 16 to 64 squares, read from their numbers                          | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                    |
+| Around the World     | 5–6 photos with a flight each, or 3 tours of three stops                        | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                 |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -720,6 +721,28 @@ A picture puzzle after nonograms (issue #826), with a story, pictures and level 
 - **The map teaches where to look.** First it lights the easiest line in which something is certain, or the flag that stands on a stone. Only when it is asked again does it say which square, and then that wall brings no star.
 - **The first two walls of a device light their first line by themselves**, so a child who has never seen such a puzzle knows where to begin.
 - **The storm buries three stones, not the work.** They are the last three, so the child still knows why they were there. It does not count as a mistake.
+
+### Around the World: 14 levels (`pages/globe/globe-stages.ts`)
+
+| Topic            | Levels, easiest first                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| Turn the globe   | animals that stand on the globe · the poles, the equator, the northern and the southern half              |
+| Land and sea     | seven continents with their names · without names · five oceans                                           |
+| Who lives where? | well-known animals, nobody stands there any more · less known ones                                        |
+| Finding your way | riddles ("the continent south of Europe") · famous places · big countries                                 |
+| Europe up close  | countries · capitals · flags                                                                              |
+| The great tour   | three stops on one tank of gas: the shortest trip fits, and starting with the nearest stop often does not |
+
+A game about the world, on a globe instead of a flat map (issue #834). The order follows what primary schools teach: in England five- to seven-year-olds name and locate the seven continents and the five oceans, use the four compass directions and learn about hot and cold places by the equator and the poles, with world maps, atlases and globes; the countries of Europe and their major cities come from seven on ([national curriculum](https://www.gov.uk/government/publications/national-curriculum-in-england-geography-programmes-of-study/national-curriculum-in-england-geography-programmes-of-study)). Bavarian primary schools also teach finding one's way with maps and the compass directions in years 3 and 4 ([LehrplanPLUS](https://www.lehrplanplus.bayern.de/fachlehrplan/grundschule/3/hsu)).
+
+- **Landing, not a quiz.** There are no answers to choose from. The child turns the globe and says where to land, and the photo shows what is really there, right or wrong.
+- **A miss teaches a place.** It names the land or the sea and shows who lives there. For a place on the map (a country, a capital, something famous) it also says which way to go on and how far, but never the answer.
+- **Near is near enough.** `landingFor` lands a finger that comes down beside a small country or a famous place on it. Continents and oceans have to be hit.
+- **Only facts that last, and no quarrels.** The coasts are Natural Earth's (public domain, `scripts/globe/atlas.cjs`). Only countries a level can ask for have an outline, all others melt into their continent, and places that two continents share count for both.
+- **The guide leaves the thinking to the child.** It marks three places. It writes their names only where the name is not the answer already. A photo with its help does not count as found alone.
+- **The tour is a route puzzle.** `globe-stages.spec.ts` holds every tour to it: the best order fits the tank, and another one does not. Whoever runs out of gas starts again with a full tank, and only that tour loses its star.
+
+The optional night takes only its bonus with it. Every level ends with a photo for the child's travel album.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

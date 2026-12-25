@@ -17,6 +17,7 @@ import { VILLAGE_LANDS } from './scenes/village-lands';
 import { WASH_LANDS } from './scenes/wash-lands';
 import { AWAKE_LANDS } from './scenes/awake-lands';
 import { PLANETS_LANDS } from './scenes/planets-lands';
+import { GLOBE_LANDS } from './scenes/globe-lands';
 import { ROBOTS_LANDS } from './scenes/robots-lands';
 import { DIG_LANDS } from './scenes/dig-lands';
 import { WATER_LANDS } from './scenes/water-lands';
@@ -60,6 +61,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...WASH_LANDS,
   ...AWAKE_LANDS,
   ...PLANETS_LANDS,
+  ...GLOBE_LANDS,
   ...ROBOTS_LANDS,
   ...DIG_LANDS,
   ...WATER_LANDS,
