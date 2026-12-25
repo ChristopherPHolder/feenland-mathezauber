@@ -25,9 +25,30 @@ const SHOW_SPOTS = [
   [50, 60],
 ] as const;
 
+/** The town's windows, and where the paper lanterns float, in percent of the scene. */
+const WINDOWS = [
+  6, 14, 26, 38, 52, 62, 72, 80, 94, 106, 120, 130, 142, 152, 162, 172, 184, 192,
+].map((x, index) => [x, index % 3 === 0 ? 24 : 33] as const);
+const LANTERN_SEATS = [
+  [50, 78],
+  [26, 80],
+  [73, 77],
+  [38, 83],
+  [86, 81],
+  [62, 82],
+  [15, 77],
+  [93, 77],
+  [32, 77],
+  [68, 85],
+  [44, 85],
+  [80, 85],
+  [56, 86],
+] as const;
+
 /**
- * The firework show drawn flat: a dusk sky over the lake, a lantern-lit town, the crowd on the
- * shore and Flick on the jetty, with the spark pattern bursting in the sky. It is the picture on
+ * The firework show drawn flat: a dusk sky over the lake, the harbour town with its castle and
+ * Ferris wheel, the crowd on the shore and Flick on the jetty. A paper lantern floats out for
+ * every firework and the windows light up through the round, with the spark pattern bursting in the sky. It is the picture on
  * the intro and the whole scene wherever 3D is missing, so it keeps the game's timing: the burst
  * glows up, holds for the look and dims away. Decorative only; the game's controls and live text
  * carry the same information.
@@ -51,6 +72,10 @@ export class FireworkSky {
 
   protected readonly hue = computed(() => HUES[this.frame().pattern.hue]);
   protected readonly hues = HUES;
+  protected readonly windows = WINDOWS;
+  protected readonly seats = LANTERN_SEATS;
+  /** How many of every thirteen windows are lit. */
+  protected readonly lit = computed(() => 4 + (this.frame().launched.length * 9) / 13);
   /** One element per burst, so a new burst (a peek, a try again) glows up afresh. */
   protected readonly burstKey = computed(() => [`${this.frame().firework}-${this.frame().bursts}`]);
   protected readonly viewBox = computed(() => {

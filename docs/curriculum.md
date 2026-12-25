@@ -169,6 +169,8 @@ The game trains conceptual subitizing: seeing a number as groups instead of coun
 
 Only the look is timed, never the answer. Three remembered paces set how long a burst glows (Gentle glow 3 s with free peeks, Glow 2 s, Pop 1.5 s); within a round the look gets 0.2 s shorter after three first looks in a row and 0.3 s longer after a miss or a peek, kept inside the pace's range (2.5–4 s, 1.5–2.5 s, 1–2 s). Two-burst fireworks glow 0.4 s longer. Level 11 starts a little shorter and level 12 at the pace's shortest look, and level 12 needs three stars to master.
 
+A show fills the whole screen: the sky, the harbour town and the lake lie behind the bars, and the camera frames what the deck with the spark pad leaves free (measured, `SkyRoom`). The harbour is built up by the round itself: every firework sends a paper lantern in its colour out on the lake and lights more windows, up to the finale. Nothing that could be counted by mistake stands in the burst area, and banners appear over the water. The flat scene draws the same place.
+
 ### The Star Catcher: 12 levels (`pages/star-catcher/star-levels.ts`)
 
 | Topic           | Levels, easiest first                                                                                                    |

@@ -1,4 +1,14 @@
-import { BufferGeometry, Material, Matrix4, Mesh, Object3D } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+} from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
@@ -49,4 +59,39 @@ export function mergeByMaterial(root: Object3D) {
     if (merged) root.add(new Mesh(merged, material));
   }
   return used;
+}
+
+/**
+ * Bakes the still meshes that hang directly off `root` into one mesh whatever their colours: each
+ * part's colour goes into its corners, `gain` times as bright to stand in for a glow of its own.
+ * For a crowd, where a draw call per colour and guest would add up. `material` needs
+ * `vertexColors`.
+ */
+export function mergeByColour(root: Object3D, material: Material, gain = 1) {
+  const parts: BufferGeometry[] = [];
+  const old = new Set<BufferGeometry>();
+  const color = new Color();
+  for (const mesh of [...root.children]) {
+    if (!(mesh instanceof Mesh)) continue;
+    const from = mesh.material as MeshStandardMaterial | MeshBasicMaterial;
+    const shape = mesh.geometry as BufferGeometry;
+    mesh.updateMatrix();
+    const flat = shape.index ? shape.toNonIndexed() : shape.clone();
+    flat.applyMatrix4(mesh.matrix);
+    for (const name of Object.keys(flat.attributes))
+      if (name !== 'position' && name !== 'normal') flat.deleteAttribute(name);
+    color.copy(from.color).multiplyScalar(gain);
+    const count = flat.getAttribute('position').count;
+    const paint = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) color.toArray(paint, i * 3);
+    flat.setAttribute('color', new BufferAttribute(paint, 3));
+    parts.push(flat);
+    old.add(shape);
+    mesh.removeFromParent();
+    from.dispose();
+  }
+  const merged = mergeGeometries(parts, false);
+  for (const part of parts) part.dispose();
+  if (merged) root.add(new Mesh(merged, material));
+  return old;
 }

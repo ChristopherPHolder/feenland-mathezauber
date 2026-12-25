@@ -8,7 +8,9 @@ import {
   ConeGeometry,
   CylinderGeometry,
   Group,
+  InstancedMesh,
   Material,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -30,9 +32,17 @@ import { easeOut, easeOutBack, EventCounter, smooth } from '../../shared/three/m
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { FADE_OUT, FireworkFrame, FireworkPhase, RISE, SHOW, sparkGlow } from './firework-frame';
+import {
+  FADE_OUT,
+  FireworkFrame,
+  FireworkPhase,
+  RISE,
+  SHOW,
+  SkyRoom,
+  sparkGlow,
+} from './firework-frame';
 import { Box, HUES, Pattern } from './firework-levels';
-import { mergeByMaterial } from './firework-merge';
+import { mergeByColour, mergeByMaterial } from './firework-merge';
 import {
   Cue,
   finaleCues,
@@ -46,28 +56,46 @@ import {
   skyLevel,
 } from './firework-shells';
 import { BookShape, shapePoints } from './firework-shapes';
-import { buildTown, seededRandom } from './firework-town';
+import {
+  additive,
+  buildBoat,
+  buildCastle,
+  buildTown,
+  FerrisWheel,
+  moonTexture,
+  seededRandom,
+  Town,
+} from './firework-town';
 
 const DEG = Math.PI / 180;
 const FOV = 40;
 const TAN = Math.tan((FOV / 2) * DEG);
-/** The view is always this many units tall at the burst plane (z = 0); wider screens see more lake. */
-const VIEW_HEIGHT = 10;
-const DISTANCE = VIEW_HEIGHT / 2 / TAN;
+/**
+ * What the bars and the deck leave free is always this many units tall at the burst plane
+ * (z = 0); wider screens see more lake.
+ */
+const VIEW_HEIGHT = 8.8;
 /** The camera's height: it looks straight ahead, so the vertical layout is the same on every screen. */
-const EYE_Y = 1.6;
+const EYE_Y = 1.9;
 /** The burst area: the upper two-thirds of the view, above the far shore. */
 const BURST_BOTTOM = 0.95;
-const BURST_TOP = EYE_Y + VIEW_HEIGHT / 2 - 0.3;
+const BURST_TOP = EYE_Y + VIEW_HEIGHT / 2 - 0.45;
 const BURST_Y = (BURST_BOTTOM + BURST_TOP) / 2;
 /** How much of the burst area a pattern may fill, and how big a spark spacing may grow. */
 const FILL = 0.85;
-const MAX_SCALE = 1.25;
+const MAX_SCALE = 1.8;
 /** The lake's mirror squashes the sky this much. */
 const REFLECT = 0.3;
 /** Where the near shore, the jetty and the crowd stand. */
 const BANK_Z = 1.6;
-const JETTY_Y = -2.35;
+const BANK_Y = -2.05;
+const JETTY_Y = -1.78;
+/** How far back the town and the sky stand. */
+const TOWN_Z = -4;
+const SKY_Z = -14;
+/** Paper lanterns on the lake: one for every firework of a round, the finale included. */
+const LAMPS = 13;
+const OPEN_SKY: SkyRoom = { top: 0, right: 0, bottom: 0 };
 const MAX_SPARKS = 24;
 
 /** The pinned spark slots: the pattern, its reflection, the rocket's head and two book shapes. */
@@ -91,6 +119,14 @@ const TRAIL_STEP = 0.035;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Where something at height `y` shows in the lake. */
 const mirrorY = (y: number) => -0.15 - REFLECT * y;
+
+/** Where lantern `index` floats: shares of half the view's width, and heights on the lake. */
+function lanternSeat(index: number) {
+  // Steps of the golden ratio spread them out however many there are.
+  const x = ((0.5 + index * 0.618) % 1) * 2 - 1;
+  const row = index % 3;
+  return { x, y: -0.5 - row * 0.34, size: 0.72 + row * 0.17 };
+}
 
 function texture(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void) {
   const canvas = document.createElement('canvas');
@@ -318,8 +354,26 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   private readonly jetty = new Group();
   private readonly crowd: Creature[] = [];
   private readonly crowdRoot = new Group();
-  private readonly lake: Mesh;
-  private readonly town: Group;
+  /** What stands far back, drawn as if it stood at the burst plane (see `setBack`). */
+  private readonly far = new Group();
+  private readonly shore = new Group();
+  private readonly town: Town;
+  private readonly wheel = new FerrisWheel();
+  private readonly castle = buildCastle();
+  private readonly moon = new Group();
+  private readonly moonMap = moonTexture();
+  private readonly clouds: Mesh[] = [];
+  private readonly boats: Group[] = [];
+  /** The town's lamps and the moon in the water. */
+  private readonly glints: InstancedMesh;
+  /** The paper lanterns on the lake, their light, and how far each has drifted out (0–1). */
+  private readonly paper: InstancedMesh;
+  private readonly paperGlow: InstancedMesh;
+  private readonly sent = new Float32Array(LAMPS);
+  private readonly matrix = new Matrix4();
+  /** The part of the canvas the camera frames right now: it glides to the one in the state. */
+  private room: SkyRoom | null = null;
+  private distance = 12;
   private readonly probe = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -330,34 +384,58 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.sun.color.set('#ffc9a0');
     this.sun.position.set(-6, 6, 10);
 
-    this.scene.background = gradientTexture([
-      [0, '#0f0c2e'],
-      [0.35, '#251d5c'],
-      [0.56, '#4c3378'],
-      [0.64, '#a86a86'],
-      [0.7, '#e3a07c'],
-      [1, '#e3a07c'],
-    ]);
-    this.buildStars();
+    this.scene.background = new Color('#120d38');
+    this.buildSky();
     // The lit sky sits behind the town, so the roofs stand dark against it.
     this.skyWash = this.wash(-6, 26, 20);
     this.town = buildTown();
-    this.scene.add(this.town);
+    this.shore.add(this.town.root, this.wheel.root);
+    this.scene.add(this.shore);
 
-    this.lake = new Mesh(
-      new PlaneGeometry(200, 9),
+    const lake = new Mesh(
+      new PlaneGeometry(240, 24),
       new MeshBasicMaterial({
         map: gradientTexture([
-          [0, '#5d4f8f'],
-          [0.08, '#34306c'],
-          [0.5, '#1d1c4a'],
-          [1, '#121233'],
+          [0, '#8a6fb0'],
+          [0.012, '#5a4c94'],
+          [0.05, '#3a3580'],
+          [0.1, '#28276a'],
+          [1, '#15153c'],
         ]),
       }),
     );
-    this.lake.position.set(0, -4.5, -0.25);
-    this.scene.add(this.lake);
+    lake.position.set(0, -12, -0.25);
+    this.scene.add(lake);
     this.lakeWash = this.wash(-0.2, 14, 3.2);
+    const lamps = this.town.lamps;
+    this.glints = new InstancedMesh(
+      new PlaneGeometry(1, 1),
+      additive(this.washMap, '#ffc981', 0.5),
+      lamps.length,
+    );
+    this.glints.frustumCulled = false;
+    this.glints.position.z = -0.18;
+    this.scene.add(this.glints);
+    this.paper = new InstancedMesh(
+      new CylinderGeometry(0.16, 0.12, 0.3, 6),
+      new MeshBasicMaterial({ color: '#ffffff' }),
+      LAMPS,
+    );
+    this.paperGlow = new InstancedMesh(
+      new PlaneGeometry(1, 1),
+      additive(this.washMap, '#ffffff', 0.26),
+      LAMPS,
+    );
+    for (const mesh of [this.paper, this.paperGlow]) {
+      mesh.frustumCulled = false;
+      for (let i = 0; i < LAMPS; i++) mesh.setColorAt(i, this.white);
+      this.scene.add(mesh);
+    }
+    for (const sail of ['#ff9c8a', '#8fc7f0']) {
+      const boat = buildBoat(sail, this.washMap);
+      this.boats.push(boat);
+      this.scene.add(boat);
+    }
 
     this.burst.position.set(0, BURST_Y, 0);
     this.scene.add(this.burst);
@@ -382,10 +460,10 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       this.telescope,
     ])
       bake(group);
+    const fur = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
     for (const creature of this.crowd) {
-      bake(creature.body);
-      bake(creature.head);
-      bake(creature.lantern);
+      for (const part of [creature.body, creature.head, creature.lantern])
+        mergeByColour(part, fur, 1.3).forEach((g) => old.add(g));
     }
     for (const geometry of old) geometry.dispose();
   }
@@ -436,27 +514,87 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
 
   protected override layout(aspect: number) {
     super.layout(aspect);
-    this.camera.position.set(0, EYE_Y, DISTANCE);
-    this.camera.lookAt(0, EYE_Y, 0);
-    this.viewWidth = VIEW_HEIGHT * aspect;
-    // Flick and the jetty stand near the left edge; the crowd fills the rest of the bank.
-    const half = (z: number) => (DISTANCE - z) * TAN * aspect;
-    const bankHalf = half(BANK_Z);
-    const foxX = -bankHalf + Math.min(2.2, Math.max(1.05, bankHalf * 0.3));
+    const { width, height, camera } = this;
+    const { top, right, bottom } = (this.room ??= { ...(this.frame?.room ?? OPEN_SKY) });
+    const freeHeight = Math.max(80, height - top - bottom);
+    const freeWidth = Math.max(80, width - right);
+    // The free part shows VIEW_HEIGHT units; the sky and the lake go on behind the bars.
+    this.distance = (VIEW_HEIGHT * height) / freeHeight / 2 / TAN;
+    camera.far = 200;
+    camera.position.set(0, EYE_Y, this.distance);
+    camera.lookAt(0, EYE_Y, 0);
+    camera.setViewOffset(width, height, right / 2, (bottom - top) / 2, width, height);
+    this.viewWidth = (VIEW_HEIGHT * freeWidth) / freeHeight;
+    this.setBack(this.far, SKY_Z);
+    this.setBack(this.shore, TOWN_Z);
+    this.arrange();
+    this.fitPattern();
+  }
+
+  /** Puts a group at depth `z`, scaled so that its x and y still read as at the burst plane. */
+  private setBack(group: Group, z: number) {
+    const scale = (this.distance - z) / this.distance;
+    group.scale.setScalar(scale);
+    group.position.set(0, EYE_Y * (1 - scale), z);
+  }
+
+  /** Places everyone for this screen: a wide one spreads the harbour out, a narrow one packs it. */
+  private arrange() {
+    const half = this.viewWidth / 2;
+    const wide = Math.min(1, Math.max(0, (half - 4) / 5));
+    // Flick and the jetty stand on the left; the crowd fills the rest of the bank.
+    const near = (this.distance - BANK_Z) / this.distance;
+    const bankHalf = half * near;
+    const foxX = -Math.min(bankHalf - Math.min(1.9, Math.max(1.05, bankHalf * 0.3)), 5.4);
     this.jetty.position.x = foxX;
     this.fox.position.x = foxX - 0.05;
     this.tube.position.x = foxX + 0.75;
     this.rocketFrom.x = this.tube.position.x;
     this.rocketFrom.y = JETTY_Y + 0.55;
     const from = foxX + 1.3;
-    const to = bankHalf - 0.35;
-    const room = Math.max(0, to - from);
-    const count = Math.max(2, Math.min(this.crowd.length, Math.round(room / 0.85)));
+    const right = Math.max(0, bankHalf - 0.35 - from);
+    const left = Math.max(0, foxX - 1.35 + bankHalf - 0.35);
+    const count = Math.max(2, Math.min(this.crowd.length, Math.round((right + left) / 0.92)));
+    const onLeft = Math.round((count * left) / (right + left));
     this.crowd.forEach((creature, index) => {
       creature.holder.visible = index < count;
-      creature.holder.position.x = from + (room * (index + 0.5)) / count;
+      const first = index < onLeft;
+      const n = first ? onLeft : count - onLeft;
+      const at = ((first ? index : index - onLeft) + 0.5) / n;
+      creature.holder.position.x = first ? foxX - 1.35 - left * at : from + right * at;
     });
-    this.fitPattern();
+
+    this.wheel.root.position.set(mix(half - 1.05, half * 0.72, wide), mix(0.86, 1.62, wide), -0.2);
+    this.wheel.root.scale.setScalar(mix(0.62, 1.2, wide));
+    this.castle.position.x = -mix(half * 0.62, half * 0.7, wide);
+    this.castle.scale.setScalar(mix(0.5, 0.95, wide));
+    this.moon.position.set(half - mix(0.55, 2.4, wide), EYE_Y + mix(3.7, 3, wide), 0.2);
+    this.moon.scale.setScalar(mix(0.6, 1, wide));
+    this.boats[0].position.set(half * 0.42, -0.62, 0);
+    this.boats[1].position.set(-half * 0.66, -0.42, 0);
+    this.boats[0].scale.setScalar(mix(0.62, 0.95, wide));
+    this.boats[1].scale.setScalar(mix(0, 0.72, wide));
+    this.boats[1].visible = wide > 0.2;
+  }
+
+  /** The bars over the sky grow and shrink ("how did you see it?"): the camera glides along. */
+  private follow(dt: number, calm: boolean) {
+    const to = this.frame?.room;
+    const room = this.room;
+    if (!to || !room) return;
+    const off = Math.max(
+      Math.abs(to.top - room.top),
+      Math.abs(to.right - room.right),
+      Math.abs(to.bottom - room.bottom),
+    );
+    if (off === 0) return;
+    const share = calm || off < 0.5 ? 1 : 1 - Math.exp(-dt * 6);
+    this.room = {
+      top: room.top + (to.top - room.top) * share,
+      right: room.right + (to.right - room.right) * share,
+      bottom: room.bottom + (to.bottom - room.bottom) * share,
+    };
+    this.layout(this.camera.aspect);
   }
 
   /** Scales the pattern to fill the burst area at this screen's shape. */
@@ -1303,7 +1441,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     sky.visible = level > 0.002;
     if (sky.visible) {
       sky.material.color.copy(color);
-      sky.material.opacity = level * (calm ? 0.3 : 0.45);
+      sky.material.opacity = level * (calm ? 0.24 : 0.36);
       sky.position.set(x * 0.6, Math.max(BURST_BOTTOM + 1, y) + 0.5, sky.position.z);
     }
     const lake = this.lakeWash;
@@ -1313,7 +1451,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       else lake.material.color.copy(this.warm);
       lake.material.opacity = Math.min(0.75, level * 0.6 + rocket);
       const lx = weight > 0 ? x : this.rocket.position.x;
-      lake.position.set(lx, -1.55, lake.position.z);
+      lake.position.set(lx, -1.1, lake.position.z);
     }
     // Ambient light carries the colour onto the fox, the crowd and the town.
     this.fill.color.copy(this.fillColor);
@@ -1329,6 +1467,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     const frame = this.frame;
     if (!frame || !this.pattern) return;
     const calm = this.calm;
+    this.follow(dt, calm);
+    this.updateHarbour(dt, t, frame, calm);
     this.updatePattern(t, frame, calm);
     this.updateRocket(t, frame, calm);
     this.updateShow(t, frame, calm);
@@ -1338,6 +1478,54 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.updateLights(t, calm);
     // Spark sizes are in device pixels, and the stage may change the pixel ratio any frame.
     this.sparks.update(dt);
+  }
+
+  /** The harbour's own life, and the round building up in it: windows and lanterns. */
+  private updateHarbour(dt: number, t: number, frame: FireworkFrame, calm: boolean) {
+    const go = calm ? 0 : t;
+    const done = frame.launched.length;
+    this.town.light(0.3 + 0.7 * Math.min(1, done / LAMPS));
+    this.wheel.roll(0.2 + go * 0.12);
+    for (const cloud of this.clouds)
+      cloud.position.x =
+        (cloud.userData['x'] as number) + Math.sin(go * 0.03 + cloud.position.y) * 1.5;
+    this.boats.forEach((boat, index) => {
+      boat.rotation.z = Math.sin(go * 0.9 + index * 2) * 0.05;
+      boat.position.z = 0.1 + index * 0.02;
+    });
+    this.town.lamps.forEach((x, index) => {
+      const shimmer = Math.sin(go * 1.7 + index * 1.9);
+      this.matrix.makeScale(0.2 + shimmer * 0.03, 0.75 + shimmer * 0.12, 1);
+      this.matrix.setPosition(x, -0.36, 0);
+      this.glints.setMatrixAt(index, this.matrix);
+    });
+    this.glints.instanceMatrix.needsUpdate = true;
+    // A lantern drifts from the jetty to its place while the next rocket gets ready.
+    const half = this.viewWidth / 2;
+    for (let i = 0; i < LAMPS; i++) {
+      const out = i < done;
+      if (!out) this.sent[i] = 0;
+      else this.sent[i] = calm ? 1 : Math.min(1, this.sent[i] + dt / 3.2);
+      const k = smooth(this.sent[i]);
+      const seat = lanternSeat(i);
+      const x = mix(this.jetty.position.x + 0.9, seat.x * half * 0.92, k);
+      const y = mix(-1.5, seat.y, k) + Math.sin(go * 1.1 + i * 1.7) * 0.02;
+      const size = out ? mix(1.15, seat.size, k) : 0;
+      this.matrix.makeScale(size, size, size);
+      this.matrix.setPosition(x, y, 0.3 + (1 - seat.size) * -0.2);
+      this.paper.setMatrixAt(i, this.matrix);
+      this.matrix.makeScale(size * 1.1, size * 1.3, 1);
+      this.matrix.setPosition(x, y - 0.08 * size, 0.45);
+      this.paperGlow.setMatrixAt(i, this.matrix);
+      if (!out) continue;
+      this.paint.set(HUES[frame.launched[i] % HUES.length]);
+      this.paperGlow.setColorAt(i, this.paint);
+      this.paper.setColorAt(i, this.paint.lerp(this.white, 0.12));
+    }
+    for (const mesh of [this.paper, this.paperGlow]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
   }
 
   private updateRocket(t: number, frame: FireworkFrame, calm: boolean) {
@@ -1455,7 +1643,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   private updateCrowd(t: number, frame: FireworkFrame, calm: boolean) {
     const ooh = t - this.burstAt;
     const cheer = t - this.bloomAt;
-    for (const creature of this.crowd) {
+    for (let index = 0; index < this.crowd.length; index++) {
+      const creature = this.crowd[index];
       if (!creature.holder.visible) continue;
       // "Ooh": heads lift as a burst opens. "Aah": a happy bounce on a right answer.
       const look =
@@ -1468,8 +1657,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       creature.body.position.y = bounce;
       creature.body.rotation.z = sway;
       creature.head.rotation.x = -look * 0.3;
-      // Lanterns go up in the Big show.
-      const lift = frame.bigShow ? 1 : 0;
+      // Every third one brought a lantern; in the Big show they all hold one up.
+      const lift = frame.bigShow || this.phase === 'show' ? 1 : index % 3 === 1 ? 0.7 : 0;
       const s = creature.lantern.scale.x + (lift - creature.lantern.scale.x) * 0.08;
       creature.lantern.scale.setScalar(Math.max(0.001, s));
       creature.lantern.visible = s > 0.01;
@@ -1481,36 +1670,94 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   // Building the lakeside
   // ------------------------------------------------------------------------------------------
 
-  private buildStars() {
-    const random = seededRandom(7);
-    const count = 140;
-    const position = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      position.set([(random() - 0.5) * 110, 4 + random() * 24, -30], i * 3);
-    }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(position, 3));
-    const stars = new Points(
-      geometry,
-      new PointsMaterial({
-        size: 0.35,
-        map: this.glowMap,
-        color: '#d9d4ff',
-        transparent: true,
-        opacity: 0.6,
-        depthWrite: false,
+  /** Dusk behind the hills: the moon, soft clouds, stars, far mountains and the castle. */
+  private buildSky() {
+    const sky = new Mesh(
+      new PlaneGeometry(160, 40),
+      new MeshBasicMaterial({
+        map: gradientTexture([
+          [0, '#120d38'],
+          [0.62, '#171146'],
+          [0.76, '#241a5c'],
+          [0.88, '#3f2a72'],
+          [0.945, '#76467f'],
+          [0.985, '#d98a80'],
+          [1, '#f7b98a'],
+        ]),
       }),
     );
-    this.scene.add(stars);
+    sky.position.set(0, 19.6, -2);
+    this.far.add(sky);
+
+    const random = seededRandom(7);
+    const count = 260;
+    const position = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++)
+      position.set([(random() - 0.5) * 46, 2.4 + Math.pow(random(), 0.8) * 13, -1.8], i * 3);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(position, 3));
+    this.far.add(
+      new Points(
+        geometry,
+        new PointsMaterial({
+          size: 0.2,
+          map: this.glowMap,
+          color: '#e6e0ff',
+          transparent: true,
+          opacity: 0.7,
+          depthWrite: false,
+        }),
+      ),
+    );
+
+    const halo = new Mesh(new PlaneGeometry(5, 5), additive(this.washMap, '#ffdca8', 0.22));
+    const disc = new Mesh(
+      new PlaneGeometry(1.25, 1.25),
+      new MeshBasicMaterial({ map: this.moonMap, transparent: true }),
+    );
+    disc.position.z = 0.01;
+    this.moon.add(halo, disc);
+    this.far.add(this.moon);
+
+    for (const [x, y, w, h, opacity] of [
+      [-9, 3.4, 9, 1, 0.16],
+      [2, 1.9, 12, 0.7, 0.16],
+      [10, 4.2, 8, 0.9, 0.15],
+      [-2.5, 5.9, 7, 0.7, 0.1],
+    ]) {
+      const cloud = new Mesh(new PlaneGeometry(w, h), additive(this.washMap, '#b98ad0', opacity));
+      cloud.position.set(x, y, 0.3);
+      cloud.userData['x'] = x;
+      this.clouds.push(cloud);
+      this.far.add(cloud);
+    }
+
+    // Two ridges of far mountains.
+    for (const [z, base, high, step, color] of [
+      [0.5, 0.7, 1.15, 2.6, '#7a5490'],
+      [0.8, 0.45, 0.8, 1.7, '#513f80'],
+    ] as const) {
+      const shape = new Shape();
+      shape.moveTo(-40, -1);
+      for (let x = -40; x <= 40; x += step)
+        shape.quadraticCurveTo(x - step * 0.4, base, x, base + random() * high);
+      shape.lineTo(40, -1);
+      const ridge = new Mesh(new ShapeGeometry(shape, 6), new MeshBasicMaterial({ color }));
+      ridge.position.z = z;
+      this.far.add(ridge);
+    }
+    this.castle.position.z = 1.4;
+    this.far.add(this.castle);
+    this.scene.add(this.far);
   }
 
   private buildBank() {
     const shape = new Shape();
-    shape.moveTo(-60, -4);
-    shape.lineTo(-60, -2.75);
+    shape.moveTo(-60, -20);
+    shape.lineTo(-60, BANK_Y - 0.13);
     for (let x = -60; x <= 60; x += 1)
-      shape.lineTo(x, -2.62 + Math.sin(x * 0.9) * 0.08 + Math.sin(x * 2.3) * 0.04);
-    shape.lineTo(60, -4);
+      shape.lineTo(x, BANK_Y + Math.sin(x * 0.9) * 0.08 + Math.sin(x * 2.3) * 0.04);
+    shape.lineTo(60, -20);
     const bank = new Mesh(
       new ShapeGeometry(shape),
       new MeshStandardMaterial({ color: '#2b3a52', roughness: 1 }),
@@ -1757,7 +2004,25 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
 
   private buildCrowd() {
     const random = seededRandom(23);
-    const colors = ['#3f3270', '#4a3478', '#34386e', '#523a6e', '#3a2f62'];
+    // By kind: bunny, cat, bear cub, owl. Each has a second coat, so neighbours differ.
+    const coats = [
+      '#cdb9d8',
+      '#b98f86',
+      '#8d6277',
+      '#6f8fb8',
+      '#e0c4b0',
+      '#8f86b8',
+      '#a9785f',
+      '#7fa39a',
+    ];
+    const scarves = ['#ff8fb3', '#ffc46b', '#7fd0e8', '#8fdc9a', '#b79af0'];
+    const belly = new MeshStandardMaterial({
+      color: '#f0dcd2',
+      emissive: '#4a3a52',
+      roughness: 0.9,
+    });
+    const dark = new MeshBasicMaterial({ color: '#241a3a' });
+    const scarfShape = new TorusGeometry(0.135, 0.042, 8, 18);
     const sphere = new SphereGeometry(1, 18, 14);
     const bulbColors = ['#ffcf7a', '#ff9ccf', '#8fd3ff', '#b7f0a0'];
     const eyeMaterial = new MeshBasicMaterial({ color: '#f3eaff' });
@@ -1765,8 +2030,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     const poleMaterial = new MeshStandardMaterial({ color: '#8a6a4b' });
     for (let i = 0; i < 18; i++) {
       const material = new MeshStandardMaterial({
-        color: colors[i % colors.length],
-        emissive: '#1a1238',
+        color: coats[i % coats.length],
+        emissive: new Color(coats[i % coats.length]).multiplyScalar(0.3),
         roughness: 0.9,
       });
       const group = new Group();
@@ -1774,11 +2039,24 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       const body = new Mesh(sphere, material);
       body.scale.set(0.27, 0.3, 0.24);
       body.position.y = 0.28;
+      const tummy = new Mesh(sphere, belly);
+      tummy.scale.set(0.17, 0.2, 0.1);
+      tummy.position.set(0, 0.25, 0.165);
+      const scarf = new Mesh(
+        scarfShape,
+        new MeshStandardMaterial({
+          color: scarves[i % scarves.length],
+          emissive: new Color(scarves[i % scarves.length]).multiplyScalar(0.3),
+        }),
+      );
+      scarf.rotation.x = Math.PI / 2;
+      scarf.position.y = 0.53;
+      group.add(tummy, scarf);
       const head = new Group();
       const skull = new Mesh(sphere, material);
-      skull.scale.setScalar(0.17);
+      skull.scale.setScalar(0.19);
       head.add(skull);
-      head.position.y = 0.66;
+      head.position.y = 0.7;
       const kind = i % 4;
       for (const side of [-1, 1]) {
         let ear: Mesh;
@@ -1808,11 +2086,21 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       }
       // Two bright eyes catch the firework light.
       for (const side of [-1, 1]) {
-        const eye = new Mesh(sphere, eyeMaterial);
-        eye.scale.setScalar(0.022);
-        eye.position.set(side * 0.06, 0.02, 0.155);
-        head.add(eye);
+        const eye = new Mesh(sphere, dark);
+        eye.scale.setScalar(0.03);
+        eye.position.set(side * 0.072, 0.02, 0.165);
+        const glint = new Mesh(sphere, eyeMaterial);
+        glint.scale.setScalar(0.011);
+        glint.position.set(side * 0.072 + 0.01, 0.034, 0.192);
+        head.add(eye, glint);
       }
+      const snout = new Mesh(sphere, belly);
+      snout.scale.set(0.07, 0.052, 0.05);
+      snout.position.set(0, -0.055, 0.165);
+      const nose = new Mesh(sphere, dark);
+      nose.scale.set(0.024, 0.018, 0.016);
+      nose.position.set(0, -0.035, 0.212);
+      head.add(snout, nose);
       const lantern = new Group();
       const pole = new Mesh(poleGeometry, poleMaterial);
       pole.position.y = -0.2;
@@ -1829,7 +2117,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       group.scale.setScalar(big);
       const holder = new Group();
       holder.add(group);
-      holder.position.set(0, -2.62, BANK_Z + 0.15);
+      holder.position.set(0, BANK_Y, BANK_Z + 0.15);
       this.crowdRoot.add(holder);
       this.crowd.push({ holder, body: group, head, lantern, phase: random() * 6 });
     }
@@ -1845,7 +2133,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.frameMaterial.dispose();
     this.glowMap.dispose();
     this.washMap.dispose();
-    (this.scene.background as CanvasTexture | null)?.dispose();
+    this.moonMap.dispose();
     this.sparks.dispose();
     super.dispose();
   }

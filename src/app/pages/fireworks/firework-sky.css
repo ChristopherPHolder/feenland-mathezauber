@@ -1,5 +1,6 @@
-/* The flat firework show. The scene scales with its box: the burst takes the upper two thirds,
-   the shore, the crowd and Flick the bottom. Nothing flashes: bursts fade in and out. */
+/* The flat firework show. The stage is what the bars and the deck leave free, and the scene
+   scales with it: the burst takes the upper two thirds, the shore, the crowd and Flick the
+   bottom. The sky and the water go on behind the bars. Nothing flashes: bursts fade. */
 :host {
   position: relative;
   display: block;
@@ -8,60 +9,118 @@
   min-height: 160px;
   overflow: hidden;
   border-radius: inherit;
-  background: linear-gradient(#141238 0%, #2b2161 38%, #5b3a7d 62%, #c9727a 74%, #f2a86b 78%);
+  background: #120d38;
+}
+.stage {
+  position: absolute;
+  inset: var(--top, 0px) var(--deck-side, 0px) var(--deck, 0px) 0;
   container-type: size;
 }
-.sky {
+.air {
   position: absolute;
-  inset: 0 0 22%;
+  inset: -60vh -60vw 29% 0;
+  background: linear-gradient(
+    to top,
+    #d98a80,
+    #76467f 6vh,
+    #3f2a72 16vh,
+    #241a5c 34vh,
+    #120d38 70vh
+  );
+}
+.water {
+  position: absolute;
+  inset: 71% -60vw -80vh 0;
+  background: linear-gradient(#8a6fb0, #3a3580 8px, #28276a 6vh, #15153c 30vh);
 }
 .moon {
   position: absolute;
-  top: 8%;
-  right: 9%;
-  width: max(14px, 4cqmin);
+  top: 5%;
+  right: 6%;
+  width: max(28px, 11cqmin);
   aspect-ratio: 1;
   border-radius: 50%;
-  box-shadow: inset -0.5em -0.3em 0 0 #fff3c4;
-  font-size: max(14px, 4cqmin);
-  opacity: 0.85;
+  background: radial-gradient(circle at 38% 38%, #fffbe6, #ffe9bd 60%, #e9bfa2);
+  box-shadow: 0 0 40px #ffdca866;
+}
+.castle {
+  position: absolute;
+  bottom: 28.5%;
+  left: 8%;
+  height: 24%;
+  aspect-ratio: 3 / 2;
+}
+.castle .hill {
+  fill: #3a3170;
+}
+.castle .walls {
+  fill: #5f4ca0;
+}
+.castle .roofs {
+  fill: #8a4a86;
+}
+.lit {
+  fill: #ffd98a;
+}
+.wheel {
+  position: absolute;
+  right: 9%;
+  bottom: 28.5%;
+  height: 30%;
+  aspect-ratio: 12 / 13;
+  overflow: visible;
+}
+.stand,
+.spokes {
+  fill: none;
+  stroke: #7a66b4;
+  stroke-width: 3;
+}
+.rim {
+  fill: none;
+  stroke: #b9a4e8;
+  stroke-width: 3;
 }
 .town {
   position: absolute;
-  left: 0;
   right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 11%;
-  fill: #1d1838;
+  bottom: 28.5%;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  height: 13%;
+}
+.town svg {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 200 / 44;
+}
+.town svg:nth-child(even) {
+  transform: scaleX(-1);
+}
+.houses {
+  fill: #5d4a94;
+}
+.town .roofs {
+  fill: #7d3f78;
 }
 .windows rect {
-  fill: #ffd98a;
+  fill: #2c2453;
 }
-.lanterns {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 11%;
-  width: 100%;
-  height: 6%;
+.windows .lit {
+  fill: #ffd98a;
 }
 .string {
   fill: none;
-  stroke: #0d0b22;
-  stroke-width: 1;
-}
-.lake {
-  position: absolute;
-  inset: 78% 0 0;
-  background: linear-gradient(#2a2763, #121033);
+  stroke: #1d1738;
+  stroke-width: 0.8;
 }
 .reflection {
   position: absolute;
   left: 30%;
   right: 30%;
-  top: 0;
-  height: 70%;
+  top: 71%;
+  height: 14%;
   background: radial-gradient(ellipse at 50% 0, var(--hue), transparent 70%);
   opacity: 0;
   transition: opacity 0.3s;
@@ -70,11 +129,20 @@
 :host([data-phase='bloom']) .reflection {
   opacity: 0.35;
 }
+.paper {
+  position: absolute;
+  width: max(8px, 3.2cqh);
+  aspect-ratio: 4 / 5;
+  border-radius: 2px 2px 4px 4px;
+  background: var(--hue);
+  box-shadow: 0 0 14px 2px var(--hue);
+  translate: -50% 0;
+}
 
 /* The burst */
 .burst-area {
   position: absolute;
-  inset: 4% 4% 32%;
+  inset: 5% 4% 40%;
 }
 .burst {
   position: absolute;
@@ -184,8 +252,8 @@
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 16%;
-  fill: #0b0a1d;
+  height: 13%;
+  fill: #1d1738;
 }
 .jetty {
   position: absolute;
@@ -209,6 +277,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .turning {
+    animation: roll 50s linear infinite;
+  }
+  .paper {
+    animation: drift 2.4s ease-out both;
+  }
   .rocket {
     animation: rise 0.9s cubic-bezier(0.3, 0.7, 0.5, 1) both;
   }
@@ -240,6 +314,17 @@
   }
   .show-shape {
     animation: shape-in 1.2s ease-out 0.8s both;
+  }
+}
+@keyframes roll {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes drift {
+  from {
+    opacity: 0;
+    transform: translateY(6cqh) scale(1.4);
   }
 }
 @keyframes rise {
@@ -276,6 +361,8 @@
     transform: scale(0.6);
   }
 }
+:host-context(.calm-motion) .turning,
+:host-context(.calm-motion) .paper,
 :host-context(.calm-motion) .rocket,
 :host-context(.calm-motion) .group,
 :host-context(.calm-motion) .show-burst,

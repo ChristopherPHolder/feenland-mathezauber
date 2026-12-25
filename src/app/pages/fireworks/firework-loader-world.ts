@@ -179,8 +179,9 @@ export class FireworkLoaderWorld extends Stage implements StateWorld<null> {
     );
     this.lake.rotation.x = -Math.PI / 2;
     this.lake.position.set(0, 0, 11);
-    const town = buildTown();
-    town.position.set(0, 0.45, -3.2);
+    const town = buildTown().root;
+    town.position.set(0, 0, -7.2);
+    town.scale.setScalar(1.3);
     this.stars = starField(this.glow);
     this.scene.add(this.sky, this.stars, town, this.lake);
 
