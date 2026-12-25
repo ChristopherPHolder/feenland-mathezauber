@@ -483,6 +483,11 @@ main.focused-game {
   --loader-ink: var(--cream);
   --loader-pill: #0f2b28cc;
 }
+.is-route-tone[data-tone='valley'] {
+  --loader-ground: linear-gradient(#bfe6fb, #eaf8dd 50%, #93d67d);
+  --loader-star: var(--sun);
+  --loader-dot: var(--leaf);
+}
 .is-route-tone[data-tone='pond'] {
   --loader-ground: linear-gradient(
     var(--croc-pond-top),

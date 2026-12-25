@@ -2,6 +2,9 @@
   <header class="intro">
     <h1 id="hatchery-title">{{ t('title') }}</h1>
     <p>{{ t(!store.growing() ? 'intro' : store.raising() ? 'growIntro' : 'allGrandHelp') }}</p>
+    <a class="button secondary valley-link" routerLink="/valley"
+      ><app-valley-emblem />{{ valleyText(i.locale(), 'title') }}<ui-icon kind="arrow"
+    /></a>
   </header>
 
   <div class="stage-row">
@@ -73,8 +76,10 @@
             {{ store.chests() ? w('openNext') : t(store.growing() ? 'backToNest' : 'backToEgg') }}
           </button>
         }
+      } @else if (view() === 'mix') {
+        <app-mix-picker [(pair)]="pair" (lay)="lay()" (cancelled)="backHome()" />
       } @else if (view() === 'home') {
-        @if (store.growing()) {
+        @if (!store.hatching()) {
           @if (homeDragon(); as dragon) {
             @if (store.ready()) {
               <h2>{{ t('growReadyTitle', { name: name(dragon) }) }}</h2>
@@ -153,6 +158,9 @@
           }
         } @else {
           <h2>{{ t('homeTitle') }}</h2>
+          @if (parents(store.egg()); as who) {
+            <p class="note">{{ who }}</p>
+          }
           <div
             class="meter"
             role="progressbar"
@@ -177,6 +185,11 @@
             >{{ t('warmGo') }}<ui-icon kind="arrow"
           /></a>
         }
+        @if (canMix()) {
+          <button class="button secondary" type="button" (click)="openMix()">
+            <span aria-hidden="true">🥚</span>{{ m('open') }}
+          </button>
+        }
         <p class="answers">
           <ui-icon kind="star" />{{ t('answers', { n: n(store.hatchery().answers) }) }}
         </p>
@@ -193,10 +206,10 @@
           } @else {
             <p>{{ meet(dragon) }}</p>
           }
-          @if (view() === 'reveal' && store.growing()) {
+          @if (view() === 'reveal' && store.growing() && !dragon.mix) {
             <p class="note">{{ t('bookDone') }}</p>
           }
-          @if (store.growing()) {
+          @if (store.growing() && !dragon.mix) {
             <ng-container *ngTemplateOutlet="stageLine; context: { $implicit: dragon }" />
             @if (view() === 'dragon') {
               @if (store.stage(dragon) >= grand) {
@@ -228,14 +241,28 @@
               <span aria-hidden="true">💖</span>{{ t('makeFavorite', { name: name(dragon) }) }}
             </button>
           }
-          <button class="button primary" type="button" (click)="backHome()">
+          @let mixNext = view() === 'reveal' && !!dragon.mix && canMix();
+          @if (mixNext) {
+            <button class="button primary" type="button" (click)="openMix()">
+              <span aria-hidden="true">🥚</span>{{ m('again') }}
+            </button>
+          }
+          <button
+            class="button"
+            type="button"
+            [class.primary]="!mixNext"
+            [class.secondary]="mixNext"
+            (click)="backHome()"
+          >
             @if (store.chests()) {
               <app-chest-icon />{{ w('openChest') }}
-            } @else if (store.growing()) {
+            } @else if (!store.hatching()) {
               @if (store.raising(); as next) {
                 <ui-dragon-face [colors]="next" [form]="store.stage(next)" />
                 {{
-                  view() === 'reveal' ? t('startGrowing', { name: name(next) }) : t('backToNest')
+                  view() === 'reveal' && !dragon.mix
+                    ? t('startGrowing', { name: name(next) })
+                    : t('backToNest')
                 }}
               } @else {
                 {{ t('backToNest') }}
@@ -284,6 +311,30 @@
         />
       }
     </ul>
+    @if (store.growing()) {
+      <div class="book-head is-mixes">
+        <h3>{{ m('book') }}</h3>
+        <p class="count">
+          {{ m('count', { n: n(store.mixes().length), total: n(totalMixes) }) }}
+        </p>
+      </div>
+      <p class="book-help">
+        {{ m(canMix() ? 'help' : store.hatchery().nest ? 'waiting' : 'all') }}
+      </p>
+      <ul class="book-grid">
+        @if (canMix()) {
+          <li>
+            <button class="dragon-card is-new" type="button" (click)="openMix()">
+              <app-egg-icon class="card-egg" />
+              <span class="card-name">{{ m('open') }}</span>
+            </button>
+          </li>
+        }
+        @for (dragon of store.mixes(); track dragon.id) {
+          <ng-container *ngTemplateOutlet="slot; context: { $implicit: dragon }" />
+        }
+      </ul>
+    }
   </section>
   <p class="sr-only" role="status">{{ announcement() }}</p>
 </section>
@@ -306,14 +357,14 @@
           <app-egg-icon class="card-egg" [dragon]="dragon" [warmth]="1" />
         }
         <span class="card-name">{{ name(dragon) }}</span>
-        <span class="card-element">{{ t(dragon.element) }}</span>
+        <span class="card-element">{{ parents(dragon) || t(dragon.element) }}</span>
         @if (store.hatchery().favorite === dragon.id) {
           <span class="card-favorite"
             ><span aria-hidden="true">💖</span
             ><span class="sr-only">{{ t('favorite') }}</span></span
           >
         }
-        @if (store.growing()) {
+        @if (store.growing() && !dragon.mix) {
           <ng-container *ngTemplateOutlet="stageDotsTpl; context: { $implicit: dragon }" />
           <span class="sr-only">{{ stageName(dragon) }}</span>
           @if (store.raising()?.id === dragon.id) {

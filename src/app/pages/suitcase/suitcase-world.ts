@@ -1,6 +1,6 @@
 import { Color, Group, type Mesh, MeshBasicMaterial, PMREMGenerator, Vector3 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { DRAGONS } from '../../core/dragons/dragons';
+import { dragonById, DRAGONS } from '../../core/dragons/dragons';
 import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
 import {
@@ -478,7 +478,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
         this.scene.remove(this.dragon.root);
         disposeTree(this.dragon.root);
       }
-      this.dragon = new DragonModel(DRAGONS.find((one) => one.id === frame.dragon) ?? DRAGONS[0]);
+      this.dragon = new DragonModel(dragonById(frame.dragon) ?? DRAGONS[0]);
       this.dragon.root.traverse((object) => (object.castShadow = true));
       this.scene.add(this.dragon.root);
     }

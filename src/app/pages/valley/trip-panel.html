@@ -1,0 +1,154 @@
+@if (card(); as open) {
+  <figure class="postcard" [class.is-fresh]="open.fresh">
+    @if (picture(open.card); as src) {
+      <img [src]="src" width="480" height="360" alt="" />
+    } @else {
+      <span class="blank" aria-hidden="true">🏝️</span>
+    }
+    <figcaption>
+      <h2 #heading tabindex="-1">{{ t('greetings', { place: place(open.card.place) }) }}</h2>
+      <p class="line">{{ line(open.card) }}</p>
+      <p class="from">{{ name(open.card.dragon) }}</p>
+    </figcaption>
+  </figure>
+  <p class="help">
+    {{ open.fresh ? t('globeNew') : t('globe', { place: place(open.card.place) }) }}
+  </p>
+  <button class="button primary" type="button" (click)="show('album')">
+    {{ t('album', { n: n(cards().length), total: n(total) }) }}
+  </button>
+} @else if (view() === 'album') {
+  <h2 #heading tabindex="-1">{{ t('albumTitle') }}</h2>
+  <p class="help">{{ t('albumHelp') }}</p>
+  <ul class="album">
+    @for (card of cards(); track card.place) {
+      <li>
+        <button type="button" [class.is-shown]="trips.globe() === card.place" (click)="look(card)">
+          @if (picture(card); as src) {
+            <img [src]="src" width="480" height="360" alt="" />
+          } @else {
+            <span class="blank" aria-hidden="true">🏝️</span>
+          }
+          <span class="place">{{ place(card.place) }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  <button class="button secondary" type="button" (click)="show('trip')">
+    {{ t('backToTrip') }}
+  </button>
+} @else if (view() === 'who') {
+  <h2 #heading tabindex="-1">{{ t('whoTitle') }}</h2>
+  <ul class="who-list">
+    @for (dragon of dragons(); track dragon.id) {
+      <li>
+        <button
+          type="button"
+          [attr.aria-label]="hatchery.name(dragon)"
+          [attr.aria-pressed]="traveller()?.id === dragon.id"
+          (click)="traveller.set(dragon); show('trip')"
+        >
+          @if (portraits.pictures()[dragon.id]; as src) {
+            <img [src]="src" width="256" height="256" alt="" />
+          } @else {
+            <ui-dragon-face [colors]="dragon" [form]="hatchery.stage(dragon)" />
+          }
+        </button>
+      </li>
+    }
+  </ul>
+} @else if (trips.out(); as trip) {
+  <h2 #heading tabindex="-1">
+    @if (trips.back()) {
+      {{ t('back', { name: name(trip.dragon) }) }}
+    } @else {
+      {{ t('away', { name: name(trip.dragon), place: place(trip.place) }) }}
+    }
+  </h2>
+  <div class="route" [class.is-back]="trips.back()">
+    <span class="flyer" aria-hidden="true">
+      @if (portraits.pictures()[trip.dragon]; as src) {
+        <img [src]="src" width="256" height="256" alt="" />
+      } @else if (dragon(trip.dragon); as dragon) {
+        <ui-dragon-face [colors]="dragon" [form]="hatchery.stage(dragon)" />
+      }
+    </span>
+    <span class="legs" aria-hidden="true">
+      @for (leg of legs(); track leg) {
+        <span [class.is-flown]="leg < trip.legs">★</span>
+      }
+    </span>
+    <span class="goal" aria-hidden="true">
+      @if (postcards.pictures()[trip.place]; as src) {
+        <img [src]="src" width="480" height="360" alt="" />
+      } @else {
+        <span class="blank">🏝️</span>
+      }
+    </span>
+  </div>
+  <p class="sr-only">{{ t('legs', { n: n(trip.legs), total: n(trip.needed) }) }}</p>
+  @if (trips.back()) {
+    <p class="help">{{ t('backHelp') }}</p>
+    <button class="button primary" type="button" (click)="open()">
+      <span aria-hidden="true">💌</span>{{ t('open') }}
+    </button>
+  } @else {
+    <p class="help">{{ t('legHelp') }}</p>
+    <div class="actions">
+      @if (cards().length) {
+        <button class="button secondary" type="button" (click)="show('album')">
+          {{ t('album', { n: n(cards().length), total: n(total) }) }}
+        </button>
+      }
+      <a class="button primary" routerLink="/games">{{ t('play') }}<ui-icon kind="arrow" /></a>
+    </div>
+  }
+} @else if (traveller(); as dragon) {
+  <div class="asking">
+    <button
+      class="change"
+      type="button"
+      [attr.aria-label]="t('other')"
+      [disabled]="dragons().length < 2"
+      (click)="show('who')"
+    >
+      @if (portraits.pictures()[dragon.id]; as src) {
+        <img [src]="src" width="256" height="256" alt="" />
+      } @else {
+        <ui-dragon-face [colors]="dragon" [form]="hatchery.stage(dragon)" />
+      }
+      @if (dragons().length > 1) {
+        <span class="swap" aria-hidden="true">⇄</span>
+      }
+    </button>
+    <h2 #heading tabindex="-1">{{ t('where', { name: hatchery.name(dragon) }) }}</h2>
+  </div>
+  <ul class="offers">
+    @for (place of offers(); track place) {
+      <li>
+        <button
+          type="button"
+          [attr.aria-label]="t('sendTo', { place: this.place(place) })"
+          (click)="fly(place)"
+        >
+          @if (postcards.pictures()[place]; as src) {
+            <img [src]="src" width="480" height="360" alt="" />
+          } @else {
+            <span class="blank" aria-hidden="true">🏝️</span>
+          }
+          <span class="place" aria-hidden="true">{{ this.place(place) }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  <p class="help"><span aria-hidden="true">⭐</span> {{ t('length', { n: n(trips.length()) }) }}</p>
+  @if (cards().length) {
+    <button class="button secondary" type="button" (click)="show('album')">
+      {{ t('album', { n: n(cards().length), total: n(total) }) }}
+    </button>
+  }
+} @else {
+  <h2 #heading tabindex="-1">{{ t('tab') }}</h2>
+  <p class="help">{{ t('none') }}</p>
+  <a class="button primary" routerLink="/hatchery">{{ t('hatchery') }}<ui-icon kind="arrow" /></a>
+}

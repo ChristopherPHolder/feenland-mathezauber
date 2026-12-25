@@ -17,12 +17,16 @@ import { defaultAvatar } from '../../core/players/player-colours';
 import { levels as wallLevels } from '../number-wall/number-wall';
 import { NumberWallStore } from '../number-wall/number-wall-store';
 import { DragonPortraits } from '../../shared/dragon-portraits';
-import { STAGES } from '../../core/dragons/dragons';
+import { dragonById, STAGES } from '../../core/dragons/dragons';
 import { togetherText } from '../../core/together';
 import { treasureCardText } from '../../core/treasure-card';
 import { TogetherPicture } from '../../shared/together-picture';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { TripStore } from '../../core/valley/trip-store';
+import { ValleyStore } from '../../core/valley/valley-store';
+import { valleyCardText } from '../../core/valley/valley-card';
+import { ValleyEmblem } from '../../shared/valley-emblem';
 import { hatcheryText } from '../../core/dragons/hatchery-messages';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 const playLabels: Readonly<Record<string, MessageKey>> = {
@@ -78,6 +82,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
     EggIcon,
     DragonFace,
     TogetherPicture,
+    ValleyEmblem,
   ],
   template: ` <section class="home" aria-labelledby="welcome-title">
     <app-treasure-opening>
@@ -108,6 +113,22 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
     </app-treasure-opening>
     <div class="contents">
       <a
+        class="hatchery-card valley-card"
+        routerLink="/valley"
+        [class.is-ready]="valley.waiting().length > 0 || trips.back()"
+      >
+        <app-valley-emblem class="valley-art" />
+        <span class="hatchery-copy">
+          <strong>{{ valleyText(i.locale(), 'title') }}</strong>
+          @for (line of valleyLines(); track $index) {
+            <span>{{ line }}</span>
+          }
+        </span>
+        <span class="hatchery-go"
+          >{{ valleyText(i.locale(), 'open') }}<ui-icon kind="arrow"
+        /></span>
+      </a>
+      <a
         class="hatchery-card"
         routerLink="/hatchery"
         [class.is-ready]="hatchery.ready() || hatchery.chests() > 0"
@@ -116,7 +137,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
           @if (homeDragon(); as dragon) {
             @if (portraits.pictures()[dragon.id]; as picture) {
               <img [src]="picture" width="256" height="256" alt="" />
-            } @else if (hatchery.growing()) {
+            } @else if (!hatchery.hatching()) {
               <ui-dragon-face
                 class="hatchery-egg"
                 [colors]="dragon"
@@ -124,12 +145,12 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
               />
             }
           }
-          @if (!hatchery.growing()) {
+          @if (hatchery.hatching()) {
             <app-egg-icon class="hatchery-egg" [dragon]="hatchery.egg()" [warmth]="eggWarmth()" />
           }
         </span>
         <span class="hatchery-copy">
-          @if (!hatchery.growing()) {
+          @if (hatchery.hatching()) {
             <strong>{{ h('homeTitle') }}</strong>
             <span>{{
               hatchery.ready()
@@ -167,6 +188,9 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
             } @else {
               <small>{{ h('allGrandHelp') }}</small>
             }
+          }
+          @if (hatchery.growing() && !hatchery.hatchery().nest) {
+            <span><span aria-hidden="true">🥚</span> {{ h('homeMix') }}</span>
           }
           @if (hatchery.chests()) {
             <span><span aria-hidden="true">🗝️</span> {{ h('chestWaiting') }}</span>
@@ -254,7 +278,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
           </div>
           <div>
             <dt><ui-icon kind="egg" />{{ i.t('dragonsHatched') }}</dt>
-            <dd>{{ i.format(hatchery.hatchery().hatched.length) }}</dd>
+            <dd>{{ i.format(hatchery.found()) }}</dd>
           </div>
         </dl>
       </section>
@@ -269,6 +293,28 @@ export class Welcome {
   protected readonly togetherText = togetherText;
   protected readonly treasureText = treasureCardText;
   protected readonly hatchery = inject(HatcheryStore);
+  protected readonly valley = inject(ValleyStore);
+  protected readonly trips = inject(TripStore);
+  protected readonly valleyText = valleyCardText;
+  /** What there is to do in the Dragon Valley, and who lives there. */
+  protected readonly valleyLines = computed(() => {
+    const locale = this.i.locale();
+    const text = (key: Parameters<typeof valleyCardText>[1], n = 0) =>
+      valleyCardText(locale, key, this.i.format(n));
+    const traveller = this.trips.back() && dragonById(this.trips.out()?.dragon ?? null);
+    if (!this.valley.valley().started) return [text('start')];
+    const seeds = this.valley.seeds();
+    const friends = this.valley.friends().length;
+    const todo = traveller
+      ? valleyCardText(locale, 'back', this.hatchery.name(traveller))
+      : this.valley.waiting().length
+        ? text('waiting')
+        : seeds
+          ? text(seeds === 1 ? 'seed' : 'seeds', seeds)
+          : '';
+    const home = friends ? text(friends === 1 ? 'friend' : 'friends', friends) : '';
+    return [todo, home].filter(Boolean);
+  });
   protected readonly adventure = inject(AdventureStore);
   protected readonly todayHelp = computed(() => {
     const n = this.adventure.done();
@@ -292,9 +338,9 @@ export class Welcome {
   protected readonly stages = STAGES;
   /** The favourite waits on Home; once the book is complete, the dragon growing up does. */
   protected readonly homeDragon = computed(() =>
-    this.hatchery.growing()
-      ? (this.hatchery.raising() ?? this.hatchery.favorite())
-      : this.hatchery.favorite(),
+    this.hatchery.hatching()
+      ? this.hatchery.favorite()
+      : (this.hatchery.raising() ?? this.hatchery.favorite()),
   );
   private readonly pages = inject(PagePreload);
   constructor() {

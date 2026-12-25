@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from '../app.routes';
 import { AdventureStore } from '../core/adventure/adventure-store';
+import { TripStore } from '../core/valley/trip-store';
 import { CompletionService } from '../core/completion';
 import { FactMemory } from '../core/facts/fact-memory';
 import { en } from '../core/messages/en';
@@ -32,6 +33,7 @@ describe('LevelWinnings', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
   it('opens by itself with the stars and awards the level just recorded', () => {
@@ -48,6 +50,40 @@ describe('LevelWinnings', () => {
     expect(dialog.textContent).toContain(en.completedLabel);
     expect(dialog.textContent).toContain(en.masteryEarned);
     expect(dialog.textContent).toContain(en.gondolaChapter);
+  });
+
+  it('says what the new stars bring for the valley, and nothing after a replay', () => {
+    const finish = () => {
+      TestBed.inject(CompletionService).finish({
+        levelId: 'gondola-1',
+        completed: true,
+        mastered: false,
+        stars: 2,
+      });
+      return render().element.querySelector('.seeds')?.textContent.trim();
+    };
+    expect(finish()).toContain('New for your Dragon Valley: +2');
+    expect(finish()).toBeUndefined();
+  });
+
+  it('says when these stars brought a dragon back from its trip', () => {
+    TestBed.inject(TripStore).send('ember', 'market');
+    for (const [levelId, stars] of [
+      ['gondola-1', 2],
+      ['gondola-2', 1],
+    ] as const)
+      TestBed.inject(CompletionService).finish({
+        levelId,
+        completed: true,
+        mastered: false,
+        stars,
+      });
+    const { fixture, element } = render();
+    fixture.componentInstance.levelId.set('gondola-2');
+    fixture.detectChanges();
+    expect(element.querySelector('ui-winnings-dialog')!.textContent).toMatch(
+      /\S+ is back with a postcard!/,
+    );
   });
 
   it('names the facts that turned to gold in the round, once', () => {

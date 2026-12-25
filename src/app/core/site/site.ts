@@ -7,9 +7,13 @@ export const SITE_ORIGIN = 'https://scoluna.com';
  */
 export const LEGACY_HOSTS: readonly string[] = ['fun-math.chris-holder.workers.dev'];
 
-/** The canonical address of an in-app URL: scoluna.com, the same path, no query or fragment. */
+/**
+ * The canonical address of an in-app URL: scoluna.com, the same path, no query or fragment. The
+ * start screen counts as Home: a search engine is a new visitor, whom every page leads there, and
+ * index.html already names Home.
+ */
 export function canonicalUrl(url: string): string {
-  const path = url.split(/[?#]/)[0] || '/';
+  const path = (url.split(/[?#]/)[0] || '/').replace(/^\/start$/, '/');
   return SITE_ORIGIN + (path.startsWith('/') ? path : `/${path}`);
 }
 

@@ -1,0 +1,503 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 1rem;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1.125rem/1.65 var(--font-sans);
+}
+a {
+  color: var(--pink);
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  color: var(--pink-deep);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.9rem, 1.4rem + 2.4vw, 2.9rem);
+  margin: 0.4em 0 0.5em;
+}
+h2 {
+  font-size: 1.55rem;
+  margin: 2em 0 0.5em;
+}
+h3 {
+  font-size: 1.2rem;
+  margin: 1.5em 0 0.4em;
+}
+p,
+li {
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+li + li {
+  margin-top: 0.35em;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 1;
+  background: var(--paper);
+  padding: 8px 14px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.top,
+main,
+footer {
+  width: min(860px, 100% - 32px);
+  margin-inline: auto;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 14px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 1.3rem;
+  text-decoration: none;
+}
+.brand img {
+  border-radius: 50%;
+}
+.button,
+.worksheet button {
+  display: inline-block;
+  min-height: 48px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pink);
+  color: var(--paper);
+  font: 600 1.125rem/1.5 var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover,
+.worksheet button:hover {
+  background: var(--pink-hover);
+  color: var(--paper);
+}
+.button.small {
+  font-size: 1rem;
+  padding: 10px 18px;
+}
+.path a {
+  display: inline-block;
+  padding-block: 8px;
+}
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 24px;
+  margin: 28px 0;
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--paper);
+}
+.play img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+.play p {
+  margin: 12px 0 0;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.table {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  background: var(--paper);
+  border-radius: 14px;
+}
+th,
+td {
+  padding: 10px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ground);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.cards li {
+  margin: 0;
+}
+.card {
+  display: block;
+  height: 100%;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.card:hover {
+  background: var(--warm-ground);
+  color: var(--ink);
+}
+.card strong {
+  display: block;
+  color: var(--pink);
+  margin-bottom: 4px;
+}
+.card span {
+  font-size: 1rem;
+}
+.games {
+  columns: 2 300px;
+  column-gap: 32px;
+  padding: 0;
+  list-style: none;
+}
+.games li {
+  break-inside: avoid;
+  margin: 0 0 14px;
+  line-height: 1.4;
+}
+.games a {
+  display: block;
+  padding-block: 4px;
+  font-weight: 600;
+}
+.games span {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.worksheet form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 20px 0;
+}
+.worksheet form[hidden] {
+  display: none;
+}
+.worksheet label {
+  max-width: 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.worksheet select {
+  max-width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.worksheet .check {
+  min-height: 48px;
+}
+.worksheet input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--pink);
+}
+.sheet {
+  padding: clamp(16px, 4vw, 36px);
+  border-radius: 6px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 6px 24px #17255520;
+}
+.sheet p {
+  max-width: none;
+}
+.sheet-head {
+  margin: 0;
+}
+.sheet-head strong {
+  font-size: 1.25rem;
+}
+.sheet-level {
+  margin-left: 0.6em;
+}
+.sheet-name {
+  display: flex;
+  gap: 24px;
+  margin: 12px 0 0;
+}
+.sheet-name span {
+  flex: 1;
+  border-bottom: 1px solid #000;
+}
+.sheet-name span:first-child {
+  flex: 2;
+}
+.sheet-foot {
+  margin: 24px 0 0;
+  font-size: 0.85rem;
+  text-align: right;
+}
+.sheet h3 {
+  margin-top: 2em;
+}
+.exercises {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 22px 28px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.exercises li {
+  margin: 0;
+  break-inside: avoid;
+}
+.gap {
+  display: inline-block;
+  min-width: 2.2em;
+  min-height: 1.5em;
+  padding-inline: 0.2em;
+  border-bottom: 2px solid #000;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: baseline;
+}
+[data-solved='true'] .gap {
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.ring .gap {
+  min-width: 1.7em;
+  border: 2px solid #000;
+  border-radius: 50%;
+  line-height: 1.5;
+}
+.is-walls,
+.is-clock,
+.is-area,
+.is-dots {
+  justify-items: center;
+}
+.is-walls {
+  font-size: 1rem;
+}
+.wall > div {
+  display: flex;
+  justify-content: center;
+}
+.brick {
+  display: grid;
+  place-items: center;
+  width: 3.5em;
+  height: 2.5em;
+  margin: -1px 0 0 -1px;
+  border: 2px solid #000;
+}
+.brick .gap,
+.cut-out .gap {
+  border: 0;
+  min-width: 0;
+}
+.is-crossing,
+.is-money,
+.is-rounding {
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+}
+.is-money li,
+.is-rounding li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.is-rounding small {
+  font-size: 0.9rem;
+}
+.is-clock,
+.is-hundred {
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+}
+.is-clock li,
+.is-area li,
+.is-dots li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 8px;
+}
+.is-dots {
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+}
+.exercises svg {
+  max-width: 100%;
+}
+.clock circle {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 2;
+}
+.clock .hub {
+  fill: #000;
+}
+.clock line {
+  stroke: #000;
+  stroke-linecap: round;
+}
+.clock text {
+  font: 600 13px var(--font-sans);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.dot {
+  fill: #172555;
+}
+.no-dot {
+  fill: #fff;
+  stroke: #888;
+}
+.tiles rect {
+  fill: #eaf7ec;
+  stroke: #000;
+}
+.cut-out {
+  display: grid;
+  grid-auto-rows: 2.3em;
+}
+.cut-out > span {
+  display: grid;
+  place-items: center;
+  margin: -1px 0 0 -1px;
+  border: 2px solid #000;
+}
+footer {
+  margin-top: 56px;
+  padding-block: 24px 40px;
+  border-top: 2px solid var(--paper);
+  font-size: 1rem;
+}
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+footer li {
+  margin: 0;
+}
+footer a {
+  display: inline-block;
+  padding-block: 8px;
+}
+[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 620px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .play div {
+    padding: 0 6px 8px;
+  }
+}
+@page {
+  margin: 14mm;
+}
+@media print {
+  body {
+    background: #fff;
+    font-size: 14.5pt;
+  }
+  /* A page with a worksheet prints the worksheet, any other page its text. */
+  .no-print,
+  .top,
+  .path,
+  .play,
+  .more,
+  footer,
+  .skip,
+  body:has(.worksheet) article > :not(.worksheet),
+  .worksheet > h2 {
+    display: none !important;
+  }
+  main {
+    width: auto;
+  }
+  .sheet {
+    padding: 0;
+    box-shadow: none;
+  }
+  /* Room to write for small hands, and still one page at every level. */
+  .exercises {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 38px 28px;
+  }
+  .is-walls {
+    font-size: 12pt;
+    gap: 44px 12px;
+  }
+  .is-clock,
+  .is-hundred,
+  .is-walls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .is-crossing,
+  .is-rounding,
+  .is-money {
+    font-size: 13pt;
+    gap: 32px 20px;
+  }
+  .solutions {
+    break-before: page;
+  }
+  .sheet h3 {
+    margin-top: 0;
+  }
+}

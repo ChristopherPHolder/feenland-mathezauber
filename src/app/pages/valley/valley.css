@@ -1,0 +1,580 @@
+:host {
+  display: block;
+}
+.valley {
+  --card: 340px;
+  --bar: 66px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--ink);
+}
+.land {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 12px;
+}
+/* The box the camera frames keeps its shape: every button over it knows its place. */
+.scene {
+  --room: calc(100dvh - var(--safe-y, 0px) - var(--bar) - 20px);
+  position: relative;
+  justify-self: center;
+  align-self: center;
+  aspect-ratio: 1.25;
+  inline-size: min(100%, calc(var(--room) * 1.25));
+  touch-action: manipulation;
+}
+app-three-stage {
+  position: absolute;
+  inset: 0;
+}
+/* Without 3D: a flat meadow, and emoji on the buttons. */
+.flat {
+  block-size: 100%;
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 50% 118%, #6fbf66 0 58%, transparent 59%),
+    linear-gradient(#bfe6fb, #eaf8dd 48%, #93d67d 49%);
+}
+.flat-friend {
+  position: relative;
+  float: inline-start;
+  margin: 6px;
+  font-size: 40px;
+}
+.patch {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(46px, 15%, 104px);
+  aspect-ratio: 1.15;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: clamp(38px, 9vmin, 64px);
+  translate: -50% -58%;
+  cursor: pointer;
+}
+.patch:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.plus {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  background: #fffdf5e6;
+  color: var(--success-strong);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--shadow-rest);
+  translate: 0 12%;
+}
+.patch.is-target .plus {
+  animation: call 1.1s ease-in-out infinite;
+}
+.who {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  inline-size: 58px;
+  block-size: 78px;
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -50% -92%;
+  cursor: pointer;
+}
+.who span {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50% 50% 50% 12%;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 700;
+  box-shadow: var(--shadow-rest);
+  animation: call 0.9s ease-in-out infinite;
+}
+.who.is-post {
+  inline-size: 74px;
+  block-size: 158px;
+}
+.is-post span {
+  inline-size: 50px;
+  block-size: 50px;
+  background: var(--paper);
+  font-size: 30px;
+}
+.friends.is-calling {
+  background: var(--sun);
+  animation: call 0.9s ease-in-out infinite;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 26px;
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.panel h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.2;
+}
+.panel h2:focus {
+  outline: none;
+}
+.panel p {
+  margin: 0;
+}
+.panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel .button {
+  justify-content: center;
+  min-block-size: 46px;
+}
+.purse,
+.title-row,
+.foot,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.purse,
+.title-row {
+  justify-content: space-between;
+}
+.seeds {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 16px 4px 10px;
+  border-radius: 999px;
+  background: var(--success-ground);
+  color: var(--success-strong);
+  font-size: 24px;
+}
+.friends,
+.shut {
+  min-block-size: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.friends {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.friends[aria-pressed='true'] {
+  background: var(--pink-ground);
+  color: var(--pink-deep);
+}
+.shut {
+  inline-size: 44px;
+  padding: 0;
+}
+.help {
+  font-size: 15px;
+  color: var(--muted);
+}
+.help.is-news {
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--warm-ground);
+  color: var(--amber-ink);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.wishes {
+  display: grid;
+  gap: 8px;
+}
+.wish {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.wish.is-golden {
+  background: linear-gradient(100deg, var(--warm-ground), var(--paper));
+}
+.wish.is-waiting {
+  background: var(--warm-ground);
+}
+.shape {
+  flex: none;
+  font-size: 58px;
+}
+.is-waiting .shape {
+  animation: call 0.9s ease-in-out infinite;
+}
+.is-golden .shape {
+  opacity: 0.75;
+}
+.find {
+  flex: 1;
+}
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.need {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  inline-size: 58px;
+  padding: 2px 0 4px;
+  border: 2px solid var(--pink);
+  border-radius: 16px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 38px;
+  line-height: 1;
+}
+button.need {
+  cursor: pointer;
+}
+.need.is-met {
+  padding-block: 11px;
+  border-color: transparent;
+  background: var(--success-ground);
+}
+.is-golden .need {
+  inline-size: 50px;
+  font-size: 32px;
+}
+.tick {
+  position: absolute;
+  inset: auto -3px -3px auto;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: var(--success-strong);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+}
+.price {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.is-dear {
+  border-color: #cfc4b0;
+}
+.is-dear app-valley-picture {
+  opacity: 0.55;
+}
+.is-missed {
+  animation: shake 0.4s ease-in-out;
+}
+.foot {
+  justify-content: space-between;
+}
+.foot .button {
+  flex: none;
+  padding-inline: 16px;
+  font-size: 15px;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.actions .button {
+  flex: 1 1 130px;
+}
+.tray,
+.album {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.tray button,
+.album button,
+.unknown {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 6px 2px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 48px;
+  line-height: 1;
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.tray button:not(.is-dear) {
+  border-color: var(--pink);
+}
+.name,
+.album button span {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  hyphens: auto;
+}
+.album img {
+  inline-size: 1em;
+  block-size: 1em;
+}
+.unknown {
+  align-content: center;
+  background: #ffffff80;
+  color: #766a55;
+  font-size: 26px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: default;
+}
+.album {
+  overflow-y: auto;
+}
+.met {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.met app-valley-picture {
+  flex: none;
+  font-size: 118px;
+  animation: arrive 0.6s ease-out;
+}
+.met.is-thing app-valley-picture {
+  font-size: 84px;
+}
+.badge {
+  display: inline-block;
+  margin-block-end: 4px !important;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--warm-ground);
+  color: var(--amber-ink);
+  font-weight: 600;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes call {
+  50% {
+    transform: translateY(-5px) scale(1.06);
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: scale(0.3) rotate(-12deg);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+/* Beside the land where the screen is wide, below it where it is tall. */
+@media (orientation: landscape) and (min-width: 540px) {
+  .land {
+    grid-template-columns: minmax(0, 1fr) var(--card);
+  }
+  .panel {
+    align-self: center;
+    overflow-y: auto;
+  }
+}
+@media (orientation: portrait) {
+  .valley {
+    --card-height: 372px;
+  }
+  .land {
+    /* The card's place is kept free, so the land never jumps when the card gets shorter. */
+    grid-template-rows: minmax(0, 1fr) minmax(var(--card-height), auto);
+  }
+  .panel {
+    align-self: end;
+  }
+  .scene {
+    --room: calc(100dvh - var(--safe-y, 0px) - var(--bar) - var(--card-height) - 30px);
+  }
+}
+@media (orientation: portrait) and (min-width: 700px) {
+  .wishes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wish {
+    flex-direction: column;
+    padding: 10px;
+  }
+  .needs {
+    justify-content: center;
+  }
+  .valley {
+    --card-height: 290px;
+  }
+  .tray,
+  .album {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .panel {
+    gap: 8px;
+    padding: 10px;
+  }
+  .panel h2 {
+    font-size: 18px;
+  }
+  .shape {
+    font-size: 48px;
+  }
+  .wishes {
+    gap: 6px;
+  }
+  .plus {
+    inline-size: 26px;
+    block-size: 26px;
+    font-size: 21px;
+  }
+  .who span {
+    inline-size: 32px;
+    block-size: 32px;
+    font-size: 21px;
+  }
+  .who {
+    block-size: 58px;
+  }
+  .who.is-post {
+    block-size: 92px;
+  }
+  .name,
+  .album button span {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+}
+@media (max-height: 520px) {
+  .valley {
+    --card: 320px;
+    --bar: 56px;
+  }
+  .panel {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .panel h2 {
+    font-size: 17px;
+  }
+  .who {
+    block-size: 60px;
+  }
+  .who.is-post {
+    block-size: 92px;
+  }
+  .plus {
+    inline-size: 26px;
+    block-size: 26px;
+    font-size: 21px;
+  }
+  .friends,
+  .panel .button {
+    min-block-size: 40px;
+    padding-block: 4px;
+  }
+  .wishes {
+    gap: 5px;
+  }
+  .wish {
+    padding-block: 3px;
+  }
+  .shape {
+    font-size: 42px;
+  }
+  .need {
+    font-size: 28px;
+  }
+  .need.is-met {
+    padding-block: 9px;
+  }
+  .tray,
+  .album {
+    gap: 5px;
+  }
+  .tray button,
+  .album button {
+    padding-block: 3px;
+    font-size: 32px;
+  }
+  .name,
+  .album button span {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+}
+/* The smallest screens show two wishes, so the land and the way to the games stay in sight. */
+@media (max-height: 520px), (max-height: 700px) and (max-width: 520px) {
+  .wish:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (max-height: 700px) and (max-width: 520px) and (orientation: portrait) {
+  .valley {
+    --card-height: 290px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patch.is-target .plus,
+  .who span,
+  .shape,
+  .friends.is-calling,
+  .is-missed,
+  .met app-valley-picture {
+    animation: none !important;
+  }
+}
