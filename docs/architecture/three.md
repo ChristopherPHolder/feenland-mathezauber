@@ -14,6 +14,28 @@ is, and `scripts/avatar-kit/README.md` for where its model comes from.
   falls back to a flat picture without WebGL. It covers itself with the app's loader until the
   world has drawn ([loading](loading.md)).
 
+## A world behind the whole page
+
+A game's scene should fill the screen, with the bars and the controls floating in front of it, not
+sit in a box. `behindPage` on `app-three-stage` does that for a game that has a box layout:
+
+1. Put `behindPage` on the stage.
+2. Give the play area the class `stage-area`, the box round the stage `stage-box` and the panel
+   with the controls `stage-card`. `src/styles.css` styles them, but only while the game's root
+   (`.game`) wears `on-stage`, which the stage sets. Without WebGL it does not, and the flat scene
+   keeps its box.
+3. No element between `.game` and the stage may clip (`overflow: hidden`), have a ground of its
+   own or make a stacking context: the canvas lies behind them all.
+4. Build scenery past the edges. On a sideways iPad nearly half of the picture is beside the box,
+   on an upright one the ground goes on below it.
+
+The world notices nothing. `width`, `height`, the camera and everything it projects onto the screen
+stay those of the box, so buttons laid over the scene keep their place; `Stage.spread` only widens
+the picture while it is drawn (`shared/three/spread.ts`). A game may set `--stage-gap` on `.game`
+when it lays its parts out in a grid. The Clock Tower, the Calendar House and the Giant's Scales
+work like this. The castle, the duels, the fireworks and the meadow came before it and lay their
+worlds out themselves.
+
 ## What makes a world look good
 
 These are the things that moved the avatar from "toy blocks" to a character, in the order they

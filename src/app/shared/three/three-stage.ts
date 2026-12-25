@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
+  booleanAttribute,
   Component,
   computed,
   DestroyRef,
@@ -14,6 +15,7 @@ import {
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
 import { SceneCover } from './scene-cover';
 import { SceneLoading } from './scene-loading';
+import type { Spread } from './spread';
 import { supportsWebGL } from './webgl';
 
 export { supportsWebGL };
@@ -22,7 +24,12 @@ export { supportsWebGL };
 export interface StateWorld<S> {
   setState(state: S): void;
   dispose(): void;
+  /** Goes on past its box by this much on each side; see `Stage.spread`. */
+  spread?(around: Spread): void;
 }
+
+/** On the page's root while a stage's world lies behind the whole of it. */
+const ON_STAGE = 'on-stage';
 
 /** How long a stage's cover waits for its world before the 2D scene steps in. */
 const HOLD_MS = 8000;
@@ -45,6 +52,11 @@ export type WorldLoader<S> = () => Promise<WorldClass<S>>;
  *     </app-three-stage>
  *
  * The host fills whatever box the game gives it; size it from the game's layout.
+ *
+ * With `behindPage` the world lies behind the whole page: the canvas reaches past the stage's box to
+ * the edges of the game's root (the nearest `.game`), while the world goes on framing the
+ * box, so buttons laid over the stage keep their place. The root wears the class `on-stage` for
+ * as long, which `src/styles.css` styles; without 3D it does not, and the flat scene keeps its box.
  *
  * While the world downloads and is built, a cover with the app's loader lies over the stage, so
  * a child never sees the flat scene for a moment before the 3D one replaces it, nor a frozen
@@ -75,6 +87,23 @@ export type WorldLoader<S> = () => Promise<WorldClass<S>>;
       display: block;
       visibility: hidden;
     }
+    :host(.is-wide) canvas {
+      z-index: -1;
+      inset: calc(-1 * var(--spread-top, 0px)) auto auto calc(-1 * var(--spread-left, 0px));
+      width: var(--spread-width, 100%);
+      height: var(--spread-height, 100%);
+    }
+    :host(.is-wide) app-scene-cover {
+      z-index: -1;
+      inset: calc(-1 * var(--spread-top, 0px)) auto auto calc(-1 * var(--spread-left, 0px));
+      width: var(--spread-width, 100%);
+      height: var(--spread-height, 100%);
+      box-sizing: border-box;
+      /* The loader itself stays in the middle of the box, clear of the controls. */
+      padding: var(--spread-top, 0px) var(--spread-right, 0px) var(--spread-bottom, 0px)
+        var(--spread-left, 0px);
+      border-radius: 0;
+    }
     :host(.is-3d) canvas {
       visibility: visible;
     }
@@ -85,7 +114,11 @@ export type WorldLoader<S> = () => Promise<WorldClass<S>>;
       visibility: hidden;
     }
   `,
-  host: { '[class.is-3d]': 'ready()' },
+  host: {
+    '[class.is-3d]': 'ready()',
+    '[class.is-wide]': 'wide()',
+    '[class.is-covered]': 'covered()',
+  },
 })
 export class ThreeStage<S> {
   readonly world = input.required<WorldLoader<S>>();
@@ -98,6 +131,11 @@ export class ThreeStage<S> {
   readonly holding = computed(() => this.hold() > 0 && this.webgl && !this.settled());
   /** True while the loading cover lies over the stage: until the world has drawn, or gave up. */
   readonly covered = computed(() => this.hold() > 0 && this.webgl && !this.shown());
+  /** The world lies behind the whole game page, not only in its own box. */
+  readonly behindPage = input(false, { transform: booleanAttribute });
+  protected readonly wide = computed(
+    () => this.behindPage() && this.webgl && (this.ready() || this.holding() || this.covered()),
+  );
   /** The world is up, 3D failed, or the hold ran out: from then on `ready` alone decides. */
   private readonly settled = signal(false);
   /** Something is on the stage to look at: the world's first picture, or the fallback. */
@@ -109,6 +147,7 @@ export class ThreeStage<S> {
   private readonly loading = inject(SceneLoading);
   private readonly webgl = supportsWebGL(this.document);
   private instance?: StateWorld<S>;
+  private around?: Spread;
   private destroyed = false;
   private holdTimer?: ReturnType<typeof setTimeout>;
   /** Tells `SceneLoading` that this stage no longer loads. */
@@ -125,6 +164,22 @@ export class ThreeStage<S> {
       const state = this.state();
       if (this.ready()) this.instance?.setState(state);
     });
+    effect((cleanup) => {
+      if (!this.wide()) return;
+      const page = this.host.closest<HTMLElement>('.game');
+      if (!page) return;
+      page.classList.add(ON_STAGE);
+      const observer =
+        typeof ResizeObserver === 'undefined'
+          ? undefined
+          : new ResizeObserver(() => this.measure(page));
+      observer?.observe(page);
+      observer?.observe(this.host);
+      cleanup(() => {
+        observer?.disconnect();
+        page.classList.remove(ON_STAGE);
+      });
+    });
     afterNextRender(() => {
       if (this.covered()) {
         this.uncover = this.loading.begin();
@@ -132,6 +187,27 @@ export class ThreeStage<S> {
       }
       void this.mount().finally(() => this.show());
     });
+  }
+
+  /** How far the page reaches past the stage's box, for the canvas and for the world. */
+  private measure(page: HTMLElement) {
+    const outer = page.getBoundingClientRect();
+    const box = this.host.getBoundingClientRect();
+    // Not laid out just now (another phase hides it): keep the last measure.
+    if (!box.width || !box.height) return;
+    const around = {
+      top: Math.max(0, box.top - outer.top),
+      right: Math.max(0, outer.right - box.right),
+      bottom: Math.max(0, outer.bottom - box.bottom),
+      left: Math.max(0, box.left - outer.left),
+    };
+    const { style } = this.host;
+    for (const [side, by] of Object.entries(around))
+      style.setProperty(`--spread-${side}`, `${by}px`);
+    style.setProperty('--spread-width', `${box.width + around.left + around.right}px`);
+    style.setProperty('--spread-height', `${box.height + around.top + around.bottom}px`);
+    this.around = around;
+    this.instance?.spread?.(around);
   }
 
   /** Takes the cover away. */
@@ -160,6 +236,7 @@ export class ThreeStage<S> {
     try {
       // The state effect hands it the first state as soon as `ready` flips.
       this.instance = new World(canvas, this.host);
+      if (this.around) this.instance.spread?.(this.around);
     } catch {
       this.instance?.dispose();
       this.instance = undefined;

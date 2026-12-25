@@ -601,10 +601,16 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
     const edge = (z: number) => (wide * (DISTANCE - z)) / DISTANCE;
     if (board === 'house') {
       // The whole year round the house: spring on the left, winter on the right.
+      const floor = new Mesh(
+        kit.shape(`year-${wide.toFixed(1)}`, () => yearGround(wide * 0.62)),
+        kit.mat('#ffffff', { roughness: 0.95, vertexColors: true }),
+      );
+      floor.position.set(0, ground, -2);
+      floor.receiveShadow = true;
+      land.add(floor);
       SEASONS.forEach((season, nr) => {
         const own = SEASON_LOOKS[season];
         const share = (nr - 1.5) / 2;
-        flat(own.ground, share * 60, -4, 30, 40);
         hill(
           own.hill,
           share * edge(-13) * 1.05,
@@ -621,16 +627,40 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
           near ? 1.5 : 1.7,
         );
         put(buildTuft(kit, season), share * edge(2.6) * (near ? 1.18 : 0.7), near ? 2.8 : 3.8, 0.9);
+        if (!near) return;
+        // The outer two go on past the edges of the board.
+        const side = Math.sign(share);
+        hill(own.hill, side * (edge(-15) + 10), -15, 12, 3.4);
+        for (const [past, far, size] of [
+          [3.4, -5, 1.6],
+          [7, -2.4, 1.7],
+          [11, -5.4, 1.6],
+        ] as const)
+          put(buildTree(kit, TREES[season]), side * (edge(far) + past), far, size);
       });
-      // Four gardens side by side: soft edges, so the seasons run into one another.
       return;
     }
     const season = month ? seasonOf(month) : 'spring';
-    flat(look.ground, 0, -4, 130, 44);
+    // Close up to the camera: under a small board the page goes on for a while.
+    flat(look.ground, 0, -2, 150, 48);
     hill(look.hill, -edge(-13) * 0.62, -13, edge(-13) * 0.62, 3);
     hill(look.hill, edge(-13) * 0.6, -14, edge(-13) * 0.7, 2.5);
     hill(look.ground, edge(-10) * 0.06, -10, edge(-10) * 0.7, 1.4);
+    // On past both edges of the board: the picture goes on behind the desk beside it.
+    for (const side of [-1, 1]) {
+      hill(look.hill, side * (edge(-15) + 9), -15, 11, 3.2);
+      hill(look.ground, side * (edge(-10) + 8), -10, 12, 1.9);
+    }
     const tree = TREES[season];
+    for (const [past, z, size] of [
+      [2.6, -5, 1.5],
+      [5.6, -2.6, 1.7],
+      [8.8, -6, 1.6],
+      [12, -3.4, 1.6],
+    ] as const) {
+      put(buildTree(kit, tree), edge(z) + past, z, size);
+      put(buildTree(kit, tree), -edge(z) - past, z - 0.8, size);
+    }
     put(buildTree(kit, tree), -edge(-2.2) * 0.9, -2.2, 1.75);
     put(buildTree(kit, tree), edge(-3) * 0.93, -3, 1.5);
     put(buildTree(kit, tree), edge(-7) * 0.55, -7, 1.6);
@@ -978,4 +1008,22 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
     this.prints.dispose();
     this.kit.dispose();
   }
+}
+
+/** Four gardens side by side in one ground, with soft edges: the seasons run into one another. */
+function yearGround(outer: number): PlaneGeometry {
+  const soft = 0.5;
+  const edges = [-outer, 0, outer];
+  const columns = [-80, ...edges.flatMap((x) => [x - soft, x + soft]), 80];
+  const plane = new PlaneGeometry(1, 48, columns.length - 1, 1).rotateX(-Math.PI / 2);
+  const at = plane.getAttribute('position');
+  const colors = new Float32Array(at.count * 3);
+  for (let n = 0; n < at.count; n++) {
+    const column = n % columns.length;
+    at.setX(n, columns[column]!);
+    new Color(SEASON_LOOKS[SEASONS[column >> 1]!].ground).toArray(colors, n * 3);
+  }
+  plane.setAttribute('color', new BufferAttribute(colors, 3));
+  plane.computeBoundingSphere();
+  return plane;
 }

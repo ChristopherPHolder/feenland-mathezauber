@@ -22,6 +22,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { QualityGovernor, QualityLevel, qualityLevels } from './quality';
+import { drawSpread, NO_SPREAD, Spread } from './spread';
 
 /** Longest step a frame may take, so a tab coming back does not fast-forward the world. */
 const MAX_STEP = 0.1;
@@ -104,8 +105,12 @@ export abstract class Stage {
   readonly fill = new AmbientLight('#dfe9ff', 1.2);
   /** Seconds since the world started, paused while asleep. */
   protected elapsed = 0;
+  /** The box the world frames, in pixels: the canvas without its `spread`. */
   protected width = 1;
   protected height = 1;
+  private around = NO_SPREAD;
+  private canvasWidth = 0;
+  private canvasHeight = 0;
   /** Adapt render quality to the frame rate; false holds the best level. */
   adaptive: boolean;
   private readonly governor: QualityGovernor;
@@ -208,9 +213,23 @@ export abstract class Stage {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * Lets the canvas reach past the box the world frames, so the scene goes on behind the page's
+   * bars and controls. The world notices nothing: `width`, `height`, its camera and whatever it
+   * projects onto the screen stay those of the box. Only the drawn picture is wider.
+   */
+  spread(around: Spread) {
+    this.around = around;
+    this.resize();
+  }
+
   /** Draws one frame now, for worlds that changed while the loop sleeps. */
   protected draw() {
-    if (!this.disposed) this.renderer.render(this.scene, this.inspector?.camera ?? this.camera);
+    if (this.disposed) return;
+    const camera = this.inspector?.camera ?? this.camera;
+    drawSpread(camera, this.width, this.height, this.around, () =>
+      this.renderer.render(this.scene, camera),
+    );
   }
 
   dispose() {
@@ -230,13 +249,17 @@ export abstract class Stage {
   }
 
   private resize(boxWidth = this.canvas.clientWidth, boxHeight = this.canvas.clientHeight) {
-    const width = Math.max(1, boxWidth);
-    const height = Math.max(1, boxHeight);
-    if (width === this.width && height === this.height) return;
+    const { top, right, bottom, left } = this.around;
+    const width = Math.max(1, boxWidth - left - right);
+    const height = Math.max(1, boxHeight - top - bottom);
+    const framed = width !== this.width || height !== this.height;
+    if (!framed && boxWidth === this.canvasWidth && boxHeight === this.canvasHeight) return;
     this.width = width;
     this.height = height;
-    this.renderer.setSize(width, height, false);
-    this.layout(width / height);
+    this.canvasWidth = boxWidth;
+    this.canvasHeight = boxHeight;
+    this.renderer.setSize(Math.max(1, boxWidth), Math.max(1, boxHeight), false);
+    if (framed) this.layout(width / height);
     this.draw();
   }
 

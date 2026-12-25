@@ -36,6 +36,7 @@ import {
 import type { EventId } from './clock-levels';
 import { ClockEvening } from './clock-evening';
 import { CritterModel, Kit, PipModel } from './clock-models';
+import { ClockVillage } from './clock-village';
 import { Moment } from './clock-moments';
 import { handAngles } from './clock-time';
 
@@ -117,7 +118,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private readonly gears: Mesh[] = [];
   private readonly pip: PipModel;
   private readonly friends = new Map<EventId, Friend>();
-  private readonly windows: MeshStandardMaterial[] = [];
+  private readonly village = new ClockVillage();
   private readonly skyCanvas = document.createElement('canvas');
   private readonly skyTexture: CanvasTexture;
   private readonly stars: Points;
@@ -139,7 +140,6 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private readonly dialMaterial: MeshStandardMaterial;
   /** The candle beside the face and the evening that comes with it. */
   private readonly evening: ClockEvening;
-  private readonly panes: Vector3[] = [];
   /** The light the time of day gives, before the candle. */
   private readonly hour = { sun: 2.4, fill: 1.6, fillColor: new Color(DAY_FILL), stars: 0 };
   private sunHeight = 0;
@@ -173,12 +173,12 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.skyTexture = new CanvasTexture(this.skyCanvas);
     this.skyTexture.colorSpace = SRGBColorSpace;
     const skyMaterial = new MeshBasicMaterial({ map: this.skyTexture, depthWrite: false });
-    const sky = new Mesh(new PlaneGeometry(120, 80), skyMaterial);
+    const sky = new Mesh(new PlaneGeometry(190, 110), skyMaterial);
     sky.position.set(0, 4, -40);
     this.scene.add(sky);
     const starPositions: number[] = [];
-    for (let index = 0; index < 160; index++)
-      starPositions.push((Math.random() - 0.5) * 90, -2 + Math.random() * 40, -38);
+    for (let index = 0; index < 230; index++)
+      starPositions.push((Math.random() - 0.5) * 130, -2 + Math.random() * 40, -38);
     const starGeometry = new BufferGeometry();
     starGeometry.setAttribute('position', new Float32BufferAttribute(starPositions, 3));
     this.stars = new Points(
@@ -192,7 +192,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.moonDisc.scale.setScalar(1.8);
     this.scene.add(this.sunDisc, this.moonDisc);
 
-    this.buildVillage();
+    this.scene.add(this.village.root);
     this.buildTower();
     this.hourMaterial = kit.mat(INK, { emissive: '#e2467c', emissiveIntensity: 0 });
     this.dialMaterial = new MeshStandardMaterial({
@@ -226,7 +226,14 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     perch.position.set(1.3, -0.44, 0.25);
     this.scene.add(perch);
 
-    this.evening = new ClockEvening(kit, this.scene, this.sun, this.fill, skyMaterial, this.panes);
+    this.evening = new ClockEvening(
+      kit,
+      this.scene,
+      this.sun,
+      this.fill,
+      skyMaterial,
+      this.village.panes,
+    );
     this.scene.add(this.evening.root);
     // Sparkles for a right time.
     this.scene.add(this.sparkles, this.rockets);
@@ -289,6 +296,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
+    this.village.update(t, calm);
     // Hands: sweep the short way to the target.
     const target = handAngles(frame.dial);
     this.minuteAngle = sweep(this.minuteAngle, target.minute, calm ? 1e3 : 12, dt);
@@ -549,53 +557,6 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.scene.add(this.bell);
   }
 
-  private buildVillage() {
-    const kit = this.kit;
-    const grass = kit.mat('#4f7d5a', { roughness: 1 });
-    for (const [x, y, z, rx, ry] of [
-      [-10, -7.4, -16, 12, 3],
-      [10, -7.2, -16, 12, 3.2],
-      [0, -8.4, -20, 20, 3],
-    ] as const)
-      this.scene.add(kit.blob(grass, rx, ry, 4, x, y, z));
-    const roofs = ['#e2467c', '#3d8fe0', '#e89a1c', '#3fa65a', '#8a5cc7', '#1f9e95'];
-    const walls = kit.mat('#f4e6cf', { roughness: 0.9 });
-    const spots = [
-      [-6.2, -4.7, -14],
-      [-8.1, -4.95, -14.5],
-      [-4.6, -5.2, -13],
-      [6.3, -4.7, -14],
-      [8.2, -4.9, -14.5],
-      [4.7, -5.2, -13],
-      [-10, -5.0, -15],
-      [10, -5.0, -15],
-      [-7.2, -5.6, -12.5],
-    ];
-    for (const [index, [x, y, z]] of spots.entries()) {
-      const house = new Group();
-      house.position.set(x, y, z);
-      const wall = new Mesh(kit.box, walls);
-      wall.scale.set(1.2, 0.9, 0.9);
-      house.add(wall);
-      const roof = new Mesh(kit.cone, kit.mat(roofs[index % roofs.length]));
-      roof.scale.set(0.95, 0.7, 0.95);
-      roof.rotation.y = Math.PI / 4;
-      roof.position.y = 0.8;
-      house.add(roof);
-      const material = new MeshStandardMaterial({
-        color: '#5a5560',
-        emissive: '#ffcf33',
-        emissiveIntensity: 0,
-      });
-      const pane = new Mesh(new PlaneGeometry(0.36, 0.3), material);
-      pane.position.set(0, 0.02, 0.46);
-      house.add(pane);
-      this.panes.push(new Vector3(x, y + 0.02, z + 0.46));
-      this.windows.push(material);
-      this.scene.add(house);
-    }
-  }
-
   // ---- The village's moments ---------------------------------------------------------------
 
   private startMoment(frame: ClockFrame) {
@@ -722,7 +683,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
       clamp01((dark - 0.6) / 0.4) * 0.9,
     );
     this.sunDisc.position.y = this.sunHeight - dark * 26;
-    this.windows.forEach((material, index) => {
+    this.village.windows.forEach((material, index) => {
       // The midnight bell lights every window at once.
       const lit =
         index < frame.lights ||
@@ -738,6 +699,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   override dispose() {
     super.dispose();
     this.evening.dispose();
+    this.village.dispose();
     this.kit.dispose();
   }
 }

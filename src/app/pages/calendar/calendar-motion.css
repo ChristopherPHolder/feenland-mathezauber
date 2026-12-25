@@ -8,9 +8,6 @@
   [data-guide='next'] .next {
     animation: tap-me 1.8s ease-in-out infinite;
   }
-  [data-guide='board'] .board-wrap::after {
-    animation: ring 1.8s ease-in-out infinite;
-  }
   /* The cheer makes way again, so the open door and the way to it can be looked at. */
   ui-reward-burst {
     animation: make-way 0.4s ease-in calc(var(--wait, 0s) + 2.3s) both;
@@ -49,15 +46,6 @@
   to {
     opacity: 0;
     visibility: hidden;
-  }
-}
-@keyframes ring {
-  0%,
-  100% {
-    opacity: 0.15;
-  }
-  50% {
-    opacity: 1;
   }
 }
 @keyframes tap-me {

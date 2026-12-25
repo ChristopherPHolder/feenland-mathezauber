@@ -255,14 +255,14 @@
       }
     </ui-play-bar>
     <div
-      class="play-area"
+      class="play-area stage-area"
       [class.found]="found()"
       [class.with-cards]="task().tap === 'cards'"
       [attr.data-board]="task().board"
       [attr.data-cards]="task().cards.length || null"
       [attr.data-guide]="nextTap()"
     >
-      <div class="board-wrap" [class.golden]="golden()">
+      <div class="board-wrap stage-box" [class.golden]="golden()">
         <app-calendar-board
           class="board"
           [class.timed]="timed()"
@@ -299,7 +299,7 @@
           </p>
         }
       </div>
-      <div class="controls">
+      <div class="controls stage-card">
         <div class="ask">
           @for (nr of [frame().task]; track nr) {
             <app-calendar-picture class="who" [picture]="{ is: 'visitor', who: task().visitor }" />

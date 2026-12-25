@@ -220,14 +220,18 @@
         <p class="golden-chip">{{ t('goldenChip') }}</p>
       }
     </ui-play-bar>
-    <div class="play-area" [class.is-reading]="task() !== 'set'" [class.is-pad]="padKind()">
+    <div
+      class="play-area stage-area"
+      [class.is-reading]="task() !== 'set'"
+      [class.is-pad]="padKind()"
+    >
       <section
-        class="board"
+        class="board stage-box"
         [class.timed]="timed()"
         [class.midnight]="midnight()"
         [attr.aria-label]="t('boardLabel')"
       >
-        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+        <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
           <app-clock-scene [frame]="frame()" />
         </app-three-stage>
         @if (winds()) {
@@ -286,7 +290,7 @@
           />
         }
       </section>
-      <div class="controls">
+      <div class="controls stage-card">
         <div
           class="event-card"
           [class.midnight]="midnight()"

@@ -136,15 +136,6 @@
   position: absolute;
   inset: 0;
 }
-/* "Tap in here": around the whole board, never around one door. */
-[data-guide='board'] .board-wrap::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 5px var(--violet);
-  pointer-events: none;
-}
 .banner {
   position: absolute;
   top: 8px;
@@ -472,6 +463,24 @@
   .board-wrap {
     grid-column: 1;
     grid-row: 1 / -1;
+  }
+  /* Over the world the bar is a card like the desk below it. */
+  .game.on-stage {
+    --stage-gap: 6px 8px;
+  }
+  .on-stage.on-stage.on-stage > .head {
+    margin: 6px 8px 0 0;
+    padding: 3px 6px;
+    border-radius: var(--radius-panel);
+  }
+  .on-stage.on-stage.on-stage > .hud {
+    margin: 0 8px 0 0;
+  }
+  .on-stage .board-wrap {
+    margin: 6px 0 6px 8px;
+  }
+  .on-stage .controls {
+    margin: 0 8px 8px 0;
   }
   .controls,
   .with-cards[data-cards] .controls {
