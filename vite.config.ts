@@ -1,6 +1,7 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { ngp } from '@push-based/vite-plugin-ngp';
 import { defineConfig } from 'vite-plus';
+import { guides } from './guides/plugin.ts';
 import { offline } from './scripts/offline-manifest.ts';
 
 /** The commit a build came from, reported with the anonymous usage statistics. */
@@ -20,6 +21,8 @@ export default defineConfig(({ mode }) => ({
     // The list of files offline play stores (docs/architecture/offline.md). `offline({ off: true })`
     // switches it off on every device.
     offline(),
+    // The public pages for parents and teachers, /de/ and the like (docs/guides.md).
+    guides(),
     // Vitest runs the specs in jsdom, not in the Workers runtime.
     mode !== 'test' && cloudflare(),
   ],
@@ -196,7 +199,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'jsdom',
     globals: true,
-    include: ['src/**/*.spec.ts', 'packages/*/src/**/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'packages/*/src/**/*.spec.ts', 'guides/**/*.spec.ts'],
     setupFiles: ['src/test-setup.ts'],
     // The CI machine is several times slower than a laptop and runs the files side by side:
     // specs that draw a whole page passed 5 s there now and then and stopped a deploy.

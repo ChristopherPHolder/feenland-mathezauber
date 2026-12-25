@@ -5,6 +5,7 @@
 - [Navigation and the games hub](navigation.md): the screens, the open games hub, the shared game header and how to add a game.
 - [The memory of facts and the starry sky](facts.md): which sums come back when, in every game, and how they turn to gold.
 - [Curriculum and level design](curriculum.md): session-length research, timing per game and the level map of every game.
+- [Guides](guides.md): the public pages in four languages that people find by searching, the words we aim for, and how to add one.
 - [Product context](../PRODUCT.md) and [design rules](../DESIGN.md) live in the repository root, where the design tooling reads them.
 - [Design system](../packages/ui/README.md): the `@feenland/ui` package, what may go in it and how to add a component.
 - [Design tokens](../packages/ui/TOKENS.md): how `packages/ui/tokens.json` compiles to `packages/ui/styles/tokens.css`.

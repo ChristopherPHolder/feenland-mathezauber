@@ -145,3 +145,4 @@ Game-specific extras on the hub cards come from the games' own stores: the castl
 4. If the hub should show something beyond stars, add a `@case` for the level format in `pages/games/games.html`; the default card already shows the level number, title, example, description and stars.
 5. Write the game's own music: [Game audio](architecture/audio.md) says what it should be and how.
 6. Send the child back with links to `/games` and a fragment, never to a route that filters by progress.
+7. Add the game to `guides/games.ts` with its name and skill in four languages, and raise the number of games in `guides/content/*/home.md` ([Guides](guides.md)).

@@ -113,7 +113,9 @@ import { moveText } from './core/site/move-messages';
     @if (!focusedGame()) {
       <footer>
         Scoluna<span>{{ i.t('subtitle') }}</span
-        ><a routerLink="/privacy">{{ i.t('privacy') }}</a>
+        ><!-- A page of its own beside the app (docs/guides.md), so not a router link. -->
+        <a [href]="'/' + i.locale() + '/'">{{ i.t('guides') }}</a>
+        <a routerLink="/privacy">{{ i.t('privacy') }}</a>
         @if (move.legacy) {
           <button class="move-link" type="button" (click)="openMove()">
             {{ moveLink() }}

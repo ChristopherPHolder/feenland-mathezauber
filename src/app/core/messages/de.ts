@@ -125,6 +125,7 @@ export const de: Messages = {
   aboutText: 'Dein Fortschritt bleibt auf diesem Gerät.',
   aboutTextAccount:
     'Dein Fortschritt ist in deinem Konto gespeichert, so kannst du auf jedem Gerät weiterspielen.',
+  guides: 'Für Eltern und Lehrkräfte',
   privacy: 'Datenschutz',
   statistics: 'Anonyme Statistik',
   statisticsHelp:

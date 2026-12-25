@@ -82,7 +82,11 @@ describe('LocaleService', () => {
 
   it('starts in the saved language, else the browser’s, else English', () => {
     const view = (saved: string | null, ...languages: string[]) =>
-      ({ localStorage: { getItem: () => saved }, navigator: { languages } }) as unknown as Window;
+      ({
+        localStorage: { getItem: () => saved },
+        navigator: { languages },
+        location: { search: '' },
+      }) as unknown as Window;
     expect(startLocale(view('fr', 'de-AT'))).toBe('fr');
     expect(startLocale(view('xx', 'it', 'de-AT'))).toBe('de');
     expect(startLocale(view(null, 'it'))).toBe('en');
@@ -91,7 +95,27 @@ describe('LocaleService', () => {
         throw new DOMException('blocked', 'SecurityError');
       },
       navigator: { languages: ['es-ES'] },
+      location: { search: '' },
     } as unknown as Window;
     expect(startLocale(blocked)).toBe('es');
+  });
+
+  it('opens in the language of the guide that led here, unless one was picked before', () => {
+    const from = (search: string, saved: string | null = null) =>
+      startLocale({
+        localStorage: { getItem: () => saved },
+        navigator: { languages: ['en-GB'] },
+        location: { search },
+      } as unknown as Window);
+    expect(from('?lang=de&utm_source=guide')).toBe('de');
+    expect(from('?lang=de', 'fr')).toBe('fr');
+    expect(from('?lang=xx')).toBe('en');
+  });
+
+  it('names the page in its language, for the tab and for search results', () => {
+    downloads.here.add('de');
+    localStorage.setItem('feenland.locale', 'de');
+    TestBed.inject(LocaleService);
+    expect(document.title).toBe('Scoluna: kostenlose Mathespiele für Kinder');
   });
 });

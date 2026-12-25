@@ -178,3 +178,6 @@ routing and never persists them on the device. Existing opt-outs apply.
 The owner dashboard groups by the full combination and counts visits that opened
 or finished at least one level in the selected period. These are visits, not unique
 people or raw link clicks. Untagged and historical visits remain in overall totals.
+
+Links from the [guides](guides.md) use `utm_source=guide`, the language as medium and the page as campaign.
+Reading a guide is not counted: those pages run no analytics.

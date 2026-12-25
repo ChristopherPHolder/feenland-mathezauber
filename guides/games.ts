@@ -1,0 +1,437 @@
+import type { GuideLocale } from './pages';
+
+/** One game as the guides list it: its name in the app and what a child practises in it. */
+export interface GuideGame {
+  readonly play: string;
+  /** The message in the app that holds the game's name; `guides.spec.ts` keeps the two alike. */
+  readonly message: string;
+  readonly names: Readonly<Record<GuideLocale, string>>;
+  readonly skills: Readonly<Record<GuideLocale, string>>;
+  /** Its picture in `guides/images`, for the games a guide shows. */
+  readonly picture?: string;
+}
+
+type Words = readonly [de: string, en: string, fr: string, es: string];
+const each = ([de, en, fr, es]: Words) => ({ de, en, fr, es });
+const game = (
+  play: string,
+  message: string,
+  names: Words,
+  skills: Words,
+  picture?: string,
+): GuideGame => ({
+  play: `/adventure/${play}`,
+  message,
+  names: each(names),
+  skills: each(skills),
+  ...(picture && { picture }),
+});
+
+export const GAMES: readonly GuideGame[] = [
+  game(
+    'defend-fairy-castle',
+    'fairyCastle',
+    [
+      'Beschütze das Feenschloss',
+      'Defend the Fairy Castle',
+      'Protège le château des fées',
+      'Defiende el Castillo de las Hadas',
+    ],
+    [
+      'Verliebte Zahlen, Plus und Minus, Einmaleins, Teilen',
+      'number bonds, adding, taking away, times tables, sharing',
+      'compléments à 10, additions, soustractions, tables, partages',
+      'amigos del 10, sumas, restas, tablas y repartos',
+    ],
+    'castle',
+  ),
+  game(
+    'crocodile-1',
+    'crocodileChapter',
+    [
+      'Das hungrige Krokodil',
+      'The Hungry Crocodile',
+      'Le crocodile affamé',
+      'El cocodrilo hambriento',
+    ],
+    [
+      'größer, kleiner oder gleich',
+      'greater than, less than or equal',
+      'plus grand, plus petit ou égal',
+      'mayor que, menor que o igual',
+    ],
+    'crocodile',
+  ),
+  game(
+    'number-wall',
+    'numberWalls',
+    ['Zaubermauern', 'Magic Walls', 'Murs magiques', 'Muros mágicos'],
+    [
+      'Zahlenmauern mit zwei, drei und vier Reihen',
+      'number walls with two, three and four rows',
+      'pyramides additives à deux, trois et quatre étages',
+      'pirámides numéricas de dos, tres y cuatro pisos',
+    ],
+    'walls',
+  ),
+  game(
+    'unicorn-race-1',
+    'raceChapter',
+    [
+      'Einhorn-Regenbogenrennen',
+      'Unicorn Rainbow Race',
+      'Course arc-en-ciel des licornes',
+      'Carrera arcoíris de unicornios',
+    ],
+    [
+      'flüssiges Kopfrechnen bis 100',
+      'fluent mental maths to 100',
+      'calcul mental fluide jusqu’à 100',
+      'cálculo mental ágil hasta 100',
+    ],
+    'race',
+  ),
+  game(
+    'gondola-1',
+    'gondolaChapter',
+    [
+      'Die Bergbahn',
+      'The Mountain Gondola',
+      'Le téléphérique de la montagne',
+      'El teleférico de la montaña',
+    ],
+    [
+      'Rechnen über den Zehner',
+      'bridging through ten',
+      'passage de la dizaine',
+      'sumas y restas pasando por el 10',
+    ],
+    'gondola',
+  ),
+  game(
+    'bakery-1',
+    'bakeryChapter',
+    [
+      'Die Feenbäckerei',
+      'The Fairy Bakery',
+      'La boulangerie des fées',
+      'La pastelería de las hadas',
+    ],
+    [
+      'Einmaleins verstehen und herleiten',
+      'understanding and working out times tables',
+      'comprendre et retrouver les tables',
+      'entender y deducir las tablas',
+    ],
+    'bakery',
+  ),
+  game(
+    'ferry-1',
+    'ferryChapter',
+    [
+      'Die Pinguin-Fähre',
+      'The Penguin Ferry',
+      'Le ferry des manchots',
+      'El ferri de los pingüinos',
+    ],
+    ['Teilen mit Rest', 'division with remainders', 'division avec reste', 'división con resto'],
+    'ferry',
+  ),
+  game(
+    'carpet-1',
+    'carpetChapter',
+    [
+      'Die fliegenden Teppiche',
+      'The Flying Carpets',
+      'Les tapis volants',
+      'Las alfombras voladoras',
+    ],
+    [
+      'Malnehmen und Teilen über das kleine Einmaleins hinaus',
+      'multiplying and dividing past the tables',
+      'multiplier et diviser au-delà des tables',
+      'multiplicar y dividir más allá de las tablas',
+    ],
+  ),
+  game(
+    'garden-1',
+    'gardenChapter',
+    ['Der Hundertergarten', 'The Hundred Garden', 'Le jardin des cent', 'El jardín del cien'],
+    [
+      'Hunderterfeld und seine Ausschnitte',
+      'the hundred chart and pieces of it',
+      'le tableau des nombres jusqu’à 100',
+      'la tabla del 100',
+    ],
+    'garden',
+  ),
+  game(
+    'mine-1',
+    'mineChapter',
+    ['Die Edelsteinmine', 'The Gem Mine', 'La mine de gemmes', 'La mina de gemas'],
+    [
+      'Stellenwert: Einer, Zehner, Hunderter',
+      'place value: ones, tens, hundreds',
+      'unités, dizaines, centaines',
+      'unidades, decenas y centenas',
+    ],
+  ),
+  game(
+    'dive-1',
+    'diveChapter',
+    ['Die Tiefseetaucher', 'The Deep Dive', 'La grande plongée', 'La gran inmersión'],
+    [
+      'Zahlen bis 10000, Runden, Schätzen',
+      'numbers to 10,000, rounding, estimating',
+      'nombres jusqu’à 10 000, arrondis, estimation',
+      'números hasta 10 000, redondeo y estimación',
+    ],
+    'dive',
+  ),
+  game(
+    'star-catcher-1',
+    'starCatcherChapter',
+    ['Der Sternenfänger', 'The Star Catcher', 'L’attrapeuse d’étoiles', 'La cazadora de estrellas'],
+    [
+      'Zahlen auf dem Zahlenstrahl',
+      'numbers on the number line',
+      'placer des nombres sur la droite numérique',
+      'números en la recta numérica',
+    ],
+  ),
+  game(
+    'fireworks-1',
+    'fireworksChapter',
+    ['Das Feuerwerk', 'The Firework Show', 'Le grand feu d’artifice', 'El espectáculo de fuegos'],
+    [
+      'Mengen auf einen Blick erkennen',
+      'seeing how many without counting',
+      'reconnaître une quantité d’un coup d’œil',
+      'reconocer cantidades de un vistazo',
+    ],
+    'fireworks',
+  ),
+  game(
+    'drums-1',
+    'drumsChapter',
+    ['Die Pilztrommeln', 'The Mushroom Drums', 'Les tambours-champignons', 'Los tambores de setas'],
+    [
+      'Zählen in Schritten im Takt',
+      'skip counting to a beat',
+      'compter de 2 en 2, 5 en 5, 10 en 10 en rythme',
+      'contar a saltos con ritmo',
+    ],
+  ),
+  game(
+    'treasure-lock-1',
+    'lockChapter',
+    ['Das Schatzschloss', 'The Treasure Lock', 'La serrure au trésor', 'La cerradura del tesoro'],
+    [
+      'Rechentricks und Rechenwege',
+      'mental maths tricks and strategies',
+      'astuces et stratégies de calcul',
+      'trucos y estrategias de cálculo',
+    ],
+  ),
+  game(
+    'potion-1',
+    'potionChapter',
+    ['Der Zauberkessel', 'The Potion Cauldron', 'Le chaudron magique', 'El caldero mágico'],
+    [
+      'mit gegebenen Zahlen eine Zielzahl bauen',
+      'making a target from given numbers',
+      'atteindre un nombre cible',
+      'llegar a un número dado',
+    ],
+  ),
+  game(
+    'market-1',
+    'marketChapter',
+    ['Der Feenmarkt', 'The Fairy Market', 'Le marché des fées', 'El mercado de las hadas'],
+    [
+      'Rechnen mit Euro und Cent, Rückgeld',
+      'paying and giving change in euros',
+      'payer et rendre la monnaie',
+      'pagar y dar el cambio en euros',
+    ],
+    'market',
+  ),
+  game(
+    'clock-1',
+    'clockChapter',
+    ['Der Uhrenturm', 'The Clock Tower', 'La tour de l’horloge', 'La torre del reloj'],
+    [
+      'Uhrzeit lesen und stellen, Zeitspannen',
+      'telling the time and how long things last',
+      'lire l’heure et calculer des durées',
+      'leer la hora y calcular duraciones',
+    ],
+    'clock',
+  ),
+  game(
+    'calendar-1',
+    'calChapter',
+    ['Das Kalenderhaus', 'The Calendar House', 'La maison du calendrier', 'La Casa del Calendario'],
+    [
+      'Wochentage, Monate, Datum',
+      'weekdays, months and dates',
+      'jours, mois et dates',
+      'días, meses y fechas',
+    ],
+  ),
+  game(
+    'bridge-1',
+    'bridgeChapter',
+    ['Die Biberbrücke', 'Beaver Bridge', 'Le pont du castor', 'El puente del castor'],
+    [
+      'Längen messen: mm, cm, dm, m',
+      'measuring lengths: mm, cm, dm, m',
+      'mesurer des longueurs : mm, cm, dm, m',
+      'medir longitudes: mm, cm, dm, m',
+    ],
+  ),
+  game(
+    'scales-1',
+    'scalesChapter',
+    ['Die Riesenwaage', 'The Giant’s Scales', 'La balance du géant', 'La balanza del gigante'],
+    [
+      'Gewichte, Liter und das Gleichheitszeichen',
+      'weight, capacity and the equals sign',
+      'masses, contenances et le signe égal',
+      'peso, capacidad y el signo igual',
+    ],
+  ),
+  game(
+    'picnic-1',
+    'picnicChapter',
+    ['Das Feenpicknick', 'The Fairy Picnic', 'Le pique-nique des fées', 'El picnic de las hadas'],
+    [
+      'Brüche als gleich große Teile',
+      'fractions as equal parts',
+      'les fractions comme parts égales',
+      'fracciones como partes iguales',
+    ],
+  ),
+  game(
+    'pasture-1',
+    'pastureChapter',
+    ['Die Drachenweiden', 'Dragon Meadows', 'Les enclos des dragons', 'El valle de los dragones'],
+    ['Umfang und Fläche', 'area and perimeter', 'aire et périmètre', 'área y perímetro'],
+    'pasture',
+  ),
+  game(
+    'glass-1',
+    'glassChapter',
+    ['Die Glaswerkstatt', 'The Glass Workshop', 'L’atelier de verre', 'El taller de cristal'],
+    [
+      'Spiegelbilder, Formen und Körper',
+      'symmetry, shapes and solids',
+      'symétrie, figures et solides',
+      'simetría, figuras y cuerpos',
+    ],
+  ),
+  game(
+    'weaver-1',
+    'weaverChapter',
+    ['Die Musterweberin', 'The Pattern Weaver', 'La tisseuse de motifs', 'La tejedora de patrones'],
+    [
+      'Muster erkennen und fortsetzen',
+      'finding and continuing patterns',
+      'trouver et continuer un motif',
+      'descubrir y continuar patrones',
+    ],
+  ),
+  game(
+    'theatre-1',
+    'theatreChapter',
+    [
+      'Das Geschichtentheater',
+      'The Story Theatre',
+      'Le théâtre des histoires',
+      'El teatro de los cuentos',
+    ],
+    [
+      'Textaufgaben mit Handpuppen',
+      'word problems with hand puppets',
+      'problèmes joués par des marionnettes',
+      'problemas contados con títeres',
+    ],
+  ),
+  game(
+    'meadow-1',
+    'meadowChapter',
+    ['Die Wiesenzählung', 'The Meadow Count', 'Le recensement de la prairie', 'El censo del prado'],
+    [
+      'Strichlisten und Diagramme',
+      'tallies and bar charts',
+      'tableaux et diagrammes',
+      'tablas de conteo y gráficos',
+    ],
+  ),
+  game(
+    'fair-1',
+    'fairChapter',
+    ['Der Jahrmarkt der Wünsche', 'The Wishing Fair', 'La fête des vœux', 'La feria de los deseos'],
+    [
+      'sicher, möglich, unmöglich; Kombinationen',
+      'chance and combinations',
+      'probabilités et combinaisons',
+      'probabilidad y combinaciones',
+    ],
+  ),
+  game(
+    'post-1',
+    'postChapter',
+    ['Die Drachenpost', 'The Dragon Post', 'La poste du dragon', 'El Correo del Dragón'],
+    [
+      'Wege, Pläne und Richtungen',
+      'routes, plans and directions',
+      'trajets, plans et directions',
+      'recorridos, planos y direcciones',
+    ],
+  ),
+  game(
+    'express-1',
+    'expressChapter',
+    [
+      'Der Rätsel-Express',
+      'The Riddle Express',
+      'L’Express des énigmes',
+      'El Expreso de los Acertijos',
+    ],
+    [
+      'logisches Denken mit Hinweisen',
+      'logical thinking with clues',
+      'logique avec des indices',
+      'lógica con pistas',
+    ],
+  ),
+  game(
+    'lake-1',
+    'lakeChapter',
+    ['Der Laternensee', 'The Lantern Lake', 'Le lac aux lanternes', 'El Lago de los Faroles'],
+    [
+      'Rechnen und vorausdenken: drei in einer Reihe',
+      'sums and strategy: three in a row',
+      'calcul et stratégie : trois à la suite',
+      'cálculo y estrategia: tres en raya',
+    ],
+  ),
+  game(
+    'dragon-duel-1',
+    'duelChapter',
+    ['Drachenduelle', 'Dragon Duels', 'Duels de dragons', 'Duelos de dragones'],
+    [
+      'Kopfrechnen Zug um Zug',
+      'mental maths, turn by turn',
+      'calcul mental au tour par tour',
+      'cálculo mental por turnos',
+    ],
+  ),
+  game(
+    'suitcase-1',
+    'suitcaseChapter',
+    ['Ich packe meinen Koffer', 'Pack My Suitcase', 'Dans ma valise', 'Hago mi maleta'],
+    ['Merken und Reihenfolge', 'memory and order', 'mémoire et ordre', 'memoria y orden'],
+  ),
+];
