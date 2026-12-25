@@ -338,6 +338,7 @@ export const fr: Messages = french({
   wallDemoTitle: 'Par où commencer ?',
   wallDemoGo: 'On construit !',
   wallDemoOpen: 'Montre-moi par où commencer',
+  wallShowTrick: 'Montre-moi l’astuce',
   wallDemoNotYet: 'Pas encore celle-ci',
   wallDemoThisOne: 'Celle-ci : les deux briques sont là',
   wallDemoFound: 'Trouvé !',

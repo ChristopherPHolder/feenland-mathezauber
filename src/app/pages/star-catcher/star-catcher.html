@@ -133,8 +133,21 @@
       </div>
     </section>
   } @else {
-    <div class="hud stage-bar">
-      <p class="count" [class.is-finale]="finale()" [class.is-encore]="item().encore">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().phase === 'caught'"
+      [boosted]="comet()"
+      [helpLabel]="t('howTo')"
+      (help)="openHowTo(howTo)"
+    >
+      <p
+        uiPlayBarProgress
+        class="count"
+        [class.is-finale]="finale()"
+        [class.is-encore]="item().encore"
+      >
         <span class="count-text">{{
           finale()
             ? t('finaleCount', { n: round().index - count() + 1 })
@@ -145,20 +158,24 @@
         }}</span>
         <span class="dots" aria-hidden="true">
           @for (dot of progressDots(); track dot) {
-            <span
+            <svg
+              viewBox="0 0 24 24"
               [class.is-done]="dot < round().lit"
               [class.is-current]="dot === round().index"
               [class.is-finale]="dot >= count()"
-            ></span>
+            >
+              <path
+                d="m12 2.300 2.900 6.200 6.700.8-5 4.600 1.400 6.700L12 17.200l-6 3.400 1.400-6.700-5-4.600 6.700-.8z"
+              />
+            </svg>
           }
         </span>
       </p>
-      <p class="points" [class.bump]="round().phase === 'caught'">
-        <span>{{ t('points') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
       @if (comet()) {
         <p class="comet-chip">{{ t('comet') }}</p>
+      }
+      @if (comet()) {
+        <span uiPlayBarScoreBadge class="double" aria-hidden="true">×2</span>
       }
       @if (sharp()) {
         <!-- After a miss, or on a star to name, it rests; it stays so the row keeps its shape. -->
@@ -172,16 +189,7 @@
           <strong>+5</strong>
         </p>
       }
-      <button
-        type="button"
-        class="how-to"
-        [attr.aria-label]="t('howTo')"
-        [title]="t('howTo')"
-        (click)="openHowTo(howTo)"
-      >
-        ?
-      </button>
-    </div>
+    </ui-play-bar>
     <dialog #howTo class="how-to-dialog" aria-labelledby="how-to-title" (close)="howToClosed()">
       <h2 id="how-to-title">{{ t('howTo') }}</h2>
       @if (howToOpen()) {

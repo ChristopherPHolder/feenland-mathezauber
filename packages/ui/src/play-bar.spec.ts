@@ -61,6 +61,11 @@ describe('PlayBar', () => {
     expect(points.querySelector('strong')!.textContent).toBe('1.250');
     expect(points.querySelector('.coin')).not.toBeNull();
     expect(points.querySelector('.sparkle')).toBeNull();
+
+    fixture.componentInstance.kind.set('gems');
+    fixture.detectChanges();
+    expect(points.querySelector('.gem')).not.toBeNull();
+    expect(points.querySelector('.coin')).toBeNull();
   });
 
   it('pops the number and rings the chip on request', () => {

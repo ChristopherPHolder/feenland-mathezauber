@@ -76,7 +76,12 @@
 .choices.is-guided,
 ui-number-pad.is-guided {
   border-radius: var(--radius-tile);
-  box-shadow: 0 0 0 4px var(--gold);
+  outline: 4px solid var(--gold);
+  outline-offset: 3px;
+}
+/* The halo needs air above it. */
+.split-zone {
+  margin-top: 4px;
 }
 .golden-chip {
   display: flex;
@@ -207,11 +212,6 @@ ui-number-pad.is-guided {
   flex-direction: column;
   gap: 10px;
 }
-.split-help {
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.4;
-}
 .hop,
 .next {
   align-self: center;
@@ -232,16 +232,38 @@ ui-number-pad.is-guided {
   margin: 0;
   font-weight: 600;
 }
+/* The numbers belong to the bunnies above them. Six and more stand in two even rows, where the
+   panel is wide enough each under its own bunny. */
 .taps {
+  --across: var(--n);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  gap: 7px 6px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--n) * 68px + 52px);
+  margin-inline: auto;
 }
+.taps.is-many {
+  --across: var(--half);
+}
+@container (min-width: 520px) {
+  .taps,
+  .taps.is-many {
+    --across: var(--n);
+  }
+  app-gondola-split + .taps {
+    padding-inline: 26px;
+  }
+}
+/* The numbers say it alone. */
 .tap-label {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 15px;
-  color: var(--muted);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .tap-button,
 .trick,
@@ -368,9 +390,7 @@ ui-number-pad.is-guided {
     gap: 6px;
     padding: 7px 12px;
   }
-  .turn-name,
-  .split-help,
-  .tap-label {
+  .turn-name {
     display: none;
   }
   .question {
@@ -412,12 +432,6 @@ ui-number-pad.is-guided {
     min-height: 44px;
     padding-block: 6px;
   }
-  .taps {
-    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
-  }
-  .taps.is-many {
-    grid-template-columns: repeat(var(--half), minmax(44px, 1fr));
-  }
   .tap-button,
   .trick {
     min-height: 44px;
@@ -437,10 +451,10 @@ ui-number-pad.is-guided {
       grid-column: 1 / -1;
     }
     > .hop {
-      grid-area: 2 / 1;
+      grid-area: 3 / 1;
     }
     > .tricks {
-      grid-area: 2 / 2;
+      grid-area: 3 / 2;
     }
   }
   .hop,
@@ -498,23 +512,8 @@ ui-number-pad.is-guided {
   .cabin-slot {
     max-width: 26px;
   }
-  .taps {
-    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
-  }
-  .taps.is-many {
-    grid-template-columns: repeat(var(--half), minmax(44px, 1fr));
-  }
   .tap-button {
     min-height: 44px;
-  }
-  /* The numbers say it alone; the words make room for their second row. */
-  .tap-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
   .question {
     display: flex;
@@ -524,9 +523,6 @@ ui-number-pad.is-guided {
   }
   .turn-name {
     flex-basis: 100%;
-  }
-  .split-help {
-    display: none;
   }
   .status {
     min-height: 2.6em;

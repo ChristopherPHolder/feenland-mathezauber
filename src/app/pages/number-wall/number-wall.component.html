@@ -107,28 +107,18 @@
     }
     @case ('playing') {
       @if (wall(); as current) {
-        <div class="hud stage-bar">
-          <p class="level-tag" [class.is-fix-up]="fixingUp()">
-            @if (fixingUp()) {
-              <span aria-hidden="true">🔁</span> {{ i.t('wallFixUpTag') }} ·
-              {{ t('wallLevelLabel', { n: position(level()) }) }}
-            } @else {
-              {{ t('wallLevelLabel', { n: position(level()) })
-              }}<span class="level-name"> · {{ i.t(levelTitle(level())) }}</span>
-            }
-            @if (findsStart()) {
-              <button
-                type="button"
-                class="demo-open"
-                [attr.aria-label]="i.t('wallDemoOpen')"
-                [title]="i.t('wallDemoOpen')"
-                (click)="openStartDemo()"
-              >
-                ?
-              </button>
-            }
-          </p>
+        <ui-play-bar
+          class="hud"
+          scoreKind="gems"
+          [score]="i.format(gems())"
+          [scoreLabel]="i.t('wallGems')"
+          [bump]="gemPop()"
+          [boosted]="combo() > 0"
+          [helpLabel]="i.t(findsStart() ? 'wallDemoOpen' : 'wallShowTrick')"
+          (help)="openStartDemo()"
+        >
           <div
+            uiPlayBarProgress
             class="progress"
             role="progressbar"
             [attr.aria-valuemin]="0"
@@ -145,50 +135,57 @@
               ></span>
             }
           </div>
-          <div class="counters">
-            @if (timed()) {
-              <p
-                class="hearts"
-                [class.break]="heartBreak()"
-                role="img"
-                [attr.aria-label]="t('wallHearts', { n: hearts(), total: maxHearts })"
-              >
-                @for (slot of heartSlots; track slot) {
-                  <span class="heart" [class.lost]="hearts() < slot" aria-hidden="true">{{
-                    hearts() < slot ? '🖤' : '❤️'
-                  }}</span>
-                }
-              </p>
-            }
-            <p class="gems" [class.pop]="gemPop()">
-              <span aria-hidden="true">💎</span><span class="sr-only">{{ i.t('wallGems') }}: </span
-              ><strong>{{ i.format(gems()) }}</strong>
-            </p>
-            <p class="streak" [class.combo]="combo() > 0">
-              <span aria-hidden="true">⚡</span>
-              <span class="sr-only">{{ i.t('wallStreak') }}: </span>
-              @if (combo() > 0) {
-                <span class="sr-only">{{ t('wallCombo', { n: combo() }) }}</span>
-                <strong aria-hidden="true">×{{ i.format(combo()) }}</strong>
-              } @else {
-                <strong>{{ i.format(streak()) }}</strong>
+          @if (fixingUp()) {
+            <p class="fix-up-tag">{{ i.t('wallFixUpTag') }}</p>
+          }
+          @if (timed()) {
+            <p
+              class="hearts"
+              [class.break]="heartBreak()"
+              role="img"
+              [attr.aria-label]="t('wallHearts', { n: hearts(), total: maxHearts })"
+            >
+              @for (slot of heartSlots; track slot) {
+                <svg
+                  class="heart"
+                  [class.lost]="hearts() < slot"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 20.500 3.600 12a5.200 5.200 0 0 1 7.400-7.300l1 1 1-1a5.200 5.200 0 0 1 7.400 7.300z"
+                  />
+                </svg>
               }
             </p>
-            <button
-              type="button"
-              class="dust"
-              [class.ready]="canDust()"
-              [class.pop]="dustPop()"
-              [disabled]="!canDust()"
-              (click)="useDust()"
+          }
+          @if (combo() > 0) {
+            <span uiPlayBarScoreBadge class="combo"
+              ><span class="sr-only">{{ t('wallCombo', { n: combo() }) }}</span
+              ><span aria-hidden="true">×{{ i.format(combo()) }}</span></span
             >
-              <span aria-hidden="true">🪄</span>
-              <span class="dust-label">{{ i.t('wallDust') + ' ' }}</span>
-              <strong>{{ i.format(dust()) }}</strong
-              ><span class="sr-only"> / {{ i.format(maxDust) }}</span>
-            </button>
-          </div>
-        </div>
+          }
+          <button
+            uiPlayBarAction
+            type="button"
+            class="dust"
+            [class.ready]="canDust()"
+            [class.pop]="dustPop()"
+            [disabled]="!canDust()"
+            (click)="useDust()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="wand" d="M4 20.500 13 11.500" />
+              <path
+                class="wand-star"
+                d="m16 2 1.500 4 4 1.500-4 1.500L16 13l-1.500-4-4-1.500 4-1.500z"
+              />
+            </svg>
+            <span class="dust-label">{{ i.t('wallDust') + ' ' }}</span>
+            <strong>{{ i.format(dust()) }}</strong
+            ><span class="sr-only"> / {{ i.format(maxDust) }}</span>
+          </button>
+        </ui-play-bar>
         <div class="play-area stage-area stage-fill">
           <div
             #scene
@@ -347,11 +344,11 @@
         </div>
         @if (coaching()) {
           <ui-coach-dialog
-            [heading]="i.t('wallDemoTitle')"
+            [heading]="i.t(findsStart() ? 'wallDemoTitle' : 'wallTrickTitle')"
             [goLabel]="i.t('wallDemoGo')"
             (done)="closeStartDemo()"
           >
-            <app-wall-start-demo />
+            <app-wall-start-demo [kind]="playedDemo()" />
           </ui-coach-dialog>
         }
       }
