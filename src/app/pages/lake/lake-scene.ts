@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { AnimalFace } from '../../shared/animals/animal-face';
 import type { LakeFrame } from './lake-frame';
-import { JETTY, LANTERN, layoutFor, PAD, padSpot, PITCH, project, rivalSize } from './lake-layout';
+import { LANTERN, layoutFor, PAD, padSpot, PITCH, project, rivalSize } from './lake-layout';
 
 /** The lake as a flat picture: the film, and the game wherever 3D is missing. */
 @Component({
@@ -10,7 +10,7 @@ import { JETTY, LANTERN, layoutFor, PAD, padSpot, PITCH, project, rivalSize } fr
   template: `
     <svg [attr.viewBox]="'0 0 ' + at().width + ' ' + at().height" aria-hidden="true">
       <rect class="water" width="100%" height="100%" />
-      <rect class="shore" width="100%" [attr.height]="rival().y + rival().size * 0.3" />
+      <rect class="shore" width="100%" [attr.height]="shore()" />
       <ellipse
         class="jetty"
         [attr.cx]="rival().x"
@@ -156,8 +156,15 @@ export class LakeScene {
   protected readonly rival = computed(() => {
     const at = this.at();
     const size = rivalSize(at.grid);
-    const { x, y } = project(at, 0, 0.62 * size, -at.grid.rows / 2 - JETTY);
+    const { x, y } = project(at, at.rival.x, 0.62 * size, at.rival.z);
     return { x, y, size: size * at.scale * 0.92 };
+  });
+  /** The far shore ends under the rival, or right above the pads. */
+  protected readonly shore = computed(() => {
+    const { rival, grid } = this.at();
+    const { y, size } = this.rival();
+    if (!rival.aside) return y + size * 0.3;
+    return Math.max(0, project(this.at(), 0, 0, -grid.rows / 2 - 0.1).y);
   });
   protected readonly pads = computed(() => {
     const at = this.at();

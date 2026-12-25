@@ -16,9 +16,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--near, 8px);
   margin: 0;
-  font-size: 30px;
+  font-size: var(--sum, 30px);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -28,9 +28,9 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  min-width: 54px;
-  height: 48px;
-  padding: 0 8px;
+  min-width: var(--part, 54px);
+  height: var(--tall, 48px);
+  padding: 0 var(--near, 8px);
 }
 .part {
   border: 3px solid #f08a24;
@@ -67,7 +67,7 @@
   place-items: center;
   box-sizing: border-box;
   min-width: 0;
-  height: 56px;
+  height: var(--stone, 56px);
   padding: 0;
   border: 0;
   border-radius: 16px;
@@ -77,7 +77,7 @@
     0 4px 0 #a87a45;
   color: var(--ink);
   font: inherit;
-  font-size: 25px;
+  font-size: var(--digit, 25px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -131,7 +131,7 @@
   fill: #4a3a5c;
 }
 .eye {
-  fill: #ffffff;
+  fill: var(--paper);
 }
 @media (prefers-reduced-motion: no-preference) {
   .is-here .fly {
@@ -161,7 +161,7 @@
     gap: 4px;
   }
   .stone {
-    font-size: 22px;
+    font-size: var(--digit, 22px);
     border-radius: 13px;
   }
 }
@@ -171,15 +171,15 @@
     gap: 4px;
   }
   .sum {
-    font-size: 24px;
+    font-size: var(--sum, 24px);
   }
   .part,
   .made {
-    min-width: 46px;
-    height: 38px;
+    min-width: var(--part, 46px);
+    height: var(--tall, 38px);
   }
   .stone {
-    height: 46px;
-    font-size: 21px;
+    height: var(--stone, 46px);
+    font-size: var(--digit, 21px);
   }
 }

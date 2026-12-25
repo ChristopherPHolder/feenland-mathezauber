@@ -1,4 +1,9 @@
-<section class="game" [class.playing]="started() && !complete()" aria-labelledby="game-title">
+<section
+  class="game"
+  [class.playing]="started() && !complete()"
+  [class.is-many]="most() > 6"
+  aria-labelledby="game-title"
+>
   <app-game-header
     [title]="t('title')"
     [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
@@ -36,7 +41,7 @@
         </div>
       </div>
       <ui-pace-chooser
-        class="who"
+        class="who is-low"
         name="lake-who"
         [heading]="t('rivalTitle')"
         [options]="opponentOptions()"
@@ -60,7 +65,7 @@
       </ui-pace-chooser>
       @if (!friends()) {
         <ui-pace-chooser
-          class="pace"
+          class="pace is-low"
           name="lake-pace"
           [heading]="t('paceTitle')"
           [note]="t('paceHelp')"
@@ -261,7 +266,7 @@
           </svg>
           <span class="sr-only">{{ t('timer') }}</span>
           <span class="seconds" role="timer" aria-live="off">{{
-            t('secondsLeft', { n: candleTotal() ? secondsLeft() : 0 })
+            t('secondsLeft', { n: candleSeconds() })
           }}</span>
           <button
             type="button"

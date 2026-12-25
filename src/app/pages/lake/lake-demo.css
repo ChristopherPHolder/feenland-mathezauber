@@ -42,6 +42,12 @@
 }
 app-lake-desk {
   --cols: 3;
+  --part: 34px;
+  --sum: 21px;
+  --tall: 34px;
+  --stone: 40px;
+  --digit: 20px;
+  --near: 4px;
   position: absolute;
   inset: 0 0 0 244px;
   align-content: center;

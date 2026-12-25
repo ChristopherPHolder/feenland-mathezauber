@@ -295,8 +295,43 @@
   .panel.intro {
     padding-block: 16px;
   }
+  .panel.intro {
+    display: grid;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    column-gap: 26px;
+    align-items: start;
+  }
+  .intro ui-level-row,
+  .intro .start-dock,
+  .lights-row {
+    grid-column: 1 / -1;
+  }
   .intro-grid {
-    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    grid-row: 2 / span 2;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .trick-card {
+    margin: 0;
+    padding: 8px 14px;
+  }
+  .intro .trick-card p {
+    margin: 2px 0 0;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .who,
+  .pace {
+    grid-column: 2;
+    margin-top: 0;
+  }
+  /* The page's own title says it. */
+  .intro h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {

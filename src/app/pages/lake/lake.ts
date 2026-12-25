@@ -203,6 +203,14 @@ export class LanternLake {
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
+  /** Between the child's turns the next candle stands ready, not lit yet. */
+  protected readonly candleSeconds = computed(() =>
+    this.candleTotal() ? this.secondsLeft() : paceSeconds(this.pace()),
+  );
+  /** The longest row of numbers of this level: the desk keeps room for it on every lake. */
+  protected readonly most = computed(() =>
+    Math.max(...this.stage().plans.flatMap(({ stones }) => stones.map((row) => row.length))),
+  );
   /** One place per lake of the match: who won it. */
   protected readonly lakeSlots = computed(() => this.stage().plans.map((_, index) => index));
   /** Who won each lake so far, in order. */

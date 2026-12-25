@@ -14,7 +14,7 @@ export const PAD = 0.455;
 /** How high the number sits on a lantern. */
 export const LANTERN = 0.34;
 /** The rival's jetty lies this far behind the last pads. */
-export const JETTY = 0.62;
+const JETTY = 0.62;
 /** Room for the fireflies in front of the first pads. */
 const FRONT = 0.3;
 const BIGGEST = 128;
@@ -35,6 +35,8 @@ export interface Layout {
   readonly scale: number;
   readonly cx: number;
   readonly cy: number;
+  /** The rival's jetty: on the far shore, or beside the pads where the box is wide and low. */
+  readonly rival: { readonly x: number; readonly z: number; readonly aside: boolean };
 }
 
 /** A point of the world on the screen. */
@@ -53,27 +55,43 @@ export const padSpot = ({ cols, rows }: Grid, pad: number): { x: number; z: numb
   z: Math.floor(pad / cols) - (rows - 1) / 2,
 });
 /** How big the rival sits there: in step with the lake, so it looks the same on a big one. */
-export const rivalSize = ({ rows }: Grid): number => 0.86 + (rows - 4) * 0.12;
+export const rivalSize = ({ rows }: Grid): number => 0.76 + (rows - 4) * 0.12;
 
 const DEFAULT = { width: 366, height: 372 };
 
-/** Fits the lake and the rival behind it into a box of so many pixels. */
+/** Fits the lake and the rival into a box of so many pixels: behind the pads, or beside them. */
 export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid): Layout {
   const width = boxWidth || DEFAULT.width;
   const height = boxHeight || DEFAULT.height;
-  const unit = { grid, width, height, scale: 1, cx: 0, cy: 0 };
-  const back = -grid.rows / 2;
-  // The rival's head, over the far shore.
-  const top = project(unit, 0, 1.32 * rivalSize(grid), back - JETTY).y;
-  const front = project(unit, grid.cols / 2, 0, grid.rows / 2 + FRONT);
+  const { cols, rows } = grid;
+  const size = rivalSize(grid);
   const pad = Math.min(8, height * 0.02);
-  const scale = Math.min(
-    (width - 2 * pad) / (2 * front.x),
-    (height - 2 * pad) / (front.y - top),
-    BIGGEST,
-  );
-  const spare = height - 2 * pad - scale * (front.y - top);
-  return { ...unit, scale, cx: width / 2, cy: pad + spare * 0.5 - scale * top };
+  const fit = (rival: Layout['rival']): Layout => {
+    const unit = { grid, width, height, rival, scale: 1, cx: 0, cy: 0 };
+    // The top of the farthest pads, or the rival's head: it leans back, away from the lake.
+    const top = Math.min(
+      project(unit, 0, 0, -rows / 2).y,
+      project(unit, 0, 0.1 + 1.3 * size, rival.z - 0.45 * size).y,
+    );
+    const front = project(unit, cols / 2, 0, rows / 2 + FRONT);
+    const left = rival.aside ? project(unit, rival.x - 0.95 * size, 0, rival.z).x : -front.x;
+    const scale = Math.min(
+      (width - 2 * pad) / (front.x - left),
+      (height - 2 * pad) / (front.y - top),
+      BIGGEST,
+    );
+    const spare = height - 2 * pad - scale * (front.y - top);
+    return {
+      ...unit,
+      scale,
+      cx: width / 2 - (scale * (front.x + left)) / 2,
+      cy: pad + spare * 0.5 - scale * top,
+    };
+  };
+  const behind = fit({ x: 0, z: -rows / 2 - JETTY, aside: false });
+  // A wide, low box has room at the sides and none to spare above.
+  const beside = fit({ x: -cols / 2 - 0.2 - 0.95 * size, z: -rows / 2 + 1.05 * size, aside: true });
+  return beside.scale > behind.scale * 1.08 ? beside : behind;
 }
 
 /** The box of a pad on the screen, for its button and its number. */

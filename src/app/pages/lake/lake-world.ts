@@ -23,7 +23,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import type { Side } from './lake-board';
 import { FLIGHT, type LakeFrame, RISE_STEP, RISE_WAIT } from './lake-frame';
-import { JETTY, type Layout, layoutFor, padSpot, rivalSize } from './lake-layout';
+import { type Layout, layoutFor, padSpot, rivalSize } from './lake-layout';
 import {
   aimCamera,
   Firefly,
@@ -202,21 +202,22 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       this.rival = new Critter(frame.guest, 1);
       this.scene.add(this.rival.root);
     }
-    const back = -rows / 2 - JETTY;
+    const { rival } = this.at;
+    const back = rival.aside ? -rows / 2 - 0.3 : rival.z;
     const size = rivalSize(this.at.grid);
-    this.rival.root.position.set(0, 0.1, back);
+    this.rival.root.position.set(rival.x, 0.1, rival.z);
     this.rival.root.scale.setScalar(size);
     // Leaning back a little, so the child looks into its face and not on its head.
     this.rival.root.rotation.x = -0.42;
     shore.clear();
     const jetty = makeJetty(kit);
-    jetty.position.set(0, 0, back - 0.05);
+    jetty.position.set(rival.x, 0, rival.z - 0.05);
     jetty.scale.setScalar(size);
     shore.add(jetty);
     const edge = Math.max(cols / 2 + 0.7, wide / 2 - 3.4);
     for (let n = 0; n < 12; n++) {
       const side = n % 2 ? 1 : -1;
-      const x = side * (1.35 + Math.floor(n / 2) * 0.95);
+      const x = side * ((rival.aside ? 0.45 : 1.35) + Math.floor(n / 2) * 0.95);
       const bush = makeBush(kit, n);
       bush.position.set(x, -0.1, back - 0.75 - (n % 3) * 0.22);
       bush.scale.setScalar(0.95 + (n % 4) * 0.12);
@@ -226,6 +227,8 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       const side = n % 2 ? 1 : -1;
       const reeds = makeReeds(kit, n);
       const row = Math.floor(n / 2);
+      // The jetty stands there.
+      if (rival.aside && side < 0 && row < 3) continue;
       reeds.position.set(
         side * (edge + (row % 2) * 0.55 + 0.1),
         -0.1,
@@ -294,7 +297,7 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       // It looks where its turn takes it: over the pads while it thinks.
       const to = frame.mood === 'think' && !calm ? Math.sin(t * 2.1) * 0.35 : 0;
       this.look = approach(this.look, to, 5, dt);
-      this.rival.root.rotation.y = this.look;
+      this.rival.root.rotation.y = this.look + (this.at.rival.aside ? 0.4 : 0);
     }
     this.ripples.update(t);
     this.glimmer(t);
@@ -361,9 +364,12 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
     const share = frame.perch[side] ?? 0.5;
     if (side === 0 || frame.guest === 'bunny') {
       const nudge = frame.guest === 'bunny' ? (side ? 0.16 : -0.16) : 0;
-      return out.set((share - 0.5) * (cols - 0.6) + nudge, 0.5, rows / 2 + 0.12);
+      return out.set((share - 0.5) * (cols - 0.6) + nudge, 0.34, rows / 2 + 0.24);
     }
-    return out.set(0.95 + share * 0.4, 0.75, -rows / 2 - JETTY + 0.2);
+    const { x, z, aside } = this.at.rival;
+    // Beside the pads there is room for it in front of the jetty.
+    if (aside) return out.set(x - 0.3 + share * 0.6, 0.6, z + 0.95);
+    return out.set(0.95 + share * 0.4, 0.75, z + 0.2);
   }
 
   private fly(frame: LakeFrame, side: Side, dt: number, t: number) {
@@ -384,9 +390,8 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       at.copy(home);
       carrying = since < FLIGHT;
     } else {
-      // Whose turn it is hovers out over the water, ready to go.
-      if (frame.flying && frame.turn === side)
-        home.z -= side === 0 || frame.guest === 'bunny' ? 0.25 : -0.3;
+      // Once it has its number it dances on the spot, ready to go, and never over a pad.
+      if (frame.flying && frame.turn === side && !calm) home.y += Math.abs(Math.sin(t * 5)) * 0.09;
       at.x = approach(at.x, home.x, calm ? 30 : 7, dt);
       at.y = approach(at.y, home.y, calm ? 30 : 7, dt);
       at.z = approach(at.z, home.z, calm ? 30 : 7, dt);

@@ -154,7 +154,7 @@
 }
 
 .game {
-  --desk: 404px;
+  --desk: 352px;
 }
 .play-area {
   display: grid;
@@ -373,6 +373,13 @@
   }
 }
 @media (max-width: 520px) {
+  /* Seven numbers and more go in two rows on a phone. */
+  .game.is-many {
+    --desk: 410px;
+  }
+  .is-many app-lake-desk {
+    --cols: 5;
+  }
   .controls {
     padding: 10px 8px;
   }
@@ -421,5 +428,23 @@
   }
   .controls:has(app-lake-desk) .hint {
     order: -1;
+  }
+}
+/* The narrowest phones: the candle itself shows how much is left. */
+@media (max-width: 400px) {
+  .seconds {
+    display: none;
+  }
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .game {
+    --desk: 322px;
+  }
+}
+/* Nine numbers, a sum and a hint beside the lake of a small phone. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .is-many app-lake-desk {
+    --stone: 38px;
+    --tall: 32px;
   }
 }

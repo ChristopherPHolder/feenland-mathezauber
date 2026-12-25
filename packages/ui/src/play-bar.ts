@@ -11,28 +11,30 @@ export type PlayBarScoreKind = 'points' | 'coins';
  * The caller projects the progress (`[uiPlayBarProgress]`), its chips (everything else), a
  * badge on the score (`[uiPlayBarScoreBadge]`) and extra buttons (`[uiPlayBarAction]`). The
  * score arrives already formatted; the word for it (`scoreLabel`) is only read out, the chip
- * shows an icon. Tint the "?" with `--play-bar-accent` on the host.
+ * shows an icon. An empty score takes the chip away, for a round that is not scored. Tint the "?" with `--play-bar-accent` on the host.
  */
 @Component({
   selector: 'ui-play-bar',
   template: `<div class="progress"><ng-content select="[uiPlayBarProgress]" /></div>
     <ng-content />
-    <p class="points" [class.bump]="bump()" [class.is-boosted]="boosted()">
-      <svg class="score-icon" viewBox="0 0 24 24" aria-hidden="true">
-        @if (scoreKind() === 'coins') {
-          <circle class="coin" cx="12" cy="12" r="10" />
-          <circle class="coin-rim" cx="12" cy="12" r="6.5" />
-        } @else {
-          <path
-            class="sparkle"
-            d="M12 1.5 14.8 9.2 22.5 12l-7.7 2.8L12 22.5l-2.8-7.7L1.5 12l7.7-2.8z"
-          />
-        }
-      </svg>
-      <span class="sr-only">{{ scoreLabel() }}</span>
-      <strong>{{ score() }}</strong>
-      <ng-content select="[uiPlayBarScoreBadge]" />
-    </p>
+    @if (score() !== '') {
+      <p class="points" [class.bump]="bump()" [class.is-boosted]="boosted()">
+        <svg class="score-icon" viewBox="0 0 24 24" aria-hidden="true">
+          @if (scoreKind() === 'coins') {
+            <circle class="coin" cx="12" cy="12" r="10" />
+            <circle class="coin-rim" cx="12" cy="12" r="6.5" />
+          } @else {
+            <path
+              class="sparkle"
+              d="M12 1.5 14.8 9.2 22.5 12l-7.7 2.8L12 22.5l-2.8-7.7L1.5 12l7.7-2.8z"
+            />
+          }
+        </svg>
+        <span class="sr-only">{{ scoreLabel() }}</span>
+        <strong>{{ score() }}</strong>
+        <ng-content select="[uiPlayBarScoreBadge]" />
+      </p>
+    }
     <ng-content select="[uiPlayBarAction]" />
     <button
       type="button"
