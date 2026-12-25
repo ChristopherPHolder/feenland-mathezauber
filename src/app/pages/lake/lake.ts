@@ -73,8 +73,7 @@ import { lakeStage, lakeStages } from './lake-stages';
 /** Who plays the moons: one of the three on the far shore, or a friend beside the child. */
 export type Opponent = Rival | 'friend';
 const OPPONENTS: readonly Opponent[] = [...RIVALS, 'friend'];
-const parseOpponent = (value: unknown): Opponent =>
-  OPPONENTS.find((one) => one === value) ?? 'frog';
+const parseRival = (value: unknown): Rival => RIVALS.find((one) => one === value) ?? 'frog';
 
 /** A sum that has just been worked out stays on the desk until the next turn. */
 interface Solved {
@@ -84,7 +83,8 @@ interface Solved {
   readonly value: number;
 }
 
-const OPPONENT_KEY = 'feenland.lake-opponent.v1';
+const RIVAL_KEY = 'feenland.lake-opponent.v1';
+const FRIEND_KEY = 'feenland.lake-friend';
 const PACE_KEY = 'feenland.lake-pace.v1';
 /** The rival's turn, in ms: it thinks, flies to a number, works the sum out, and goes. */
 const THINK = 900;
@@ -133,7 +133,8 @@ export class LanternLake {
   protected readonly sounds = inject(LakeSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(LakeScores);
-  private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap);
   private readonly whenSceneShows = whenSceneShows();
 
   protected readonly total = lakeStages.length;
@@ -150,7 +151,10 @@ export class LanternLake {
   }));
   protected readonly nextLink = computed(() => this.levelLinks[this.stage().stage]?.route ?? null);
 
-  protected readonly opponent = saved(OPPONENT_KEY, parseOpponent, { format: 'text' });
+  private readonly rival = saved(RIVAL_KEY, parseRival, { format: 'text' });
+  /** A friend is here only today: tomorrow the child would play both sides alone, for nothing. */
+  private readonly friend = saved(FRIEND_KEY, (value) => value === true, { area: 'session' });
+  protected readonly opponent = computed<Opponent>(() => (this.friend() ? 'friend' : this.rival()));
   /** Two children on one screen: nothing is counted for either. */
   protected readonly friends = computed(() => this.opponent() === 'friend');
   protected readonly pace = saved(PACE_KEY, parseLakePace, { format: 'text' });
@@ -334,6 +338,8 @@ export class LanternLake {
   private waitingStep: (() => void) | null = null;
 
   constructor() {
+    // Play together leads here for two.
+    if (this.route.snapshot?.queryParamMap.get('with') === 'friend') this.friend.set(true);
     this.music.follow(this.candle, {
       hurry: (total) => Math.min(HURRY_SECONDS, total / 3),
       tick: (seconds) => this.sounds.play('tick', seconds),
@@ -381,6 +387,11 @@ export class LanternLake {
   protected tipKey(stage: number) {
     return `tip${stage}` as LakeMessageKey;
   }
+  protected chooseOpponent(who: Opponent) {
+    this.friend.set(who === 'friend');
+    if (who !== 'friend') this.rival.set(who);
+  }
+
   protected readonly opponentOptions = computed(() =>
     OPPONENTS.map((id) => ({
       id,

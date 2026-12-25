@@ -22,13 +22,17 @@ interface Internals {
 }
 
 function setup(id: string, { opponent = 'frog', pace = 'off' } = {}) {
-  localStorage.setItem('feenland.lake-opponent.v1', opponent);
+  if (opponent !== 'friend') localStorage.setItem('feenland.lake-opponent.v1', opponent);
+  const query = convertToParamMap(opponent === 'friend' ? { with: 'friend' } : {});
   localStorage.setItem('feenland.lake-pace.v1', pace);
   TestBed.configureTestingModule({
     imports: [LanternLake],
     providers: [
       provideRouter([]),
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } },
+      {
+        provide: ActivatedRoute,
+        useValue: { paramMap: of(convertToParamMap({ id })), snapshot: { queryParamMap: query } },
+      },
     ],
   });
   const fixture = TestBed.createComponent(LanternLake);
@@ -192,6 +196,18 @@ describe('the Lantern Lake', () => {
     expect(rounds().length).toBe(0);
     expect(lake.page.querySelector('.outcome .stars')).toBeNull();
     expect(lake.page.querySelector('app-level-winnings')).toBeNull();
+  });
+
+  it('plays with a friend only for this visit, and keeps the rival for the next one', () => {
+    localStorage.setItem('feenland.lake-opponent.v1', 'owl');
+    const lake = setup('lake-1', { opponent: 'friend' });
+    const chosen = () => lake.page.querySelector<HTMLInputElement>('.who input:checked')!.value;
+    expect(chosen()).toBe('friend');
+    expect(localStorage.getItem('feenland.lake-opponent.v1')).toBe('owl');
+    lake.page.querySelector<HTMLInputElement>('.who input[value="otter"]')!.click();
+    lake.wait(250);
+    expect(chosen()).toBe('otter');
+    expect(localStorage.getItem('feenland.lake-opponent.v1')).toBe('otter');
   });
 
   it('gives a spark while the candle burns; without it the turn just goes on', () => {

@@ -14,6 +14,14 @@
     </app-three-stage>
 
     @if (!playing()) {
+      <nav class="for-two" [attr.aria-label]="t('forTwo')">
+        <a routerLink="/together" aria-current="page"
+          ><app-together-picture />{{ t('ropeShort') }}</a
+        >
+        <a routerLink="/adventure/lake-1" [queryParams]="{ with: 'friend' }"
+          ><ui-emblem id="lantern-lake" fallback="🏮" />{{ i.t('lakeChapter') }}</a
+        >
+      </nav>
       <p class="intro">{{ t('intro') }}</p>
       <div class="names">
         @for (seat of seats; track seat) {
