@@ -18,7 +18,7 @@
   />
 
   @if (shopDay()) {
-    <app-market-stall [pace]="pace()" (leave)="leaveShopDay()" />
+    <app-market-stall [pace]="pace()" (paceOff)="selectPace('off')" (leave)="leaveShopDay()" />
   } @else if (!started() && !freeTrip()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(stage().stage)) }}</h2>
@@ -307,16 +307,6 @@
         @if (round().golden) {
           <p class="golden-chip">{{ t('goldenChip') }}</p>
         }
-        @if (timed()) {
-          <p class="sun-chip" [class.set]="sunset() >= 1" [style.--sunset]="sunset()">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path class="hill" d="M1 22q11-9 22 0z" />
-              <circle class="sun" cx="12" [attr.cy]="6 + sunset() * 12" r="5" />
-            </svg>
-            <span>{{ t('sun') }}: {{ t(sunset() >= 1 ? 'sunDown' : 'sunUp') }}</span>
-            <span class="sun-meter" aria-hidden="true"><span></span></span>
-          </p>
-        }
         @if (voice.available()) {
           <!-- Read-aloud talks, so it wears a speech bubble: the header's speaker is the sound. -->
           <button
@@ -343,10 +333,27 @@
       </ui-play-bar>
     }
     <div class="play-area">
-      <section class="board" [class.big]="big()" [attr.aria-label]="t('boardLabel')">
+      <section
+        class="board"
+        [class.big]="big()"
+        [class.timed]="timed() && started()"
+        [attr.aria-label]="t('boardLabel')"
+      >
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-market-shop [frame]="frame()" />
         </app-three-stage>
+        @if (started() && timed()) {
+          <ui-time-track
+            figure="moon"
+            [prize]="sunPrize"
+            [share]="1 - sunset()"
+            [state]="sunState()"
+            [secondsText]="t('secondsLeft', { n: sunSeconds() })"
+            [label]="t('sun') + ': ' + t(sunset() >= 1 ? 'sunDown' : 'sunUp')"
+            [offLabel]="t('timerOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (started() && big() && round().phase === 'shop') {
           <p class="big-banner" aria-hidden="true">{{ t('bigBanner') }}</p>
         }
