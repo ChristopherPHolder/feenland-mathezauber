@@ -12,6 +12,8 @@ type Render = typeof import('./valley-picture-render');
 export class ValleyPictures {
   private readonly view = inject(DOCUMENT).defaultView;
   readonly all = signal<Readonly<Record<string, string>>>({});
+  /** False where nothing can be drawn: the page then shows emoji instead of a loader. */
+  readonly drawing = signal(typeof this.view?.WebGL2RenderingContext !== 'undefined');
   private readonly started = new Set<string>();
   /** One studio at a time: a phone has room for few of them. */
   private last: Promise<unknown> = Promise.resolve();
@@ -28,8 +30,7 @@ export class ValleyPictures {
   }
 
   private first(key: string) {
-    if (this.started.has(key) || typeof this.view?.WebGL2RenderingContext === 'undefined')
-      return false;
+    if (this.started.has(key) || !this.drawing()) return false;
     this.started.add(key);
     return true;
   }
@@ -42,7 +43,7 @@ export class ValleyPictures {
         const pictures = await shoot(await import('./valley-picture-render'));
         this.all.update((current) => ({ ...current, ...pictures }));
       } catch {
-        /* Emoji stay. */
+        this.drawing.set(false);
       }
     });
   }

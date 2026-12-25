@@ -3,7 +3,7 @@
     @if (picture(open.card); as src) {
       <img [src]="src" width="480" height="360" alt="" />
     } @else if (postcards.drawing()) {
-      <ui-loader class="blank" [bare]="true" aria-hidden="true" />
+      <ui-loader class="blank" />
     } @else {
       <span class="blank" aria-hidden="true">🏝️</span>
     }
@@ -29,7 +29,7 @@
           @if (picture(card); as src) {
             <img [src]="src" width="480" height="360" alt="" />
           } @else if (postcards.drawing()) {
-            <ui-loader class="blank" [bare]="true" aria-hidden="true" />
+            <ui-loader class="blank" />
           } @else {
             <span class="blank" aria-hidden="true">🏝️</span>
           }
@@ -86,7 +86,7 @@
       @if (postcards.pictures()[trip.place]; as src) {
         <img [src]="src" width="480" height="360" alt="" />
       } @else if (postcards.drawing()) {
-        <ui-loader class="blank" [bare]="true" aria-hidden="true" />
+        <ui-loader class="blank" />
       } @else {
         <span class="blank">🏝️</span>
       }
@@ -140,7 +140,7 @@
           @if (postcards.pictures()[place]; as src) {
             <img [src]="src" width="480" height="360" alt="" />
           } @else if (postcards.drawing()) {
-            <ui-loader class="blank" [bare]="true" aria-hidden="true" />
+            <ui-loader class="blank" />
           } @else {
             <span class="blank" aria-hidden="true">🏝️</span>
           }
