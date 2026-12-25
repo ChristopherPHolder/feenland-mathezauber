@@ -45,7 +45,7 @@ describe('who eats what', () => {
       for (const kind of kinds.slice(1)) expect(foodsHere(kind, kinds)).not.toEqual([]);
       // From the plants to the hunters.
       const tiers = kinds.map((kind) => tierOf(kind, kinds));
-      expect(tiers).toEqual([...tiers].sort());
+      expect(tiers).toEqual([...tiers].sort((a, b) => a - b));
     }
     for (const kind of KINDS) expect(PLACES.some(({ kinds }) => kinds.includes(kind))).toBe(true);
   });

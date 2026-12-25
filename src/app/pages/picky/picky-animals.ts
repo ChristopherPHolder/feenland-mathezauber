@@ -1,5 +1,6 @@
-import { type Mesh, type Object3D, Shape, Vector3 } from 'three';
+import { type Mesh, type Object3D, Shape } from 'three';
 import type { Kit } from '../../shared/three/toy-kit';
+import { at, bird, eyes, fourLegs, frog, smile } from '../../shared/three/toy-animals';
 import { box, hoop, outline, slab, tube, turned } from '../../shared/three/toy-shapes';
 import { type Build, group, moved, TOY, turn } from '../../shared/three/toy-things';
 
@@ -21,80 +22,6 @@ export const PAINT = {
   tyre: '#3a3745',
 } as const;
 const { dark: DARK, white: WHITE } = TOY;
-export const at = (x: number, y: number, z = 0) => new Vector3(x, y, z);
-
-/** Two eyes with a light in them, looking to the front. */
-export function eyes(kit: Kit, apart: number, y: number, z: number, size = 0.045): Object3D {
-  const g = group();
-  for (const side of [-1, 1])
-    g.add(
-      kit.blob(kit.mat(DARK, { roughness: 0.2 }), size, size * 1.2, size * 0.7, side * apart, y, z),
-      kit.blob(
-        kit.mat(WHITE),
-        size * 0.34,
-        size * 0.34,
-        size * 0.3,
-        side * apart + size * 0.3,
-        y + size * 0.45,
-        z + size * 0.62,
-      ),
-    );
-  return g;
-}
-const smile = (kit: Kit, wide: number, y: number, z: number, thick = 0.014) =>
-  tube(
-    kit.mat(DARK),
-    [
-      [-wide, y + wide * 0.35, z - 0.02],
-      [0, y - wide * 0.25, z],
-      [wide, y + wide * 0.35, z - 0.02],
-    ],
-    thick,
-  );
-/** A songbird from the side, its beak to the left. */
-function bird(
-  kit: Kit,
-  { body, wing, belly, beak, tail }: Record<'body' | 'wing' | 'belly' | 'beak' | 'tail', string>,
-) {
-  const main = kit.mat(body);
-  return group(
-    turn(kit.blob(main, 0.32, 0.24, 0.22, 0.02, 0.42, 0), 0, 0, 0.35),
-    turn(kit.blob(kit.mat(belly), 0.2, 0.15, 0.17, -0.09, 0.34, 0.06), 0, 0, 0.35),
-    kit.blob(main, 0.2, 0.19, 0.18, -0.24, 0.68, 0),
-    turn(kit.blob(kit.mat(tail), 0.28, 0.06, 0.1, 0.42, 0.42, -0.02), 0, 0, -0.3),
-    turn(kit.blob(kit.mat(wing), 0.25, 0.13, 0.06, 0.09, 0.45, 0.2), 0, 0, -0.35),
-    turn(kit.blob(kit.mat(beak), 0.11, 0.05, 0.06, -0.46, 0.66, 0.02), 0, 0, 0.1),
-    kit.blob(kit.mat(DARK, { roughness: 0.2 }), 0.032, 0.038, 0.02, -0.3, 0.73, 0.155),
-    kit.blob(kit.mat(WHITE), 0.011, 0.011, 0.01, -0.292, 0.745, 0.176),
-    ...[-0.04, 0.08].map((x) =>
-      kit.rod(kit.mat(PAINT.orange), at(x, 0.24, 0.05), at(x - 0.03, 0.05, 0.07), 0.018),
-    ),
-    ...[-0.08, 0.04].map((x) => kit.blob(kit.mat(PAINT.orange), 0.07, 0.022, 0.04, x, 0.04, 0.09)),
-  );
-}
-/** Four legs, with something at the end of each. */
-function fourLegs(
-  kit: Kit,
-  color: string,
-  foot: string,
-  thick: number,
-  high: number,
-  long: number,
-) {
-  const g = group();
-  for (const [x, z] of [
-    [-long, 0.13],
-    [-long + 0.13, -0.12],
-    [long - 0.13, 0.13],
-    [long, -0.12],
-  ] as const)
-    g.add(
-      kit.can(kit.mat(color), thick, high, x, high / 2 + 0.03, z),
-      kit.can(kit.mat(foot), thick * 1.08, 0.07, x, 0.035, z),
-    );
-  return g;
-}
-
 export const ANIMALS = {
   ladybird: (kit) => {
     const red = kit.mat(PAINT.red, { roughness: 0.35 });
@@ -201,36 +128,7 @@ export const ANIMALS = {
       g.add(turn(kit.blob(green, 0.03, 0.09, 0.03, x, 1.13, 0), 0, 0, lean));
     return g;
   },
-  frog: (kit) => {
-    const green = kit.mat(PAINT.green, { roughness: 0.45 });
-    const pale = kit.mat('#c8ec9e');
-    const g = group(
-      kit.blob(green, 0.36, 0.28, 0.28, 0, 0.32, 0),
-      kit.blob(pale, 0.24, 0.19, 0.12, 0, 0.26, 0.2),
-      kit.blob(green, 0.34, 0.2, 0.26, 0, 0.55, 0.05),
-      tube(
-        kit.mat(PAINT.greenDark),
-        [
-          [-0.24, 0.53, 0.2],
-          [-0.1, 0.46, 0.3],
-          [0.1, 0.46, 0.3],
-          [0.24, 0.53, 0.2],
-        ],
-        0.016,
-      ),
-    );
-    for (const side of [-1, 1])
-      g.add(
-        kit.blob(green, 0.12, 0.12, 0.11, side * 0.19, 0.74, 0.08),
-        kit.blob(kit.mat(WHITE), 0.085, 0.085, 0.05, side * 0.19, 0.75, 0.15),
-        kit.blob(kit.mat(DARK, { roughness: 0.2 }), 0.042, 0.05, 0.03, side * 0.185, 0.75, 0.19),
-        turn(kit.blob(green, 0.13, 0.22, 0.2, side * 0.38, 0.2, -0.02), 0, 0, -side * 0.35),
-        kit.blob(kit.mat(PAINT.greenDark), 0.16, 0.04, 0.13, side * 0.44, 0.04, 0.12),
-        kit.rod(green, at(side * 0.2, 0.28, 0.2), at(side * 0.22, 0.05, 0.28), 0.055, 0.045),
-        kit.blob(kit.mat(PAINT.greenDark), 0.095, 0.035, 0.08, side * 0.22, 0.035, 0.32),
-      );
-    return g;
-  },
+  frog,
   crocodile: (kit) => {
     const green = kit.mat(PAINT.green, { roughness: 0.6 });
     const dark = kit.mat(PAINT.greenDark);

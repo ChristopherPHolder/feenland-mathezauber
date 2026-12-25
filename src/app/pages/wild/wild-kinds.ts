@@ -119,9 +119,7 @@ export const EITHER: readonly Place[] = [
   place('savanna', 'grass', 'zebra', 'gazelle', 'lion'),
 ];
 /** Both at once. */
-export const WEB: readonly Place[] = [
-  place('meadow', 'clover', 'hare', 'mouse', 'fox', 'owl'),
-];
+export const WEB: readonly Place[] = [place('meadow', 'clover', 'hare', 'mouse', 'fox', 'owl')];
 export const PLACES: readonly Place[] = [...TWO, ...THREE, ...FOUR, ...SHARED, ...EITHER, ...WEB];
 
 /** Somebody from quite another land, who eats nobody here and is eaten by nobody here. */

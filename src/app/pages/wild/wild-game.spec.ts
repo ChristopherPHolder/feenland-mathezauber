@@ -22,9 +22,16 @@ import {
   type WildPlay,
 } from './wild-game';
 import type { KindId } from './wild-kinds';
-import { type LivingTask, openRound, type TaskSpec, wildStages, type WildTask } from './wild-stages';
+import {
+  type LivingTask,
+  openRound,
+  type TaskSpec,
+  wildStages,
+  type WildTask,
+} from './wild-stages';
 
-const first = (spec: TaskSpec, seed = 1): WildTask => openRound({ tasks: [spec] }, seeded(seed))[0]!;
+const first = (spec: TaskSpec, seed = 1): WildTask =>
+  openRound({ tasks: [spec] }, seeded(seed))[0]!;
 const POND = { land: 'pond', kinds: ['algae', 'flea', 'stickleback', 'heron'] } as const;
 const settle = () => first({ kind: 'settle', from: [POND], hunters: 1, spare: 1 }) as LivingTask;
 const add = (play: WildPlay, kind: KindId, n = 1): WildPlay => {

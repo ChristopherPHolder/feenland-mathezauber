@@ -39,7 +39,10 @@ export const isLiving = (task: WildTask): task is LivingTask =>
 export const MOST = 9;
 export const changesMade = ({ task, counts }: WildPlay): number =>
   isLiving(task)
-    ? task.kinds.reduce((sum, kind) => sum + Math.abs(many(counts, kind) - many(task.start, kind)), 0)
+    ? task.kinds.reduce(
+        (sum, kind) => sum + Math.abs(many(counts, kind) - many(task.start, kind)),
+        0,
+      )
     : 0;
 export const roomLeft = ({ task, counts }: WildPlay): number =>
   isLiving(task) ? task.room - total(counts) : 0;
@@ -69,7 +72,8 @@ export function startDay(play: WildPlay): { readonly play: WildPlay; readonly da
   return { play: { ...play, misses: play.misses + (free ? 0 : 1) }, day };
 }
 /** The first meal at which something went wrong. */
-export const troubleOf = ({ meals, good }: Day): Meal | null => (good ? null : (meals.at(-1) ?? null));
+export const troubleOf = ({ meals, good }: Day): Meal | null =>
+  good ? null : (meals.at(-1) ?? null);
 
 // ---- Tapping cards -----------------------------------------------------------------------------------------
 
@@ -160,7 +164,7 @@ function firstShort({ task, counts }: WildPlay): KindId | null {
     const all = [...new Set(table.flatMap((kind) => foodsHere(kind, kinds)))];
     if (all.reduce((sum, food) => sum + many(counts, food), 0) < bites + all.length) return eater;
   }
-  return kinds.findLast((kind) => !eatersHere(kind, kinds).length) ?? null;
+  return [...kinds].reverse().find((kind) => !eatersHere(kind, kinds).length) ?? null;
 }
 /** Chain: whom the next one has to eat. */
 export const lastPlaced = ({ task, placed }: WildPlay): KindId =>

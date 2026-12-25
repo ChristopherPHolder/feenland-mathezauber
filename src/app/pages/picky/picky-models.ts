@@ -11,7 +11,8 @@ import {
   TOY_THINGS,
   turn,
 } from '../../shared/three/toy-things';
-import { ANIMALS, at, FOOD, leafShape, PAINT } from './picky-animals';
+import { at } from '../../shared/three/toy-animals';
+import { ANIMALS, FOOD, leafShape, PAINT } from './picky-animals';
 import type { ThingId } from './picky-things';
 
 export { Kit } from '../../shared/three/toy-kit';
