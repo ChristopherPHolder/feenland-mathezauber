@@ -21,6 +21,14 @@
 .playing .choices {
   flex: none;
 }
+/* The pond and the answers are parts of the page's own column, or its grid on a phone's side. */
+.play-area {
+  display: contents;
+}
+/* The time track runs over the top of the pond: the pads start under it. */
+.playing .board:has(ui-time-track) {
+  padding-top: 58px;
+}
 
 /* Keep tablet hit targets still as feedback, callouts and streaks change. */
 @media (min-width: 641px) and (min-height: 501px) {
@@ -99,7 +107,7 @@
 }
 
 /* An iPad on its side is wide but not tall: lower answer cards and a three-line help card keep
-   the answers on screen under the heron strip instead of below the fold. */
+   the answers on screen instead of below the fold. */
 @media (min-width: 641px) and (min-height: 780px) and (orientation: landscape) {
   .playing .instruction {
     min-block-size: max(calc(4.35em + 16px), 92px);
@@ -352,24 +360,22 @@
   .game.playing {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(140px, 22%);
-    /* header, scores, (heron), pond: the pond takes the rest of the height */
+    /* header, scores, pond: the pond takes the rest of the height */
     grid-template-rows: auto auto minmax(0, 1fr);
     gap: 6px 12px;
     max-width: none;
     min-height: calc(100dvh - 16px - var(--safe-y));
   }
-  .game.playing > * {
+  .game.playing > *,
+  .playing .board {
     grid-column: 1;
   }
   .game.playing > app-game-header {
     margin-bottom: 0;
   }
-  .game.playing:has(.heron-strip) {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-  }
-  .game.playing > .choices {
+  .playing .choices {
     grid-column: 2;
-    grid-row: 1 / span 5;
+    grid-row: 1 / span 4;
     grid-template-columns: 1fr;
     align-self: stretch;
     gap: 8px;
@@ -433,14 +439,6 @@
   }
   .playing .combo .streak {
     display: none;
-  }
-  .playing .heron-strip {
-    min-height: 40px;
-    padding-block: 0;
-  }
-  .playing:has(.heron-strip) .side,
-  .playing:has(.heron-strip) .slot {
-    min-height: 72px;
   }
   .playing .tile {
     height: 56px;

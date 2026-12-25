@@ -271,6 +271,22 @@ import { RuleHint } from './rule-hints';
         animation: none;
       }
     }
+    /* The smallest screens: only the words, so they hide none of the numbers. */
+    @media (max-width: 640px) and (max-height: 520px) {
+      :host,
+      .words {
+        display: block;
+        font-size: 14px;
+        line-height: 1.25;
+      }
+      .words strong {
+        display: inline;
+        font-size: inherit;
+      }
+      .picture {
+        display: none;
+      }
+    }
   `,
 })
 export class RuleHintCard {

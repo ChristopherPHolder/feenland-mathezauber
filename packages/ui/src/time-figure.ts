@@ -9,6 +9,7 @@ export type TimeFigureKind =
   | 'cloud'
   | 'comet'
   | 'flame'
+  | 'heron'
   | 'monster'
   | 'moon'
   | 'sand'
@@ -94,6 +95,16 @@ export type TimeFigureKind =
         <path class="flick" d="M20 15q7 7 6 14-1 7-6 7t-6-6q-1-6 6-15z" fill="#ffb52e" />
         <circle cx="17" cy="28" r="1.7" fill="#5a1d00" />
         <circle cx="23" cy="28" r="1.7" fill="#5a1d00" />
+      }
+      @case ('heron') {
+        <path d="M12 30l-9 5M15 31l-8 6" stroke="#e08a2e" stroke-width="2" fill="none" />
+        <ellipse cx="15" cy="25" rx="11" ry="6" fill="#8fa8c4" />
+        <path d="M23 24q8-2 5-9 0-5 5-5" stroke="#8fa8c4" stroke-width="4" fill="none" />
+        <circle cx="32" cy="10" r="4.4" fill="#a9bed6" />
+        <path d="M35 8l10 3-10 2.6z" fill="#f2a03d" />
+        <path d="M29 7q-6-4-9-1" stroke="#33475f" stroke-width="2.2" fill="none" />
+        <circle cx="33" cy="9.4" r="1.2" fill="#0f1a3a" />
+        <path class="flick" d="M22 24Q18 4 2 4q2 14 10 21z" fill="#5f7ca3" />
       }
       @case ('monster') {
         <path d="M9 12L5 3l9 5zM31 12l4-9-9 5z" fill="#ffd86b" />

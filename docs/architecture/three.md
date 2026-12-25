@@ -42,8 +42,8 @@ itself does not. The Clock Tower, the Calendar House, the Giant's Scales, the Fa
 Mountain Gondola, the Gem Mine, the Fairy Market, the Treasure Castle, the Magic Cauldron, the
 Hundred Garden, the Riddle Express, the Wishing Fair, the Penguin Ferry, the Lantern Lake, the
 Fairy Picnic, the Dragon Post, the Beaver Bridge, the Dragon Meadows, the Pattern Weaver, the
-Suitcase, the Story Theatre, the Glass Workshop, the Star Catcher, the Mushroom Drums and the Magic
-Walls work like this. The castle, the duels, the fireworks and the
+Suitcase, the Story Theatre, the Glass Workshop, the Star Catcher, the Mushroom Drums, the Magic
+Walls and the Hungry Crocodile work like this. The castle, the duels, the fireworks and the
 meadow came before it and lay their worlds out themselves.
 
 ## What makes a world look good

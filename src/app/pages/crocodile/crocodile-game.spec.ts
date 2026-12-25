@@ -487,7 +487,7 @@ describe('the hungry crocodile game', () => {
     hidden.mockRestore();
     vi.advanceTimersByTime(1400);
     fixture.detectChanges();
-    element.querySelector<HTMLButtonElement>('.heron-off')!.click();
+    element.querySelector<HTMLButtonElement>('ui-time-track .off')!.click();
     fixture.detectChanges();
     expect(localStorage.getItem(BUBBLE_PACE_KEY)).toBe('off');
     expect(element.querySelector('app-heron')).toBeNull();
