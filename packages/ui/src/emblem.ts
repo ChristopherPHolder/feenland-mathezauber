@@ -518,6 +518,19 @@ import { Component, input } from '@angular/core';
         <circle cx="49" cy="54" r="1.8" class="gold" stroke-width="1" />
       </svg>
     }
+    @case ('lantern-lake') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <ellipse cx="32" cy="50" rx="28" ry="11" fill="#4a78c8" />
+        <ellipse cx="32" cy="49" rx="20" ry="6.5" fill="#8fd47a" />
+        <path
+          d="M32 4l4 6 7-2 1 7 7 2-2 7 5 5-5 5 2 7-44 0 2-7-5-5 5-5-2-7 7-2 1-7 7 2z"
+          fill="#f08a24"
+        />
+        <circle cx="32" cy="29" r="15.5" class="gold" />
+        <circle cx="32" cy="29" r="8" fill="#fff6c9" stroke="none" />
+        <path d="M24 46h16l-2 5H26z" fill="#c8602a" />
+      </svg>
+    }
     @case ('calendar-house') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M12 24h40v36H12z" fill="#fff3dc" />

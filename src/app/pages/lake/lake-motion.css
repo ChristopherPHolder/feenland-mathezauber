@@ -1,0 +1,46 @@
+/* What moves on the page; nothing here runs under calm motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .tiles li {
+    animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(0.4s + var(--i) * 120ms);
+  }
+  .star.earned {
+    animation: star-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(var(--i) * 160ms);
+  }
+  .banner {
+    animation: drop-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .hint {
+    animation: drop-in 0.3s ease-out both;
+  }
+  .player.is-turn {
+    animation: turn 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  .candle > svg g {
+    transition: translate 0.3s linear;
+  }
+}
+@keyframes star-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes drop-in {
+  from {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  50% {
+    transform: scale(1.15);
+  }
+}
+:host-context(.calm-motion) .tiles li,
+:host-context(.calm-motion) .star.earned,
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .hint,
+:host-context(.calm-motion) .player.is-turn {
+  animation: none;
+}

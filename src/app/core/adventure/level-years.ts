@@ -19,6 +19,7 @@ const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   'story-theatre': [1.2, 3.6],
   'dragon-post': [1.2, 3.4],
   'riddle-express': [1.2, 3.6],
+  'lantern-lake': [1.2, 3.6],
   'calendar-house': [1.2, 3.4],
   meadow: [1.4, 3],
   market: [1.4, 3.2],

@@ -322,6 +322,73 @@ function raccoon(p: Parts, x: number, y: number, z: number) {
   p.ball(INK, [x, y - 0.06, z + 0.42], 0.06);
 }
 
+const lanternLake: Scene = (p, move, put) => {
+  // The lake at nightfall: lily pads in rows, a row of three suns lit, and the frog on its jetty.
+  p.patch('#3d62b4', [0, 0.05, 0.1], 3.35, 2.25).patch('#5b86d6', [0.35, 0.062, 0.2], 2.6, 1.6);
+  const pads = ['#8fd47a', '#7cc77a', '#a2dc82'];
+  const lanterns: Readonly<Record<string, 'sun' | 'moon'>> = {
+    '0,2': 'sun',
+    '1,1': 'sun',
+    '2,0': 'sun',
+    '0,1': 'moon',
+    '2,1': 'moon',
+  };
+  const glow = move('bob', 1.5, 0.12);
+  for (let column = 0; column < 4; column++)
+    for (let row = 0; row < 3; row++) {
+      const x = -1.95 + column * 1.3;
+      const z = -0.75 + row * 1.05;
+      p.can(pads[(column + row) % 3]!, [x, 0.13, z], 0.52, 0.1);
+      const lit = lanterns[`${column},${row}`];
+      if (lit === 'sun') {
+        // The finished row lets go of the water and rises, the last one highest.
+        const y = 0.62 + (2 - row) * 0.42;
+        for (let ray = 0; ray < 10; ray++) {
+          const angle = (ray / 10) * Math.PI * 2;
+          glow.cone(
+            '#f08a24',
+            [x + Math.cos(angle) * 0.52, y + Math.sin(angle) * 0.52, z],
+            0.13,
+            0.3,
+            [0, 0, angle - Math.PI / 2],
+          );
+        }
+        glow.ball('#ffd23f', [x, y, z], 0.43).ball('#fff6c9', [x, y, z + 0.2], 0.29);
+      } else if (lit === 'moon') {
+        p.can('#5f7fe0', [x, 0.25, z], 0.4, 0.14).can('#a9d4ff', [x, 0.52, z], 0.34, 0.44);
+        p.can('#eaf4ff', [x, 0.75, z], 0.28, 0.04);
+      }
+    }
+  // The far shore: the jetty, and the frog who plays the moons.
+  for (let board = 0; board < 5; board++)
+    p.box(board % 2 ? WOOD : DARK_WOOD, [-0.72 + board * 0.36, 0.42, -1.75], [0.33, 0.12, 1.05]);
+  for (const x of [-0.8, 0.8]) p.rod(DARK_WOOD, [x, 0, -1.3], [x, 0.8, -1.3], 0.09);
+  const frog = move('bob', 2.2, 0.06);
+  frog.ball('#6fcf5f', [0, 0.95, -1.75], [0.58, 0.5, 0.48]);
+  frog.ball('#d9f5b8', [0, 0.86, -1.42], [0.4, 0.36, 0.2]);
+  frog.ball('#6fcf5f', [0, 1.52, -1.7], [0.6, 0.42, 0.46]);
+  for (const side of [-1, 1]) {
+    frog.ball('#6fcf5f', [side * 0.32, 1.88, -1.66], 0.22);
+    eye(frog, side * 0.32, 1.9, -1.5, 0.15);
+    frog.ball('#58b84c', [side * 0.5, 0.56, -1.45], [0.26, 0.12, 0.3]);
+  }
+  frog.rod('#2f6b2f', [-0.24, 1.42, -1.27], [0.24, 1.42, -1.27], 0.03);
+  // The two fireflies over the water.
+  for (const [x, y, z, tail, speed] of [
+    [-2.35, 1.75, 0.5, '#ffd23f', 1.9],
+    [2.3, 1.95, -0.2, '#9cc8ff', 2.3],
+  ] as const) {
+    const fly = move('bob', speed, 0.35);
+    fly.ball('#4a3a5c', [x, y, z], [0.17, 0.17, 0.24]).ball(tail, [x, y - 0.08, z - 0.28], 0.25);
+    for (const side of [-1, 1])
+      fly.ball('#ffffff', [x + side * 0.24, y + 0.18, z], [0.24, 0.05, 0.15], [0, 0, side * 0.5]);
+  }
+  put('reeds', -3.1, -1, 1.3);
+  put('reeds', 3.1, -0.9, 1.2);
+  put('reeds', -2.2, -1.75, 1.1);
+  put('paperLantern', 3.05, 0.95, 1.1);
+};
+
 export const NIGHT_LANDS: Readonly<Record<string, Scene>> = {
   'star-catcher': starCatcher,
   fireworks,
@@ -329,4 +396,5 @@ export const NIGHT_LANDS: Readonly<Record<string, Scene>> = {
   potions,
   'mushroom-drums': drums,
   'wishing-fair': fair,
+  'lantern-lake': lanternLake,
 };

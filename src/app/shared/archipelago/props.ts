@@ -499,6 +499,34 @@ const PROPS = {
     ] as const)
       p.box(y > 0.2 ? '#a07048' : DARK_WOOD, at(x, y, 0), [0.2 * s, 0.17 * s, 0.9 * s]);
   }),
+  /** A paper lantern on the ground: a sun, or a moon. */
+  paperLantern: prop(0.75, (p, at, s, pick) => {
+    const sun = pick([true, false]);
+    if (sun)
+      for (let ray = 0; ray < 8; ray++) {
+        const angle = (ray / 8) * Math.PI * 2;
+        p.cone(
+          '#f08a24',
+          at(Math.cos(angle) * 0.36, 0.34 + Math.sin(angle) * 0.36, 0),
+          0.1 * s,
+          0.22 * s,
+          [0, 0, angle - Math.PI / 2],
+        );
+      }
+    p.ball(sun ? '#ffd23f' : '#a9d4ff', at(0, 0.34, 0), 0.3 * s);
+    p.can(sun ? '#b4600a' : '#5f7fe0', at(0, 0.04, 0), 0.2 * s, 0.08 * s);
+  }),
+  /** Lily pads on a puddle, one of them in bloom. */
+  lilyPads: prop(0.35, (p, at, s) => {
+    p.patch('#4a78c8', at(0, 0.03, 0), 0.62 * s, 0.46 * s);
+    for (const [x, z, r] of [
+      [-0.24, 0.06, 0.25],
+      [0.26, -0.1, 0.22],
+      [0.16, 0.24, 0.15],
+    ] as const)
+      p.can('#8fd47a', at(x, 0.07, z), r * s, 0.05 * s);
+    p.gem('#ffb3d0', at(-0.24, 0.19, 0.06), 0.13 * s);
+  }),
   beads: prop(1.3, (p, at, s) => {
     p.rod(WOOD, at(0, 0, 0), at(0, 1.25, 0), 0.05 * s);
     for (let bead = 0; bead < 5; bead++)

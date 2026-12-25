@@ -347,6 +347,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#2f8fa6',
     plants: ['signal', 'oak', 'waterTower', 'sleepers', 'bush'],
   },
+  /** The bank of a lake at nightfall, with lanterns set out along it. */
+  'lantern-lake': {
+    grass: '#4f8f78',
+    lip: '#37705f',
+    earth: '#4a4a72',
+    sand: '#a9b9c9',
+    path: '#d5dcf0',
+    shallow: '#86b4ee',
+    deep: '#2b4590',
+    plants: ['paperLantern', 'reeds', 'lilyPads', 'reeds', 'bush'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

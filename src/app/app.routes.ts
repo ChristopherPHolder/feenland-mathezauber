@@ -37,6 +37,7 @@ import { PastureRoute } from './pages/pasture/pasture-route';
 import { SuitcaseRoute } from './pages/suitcase/suitcase-route';
 import { PostRoute } from './pages/post/post-route';
 import { ExpressRoute } from './pages/express/express-route';
+import { LakeRoute } from './pages/lake/lake-route';
 import { CalendarRoute } from './pages/calendar/calendar-route';
 import { TheatreRoute } from './pages/theatre/theatre-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
@@ -430,6 +431,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: ExpressRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^lake-(?:[1-9]|1[01])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: LakeRoute,
   },
   {
     matcher: (segments) =>
