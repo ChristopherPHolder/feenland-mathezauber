@@ -3,7 +3,9 @@ import { DragonFace, FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { DAY_DRAGONS } from '../../core/dragons/dragons';
-import { SPRITE_LOOKS } from '../../shared/three/sprites/sprite-looks';
+import { SpriteFace } from '../../shared/sprite-face';
+import type { SpriteId } from './duel';
+import { DuelBackdrop } from './duel-backdrop';
 import { duelText, DuelMessageKey } from './duel-messages';
 
 /**
@@ -35,10 +37,11 @@ const FILMS = [
  */
 @Component({
   selector: 'app-duel-demo',
-  imports: [FilmCaption, DragonFace],
+  imports: [FilmCaption, DragonFace, DuelBackdrop, SpriteFace],
   template: `
     <div class="film" [attr.data-step]="step()" aria-hidden="true">
       <div class="arena">
+        <app-duel-backdrop class="place" [sprite]="sprite()" />
         <div class="side dragon">
           <span class="hearts"
             ><i class="heart"></i><i class="heart"></i><i class="heart lost"></i
@@ -51,16 +54,7 @@ const FILMS = [
         </svg>
         <div class="side sprite">
           <span class="energy"><span class="fill"></span></span>
-          <svg viewBox="0 0 100 100" class="sprite-body">
-            <ellipse cx="50" cy="56" rx="40" ry="38" [attr.fill]="look.body" />
-            <ellipse cx="50" cy="68" rx="24" ry="17" [attr.fill]="look.belly" />
-            <circle cx="37" cy="48" r="9" fill="#fffefc" />
-            <circle cx="63" cy="48" r="9" fill="#fffefc" />
-            <circle cx="38" cy="50" r="5" fill="#2a2148" />
-            <circle cx="62" cy="50" r="5" fill="#2a2148" />
-            <path d="M28 34l16 5M72 34l-16 5" stroke="#2a2148" stroke-width="4" />
-            <path d="M40 66q10 8 20 0" stroke="#2a2148" stroke-width="4" fill="none" />
-          </svg>
+          <app-sprite-face class="sprite-body" [sprite]="sprite()" />
           <span class="charge"><span class="fill"></span></span>
         </div>
       </div>
@@ -107,11 +101,12 @@ const FILMS = [
 })
 export class DuelDemo {
   private readonly i = inject(LocaleService);
+  /** Who the film's dragon meets, at home in its own place. */
+  readonly sprite = input<SpriteId>('pebble');
   /** The duel on screen asks the film's usual sum: show the other one. */
   readonly alternate = input(false);
 
   protected readonly ember = DAY_DRAGONS[0];
-  protected readonly look = SPRITE_LOOKS.pebble;
   protected readonly film = computed(() => FILMS[this.alternate() ? 1 : 0]);
   private readonly player = demoFilm(() => STEP_MS);
   protected readonly step = this.player.step as Signal<DemoStep>;

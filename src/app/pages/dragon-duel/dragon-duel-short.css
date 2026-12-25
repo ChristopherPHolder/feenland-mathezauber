@@ -1,44 +1,84 @@
 /*
- * A sideways phone: the arena beside the sum and its answers, so all four stay in reach while
- * the sprite charges. The same split as on a sideways iPad, with everything closer together.
+ * A phone on its side: the fighters on the left, the sum and the stones on the right, so all four
+ * stay in reach while the sprite charges.
  */
-@media (max-height: 520px) and (orientation: landscape) {
-  :host:has(.game.playing) {
-    padding-top: 6px;
-    padding-bottom: 8px;
+@media (max-height: 500px) and (orientation: landscape) {
+  .playing app-game-header {
+    padding-block: 4px;
   }
-  .game.playing {
+  .hud {
+    top: 70px;
+  }
+  .hud-side {
+    gap: 3px;
+    padding: 4px 10px 7px;
+  }
+  .hud-side.is-sprite {
+    width: clamp(120px, 20vw, 180px);
+  }
+  .hud-name {
+    font-size: 14px;
+  }
+  .hearts svg {
+    width: 24px;
+    height: 22px;
+  }
+  .bar {
+    height: 12px;
+  }
+  .deck {
+    --stone: clamp(62px, 10.6vw, 92px);
+    inset: 0 0 0 auto;
+    justify-content: center;
+    width: min(48%, 430px);
+    padding: 60px 10px 8px 14px;
+    background: linear-gradient(90deg, #1d173800, #1d1738cc 12%, #171230f2);
+  }
+  .deck.is-result {
+    width: min(56%, 460px);
+    padding: 68px 8px 8px;
+  }
+  .outcome {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    gap: 4px;
+    padding: 10px;
+  }
+  .outcome ui-star-rating {
+    font-size: 28px;
+  }
+  .outcome-help {
+    display: none;
+  }
+  .question-row {
     gap: 8px;
-    height: calc(100dvh - 14px - var(--safe-y));
-    min-height: 0;
-  }
-  .play-area {
-    flex-direction: row;
-    align-items: stretch;
-    min-height: 0;
-  }
-  .board {
-    min-height: 0;
-  }
-  .controls {
-    width: 320px;
-    align-content: center;
-    gap: 8px;
-    padding: 10px 12px;
-    overflow-y: auto;
   }
   .sum {
-    font-size: 34px;
+    padding: 4px 12px;
+    font-size: 32px;
   }
-  .answers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+  .meter-name {
+    display: none;
   }
-  .answer {
-    min-height: 58px;
+  .pip {
+    width: 14px;
+    height: 14px;
+  }
+  .tier-star {
+    width: 16px;
+    height: 16px;
   }
   .help {
     width: 44px;
     height: 44px;
+  }
+  .tip {
+    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .answers {
+    gap: 5px;
   }
 }

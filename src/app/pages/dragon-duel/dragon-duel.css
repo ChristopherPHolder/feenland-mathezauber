@@ -21,6 +21,36 @@
 }
 
 /* Intro */
+.intro-side {
+  display: grid;
+  gap: 16px;
+}
+.poster {
+  position: relative;
+  display: none;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-rest);
+}
+.poster app-duel-backdrop {
+  position: absolute;
+  inset: 0;
+}
+.poster img,
+.poster app-sprite-face {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  width: 52%;
+  height: auto;
+  transform: translateX(-50%);
+}
+@media (min-width: 701px) and (min-height: 800px) {
+  .poster {
+    display: block;
+  }
+}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(260px, 320px) 1fr;
@@ -243,7 +273,8 @@ legend {
     grid-template-columns: 1fr;
     gap: 6px;
   }
-  .intro-copy {
+  .intro-copy,
+  .intro-side {
     display: contents;
   }
   .intro-demo {

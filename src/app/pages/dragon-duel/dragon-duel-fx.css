@@ -1,83 +1,94 @@
-/* The duel's extras: the power-streak and sum-level meters, the flash of a big hit, the
-   charge bar's warning, and their motion (keyframes live with the rules that use them). */
+/* The duel's extras: the power-streak and sum-level meters, the entrance, the flash of a big
+   hit, the charge bar's warning, and their motion (keyframes live with the rules that use them). */
 .duel-info {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 6px 14px;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  color: var(--paper);
 }
 .meter {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 .meter-name {
   margin-right: 2px;
-  color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .pip {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #e9e4f2;
-  box-shadow: inset 0 0 0 2px #8f84b8;
+  background: #ffffff26;
+  box-shadow: inset 0 0 0 2px #cfc6f0;
   transition:
     background 0.2s,
     transform 0.2s;
 }
 .pip.is-on {
   background: radial-gradient(circle at 35% 35%, #fff3b0, #ff8a3d 70%);
-  box-shadow: inset 0 0 0 2px #b4501f;
+  box-shadow:
+    inset 0 0 0 2px #ffe27a,
+    0 0 10px #ff8a3d;
   transform: scale(1.15);
 }
 .tier-star {
   width: 20px;
   height: 20px;
-  fill: #e9e4f2;
-  stroke: #8f84b8;
+  fill: #ffffff26;
+  stroke: #cfc6f0;
   stroke-width: 2;
   stroke-linejoin: round;
 }
 .tier-star.is-on {
   fill: var(--sun);
-  stroke: var(--amber-ink);
+  stroke: #ffe9a8;
 }
-/* The dragon's element and the sprite's weak spot fill the roomy iPad landscape panel. */
-.info-chip {
-  display: none;
+/* Who meets whom: two banners slide in from the sides and clash in the middle. */
+.entrance {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 3px 12px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-  font-size: 15px;
-  font-weight: 600;
+  padding: 8px;
 }
-@media (min-width: 900px) and (orientation: landscape) {
-  .duel-info {
-    order: 3;
-    flex-direction: column;
-    gap: 10px;
-    padding-top: 6px;
-  }
-  .info-chip {
-    display: inline-flex;
-  }
-  .meter-name {
-    font-size: 16px;
-  }
-  .pip {
-    width: 22px;
-    height: 22px;
-  }
-  .tier-star {
-    width: 26px;
-    height: 26px;
-  }
+.fighter {
+  max-width: 88%;
+  padding: 6px 26px;
+  border: 3px solid var(--paper);
+  border-radius: 14px;
+  background: #d8386f;
+  box-shadow: 0 8px 20px #1d173866;
+  color: var(--paper);
+  font-size: clamp(24px, 5.4vmin, 44px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.fighter.is-dragon {
+  margin-right: 14%;
+  transform: rotate(-3deg);
+}
+.fighter.is-sprite {
+  margin-left: 14%;
+  background: #4a3a8f;
+  transform: rotate(-3deg);
+}
+.clash {
+  z-index: 1;
+  width: clamp(56px, 13vmin, 96px);
+  margin: -12px 0;
+}
+.clash .burst {
+  fill: var(--gold);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+.clash .bolt {
+  fill: var(--paper);
+  stroke: var(--amber-ink);
+  stroke-width: 1.5;
 }
 .callout[data-kind='power'] {
   background: #8a5cf6;
@@ -123,6 +134,52 @@
   .pip.is-on {
     animation: pip-pop 0.3s ease-out both;
   }
+  .fighter {
+    animation: slide-in 1.9s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  .fighter.is-dragon {
+    --from: -120vw;
+  }
+  .fighter.is-sprite {
+    --from: 120vw;
+  }
+  .clash {
+    animation: clash 1.9s 0.1s ease-out both;
+  }
+}
+@keyframes slide-in {
+  0% {
+    transform: translateX(var(--from)) rotate(-3deg);
+  }
+  28%,
+  86% {
+    opacity: 1;
+    transform: rotate(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15) rotate(-3deg);
+  }
+}
+@keyframes clash {
+  0%,
+  16% {
+    opacity: 0;
+    transform: scale(0) rotate(-120deg);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.5) rotate(10deg);
+  }
+  40%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
 }
 @keyframes flash {
   0% {
@@ -150,6 +207,8 @@
     transform: scale(1.15);
   }
 }
+:host-context(.calm-motion) .fighter,
+:host-context(.calm-motion) .clash,
 :host-context(.calm-motion) .flash,
 :host-context(.calm-motion) .charge.is-high,
 :host-context(.calm-motion) .pip.is-on {
