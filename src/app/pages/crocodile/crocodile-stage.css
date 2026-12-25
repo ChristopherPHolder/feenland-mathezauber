@@ -1,0 +1,127 @@
+/* The pond lies behind the whole page: the scores, the time track, the help line and the three
+   answers float on the water. Shared rules for the parts are in src/styles.css. */
+.game.on-stage .hud {
+  padding: 6px 12px;
+  border-radius: var(--radius-surface);
+  background: var(--paper-veil);
+}
+.game.on-stage .play-area {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.game.on-stage .board.pond {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(var(--help-room, 64px), auto);
+  gap: 8px;
+  padding: 58px 0 0;
+  background: none;
+  box-shadow: none;
+}
+.game.on-stage .sides {
+  width: 100%;
+  max-width: 980px;
+  margin: auto;
+}
+.game.on-stage .instruction {
+  align-self: end;
+  justify-self: center;
+  min-block-size: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 18px;
+  background: #fffdf5f2;
+  box-shadow: var(--shadow-rest);
+}
+.game.on-stage .choices {
+  position: relative;
+  z-index: 1;
+}
+/* The snacks stay in one row whatever their number. */
+.game.on-stage .snacks {
+  flex-wrap: nowrap;
+}
+.game.on-stage .snacks li {
+  flex: 0 1 24px;
+}
+.game.on-stage .snacks li.boss {
+  flex-basis: 32px;
+}
+/* A phone on its side: the answers stand in a column at the right, in reach of the thumb. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .game.on-stage.playing {
+    display: flex;
+    gap: 0;
+  }
+  .game.on-stage .play-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(130px, 20%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .game.on-stage .board.pond {
+    --help-room: 34px;
+    gap: 4px;
+  }
+  .game.on-stage .choices {
+    grid-row: 1;
+    align-self: center;
+    max-height: 100%;
+    grid-auto-rows: minmax(0, 96px);
+  }
+}
+/* Room for a hint, so nothing in the pond moves when one comes. */
+@media (min-width: 641px) and (min-height: 501px) {
+  .game.on-stage .board.pond {
+    --help-room: 76px;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) and (min-height: 700px) {
+  .game.on-stage .board.pond {
+    --help-room: 100px;
+  }
+}
+/* A small phone: the scores share a row with the snacks, and the water keeps the height. */
+@media (max-width: 640px) and (max-height: 600px) {
+  .game.on-stage .hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 4px 8px;
+  }
+  .game.on-stage .snack-bar {
+    grid-column: auto;
+  }
+  .game.on-stage .snack-count,
+  .game.on-stage .score-label,
+  .game.on-stage .combo:not(.hot) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .game.on-stage .combo.hot {
+    grid-column: 1 / -1;
+    padding-block: 2px;
+  }
+  .game.on-stage .score {
+    padding: 2px 12px;
+  }
+  .game.on-stage .board.pond {
+    padding-top: 50px;
+  }
+  .game.on-stage .instruction {
+    padding: 6px 10px;
+  }
+}
+/* Sideways Kiki stays between the two sums, also on the smallest phone. */
+@media (max-width: 640px) and (orientation: landscape) {
+  .game.on-stage .sides.needs-maths {
+    grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+  }
+  .game.on-stage .sides.needs-maths .slot {
+    grid-column: auto;
+    order: 0;
+  }
+}

@@ -25,7 +25,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon, LevelRow, PaceChooser } from '@feenland/ui';
+import { Icon, LevelRow, PaceChooser, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import {
   Comparison,
@@ -148,6 +148,7 @@ const OPERATORS = new Set(['+', '−', '×', '·', '÷', ':']);
     Heron,
     RuleHintCard,
     ThreeStage,
+    TimeTrack,
     CrocodileCoach,
   ],
   providers: [CrocodileSounds, GameMusic],
@@ -161,6 +162,7 @@ const OPERATORS = new Set(['+', '−', '×', '·', '÷', ':']);
     './crocodile-outcome.css',
     './crocodile-3d.css',
     './crocodile-golden.css',
+    './crocodile-stage.css',
   ],
   host: {
     '(document:keydown)': 'onKey($event)',
@@ -218,8 +220,15 @@ export class CrocodileGame {
     this.paces.find((pace) => pace.id === this.pace())!,
   );
   protected readonly heron = signal<HeronFlight | null>(null);
-  /** Whole seconds until the heron lands, shown beside its flight strip. */
+  /** Whole seconds until the heron lands, shown on its time track. */
   protected readonly secondsLeft = signal(0);
+  /** The share of its flight the heron still has to go, and what being quicker is worth now. */
+  protected readonly flightLeft = signal(1);
+  protected readonly quickPoints = computed(() => quickBonus(this.flightLeft()));
+  protected readonly trackState = computed(() => {
+    const state = this.heron()?.state;
+    return state === 'shooed' ? 'won' : state === 'stole' ? 'over' : 'running';
+  });
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const mistakes = this.round().mistakes;
     // For the play history a snack that swam back is not a new one: its first try counted.
@@ -403,6 +412,7 @@ export class CrocodileGame {
   private silentSteal = false;
   private heronDue = 0;
   private heronRemaining = 0;
+  private flightLength = 1;
   private floatId = 0;
   constructor() {
     effect(() => {
@@ -648,7 +658,7 @@ export class CrocodileGame {
       state: 'flying',
       paused: false,
     });
-    this.heronRemaining = duration;
+    this.heronRemaining = this.flightLength = duration;
     this.armHeron();
   }
   private armHeron() {
@@ -658,6 +668,7 @@ export class CrocodileGame {
     const countdown = () => {
       const left = Math.max(0, this.heronDue - Date.now());
       this.secondsLeft.set(Math.ceil(left / 1000));
+      this.flightLeft.set(left / this.flightLength);
       // The band hurries while the heron is about to land.
       this.music.hurry(left > 0 && left <= HURRY_MS);
     };
@@ -695,6 +706,7 @@ export class CrocodileGame {
     this.peek.set(null);
     this.stopTick();
     this.secondsLeft.set(0);
+    this.flightLeft.set(0);
     this.heron.set({ ...heron, state: 'stole', paused: false });
     this.round.set({
       ...round,
@@ -711,6 +723,7 @@ export class CrocodileGame {
     this.heronTimer = undefined;
     this.stopTick();
     this.heron.set(null);
+    this.flightLeft.set(1);
   }
   protected visibilityChanged() {
     const heron = this.heron();

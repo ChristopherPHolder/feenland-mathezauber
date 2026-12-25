@@ -367,8 +367,10 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
     const board = this.host.parentElement;
     if (!board) return;
     const base = this.host.getBoundingClientRect();
-    const instruction = board.querySelector<HTMLElement>('.instruction');
-    const floor = instruction ? instruction.getBoundingClientRect().top - base.top : this.height;
+    // The open water ends where the pads' own part of the page does: a help line that grows below
+    // it moves nothing in the pond.
+    const sides = board.querySelector<HTMLElement>('.sides');
+    const floor = sides ? sides.getBoundingClientRect().bottom - base.top : this.height;
     const read = (side: string): Anchor | null => {
       const element = board.querySelector<HTMLElement>(`[data-side="${side}"]`);
       if (!element) return null;
@@ -705,7 +707,9 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
       );
       const back = new Mesh(
         this.tileGeometry,
+        // The tile's own picture again, tinted: its edge has the same round corners.
         new MeshBasicMaterial({
+          map: label.texture,
           color: golden ? '#c98a00' : '#b9d6c2',
           transparent: true,
           opacity: 0.95,
