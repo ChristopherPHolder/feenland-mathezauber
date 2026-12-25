@@ -26,7 +26,8 @@ export interface Shelf {
   readonly left: number | null;
   readonly share: number;
   readonly count: string;
-  readonly label: string;
+  /** The game's own title. */
+  readonly title: string;
   readonly route: readonly string[];
 }
 
@@ -90,11 +91,7 @@ export class Treasures {
           left: total === null ? null : Math.max(0, goal - found),
           share: Math.min(1, found / goal),
           count,
-          label: this.t('label', {
-            name: names[game] ?? '',
-            game: this.i.t(chapter.title),
-            count,
-          }),
+          title: this.i.t(chapter.title),
           route: ['/adventure', entryLevel(chapter, this.progress.progress())?.id ?? ''],
         };
       }) ?? null

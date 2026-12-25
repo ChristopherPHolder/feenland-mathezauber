@@ -79,9 +79,11 @@ describe('My treasures', () => {
     expect(all('.nearly .copy strong')).toEqual(['Only 3 more!']);
     expect(element.querySelectorAll('.cabinet app-medallion.is-full').length).toBe(1);
     const first = element.querySelector('.cabinet a')!;
-    expect(first.getAttribute('aria-label')).toBe(
-      'Lights you have won. The Lantern Lake: 30 of 33',
-    );
+    expect([...first.querySelectorAll('span')].map((one) => one.textContent)).toEqual([
+      'Lights you have won',
+      '30 of 33',
+      'The Lantern Lake',
+    ]);
     expect(first.getAttribute('href')).toBe('/adventure/lantern-lake-1');
   });
 

@@ -9,7 +9,7 @@
       <ul>
         @for (shelf of nearly(); track shelf.game) {
           <li>
-            <a [routerLink]="shelf.route" [attr.aria-label]="shelf.label">
+            <a [routerLink]="shelf.route">
               <app-medallion
                 [game]="shelf.game"
                 [fallback]="shelf.fallback"
@@ -18,6 +18,7 @@
               <span class="copy">
                 <strong>{{ missing(shelf) }}</strong>
                 <span>{{ shelf.name }}</span>
+                <span class="sr-only">{{ shelf.title }}</span>
               </span>
               <ui-icon kind="arrow" />
             </a>
@@ -30,14 +31,11 @@
     <ul>
       @for (shelf of shelves; track shelf.game) {
         <li>
-          <a
-            [routerLink]="shelf.route"
-            [attr.aria-label]="shelf.label"
-            [class.is-new]="shelf.have === 0"
-          >
+          <a [routerLink]="shelf.route" [class.is-new]="shelf.have === 0">
             <span class="name">{{ shelf.name }}</span>
             <app-medallion [game]="shelf.game" [fallback]="shelf.fallback" [share]="shelf.share" />
             <span class="count" [class.is-full]="shelf.share === 1">{{ shelf.count }}</span>
+            <span class="sr-only">{{ shelf.title }}</span>
           </a>
         </li>
       }

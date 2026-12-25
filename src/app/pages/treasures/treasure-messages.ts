@@ -13,7 +13,6 @@ const en = {
   toFind: '{n} to find',
   full: 'Full!',
   all: 'All your collections',
-  label: '{name}. {game}: {count}',
 };
 export type TreasureKey = keyof typeof en;
 
@@ -31,7 +30,6 @@ const TEXTS: Record<Locale, Record<TreasureKey, string>> = {
     toFind: '{n} zu finden',
     full: 'Voll!',
     all: 'Alle deine Sammlungen',
-    label: '{name}. {game}: {count}',
   },
   es: {
     title: 'Mis tesoros',
@@ -45,7 +43,6 @@ const TEXTS: Record<Locale, Record<TreasureKey, string>> = {
     toFind: '{n} por encontrar',
     full: '¡Completa!',
     all: 'Todas tus colecciones',
-    label: '{name}. {game}: {count}',
   },
   fr: french({
     title: 'Mes trésors',
@@ -59,7 +56,6 @@ const TEXTS: Record<Locale, Record<TreasureKey, string>> = {
     toFind: '{n} à trouver',
     full: 'Complète !',
     all: 'Toutes tes collections',
-    label: '{name}. {game} : {count}',
   }),
 };
 
