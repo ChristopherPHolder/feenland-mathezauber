@@ -402,6 +402,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#1f9fbe',
     plants: ['palm', 'seaShell', 'flowers', 'palm', 'bush'],
   },
+  /** A corner of the garden in the shade of the hedge: moss, clover and toadstools. */
+  'caterpillar-jam': {
+    grass: '#5db56a',
+    lip: '#2f8450',
+    earth: '#6f4a33',
+    sand: '#dcecae',
+    path: '#cfe3a0',
+    shallow: '#a5eccb',
+    deep: '#2b9aa6',
+    plants: ['flowers', 'mushroom', 'bush', 'flowers', 'oak'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

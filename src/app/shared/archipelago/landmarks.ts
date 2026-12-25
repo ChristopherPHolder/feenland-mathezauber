@@ -8,6 +8,7 @@ import { CASTLE_LANDS } from './scenes/castle-lands';
 import { CLOUD_LANDS } from './scenes/cloud-lands';
 import { DEEP_LANDS } from './scenes/deep-lands';
 import { ICE_LANDS } from './scenes/ice-lands';
+import { LEAF_LANDS } from './scenes/leaf-lands';
 import { NIGHT_LANDS } from './scenes/night-lands';
 import { PASTURE_LANDS } from './scenes/pasture-lands';
 import { DARK_WOOD, type MoverKind, type Scene, WOOD } from './scenes/scene';
@@ -47,6 +48,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...ICE_LANDS,
   ...CLOUD_LANDS,
   ...DEEP_LANDS,
+  ...LEAF_LANDS,
   ...PASTURE_LANDS,
   ...TURTLE_LANDS,
   ...VILLAGE_LANDS,

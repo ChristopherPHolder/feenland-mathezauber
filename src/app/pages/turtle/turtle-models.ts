@@ -1,109 +1,24 @@
 import {
   type BufferGeometry,
   CanvasTexture,
-  Color,
   ExtrudeGeometry,
   Group,
-  InstancedMesh,
   type Material,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   RepeatWrapping,
   Shape,
   ShapeGeometry,
-  SphereGeometry,
   SRGBColorSpace,
-  Vector3,
 } from 'three';
+import { Heap, roundRect, type Triple } from '../../shared/three/heap';
+import { Stamps } from '../../shared/three/stamps';
 import type { Kit } from '../../shared/three/toy-kit';
 import { GROUND } from './turtle-art';
 import { type Land, LANDS } from './turtle-land';
 import { type Grid, RIM } from './turtle-layout';
 
 const INK = '#1d1a33';
-type Triple = readonly [number, number, number];
-
-/** Small round things need few corners: there may be a hundred animals on two shells. */
-const dot = (kit: Kit) => kit.shape('turtle dot', () => new SphereGeometry(1, 9, 6));
-const speck = (kit: Kit) => kit.shape('turtle speck', () => new SphereGeometry(1, 5, 4));
-
-/** Collects parts for one baked shape. */
-class Heap {
-  readonly root = new Group();
-  constructor(private readonly kit: Kit) {}
-  private put(mesh: Mesh, [x, y, z]: Triple, [rx, ry, rz]: Triple = [0, 0, 0]) {
-    mesh.position.set(x, y, z);
-    mesh.rotation.set(rx, ry, rz);
-    this.root.add(mesh);
-    return this;
-  }
-  ball(color: string, at: Triple, size: number | Triple, turn?: Triple) {
-    const mesh = new Mesh(dot(this.kit), this.kit.mat(color));
-    if (typeof size === 'number') mesh.scale.setScalar(size);
-    else mesh.scale.set(...size);
-    return this.put(mesh, at, turn);
-  }
-  speck(color: string, at: Triple, size: number | Triple) {
-    const mesh = new Mesh(speck(this.kit), this.kit.mat(color));
-    if (typeof size === 'number') mesh.scale.setScalar(size);
-    else mesh.scale.set(...size);
-    return this.put(mesh, at);
-  }
-  /** Large and smooth: for the turtle herself. */
-  round(color: string, at: Triple, size: Triple, turn?: Triple) {
-    const mesh = new Mesh(this.kit.ball, this.kit.mat(color));
-    mesh.scale.set(...size);
-    return this.put(mesh, at, turn);
-  }
-  cone(color: string, at: Triple, radius: number, height: number, turn?: Triple) {
-    const mesh = new Mesh(this.kit.cone, this.kit.mat(color));
-    mesh.scale.set(radius, height, radius);
-    return this.put(mesh, at, turn);
-  }
-  rod(color: string, from: Triple, to: Triple, start: number, end = start) {
-    this.root.add(
-      this.kit.rod(this.kit.mat(color), new Vector3(...from), new Vector3(...to), start, end),
-    );
-    return this;
-  }
-  /** A flat slab with round corners, its top at `top`. */
-  slab(
-    color: string,
-    w: number,
-    d: number,
-    { top = 0, thick = 0.1, radius = 0.14, bevel = 0.03, x = 0, z = 0 } = {},
-  ) {
-    const shape = roundRect(w - bevel * 2, d - bevel * 2, radius);
-    const mesh = new Mesh(
-      new ExtrudeGeometry(shape, {
-        depth: thick,
-        bevelEnabled: true,
-        bevelSize: bevel,
-        bevelThickness: bevel,
-        bevelSegments: 2,
-        curveSegments: 4,
-      }),
-      this.kit.mat(color),
-    );
-    return this.put(mesh, [x, top - thick - bevel, z], [-Math.PI / 2, 0, 0]);
-  }
-}
-function roundRect(w: number, d: number, r: number): Shape {
-  const shape = new Shape();
-  const [x, y] = [w / 2, d / 2];
-  shape.moveTo(-x + r, -y);
-  shape.lineTo(x - r, -y);
-  shape.quadraticCurveTo(x, -y, x, -y + r);
-  shape.lineTo(x, y - r);
-  shape.quadraticCurveTo(x, y, x - r, y);
-  shape.lineTo(-x + r, y);
-  shape.quadraticCurveTo(-x, y, -x, y - r);
-  shape.lineTo(-x, -y + r);
-  shape.quadraticCurveTo(-x, -y, -x + r, -y);
-  return shape;
-}
-
 // ---- Fields ------------------------------------------------------------------------------------------
 
 /** The top of a field over the shell. */
@@ -378,34 +293,6 @@ export const animalShape = (kit: Kit, land: Land): BufferGeometry =>
   }).geometry;
 
 // ---- Many of the same ------------------------------------------------------------------------------
-
-/** Every copy of one shape in the scene, placed anew each frame, in one draw. */
-export class Stamps {
-  readonly mesh: InstancedMesh;
-  private count = 0;
-  private readonly at = new Matrix4();
-  constructor(shape: BufferGeometry, material: Material, most: number) {
-    this.mesh = new InstancedMesh(shape, material, most);
-    this.mesh.count = 0;
-    // Placed all over the picture: the box round the first copy says nothing.
-    this.mesh.frustumCulled = false;
-  }
-  begin() {
-    this.count = 0;
-  }
-  put(parent: Matrix4, local: Matrix4, color?: Color) {
-    if (this.count >= this.mesh.instanceMatrix.count) return;
-    this.mesh.setMatrixAt(this.count, this.at.multiplyMatrices(parent, local));
-    if (color) this.mesh.setColorAt(this.count, color);
-    this.count++;
-  }
-  end() {
-    this.mesh.count = this.count;
-    this.mesh.visible = this.count > 0;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-  }
-}
 
 /** All that lies and lives on the shells. */
 export class LandStamps {

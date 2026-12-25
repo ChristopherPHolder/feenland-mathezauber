@@ -548,6 +548,20 @@ import { Component, input } from '@angular/core';
         <path d="M23 29q1.500-1.500 3 0t3 0" fill="none" />
       </svg>
     }
+    @case ('caterpillar-jam') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M4 38Q10 12 34 10q24-1 26 20 0 24-26 26-20 1-30-18z" fill="#8fd05c" />
+        <path d="M6 38q26-4 52-12M24 35l-6 14M38 32l-3 18M26 33l-4-14M42 30l-3-15" fill="none" />
+        <circle cx="16" cy="38" r="8" fill="#ff6fae" />
+        <circle cx="25" cy="36" r="8.500" fill="#ff9cc8" />
+        <circle cx="34" cy="35" r="8.500" fill="#ff6fae" />
+        <path d="M41 22q-1-7-6-9M49 22q2-7 7-8" fill="none" />
+        <circle cx="45" cy="31" r="11" fill="#ff6fae" />
+        <circle cx="41" cy="29" r="2.200" class="dot" />
+        <circle cx="50" cy="29" r="2.200" class="dot" />
+        <path d="M41 35q4 4 9 0" fill="none" />
+      </svg>
+    }
     @case ('flying-carpets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M8 52q4-9 13-6 5-8 14-3 9-6 14 3 9 0 8 8H10z" fill="#fff" />
