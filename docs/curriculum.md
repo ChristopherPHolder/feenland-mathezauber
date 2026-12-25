@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 549 selectable levels across thirty-nine games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 563 selectable levels across forty games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -57,6 +57,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Who Is Still Awake?  | 2–3 searches, each 4–7 questions and up to 19 lights to put out                 | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                   |
 | The Runaway Planets  | 2–3 skies, rows of rings or trips, each 2–8 moves                               | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                               |
 | The Sleepy Robots    | 2–3 robots, each 2–7 parts to turn, flip and fit                                | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                |
+| The Meerkat Dig      | 2–3 walls of 16 to 64 squares, read from their numbers                          | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                    |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -700,6 +701,25 @@ A packing puzzle after games like Katamino, Ubongo and the pentominoes of the ma
 - **Trying is free.** A part that does not fit stays in the hand, and one in the belly comes out with a tap. Only the small bonus for "almost at the first try" depends on how often that happens.
 - **The lamp teaches where to look.** First it lights the square with the fewest choices, which is how good players begin, or makes the part wobble that is in the way. Only the second press says which part goes there, and then that robot brings no star.
 - **The hiccup throws out one part, not the work.** When the alarm clock rings the part that went in last is out again and the bonus is gone. It does not count as a mistake.
+
+### The Meerkat Dig: 14 levels (`pages/dig/dig-stages.ts`)
+
+| Topic                | Levels, easiest first                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| Count and dig        | one number a line on 4 × 4 · on 5 × 5 · on 5 × 5                                               |
+| What is certain?     | 6 × 6, where a long group covers the middle wherever it begins · the same with harder pictures |
+| Two and three groups | two numbers in a line on 5 × 5 · up to three on 5 × 5 · up to three on 6 × 6                   |
+| Big walls            | 7 × 7 · 7 × 7 · 8 × 8                                                                          |
+| Worn-away numbers    | up to two numbers are missing · three · four, on up to 8 × 8                                   |
+
+A picture puzzle after nonograms (issue #826), with a story, pictures and level rules of our own. Publishers of worksheets offer 5 × 5 nonograms for children aged five to seven ([Twinkl](https://www.twinkl.com/resource/novas-nonogram-the-puzzle-pack-volume-12-level-1-difficulty-t-pz-1631103587), [Education.com](https://www.education.com/worksheet/article/nonogram-puzzle-1-reveal-the-picture)), which is where the size of the first walls comes from. We found no classroom study that says nonograms help with anything else, so the game promises practice at reasoning ("this must be a stone, because …") and nothing more.
+
+- **Never a guess.** `dig-lines.ts` reads a wall one line at a time, the way a careful child does, and `dig-stages.spec.ts` holds every picture to it: from the numbers alone, each step is certain in some line. Numbers only wear away as long as that stays true.
+- **A slip is a beetle, not a cross.** Digging where nothing lies uncovers a beetle, which also tells the child something. One a wall is forgiven, the second costs the wall's star.
+- **A done number clears its line.** The rest of its sand trickles down by itself, so the child thinks and does not tidy up.
+- **The map teaches where to look.** First it lights the easiest line in which something is certain, or the flag that stands on a stone. Only when it is asked again does it say which square, and then that wall brings no star.
+- **The first two walls of a device light their first line by themselves**, so a child who has never seen such a puzzle knows where to begin.
+- **The storm buries three stones, not the work.** They are the last three, so the child still knows why they were there. It does not count as a mistake.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

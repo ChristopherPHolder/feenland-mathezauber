@@ -1,0 +1,34 @@
+import { Component } from '@angular/core';
+import { RouteBlank } from '../../shared/loading/route-blank';
+import { RouteLoader } from '../../shared/loading/route-loader';
+import { routeShellStyles } from '../../shared/loading/route-shell';
+import { WorldLoader } from '../../shared/three/three-stage';
+import { MeerkatDig } from './dig';
+
+/** The small loading scene: a meerkat brushes the sand off a small mosaic. */
+const loaderScene: WorldLoader<null> | undefined = () =>
+  import('./dig-loader-world').then((m) => m.DigLoaderWorld);
+
+/**
+ * A level of The Meerkat Dig.
+ * The route commits on the tap and shows this shell at once; the page's own code downloads
+ * inside the `@defer` block, so it stays out of the first bundle.
+ */
+@Component({
+  selector: 'app-dig-route',
+  imports: [MeerkatDig, RouteBlank, RouteLoader],
+  template: `@defer (on immediate) {
+      <app-dig animate.enter="is-route-enter" />
+    } @placeholder {
+      <app-route-blank tone="dig" />
+    } @loading (after 120ms; minimum 400ms) {
+      <app-route-loader tone="dig" [scene]="loaderScene" animate.leave="is-route-leave" />
+    }`,
+  styles: routeShellStyles,
+  host: { class: 'is-route-tone', 'data-tone': 'dig' },
+})
+export class DigRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./dig');
+  protected readonly loaderScene = loaderScene;
+}

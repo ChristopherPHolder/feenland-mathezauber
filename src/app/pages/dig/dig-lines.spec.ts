@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { certainIn, clueOf, type Known, solveByLines, waysOf } from './dig-lines';
+
+const line = (text: string): readonly Known[] =>
+  [...text].map((one) => (one === '#' ? 'stone' : one === '.' ? 'none' : 'sand'));
+const says = (clue: readonly number[] | null, text: string) => {
+  const known = line(text);
+  const news = certainIn(clue, known);
+  return [...text]
+    .map((one, at) => {
+      const found = news.find((it) => it.at === at);
+      return found ? (found.is === 'stone' ? '#' : '.') : one;
+    })
+    .join('');
+};
+
+describe('the numbers beside the wall', () => {
+  it('counts what lies side by side', () => {
+    expect(clueOf([true, true, false, true])).toEqual([2, 1]);
+    expect(clueOf([false, false])).toEqual([0]);
+    expect(clueOf([true, true, true])).toEqual([3]);
+  });
+
+  it('finds every way the stones can lie', () => {
+    expect(waysOf([3], line('?????'))).toHaveLength(3);
+    expect(waysOf([1, 1], line('????'))).toHaveLength(3);
+    expect(waysOf([2, 2], line('?????'))).toHaveLength(1);
+    expect(waysOf([0], line('???'))).toHaveLength(1);
+    expect(waysOf([2], line('#?.?'))).toHaveLength(1);
+    expect(waysOf([1], line('#?#'))).toHaveLength(0);
+  });
+
+  it.each([
+    [[5], '?????', '#####'],
+    [[0], '????', '....'],
+    // However it lies, the middle is always covered.
+    [[4], '?????', '?###?'],
+    [[3], '?????', '??#??'],
+    [[2], '?????', '?????'],
+    [[2, 1], '????', '##.#'],
+    // One stone at the edge says where the rest is.
+    [[3], '#????', '###..'],
+    [[2], '?.???', '..?#?'],
+    [[1, 1], '??#??', '?.#.?'],
+    [null, '?#???', '?#???'],
+  ] as const)('%j on %s means %s', (clue, before, after) => {
+    expect(says(clue as readonly number[] | null, before)).toBe(after);
+  });
+
+  it('solves a wall by reading, and says so when it cannot', () => {
+    const heart = solveByLines({
+      rows: [[2, 2], [5], [5], [3], [1]],
+      columns: [[3], [4], [4], [4], [3]],
+    });
+    expect(heart.solved).toBe(true);
+    expect(solveByLines({ rows: [[1], [1]], columns: [[1], [1]] }).solved).toBe(false);
+  });
+});

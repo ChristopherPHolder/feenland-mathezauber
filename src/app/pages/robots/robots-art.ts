@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { type Bit, type Figure, figureOf, GADGETS } from './robots-figure';
+import { Bits } from '../../shared/bits/bits-art';
+import { type Figure, figureOf, GADGETS } from './robots-figure';
 import { HOLE, HOLE_EDGE, HOLE_LINE, INK, LAMP, PART_COLORS, robotLook } from './robots-looks';
 import {
   type Cell,
@@ -13,59 +14,10 @@ import {
 } from './robots-parts';
 import { type Belly, bellyOf } from './robots-solver';
 
-/** A list of simple shapes, drawn flat. */
-@Component({
-  selector: 'g[appRobotBits]',
-  template: `
-    @for (bit of bits(); track $index) {
-      @switch (bit.kind) {
-        @case ('box') {
-          <svg:rect
-            [attr.x]="bit.x - bit.w / 2"
-            [attr.y]="bit.y - bit.h / 2"
-            [attr.width]="bit.w"
-            [attr.height]="bit.h"
-            [attr.rx]="bit.r"
-            [attr.fill]="bit.color"
-            [attr.transform]="turned(bit)"
-          />
-        }
-        @case ('ball') {
-          <svg:ellipse
-            [attr.cx]="bit.x"
-            [attr.cy]="bit.y"
-            [attr.rx]="bit.w / 2"
-            [attr.ry]="bit.h / 2"
-            [attr.fill]="bit.color"
-            [attr.transform]="turned(bit)"
-          />
-        }
-        @case ('line') {
-          <svg:line
-            [attr.x1]="bit.x"
-            [attr.y1]="bit.y"
-            [attr.x2]="bit.w"
-            [attr.y2]="bit.h"
-            [attr.stroke]="bit.color"
-            [attr.stroke-width]="bit.r"
-            stroke-linecap="round"
-          />
-        }
-      }
-    }
-  `,
-})
-export class RobotBits {
-  readonly bits = input.required<readonly Bit[]>({ alias: 'appRobotBits' });
-  protected turned({ turn, x, y }: Bit) {
-    return turn ? `rotate(${turn} ${x} ${y})` : null;
-  }
-}
-
 /** One part, turned and flipped, round the middle of its own box. One unit is one square. */
 @Component({
   selector: 'g[appRobotPart]',
-  imports: [RobotBits],
+  imports: [Bits],
   template: `
     <svg:g class="flip" [style.transform]="'scaleX(' + (pose().mirror ? -1 : 1) + ')'">
       <svg:g class="turn" [style.transform]="'rotate(' + pose().turn * 90 + 'deg)'">
@@ -73,7 +25,7 @@ export class RobotBits {
           <svg:path [attr.d]="edge()" [attr.fill]="ink" opacity=".55" />
           <svg:path [attr.d]="plate()" [attr.fill]="color()" />
           <svg:path [attr.d]="shine()" fill="none" stroke="#fff" stroke-width=".05" opacity=".5" />
-          <svg:g [appRobotBits]="gadgets()" />
+          <svg:g [appBits]="gadgets()" />
         </svg:g>
       </svg:g>
     </svg:g>
@@ -139,18 +91,18 @@ export class RobotHole {
 /** A robot without its belly: head, arms, feet and a face that sleeps or laughs. */
 @Component({
   selector: 'g[appRobotFigure]',
-  imports: [RobotBits],
+  imports: [Bits],
   template: `
     @let f = figure();
-    <svg:g [attr.transform]="at(f.feet)" [appRobotBits]="f.feet.bits" />
+    <svg:g [attr.transform]="at(f.feet)" [appBits]="f.feet.bits" />
     @for (arm of f.arms; track $index) {
       <svg:g [attr.transform]="at(arm)">
-        <svg:g class="arm" [class.right]="$index" [appRobotBits]="arm.bits" />
+        <svg:g class="arm" [class.right]="$index" [appBits]="arm.bits" />
       </svg:g>
     }
     <svg:g [attr.transform]="at(f.head)">
       <svg:g class="head">
-        <svg:g [appRobotBits]="f.head.bits" />
+        <svg:g [appBits]="f.head.bits" />
         <svg:circle
           [attr.cx]="f.tip.x"
           [attr.cy]="f.tip.y"
@@ -192,7 +144,7 @@ export class RobotHole {
         />
       </svg:g>
     </svg:g>
-    <svg:g [appRobotBits]="f.body.bits" />
+    <svg:g [appBits]="f.body.bits" />
   `,
   styles: `
     :host(.awake) .arm {

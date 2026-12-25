@@ -48,6 +48,7 @@ import { WashRoute } from './pages/wash/wash-route';
 import { AwakeRoute } from './pages/awake/awake-route';
 import { PlanetsRoute } from './pages/planets/planets-route';
 import { RobotsRoute } from './pages/robots/robots-route';
+import { DigRoute } from './pages/dig/dig-route';
 import { LakeRoute } from './pages/lake/lake-route';
 import { CalendarRoute } from './pages/calendar/calendar-route';
 import { TheatreRoute } from './pages/theatre/theatre-route';
@@ -546,6 +547,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: RobotsRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^dig-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: DigRoute,
   },
   {
     matcher: (segments) =>

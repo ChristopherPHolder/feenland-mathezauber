@@ -1,0 +1,32 @@
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { DigScores, parseDig } from './dig-scores';
+
+describe('what The Meerkat Dig keeps', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('keeps the best round of every level, and its mosaic', () => {
+    const scores = TestBed.inject(DigScores);
+    expect(scores.found()).toEqual([]);
+    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
+    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
+    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
+    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.best()).toEqual({ 'dig-3': 140, 'dig-1': 0 });
+    expect(scores.found()).toEqual([1, 3]);
+  });
+
+  it('reads only what it can trust', () => {
+    const empty = { version: 1, best: {} };
+    for (const junk of [null, 'x', [], { version: 2, best: { 'dig-1': 5 } }, { version: 1 }])
+      expect(parseDig(junk)).toEqual(empty);
+    const best = {
+      'dig-1': 50,
+      'dig-99': 5,
+      'dig-2': -1,
+      'dig-3': 'x',
+      'dig-4': 1.5,
+    };
+    expect(parseDig({ version: 1, best })).toEqual({ version: 1, best: { 'dig-1': 50 } });
+  });
+});

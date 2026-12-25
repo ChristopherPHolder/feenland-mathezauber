@@ -1,6 +1,4 @@
 import {
-  type BufferGeometry,
-  ExtrudeGeometry,
   Group,
   type Material,
   Mesh,
@@ -10,11 +8,12 @@ import {
   Shape,
   ShapeGeometry,
   TorusGeometry,
-  Vector3,
 } from 'three';
+import type { Bit } from '../../shared/bits/bits';
+import { solid, solids } from '../../shared/bits/bits-solid';
 import { roundRect } from '../../shared/three/heap';
 import type { Kit } from '../../shared/three/toy-kit';
-import { type Bit, type Figure, figureOf, GADGETS, type Limb } from './robots-figure';
+import { type Figure, figureOf, GADGETS, type Limb } from './robots-figure';
 import {
   HOLE,
   HOLE_EDGE,
@@ -52,44 +51,6 @@ export function shapeOf(cells: readonly Cell[], inset: number, round: number): S
   shape.holes = loops.filter((bends) => area(bends) < 0).map((bends) => trace(new Path(), bends));
   return shape;
 }
-const solid = (shape: Shape, deep: number, bevel: number): BufferGeometry =>
-  new ExtrudeGeometry(shape, {
-    depth: Math.max(0.01, deep - bevel * 2),
-    bevelEnabled: bevel > 0,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-    bevelSegments: 2,
-    curveSegments: 4,
-  });
-
-/** Turns a list of simple shapes into solids. */
-export function solids(kit: Kit, bits: readonly Bit[], into = new Group()): Group {
-  for (const { kind, color, x, y, w, h, r, turn, z, deep } of bits) {
-    const material = kit.mat(color);
-    if (kind === 'line') {
-      const front = z + deep - r / 2;
-      const [from, to] = [new Vector3(x, -y, front), new Vector3(w, -h, front)];
-      into.add(kit.rod(material, from, to, r / 2));
-      for (const { x: ex, y: ey } of [from, to])
-        into.add(kit.blob(material, r / 2, r / 2, r / 2, ex, ey, front));
-      continue;
-    }
-    let mesh: Mesh;
-    if (kind === 'ball') mesh = kit.blob(material, w / 2, h / 2, deep);
-    else {
-      const bevel = Math.min(0.05, deep / 3, w / 5, h / 5);
-      mesh = new Mesh(
-        solid(roundRect(w - bevel * 2, h - bevel * 2, Math.max(0.005, r - bevel)), deep, bevel),
-        material,
-      );
-    }
-    mesh.position.set(x, -y, kind === 'ball' ? z : z + Math.min(0.05, deep / 3, w / 5, h / 5));
-    mesh.rotation.z = -turn * DEG;
-    into.add(mesh);
-  }
-  return into;
-}
-
 /** How thick a part is. */
 const PLATE = 0.2;
 /** A part with its gadgets, round the middle of its own box, one unit a square. */

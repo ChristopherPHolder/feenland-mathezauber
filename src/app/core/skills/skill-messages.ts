@@ -75,6 +75,7 @@ const en = {
   skill_memory: 'Remembering things in order',
   skill_planets: 'Knowing the planets',
   skill_fitting: 'Turning and fitting shapes',
+  skill_deduction: 'Working out what must be true',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
 export type SkillMessageKey = keyof typeof en;
@@ -151,6 +152,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_memory: 'Sich eine Reihenfolge merken',
   skill_planets: 'Die Planeten kennen',
   skill_fitting: 'Formen drehen und einpassen',
+  skill_deduction: 'Schließen, was sicher ist',
 };
 
 const es: Record<SkillMessageKey, string> = {
@@ -225,6 +227,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_memory: 'Recordar cosas en orden',
   skill_planets: 'Conocer los planetas',
   skill_fitting: 'Girar y encajar formas',
+  skill_deduction: 'Deducir lo que es seguro',
 };
 
 const fr: Record<SkillMessageKey, string> = {
@@ -299,6 +302,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_memory: 'Se souvenir des choses dans l’ordre',
   skill_planets: 'Connaître les planètes',
   skill_fitting: 'Tourner et emboîter des formes',
+  skill_deduction: 'Déduire ce qui est sûr',
 };
 
 const translations: Record<Locale, Record<SkillMessageKey, string>> = {

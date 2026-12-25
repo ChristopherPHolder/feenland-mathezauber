@@ -614,6 +614,22 @@ import { Component, input } from '@angular/core';
         <path d="M37 48h5v9H31v-2h6z" fill="#8fd968" />
       </svg>
     }
+    @case ('meerkat-dig') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="5" y="22" width="54" height="37" rx="6" fill="#c99a63" />
+        <path d="M21 25q-3-17 11-17t11 17z" fill="#e0b06f" />
+        <path d="M22 12l-4-4M42 12l4-4" fill="none" stroke-width="4" />
+        <circle cx="27" cy="16" r="2.500" fill="#3a2a20" />
+        <circle cx="37" cy="16" r="2.500" fill="#3a2a20" />
+        <path d="M29 21.500q3 2.500 6 0" fill="none" />
+        <rect x="11" y="28" width="12" height="12" rx="2.500" fill="#e0454f" />
+        <rect x="26" y="28" width="12" height="12" rx="2.500" fill="#ffce3a" />
+        <rect x="41" y="28" width="12" height="12" rx="2.500" fill="#f6dfa8" />
+        <rect x="11" y="43" width="12" height="12" rx="2.500" fill="#f6dfa8" />
+        <rect x="26" y="43" width="12" height="12" rx="2.500" fill="#3673c9" />
+        <rect x="41" y="43" width="12" height="12" rx="2.500" fill="#4fae57" />
+      </svg>
+    }
     @case ('runaway-planets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M10 41A25 9 0 0 1 54 23" fill="none" stroke-width="7" />

@@ -71,6 +71,8 @@ import { planetsLevels } from './pages/planets/planets-levels';
 import { PlanetsScores } from './pages/planets/planets-scores';
 import { robotsLevels } from './pages/robots/robots-levels';
 import { RobotsScores } from './pages/robots/robots-scores';
+import { digLevels } from './pages/dig/dig-levels';
+import { DigScores } from './pages/dig/dig-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -389,6 +391,13 @@ export const worlds: readonly World[] = [
         emblem: '🤖',
         levels: robotsLevels,
       },
+      {
+        id: 'meerkat-dig',
+        title: 'digChapter',
+        description: 'digChapterHelp',
+        emblem: '🏺',
+        levels: digLevels,
+      },
     ],
   },
   {
@@ -487,6 +496,7 @@ export function provideLevelBests(): Provider {
       inject(AwakeScores).best,
       inject(PlanetsScores).best,
       inject(RobotsScores).best,
+      inject(DigScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
