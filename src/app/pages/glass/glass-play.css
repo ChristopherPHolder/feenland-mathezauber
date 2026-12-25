@@ -286,9 +286,11 @@
   /* A phone held sideways: the controls get half the width and drop the order line. */
   .play-area {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 8px;
   }
   .controls {
+    min-height: 0;
     padding: 8px 12px;
     gap: 4px;
   }
@@ -316,4 +318,13 @@ ui-reward-burst.is-rainbow {
   --burst-ground: #fff0f7;
   --burst-shadow: #8a2a63;
   --burst-cheer: #a12a6b;
+}
+/* Over a child's own tower the card makes way, so the gold squares can be seen on a phone too. */
+ui-reward-burst.is-brief {
+  animation: burst-leaves 0.4s 2.4s ease-in forwards;
+}
+@keyframes burst-leaves {
+  to {
+    opacity: 0;
+  }
 }

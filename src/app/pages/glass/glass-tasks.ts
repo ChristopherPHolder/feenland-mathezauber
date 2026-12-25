@@ -266,6 +266,18 @@ export function viewMismatches(goal: Tower, heights: readonly number[]): ('front
   );
 }
 
+/**
+ * The squares where a right tower stands differently from the one the pictures were drawn from:
+ * two pictures often fit more than one tower. None for a tower built from a plan.
+ */
+export function ownSquares(
+  task: Extract<Task, { kind: 'build' }>,
+  heights: readonly number[],
+): number[] {
+  if (task.from !== 'views' || !towerDone(task, heights)) return [];
+  return heights.flatMap((h, index) => (h === task.tower.heights[index] ? [] : [index]));
+}
+
 /** Whether the tower on the plate is the one asked for. */
 export function towerDone(task: Extract<Task, { kind: 'build' }>, heights: readonly number[]) {
   return task.from === 'views'

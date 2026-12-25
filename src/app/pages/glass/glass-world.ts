@@ -119,6 +119,18 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     transparent: true,
     opacity: 0.84,
   });
+  /** The same crystal in gold, for squares of a right tower that are the child's own idea. */
+  private readonly goldCrystal = new MeshStandardMaterial({
+    color: '#ffd34d',
+    emissive: '#e09a00',
+    emissiveIntensity: 0.45,
+    roughness: 0.12,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.9,
+  });
+  private readonly goldFootprint = new MeshBasicMaterial({ color: '#ffd34d' });
+  private ownKey = '';
   private readonly crystalEdge = new LineBasicMaterial({ color: '#2f4a8a' });
   private readonly sparkles: { mesh: Mesh; born: number; dir: Vector3 }[] = [];
   private readonly fires = new EventCounter();
@@ -309,7 +321,10 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     if (frame.customer !== this.customerKind) this.buildCustomer(frame.customer);
     this.buildGallery(frame.gallery);
     if (frame.mode === 'window') this.sizeWindow(frame);
-    if (frame.tower) this.buildTower(frame.tower, frame.task);
+    if (frame.tower) {
+      this.buildTower(frame.tower, frame.task);
+      this.showOwn(frame.tower, frame.own);
+    }
     if (previous?.task !== frame.task) {
       this.sunlight = 0;
       this.turnAngle = this.turnTarget = 0;
@@ -418,7 +433,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       disposeTree(child);
     }
     const lead = new MeshStandardMaterial({ color: '#4a3a62' });
-    gallery.slice(-12).forEach((art) => {
+    gallery.forEach((art) => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 128;
       const context = canvas.getContext('2d');
@@ -445,14 +460,14 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.placeGallery();
   }
 
-  /** Showpieces hang in rows beside the window, nearest first. */
+  /** Every showpiece hangs beside the window, three to a column, the nearest columns first. */
   private placeGallery() {
     const { w } = this.windowSize;
     this.galleryGroup.children.forEach((pane, index) => {
       const side = index % 2 ? 1 : -1;
       const slot = Math.floor(index / 2);
-      const col = slot % 3;
-      const row = Math.floor(slot / 3);
+      const col = Math.floor(slot / 3);
+      const row = slot % 3;
       pane.position.set(side * (w / 2 + 0.9 + col * 0.9), WINDOW_Y + 0.9 - row * 0.95, 0.05);
     });
   }
@@ -496,6 +511,22 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       cube.userData['left'] = this.elapsed;
       this.leaving.add(cube);
     }
+  }
+
+  /** Turns the child's own squares gold, cubes and footprint alike, and back again. */
+  private showOwn(tower: Tower, own: readonly number[]) {
+    const key = `${this.cubeTask}:${this.cubeKey}:${own.join()}`;
+    if (key === this.ownKey) return;
+    this.ownKey = key;
+    for (const cube of this.cubes.children as Mesh[]) {
+      const [x, , z] = cube.name.split(',').map(Number);
+      cube.material = own.includes(z * tower.w + x) ? this.goldCrystal : this.crystal;
+    }
+    this.footprints.children.forEach((square, index) => {
+      const gold = own.includes(index);
+      (square as Mesh).material = gold ? this.goldFootprint : this.footprint;
+      square.scale.setScalar(gold ? 1.17 : 1);
+    });
   }
 
   private placeFootprints(tower: Tower) {
@@ -793,6 +824,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.cubeGeometry.dispose();
     this.cubeEdges.dispose();
     this.footprint.dispose();
+    this.goldFootprint.dispose();
+    this.goldCrystal.dispose();
     this.footprintGeometry.dispose();
     this.tableGlowMaterial.map?.dispose();
     this.tableGlowMaterial.dispose();

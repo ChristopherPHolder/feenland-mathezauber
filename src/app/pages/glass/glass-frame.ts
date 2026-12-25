@@ -56,6 +56,11 @@ export interface GlassFrame {
   readonly tower: Tower | null;
   /** The tallest the tower on the turntable will get, so the camera frames it once. */
   readonly reach: number;
+  /**
+   * Squares of a right tower that stand differently from the pictures' own tower, shown in gold.
+   * Empty until the tower is right.
+   */
+  readonly own: readonly number[];
   /** Quarter turns of the turntable. */
   readonly turn: number;
   /** Share of the kiln's heat left, or null with no timer. */
