@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 493 selectable levels across thirty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 507 selectable levels across thirty-six games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -53,6 +53,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Deep Dive        | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
 | Turtle Land          | one land of 3–12 tiles, then 1–6 sums; from level 12 in turns with a neighbour  | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate) |
 | Caterpillar Jam      | 3–4 leaves, each solved in 1–13 moves                                           | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                       |
+| Washing Day          | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang             | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                   |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -618,6 +619,26 @@ A sliding-block puzzle after games like Rush Hour (issue #809), with names, pict
 - **The lamp thinks along, it does not solve.** It first shows who is in the way, and asked again who moves first on the shortest way from here, never where to. After the second time the leaf counts for the stars only when the child starts it again.
 
 The optional snail eats a corner of the leaf when time is up. Only the bonus goes with it, and the leaf stays as it is.
+
+### Washing Day: 14 levels (`pages/wash/wash-stages.ts`)
+
+| Topic         | Levels, easiest first                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Rows          | one colour in order up to 10, two colours · four colours · from 8 to 20                                                   |
+| Equal numbers | the same number in 3 or 4 colours · rows and equal numbers together                                                       |
+| Rehanging     | one or two socks have to come down · one to three, long rows are cut · two to five, up to 20                              |
+| Rows in steps | by 2 · by 10 and 5 · by 3, 4 and 6                                                                                        |
+| The big wash  | four lines and 3–5 socks to rehang · five lines and 4–6 · by 7, then five lines and 5–8 to rehang (needs all three stars) |
+
+A sorting game after tile games like Rummikub (issue #815), with a story, pictures and washes of our own and for one child alone. A sock fits in two ways, by its colour and by its number, and the child has to see both at once. It trains the order of numbers up to 20 and in steps, and above all to give up an arrangement that is right for a better one. The Pattern Weaver asks how one ribbon goes on, this game how everything fits together.
+
+- **Every wash can be hung, and the game knows with how little.** A wash is made from one that hangs. `easiestWay` in `wash-lines.ts` then goes through all the ways to hang it and counts how many socks have to come down; a level only takes washes within its rules. `wash-stages.spec.ts` checks many washes of every level.
+- **There is always one line more than it takes**, so there is room to sort, and at most six socks to a line.
+- **Any right way counts**, not only the one the game was made from.
+- **There is no wrong answer and no dead end.** A line that does not go together says that, never which sock is wrong. Every move can be taken back, one by one or all at once.
+- **The lamp thinks along.** It first shows one sock that is needed on another line, or one from the basket that is easy to place, and asked again before the next move all who belong on one line. After the second time the wash counts for the stars only when the child starts it again.
+
+The optional cloud brings rain when time is up. Only the bonus goes with it, and the socks hang as they hung.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 
