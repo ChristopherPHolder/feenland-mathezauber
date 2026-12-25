@@ -391,6 +391,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#125a94',
     plants: ['coral', 'seaGrass', 'coral', 'seaShell', 'seaGrass'],
   },
+  /** A flat atoll in warm shallow water: pale sand, and palms round the lagoon. */
+  'turtle-land': {
+    grass: '#a8dc6a',
+    lip: '#f6dc98',
+    earth: '#d99a55',
+    sand: '#fdf0c4',
+    path: '#f0cf8d',
+    shallow: '#8ff0e0',
+    deep: '#1f9fbe',
+    plants: ['palm', 'seaShell', 'flowers', 'palm', 'bush'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

@@ -532,6 +532,22 @@ import { Component, input } from '@angular/core';
         <circle cx="14" cy="18" r="1.600" fill="#fff" stroke="none" />
       </svg>
     }
+    @case ('turtle-land') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M4 44h56v14H4z" fill="#5fc9dc" stroke="none" />
+        <path d="M44 41q2-14 11-12 7 2 5 10-2 7-12 8z" fill="#5fb96b" />
+        <circle cx="54.500" cy="35.500" r="2" class="dot" />
+        <path d="M14 46l-8 8q9 2 14-5zM40 47q3 8 11 8 0-7-5-10z" fill="#5fb96b" />
+        <path d="M6 41q0-7 7-7h26q7 0 7 7 0 8-7 8H13q-7 0-7-8z" fill="#c9762a" />
+        <path d="M11 34h10v-9H11z" fill="#4fae5f" />
+        <path d="M21 34h10v-9H21z" fill="#4fb4ea" />
+        <path d="M31 34h10v-9H31z" fill="#a5dc5a" />
+        <path d="M16 9l7 16H9z" fill="#2f9a62" />
+        <path d="M33 26v-7l4.500-4 4.500 4v7z" fill="#fff1d8" />
+        <path d="M31 20l6.500-6 6.500 6z" fill="#e8573f" />
+        <path d="M23 29q1.500-1.500 3 0t3 0" fill="none" />
+      </svg>
+    }
     @case ('flying-carpets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M8 52q4-9 13-6 5-8 14-3 9-6 14 3 9 0 8 8H10z" fill="#fff" />

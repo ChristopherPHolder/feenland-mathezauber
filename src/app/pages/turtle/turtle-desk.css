@@ -1,0 +1,310 @@
+:host {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+button {
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 20px var(--font-sans);
+  box-shadow:
+    inset 0 0 0 2px #e6c88c,
+    0 4px 0 #c79a55;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active:not([disabled]) {
+  transform: translateY(3px);
+}
+button[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+p {
+  margin: 0;
+}
+
+.offer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 170px));
+  justify-content: center;
+  justify-self: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 530px;
+}
+.tile {
+  min-width: 0;
+  padding: 7px;
+  touch-action: none;
+}
+.tile[disabled] {
+  opacity: 1;
+}
+.tile.picked {
+  background: var(--pink-ground);
+  box-shadow:
+    inset 0 0 0 4px var(--pink),
+    0 4px 0 #7d0e3b;
+}
+/* The neighbour's flipper is on it. */
+.tile.reached {
+  background: #ffe2bf;
+  box-shadow:
+    inset 0 0 0 4px #d9822b,
+    0 4px 0 #8a4a10;
+}
+.row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 530px;
+  margin-inline: auto;
+}
+.turn {
+  display: grid;
+  place-items: center;
+}
+.turn svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lay {
+  min-height: 60px;
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 22px;
+  box-shadow: 0 4px 0 #7d0e3b;
+}
+.lay[disabled] {
+  opacity: 1;
+  background: #e8dccb;
+  color: #6d5a49;
+  box-shadow: 0 4px 0 #cdbba4;
+}
+
+/* Fields times houses, and what was typed. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  min-height: 46px;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.factor {
+  padding: 0 10px;
+  border-radius: var(--radius-chip);
+  background: #dff3e3;
+  box-shadow: inset 0 0 0 2px #2f9a62;
+  line-height: 38px;
+}
+.factor ~ .factor {
+  background: #ffe6dc;
+  box-shadow: inset 0 0 0 2px #c8452f;
+}
+.factor.hidden {
+  background: none;
+  box-shadow: inset 0 0 0 2px #b9a88f;
+}
+small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.typed {
+  min-width: 2.6em;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px #c79a55;
+  line-height: 42px;
+  text-align: center;
+}
+.typed.empty {
+  color: var(--muted);
+}
+
+/* "Use this next": a gold halo on the whole row, never on one tile, or on the button. */
+:host([data-next='tiles']) .offer,
+:host([data-next='lay']) .lay {
+  outline: 4px solid var(--sun);
+  outline-offset: 3px;
+  border-radius: var(--radius-tile);
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  :host {
+    gap: 9px;
+  }
+  .offer {
+    gap: 7px;
+  }
+  .tile {
+    padding: 5px;
+  }
+  .line {
+    gap: 4px 6px;
+    min-height: 40px;
+    font-size: 21px;
+  }
+  .factor {
+    padding: 0 7px;
+    line-height: 34px;
+  }
+  small {
+    font-size: 13px;
+  }
+  .typed {
+    line-height: 36px;
+  }
+}
+@media (max-width: 520px) and (max-height: 740px) and (orientation: portrait) {
+  .lay {
+    min-height: 52px;
+  }
+  .line {
+    min-height: 36px;
+  }
+  .typed {
+    line-height: 32px;
+  }
+}
+/* A tablet on its side: the desk is one low row. The sum stands under its question, in the grid of
+   the card, and the pad has the other half to itself. */
+@media (orientation: landscape) and (min-height: 521px) {
+  :host([data-kind='pad']) {
+    display: contents;
+  }
+  .line {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  ui-number-pad {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+  }
+  .offer {
+    grid-template-columns: repeat(3, minmax(0, 166px));
+  }
+  .lay {
+    min-height: 54px;
+  }
+  .line {
+    min-height: 40px;
+    font-size: 23px;
+  }
+  .typed {
+    line-height: 36px;
+  }
+}
+/* A phone on its side: everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :host {
+    gap: 7px;
+  }
+  .offer {
+    gap: 6px;
+  }
+  .tile {
+    padding: 4px;
+  }
+  .row {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .turn svg {
+    width: 26px;
+    height: 26px;
+  }
+  .lay {
+    min-height: 48px;
+    font-size: 17px;
+  }
+  .line {
+    gap: 2px 4px;
+    min-height: 30px;
+    font-size: 17px;
+  }
+  .factor {
+    padding: 0 5px;
+    line-height: 26px;
+  }
+  small {
+    font-size: 11px;
+  }
+  .typed {
+    line-height: 28px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    animation: drift-in 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  }
+  .tile.picked app-turtle-tile {
+    animation: bob 1.3s ease-in-out infinite;
+  }
+  .tile.reached {
+    animation: reached 0.4s ease-in-out 2;
+  }
+  :host([data-next='tiles']) .offer,
+  :host([data-next='lay']) .lay {
+    animation: tap-me 1.6s ease-in-out infinite;
+  }
+}
+@keyframes tap-me {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-8px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+  88% {
+    transform: translateY(-3px);
+  }
+}
+/* A new tile comes in from the sea. */
+@keyframes drift-in {
+  from {
+    opacity: 0;
+    translate: 60px 0;
+    rotate: 6deg;
+  }
+}
+@keyframes bob {
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes reached {
+  50% {
+    scale: 1.07;
+  }
+}
+:host-context(.calm-motion) .offer,
+:host-context(.calm-motion) .lay,
+:host-context(.calm-motion) .tile,
+:host-context(.calm-motion) .tile app-turtle-tile {
+  animation: none;
+}

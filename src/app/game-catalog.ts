@@ -59,6 +59,8 @@ import { carpetLevels } from './pages/carpet/carpet-levels';
 import { CarpetScores } from './pages/carpet/carpet-scores';
 import { diveLevels } from './pages/dive/dive-levels';
 import { DiveScores } from './pages/dive/dive-scores';
+import { turtleLevels } from './pages/turtle/turtle-levels';
+import { TurtleScores } from './pages/turtle/turtle-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -342,6 +344,13 @@ export const worlds: readonly World[] = [
         emblem: '🧶',
         levels: carpetLevels,
       },
+      {
+        id: 'turtle-land',
+        title: 'turtleChapter',
+        description: 'turtleChapterHelp',
+        emblem: '🐢',
+        levels: turtleLevels,
+      },
     ],
   },
   {
@@ -416,6 +425,7 @@ export function provideLevelBests(): Provider {
       inject(FerryScores).best,
       inject(CarpetScores).best,
       inject(DiveScores).best,
+      inject(TurtleScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
