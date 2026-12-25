@@ -382,3 +382,25 @@
     font-size: 15px;
   }
 }
+
+/* A tablet held sideways and a computer: the cauldron and the controls fill the height together,
+   instead of leaving an empty band below them. */
+@media (min-width: 861px) and (min-height: 521px) {
+  :host:has(.game.playing) {
+    padding-bottom: 16px;
+  }
+  .game.playing {
+    min-height: min(calc(100dvh - 32px - var(--safe-y)), 860px);
+  }
+  .playing .play-area {
+    flex: 1 1 auto;
+    align-items: stretch;
+  }
+  .playing .board {
+    aspect-ratio: auto;
+    min-height: 340px;
+  }
+  .playing .controls {
+    justify-content: space-between;
+  }
+}

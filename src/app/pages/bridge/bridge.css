@@ -322,10 +322,17 @@
   .intro-demo {
     max-width: 290px;
   }
-  .intro h2,
   .intro .trick-card h3,
   .intro .best-line {
     display: none;
+  }
+  .intro h2 {
+    margin: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .intro .trick-card {
     margin: 0;
@@ -409,7 +416,14 @@
   .intro .trick-card .example {
     font-size: 18px;
   }
-  .intro h2,
+  .intro h2 {
+    margin: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .intro .trick-card h3,
   .intro .trick-card p:not(.example),
   .intro .best-line {
