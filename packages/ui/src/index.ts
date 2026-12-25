@@ -23,4 +23,6 @@ export { PaceChooser, type PaceIconContext, type PaceOption } from './pace-choos
 export { RewardBurst, type RewardBurstKind } from './reward-burst';
 export { SoundToggle } from './sound-toggle';
 export { StarRating } from './star-rating';
+export { TimeFigure, type TimeFigureKind } from './time-figure';
+export { TimeTrack, type TimeTrackState } from './time-track';
 export { WinningsDialog, type WinningsAward, type WinningsAwardKind } from './winnings-dialog';

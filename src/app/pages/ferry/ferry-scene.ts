@@ -38,7 +38,14 @@ function hullPath(cols: number, rows: number): string {
     aria-hidden="true"
   >
     <rect class="sky" width="100%" [attr.height]="at().shore" />
-    <rect class="sea" y="0" width="100%" height="100%" [attr.y]="at().shore * 0.72" />
+    <rect class="sand" width="100%" height="100%" [attr.y]="at().shore * 0.72" />
+    <rect
+      class="sea"
+      width="100%"
+      height="100%"
+      [attr.y]="at().shore * 0.72"
+      [attr.opacity]="frame().tide === null ? 1 : 0.15 + 0.85 * frame().tide!"
+    />
     @for (hill of hills(); track $index) {
       <path class="far" [attr.d]="hill" />
     }
@@ -54,7 +61,9 @@ function hullPath(cols: number, rows: number): string {
       <g
         class="boat"
         [class.shy]="boat.shy"
-        [style.transform]="'translate(' + boat.x + 'px,' + boat.y + 'px) scale(' + boat.q + ')'"
+        [style.transform]="
+          'translate(' + boat.x + 'px,' + boat.y + 'px) scale(' + boat.q + ')' + lean($index)
+        "
         [style.transition-delay]="boat.delay + 's'"
       >
         <path class="wake" [attr.d]="boat.hull" transform="translate(-0.12 0.2)" />
@@ -93,8 +102,12 @@ function hullPath(cols: number, rows: number): string {
     .sky {
       fill: #d8f0fb;
     }
+    .sand {
+      fill: #efd59b;
+    }
     .sea {
       fill: #5fb8dd;
+      transition: opacity 0.3s linear;
     }
     .far {
       fill: #f4fbff;
@@ -164,6 +177,11 @@ export class FerryScene {
   protected readonly at = computed(() =>
     layoutFor(this.width(), this.height(), this.frame().harbour),
   );
+
+  /** With the water gone the ferries lie crooked on the sand. */
+  protected lean(n: number): string {
+    return this.frame().tide === 0 ? ` rotate(${n % 2 ? -7 : 7}deg)` : '';
+  }
 
   protected readonly hills = computed(() => {
     const { width, shore } = this.at();

@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
@@ -144,6 +145,7 @@ const HURRY_SECONDS = 5;
     RewardBurst,
     RouterLink,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, FerrySounds],
   templateUrl: './ferry.html',
@@ -192,6 +194,7 @@ export class PenguinFerry {
   protected readonly secondsLeft = this.tide.secondsLeft;
   protected readonly tideTotal = this.tide.total;
   protected readonly tideShare = this.tide.share;
+  protected readonly inTime = computed(() => this.round().tags.includes('shellTag'));
   protected readonly banner = signal<FerryMessageKey | null>(null);
   protected readonly newBest = signal(false);
 
