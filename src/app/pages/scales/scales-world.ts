@@ -25,6 +25,7 @@ import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Bramble, Face } from './scales-giant';
+import { ScalesLand } from './scales-land';
 import { DISHES, ITEM_LOOKS, PanThing, ScalesFrame, stackPan } from './scales-frame';
 import type { ItemId } from './scales-levels';
 import { dialAngle, dialMarks, swing } from './scales-math';
@@ -168,6 +169,7 @@ interface Flier {
  */
 export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private readonly kit = new Kit();
+  private readonly land = new ScalesLand();
   private frame?: ScalesFrame;
   private readonly temp = new Vector3();
   private readonly look = new Vector3();
@@ -271,7 +273,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     this.sun.shadow.camera.right = 9;
     this.sun.shadow.camera.top = 9;
     this.sun.shadow.camera.bottom = -9;
-    this.buildGround();
+    this.scene.add(this.land.root);
     this.buildBalance();
     this.dialTexture = new CanvasTexture(this.dialCanvas);
     this.dialTexture.colorSpace = SRGBColorSpace;
@@ -296,38 +298,6 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   }
 
   // ---- Building ----------------------------------------------------------------------------
-
-  private buildGround() {
-    const grass = new Mesh(
-      new CircleGeometry(18, 48),
-      new MeshStandardMaterial({ color: '#9fcb72' }),
-    );
-    grass.rotation.x = -Math.PI / 2;
-    grass.receiveShadow = true;
-    const patio = new Mesh(
-      new CircleGeometry(6.2, 40),
-      new MeshStandardMaterial({ color: '#e9d6b0' }),
-    );
-    patio.rotation.x = -Math.PI / 2;
-    patio.position.y = 0.01;
-    patio.receiveShadow = true;
-    this.scene.add(grass, patio);
-    // A few hedges and trees far behind, for depth.
-    const leaf = new MeshStandardMaterial({ color: '#6aa84f' });
-    const ball = new SphereGeometry(1, 14, 10);
-    for (const [x, z, s] of [
-      [-7, -7, 1.8],
-      [-4.5, -8.5, 1.4],
-      [6.5, -7.5, 2],
-      [9, -5, 1.5],
-      [-9.5, -4, 1.6],
-    ]) {
-      const bush = new Mesh(ball, leaf);
-      bush.position.set(x, s * 0.7, z);
-      bush.scale.set(s, s * 0.9, s);
-      this.scene.add(bush);
-    }
-  }
 
   private buildBalance() {
     const brass = this.kit.paint('#d8ac45', { metal: 0.65, rough: 0.3 });
@@ -1015,6 +985,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     }
     this.steam.update(dt);
     this.drops.update(dt);
+    this.land.update(t, calm);
   }
 
   /** What Bramble does: carries weights, steadies the beam, watches, worries, grins, sniffs. */
@@ -1159,6 +1130,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   override dispose() {
     super.dispose();
     this.kit.dispose();
+    this.land.dispose();
     this.dialTexture.dispose();
   }
 }

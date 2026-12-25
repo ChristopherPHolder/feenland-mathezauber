@@ -100,6 +100,20 @@
     animation: slip-in 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both;
   }
 }
+/* "Tap in here": every door the same, never one of them. */
+:host-context([data-guide='board']) .place:not([aria-disabled]):not(:focus-visible) {
+  box-shadow: 0 0 0 4px #ffffffd9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host-context([data-guide='board']) .place:not([aria-disabled]):not(:focus-visible) {
+    animation: invite 1.8s ease-in-out infinite;
+  }
+}
+@keyframes invite {
+  50% {
+    box-shadow: 0 0 0 1px #ffffff40;
+  }
+}
 @keyframes hop-in {
   from {
     opacity: 0;
@@ -112,7 +126,12 @@
     scale: 0.5;
   }
 }
+:host-context(.calm-motion) .place,
 :host-context(.calm-motion) .hop,
 :host-context(.calm-motion) .slip {
   animation: none;
+}
+/* The world lies behind the whole page. */
+:host-context(.on-stage) {
+  overflow: visible;
 }

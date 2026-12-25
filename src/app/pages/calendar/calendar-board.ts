@@ -42,7 +42,7 @@ export const loadCalendarWorld: WorldLoader<CalendarFrame> = () =>
 @Component({
   selector: 'app-calendar-board',
   imports: [CalendarScene, ThreeStage],
-  template: `<app-three-stage #stage class="stage" [world]="loadWorld" [state]="frame()">
+  template: `<app-three-stage #stage class="stage" behindPage [world]="loadWorld" [state]="frame()">
       <app-calendar-scene [frame]="frame()" [layout]="layout()" />
     </app-three-stage>
     @if (spoken(); as spoken) {

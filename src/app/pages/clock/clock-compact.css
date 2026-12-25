@@ -88,3 +88,21 @@
     display: none;
   }
 }
+/* The smallest phone on its side: the hour without its story, so the bell stays in view. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .controls {
+    gap: 4px;
+    padding-block: 5px;
+  }
+  .event-card {
+    padding-block: 1px;
+  }
+  .event-name,
+  .step {
+    display: none;
+  }
+  .ring-button {
+    min-height: 40px;
+    padding-block: 4px;
+  }
+}

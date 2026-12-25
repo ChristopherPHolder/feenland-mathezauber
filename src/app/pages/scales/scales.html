@@ -228,15 +228,15 @@
         <p class="golden-chip">{{ t('hearty') }}</p>
       }
     </ui-play-bar>
-    <div class="play-area">
+    <div class="play-area stage-area">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
         <div
-          class="board"
+          class="board stage-box"
           [class.timed]="timed()"
           [class.golden]="golden()"
           [class.feast]="feast()"
         >
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
             <app-scales-scene [frame]="frame()" />
           </app-three-stage>
           @if (recipe(); as card) {
@@ -291,7 +291,11 @@
           }
         </div>
       </section>
-      <div class="controls" [class.is-set]="unit() === 'dag'" [attr.data-guide]="nextTap()">
+      <div
+        class="controls stage-card"
+        [class.is-set]="unit() === 'dag'"
+        [attr.data-guide]="nextTap()"
+      >
         <p class="line-count">
           {{
             feast()

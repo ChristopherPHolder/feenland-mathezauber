@@ -849,3 +849,78 @@ app-root:has(app-story-reader) {
     opacity: 0;
   }
 }
+
+/* A game whose 3D world lies behind the whole page (`behindPage` on app-three-stage sets `on-stage`
+   on the game's root while it does). The header is a strip over the world, and the game's own
+   parts float in front of it. The class is repeated so that these rules win over a game's
+   own `.game.playing`; what only one game needs stays in that game's CSS. */
+:is(app-root, app-root *):has(> .game.on-stage.on-stage.on-stage) {
+  min-height: 0;
+  padding: 0;
+}
+.game.on-stage.on-stage.on-stage {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  max-width: none;
+  height: calc(100dvh - var(--safe-y, 0px));
+  min-height: 0;
+  gap: var(--stage-gap, 0);
+  overflow: hidden;
+}
+.on-stage.on-stage > app-game-header {
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  background: #fffdf5eb;
+  box-shadow: 0 3px 14px #1b27482e;
+}
+.on-stage.on-stage > ui-play-bar {
+  margin: 8px 12px 0;
+}
+.on-stage.on-stage .stage-area {
+  padding: 8px 12px 12px;
+}
+/* The box the world frames: it shows nothing of its own any more. */
+.on-stage.on-stage .stage-box {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.on-stage.on-stage .stage-card {
+  background: #fffdf5f2;
+  box-shadow: 0 6px 24px #1b27484d;
+}
+/* The loader lies behind the page here, so what a game lays over its scene waits for the scene. */
+.on-stage app-three-stage.is-wide.is-covered ~ * {
+  visibility: hidden;
+}
+/* A cheer comes under the time track, not behind it. */
+.on-stage ui-time-track ~ ui-reward-burst {
+  padding-top: 50px;
+}
+/* Beside the world the card is as tall as what it holds, never a half-empty column. */
+@media (orientation: landscape) and (min-width: 540px) {
+  .on-stage.on-stage .stage-card {
+    align-self: center;
+    max-height: 100%;
+  }
+}
+@media (max-height: 520px) {
+  .on-stage.on-stage > app-game-header {
+    padding-block: 4px;
+  }
+  .on-stage.on-stage > ui-play-bar {
+    margin: 5px 8px 0;
+  }
+  .on-stage.on-stage .stage-area {
+    padding: 5px 8px 8px;
+  }
+}
+@media (max-width: 520px) {
+  .on-stage.on-stage > ui-play-bar {
+    margin-inline: 8px;
+  }
+  .on-stage.on-stage .stage-area {
+    padding: 6px 8px 8px;
+  }
+}

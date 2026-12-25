@@ -50,6 +50,18 @@ class HoldHarness {
     });
 }
 
+@Component({
+  imports: [ThreeStage],
+  template: `<section class="game">
+    <app-three-stage behindPage [world]="load" [state]="1"
+      ><p class="flat">2D scene</p></app-three-stage
+    >
+  </section>`,
+})
+class PageHarness {
+  readonly load: WorldLoader<number> = async () => FakeWorld;
+}
+
 /** The cover waits for painted frames around building the world. */
 const drawn = (root: HTMLElement) =>
   vi.waitFor(() => {
@@ -92,6 +104,31 @@ describe('ThreeStage', () => {
     expect(made[0]!.states).toEqual([1, 2]);
     fixture.destroy();
     expect(made[0]!.disposed).toBe(true);
+  });
+
+  describe('behind the page', () => {
+    const page = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector<HTMLElement>('.game')!;
+
+    it('marks the game while its world lies behind it, from the loader on', async () => {
+      fakeWebGL();
+      const fixture = TestBed.createComponent(PageHarness);
+      fixture.detectChanges();
+      expect(page(fixture).classList).toContain('on-stage');
+      await drawn(fixture.nativeElement);
+      fixture.detectChanges();
+      expect(page(fixture).classList).toContain('on-stage');
+      const game = page(fixture);
+      fixture.destroy();
+      expect(game.classList).not.toContain('on-stage');
+    });
+
+    it('leaves the page as it is without 3D, so the flat scene keeps its box', () => {
+      const fixture = TestBed.createComponent(PageHarness);
+      fixture.detectChanges();
+      expect(page(fixture).classList).not.toContain('on-stage');
+      expect(fixture.nativeElement.querySelector('.is-wide')).toBeNull();
+    });
   });
 
   describe('with a hold', () => {
