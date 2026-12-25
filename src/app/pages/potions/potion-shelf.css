@@ -116,6 +116,9 @@ text {
   stroke: var(--gold);
   stroke-width: 4;
 }
+.bottle.blocked {
+  opacity: 0.45;
+}
 @media (prefers-reduced-motion: no-preference) {
   .bubble {
     animation: rise 2.4s ease-in infinite;

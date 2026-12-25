@@ -41,16 +41,23 @@ import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import { BREW_COLOR, buildCauldron, Cauldron, simmer, SURFACE_Y } from './potion-cauldron';
 import { BOIL_COLOR, Foam } from './potion-foam';
-import { FrameBottle, liquid, PotionFrame, shelfSpot } from './potion-frame';
+import { FrameBottle, liquid, PotionFrame } from './potion-frame';
 import { Owl } from './potion-owl';
 import { POUR, pourPose, PourStream } from './potion-pour';
 import { PuffCloud } from './potion-puffs';
+import {
+  BOTTLE_SIZE,
+  FOV,
+  LIFT,
+  LOOKS_AT,
+  POT_Z,
+  potionView,
+  SHELF_WIDTH,
+  SHELF_Z,
+  spotX,
+} from './potion-view';
 import { Workshop } from './potion-workshop';
 
-/** Where the cauldron stands, and where the bottle shelf is. */
-const POT_Z = -0.7;
-const SHELF_Z = 2.1;
-const SHELF_WIDTH = 6.6;
 const OWL_AT = new Vector3(-3.7, 0.9, -1.8);
 const OWL_TURN = 0.45;
 const POP_TIME = 0.4;
@@ -59,33 +66,17 @@ const FLY_TIME = 0.45;
 const POUR_DELAY = 0.55;
 /** How far a pouring bottle tips, in radians. */
 const TIP = 1.95;
-/** How much bigger than the flat picture's bottles the 3D ones are drawn. */
-const BOTTLE_SIZE = 1.2;
 /** The bottle's belly centre above its base; it tips around this point. */
 const BELLY = 0.68 * BOTTLE_SIZE;
 const COINS = 24;
-const DEG = Math.PI / 180;
 /** From this share of the time gone the cauldron rattles and Olli is worried. */
 const RATTLE = 0.72;
 
 const DONE_COLOR = new Color('#ffb42e');
 const FIZZ_COLOR = new Color('#7d7896');
+const BLOCKED_COLOR = new Color('#8d88a6');
 const BASE_COLOR = new Color(BREW_COLOR);
 const STEAM = ['#fff7e0', '#ffd6f0', '#fff0a8', '#e6dcff'];
-
-/** What must stay on screen: Olli and its stump, the number sign, the shelf and its bottles. */
-const FRAME_POINTS: readonly Vector3[] = [
-  new Vector3(-4.3, 0, -1.8),
-  new Vector3(-3.7, 3.05, -1.8),
-  new Vector3(0, 3.55, POT_Z),
-  new Vector3(-3.7, 0, SHELF_Z + 0.7),
-  new Vector3(3.7, 0, SHELF_Z + 0.7),
-  new Vector3(-SHELF_WIDTH / 2, 1.7, SHELF_Z),
-  new Vector3(SHELF_WIDTH / 2, 1.7, SHELF_Z),
-  new Vector3(3.2, 0, -1.6),
-  // The top of a bottle pouring over the rim.
-  new Vector3(1.9, 3.6, POT_Z + 0.25),
-];
 
 interface Leaving {
   readonly start: number;
@@ -125,6 +116,8 @@ interface BottleView {
   lastX: number;
   lastY: number;
   picked: boolean;
+  /** How grey it is: it cannot be poured in with this spell. */
+  dim: number;
   /** A freshly mixed bottle splashes as it appears. */
   splash: boolean;
   leaving?: Leaving;
@@ -220,7 +213,6 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   private lastMade: number | null = null;
   private readonly mouth = new Vector3();
   private readonly landing = new Vector3();
-  private readonly probe = new Vector3();
   private readonly matrix = new Matrix4();
   private readonly spin = new Quaternion();
   private readonly coinScale = new Vector3();
@@ -228,7 +220,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   private readonly axis = new Vector3(1, 0.3, 0.2).normalize();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
-    super(canvas, host, { shadows: true, fov: 40 });
+    super(canvas, host, { shadows: true, fov: FOV });
     this.fill.intensity = 1.15;
     this.sun.intensity = 2;
     this.sun.position.set(-3, 10, 8);
@@ -387,45 +379,12 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   protected override layout(aspect: number) {
     this.camera.clearViewOffset();
     super.layout(aspect);
-    // As close as fits Olli, the sign and the shelf, then shifted so they sit in the middle.
-    const { width, height } = this;
-    const inset = this.timed ? (height < 330 || width < 480 ? 40 : 50) : 0;
-    const room = { x: width * 0.94, y: (height - inset) * (inset ? 0.95 : 0.9) };
-    // Tall screens look down more steeply, so the floor between cauldron and shelf fills them.
-    const pitch = 24 + 20 * Math.max(0, Math.min(1, (1.5 - aspect) / 0.8));
-    let distance = 7;
-    let box = this.aim(distance, pitch);
-    while ((box.right - box.left > room.x || box.bottom - box.top > room.y) && distance < 80) {
-      distance *= 1.03;
-      box = this.aim(distance, pitch);
-    }
-    const dx = (box.left + box.right) / 2 - width / 2;
-    // A little more room above for the steam and the sign's bob.
-    const dy = (box.top + box.bottom) / 2 - (height + inset) / 2 + height * 0.015;
-    this.camera.setViewOffset(width, height, dx, dy, width, height);
-  }
-
-  /** Puts the camera `distance` away and returns the framed points' box on screen, in pixels. */
-  private aim(distance: number, pitch: number) {
-    const camera = this.camera;
-    camera.position.set(
-      0,
-      1.3 + Math.sin(pitch * DEG) * distance,
-      0.4 + Math.cos(pitch * DEG) * distance,
-    );
-    camera.lookAt(0, 1.3, 0.4);
-    camera.updateMatrixWorld();
-    const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
-    for (const point of FRAME_POINTS) {
-      const { x, y } = this.probe.copy(point).project(camera);
-      const px = ((x + 1) / 2) * this.width;
-      const py = ((1 - y) / 2) * this.height;
-      box.left = Math.min(box.left, px);
-      box.right = Math.max(box.right, px);
-      box.top = Math.min(box.top, py);
-      box.bottom = Math.max(box.bottom, py);
-    }
-    return box;
+    const { width, height, camera } = this;
+    const { pitch, distance, dx, dy } = potionView(width, height, this.timed);
+    const { x, y, z } = LOOKS_AT;
+    camera.position.set(x, y + Math.sin(pitch) * distance, z + Math.cos(pitch) * distance);
+    camera.lookAt(x, y, z);
+    camera.setViewOffset(width, height, dx, dy, width, height);
   }
 
   protected update(dt: number, t: number) {
@@ -590,7 +549,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       view.picked = picked;
       view.slosh.kick(picked ? -3 : 2.5);
     }
-    const lift = view.lift.step(dt, picked ? 0.5 : 0);
+    const lift = view.lift.step(dt, picked ? LIFT : 0);
     group.position.x += (view.x - group.position.x) * Math.min(1, dt * 8);
     const bob = calm || !picked ? 0 : Math.sin(t * 5) * 0.05;
     group.position.y = Math.max(0, lift + bob);
@@ -614,6 +573,12 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     const lean = Math.max(-0.5, Math.min(0.5, vx * 0.09 + (calm ? 0 : vy * 0.02)));
     view.potion.rotation.z = view.slosh.step(dt, lean) - view.body.rotation.z;
     view.glass.emissiveIntensity = picked ? 0.9 : 0;
+    // One that cannot be poured in is grey, and its number is faint.
+    const blocked = frame.blocked.includes(view.id);
+    view.dim = calm ? Number(blocked) : approach(view.dim, Number(blocked), 9, dt);
+    view.potionMaterial.color.copy(view.color).lerp(BLOCKED_COLOR, view.dim);
+    view.potionMaterial.emissive.copy(view.potionMaterial.color);
+    view.tag.material.opacity = 1 - 0.5 * view.dim;
   }
 
   /** A bottle leaving the shelf: arcs to where it pours, tipping, and shrinks away. */
@@ -887,7 +852,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       };
       if (made) {
         // Mixed: both bottles hop over and pour into the new one.
-        const x = this.spotX(frame.bottles.indexOf(made), frame.bottles.length);
+        const x = spotX(frame.bottles.indexOf(made), frame.bottles.length);
         view.leaving = { ...from, toX: x, toY: 0.9, tilt: x < view.x ? 1 : -1 };
       } else {
         view.leaving = { ...from, toX: view.x, toY: 0, tilt: 0 };
@@ -899,12 +864,8 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     }
     frame.bottles.forEach((bottle, index) => {
       const view = this.bottles.get(bottle.id);
-      if (view && !view.leaving && !view.pour) view.x = this.spotX(index, frame.bottles.length);
+      if (view && !view.leaving && !view.pour) view.x = spotX(index, frame.bottles.length);
     });
-  }
-
-  private spotX(index: number, count: number) {
-    return (shelfSpot(index, count) - 0.5) * SHELF_WIDTH;
   }
 
   private addBottle(bottle: FrameBottle, frame: PotionFrame, born: number) {
@@ -947,12 +908,12 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     const tag = new Sprite(
       new SpriteMaterial({ map: label.texture, depthTest: false, transparent: true }),
     );
-    tag.scale.set(0.72, 0.54, 1);
-    tag.position.set(0, 0.7, 0.6);
+    tag.scale.set(0.96, 0.72, 1);
+    tag.position.set(0, 1.05, 0.7);
     tag.renderOrder = 10;
     group.add(body, tag);
     const index = frame.bottles.findIndex((item) => item.id === bottle.id);
-    const x = this.spotX(index, frame.bottles.length);
+    const x = spotX(index, frame.bottles.length);
     group.position.set(x, 0, SHELF_Z);
     group.scale.setScalar(0.001);
     this.scene.add(group);
@@ -973,6 +934,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       lastX: x,
       lastY: 0,
       picked: false,
+      dim: 0,
       splash: false,
     });
   }

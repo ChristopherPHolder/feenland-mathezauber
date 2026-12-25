@@ -117,7 +117,7 @@ function mixLine(fixture: ComponentFixture<Potions>) {
 }
 
 function guide(fixture: ComponentFixture<Potions>) {
-  return element(fixture).querySelector('.controls')!.getAttribute('data-guide');
+  return element(fixture).querySelector('.play-area')!.getAttribute('data-guide');
 }
 
 describe('the potion cauldron', () => {

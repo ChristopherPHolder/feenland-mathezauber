@@ -12,6 +12,8 @@ export interface PotionFrame {
   readonly bottles: readonly FrameBottle[];
   /** The bottle picked to pour first, if any. */
   readonly picked: number | null;
+  /** Bottles that cannot be poured in with the chosen spell. */
+  readonly blocked: readonly number[];
   readonly brewed: boolean;
   readonly fizzing: boolean;
   readonly big: boolean;
