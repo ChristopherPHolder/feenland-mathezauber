@@ -24,6 +24,7 @@ import {
 import { TextLabel } from '../../shared/three/labels';
 import {
   approach,
+  clamp01,
   easeOut,
   easeOutBack,
   EventCounter,
@@ -34,6 +35,7 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import type { ConstellationId } from './star-constellations';
+import { dazedStar, SEATED, StarCrash } from './star-crash';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
 import {
   buildNova,
@@ -163,6 +165,10 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
   private readonly bridge = new Group();
   private readonly walkway: Mesh;
   private readonly glass: Mesh;
+  /** The end of a fall: the heat, the thud and the dizzy star. */
+  private readonly crash: StarCrash;
+  private readonly face = dazedStar();
+  private readonly spots: Vector3[] = [];
   private readonly line: Mesh;
   private readonly abutments: Mesh[] = [];
   private readonly posts = new Group();
@@ -220,7 +226,6 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
   private readonly catches = new EventCounter();
   private readonly goldens = new EventCounter();
   private readonly bounces = new EventCounter();
-  private readonly drained = new EventCounter();
   private readonly completes = new EventCounter();
   private goldenAt = -10;
   private shrugAt = -10;
@@ -303,17 +308,23 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     // and stone towers just past each end.
     this.walkway = new Mesh(new BoxGeometry(LENGTH + 1, 1, 0.8), this.stone);
     this.walkway.position.z = -0.39;
-    this.glass = new Mesh(
-      new BoxGeometry(LENGTH + 0.9, 0.03, 0.72),
-      new MeshStandardMaterial({
-        color: '#bdeaff',
-        emissive: '#5fc8ff',
-        emissiveIntensity: 0.55,
-        transparent: true,
-        opacity: 0.8,
-        roughness: 0.1,
-      }),
+    const glass = new MeshStandardMaterial({
+      color: '#bdeaff',
+      emissive: '#5fc8ff',
+      emissiveIntensity: 0.55,
+      transparent: true,
+      opacity: 0.8,
+      roughness: 0.1,
+    });
+    this.glass = new Mesh(new BoxGeometry(LENGTH + 0.9, 0.03, 0.72), glass);
+    this.crash = new StarCrash(
+      this.scene,
+      { lamps: this.lampMaterial, glass, posts: this.postMaterial },
+      this.pictureTex.soft,
+      this.tex.gold,
+      this.face,
     );
+    this.scene.add(this.crash.root);
     this.line = new Mesh(
       new BoxGeometry(LENGTH, 0.05, 0.02),
       new MeshBasicMaterial({ color: '#ffe9a8' }),
@@ -401,10 +412,6 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     const golden = this.goldens.take(frame.goldens);
     if (caught || golden) this.startCatch(frame, golden > 0 || frame.golden);
     if (this.bounces.take(frame.bounces)) this.startBounce(frame);
-    if (this.drained.take(frame.drained)) {
-      this.starPosition(this.scratch);
-      this.puff(this.scratch, 5);
-    }
     if (this.completes.take(frame.completes)) this.completePending = true;
     this.draw();
   }
@@ -1069,8 +1076,15 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       );
     });
 
-    // The bridge shakes a little when a star bounces off.
+    this.crash.update(dt, t, calm, {
+      fall: frame.fall,
+      hover: frame.hover,
+      open: frame.phase === 'falling' || frame.phase === 'bounced',
+      item: frame.item,
+    });
+    // The bridge shakes a little when a star bounces off, and jumps when one thuds onto it.
     this.bridge.position.x = calm ? 0 : shake(t, this.shakeAt, 0.5, 0.06);
+    this.bridge.position.y = calm ? 0 : shake(t, this.crash.hitAt, 0.7, 0.09);
 
     // Nova glides to the net's spot.
     const target = this.atX(frame.net);
@@ -1117,15 +1131,20 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     const caught = t - this.catchAt;
     const give = !calm && caught < 0.7 ? Math.exp(-caught * 6) * Math.sin(caught * 16) * 0.09 : 0;
     nova.body.scale.set(1 + give, 1 - give, 1 + give);
+    // The thud throws her up; then she bends over the dizzy star.
+    const thud = t - this.crash.hitAt;
+    const startled = !calm && thud < 0.6 ? Math.sin((thud / 0.6) * Math.PI) : 0;
+    nova.body.position.y += startled * 0.2;
     const shrug = t - this.shrugAt;
     const shrugging = shrug < 0.8 ? Math.sin((shrug / 0.8) * Math.PI) : 0;
-    nova.head.rotation.z = shrugging * 0.25;
+    nova.head.rotation.z = shrugging * 0.25 + this.crash.dark * 0.16;
+    nova.head.rotation.x = this.crash.dark * 0.28;
     nova.body.rotation.x = shrugging * -0.08;
     const cheer = t - this.cheerAt;
     const cheering = cheer < 1.4;
     if (cheering && !calm)
       nova.body.position.y += Math.abs(Math.sin((cheer / 1.4) * Math.PI * 3)) * 0.18;
-    nova.arms[0].rotation.z = cheering ? -2.7 : shrugging ? -0.25 - shrugging * 1.1 : -0.25;
+    nova.arms[0].rotation.z = cheering ? -2.7 : -0.25 - Math.max(shrugging * 1.1, startled * 2);
 
     // The lantern glows brighter as the star comes down, flares at a catch, dims at a bounce.
     const near = frame.kind === 'place' && frame.phase === 'falling' ? this.fallShown : 0.4;
@@ -1182,6 +1201,11 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       this.starX = approach(this.starX, this.novaX, 1.6, dt);
       const rest = this.restPosition(this.scratch);
       if (frame.hover && !calm) rest.y += Math.sin(t * 1.8) * this.starD * 0.12;
+      const { down, late } = this.crash;
+      const tagY = rest.y;
+      rest.x += Math.sin(t * 47) * this.starD * 0.05 * late;
+      rest.y += Math.sin(t * 39) * this.starD * 0.04 * late;
+      if (down) this.sitDown(rest, down, t, calm);
       const age = t - this.bounceAt;
       if (age < BOUNCE_IN + BOUNCE_OUT) {
         const rim = this.hoop(this.scratch2);
@@ -1214,9 +1238,17 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
           : missed < BOUNCE_IN
             ? missed / BOUNCE_IN
             : Math.max(0, 1 - (missed - BOUNCE_IN) / (BOUNCE_OUT + 0.4));
-      star.sprite.material.color.lerpColors(this.starWhite, this.missBlue, grey * 0.8);
-      const squash = calm ? 0 : Math.exp(-(((missed - BOUNCE_IN) / 0.1) ** 2)) * 0.26;
-      star.sprite.scale.set(this.starD * (1 + squash), this.starD * (1 - squash), 1);
+      star.sprite.material.color.lerpColors(
+        this.starWhite,
+        this.missBlue,
+        Math.max(grey * 0.8, down * 0.45),
+      );
+      const hit = t - this.crash.hitAt;
+      const squash = calm
+        ? 0
+        : Math.exp(-(((missed - BOUNCE_IN) / 0.1) ** 2)) * 0.26 + Math.exp(-hit * 7) * 0.42;
+      const wide = this.starD * lerp(1, SEATED, down);
+      star.sprite.scale.set(wide * (1 + squash), wide * (1 - squash), 1);
       // Keep the number fully on screen when Nova stands near either end of the bridge.
       const half = this.width / 2 / this.ppu;
       const room = half - (this.labelH * (320 / 144)) / 2 - 28 / this.ppu;
@@ -1224,9 +1256,14 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
         const off = this.starD * 0.55 + (this.labelH * (320 / 144)) / 2;
         star.tag.position.set(rest.x + off > room ? -off : off, 0, 0.05);
       } else star.tag.position.x = Math.max(-room - rest.x, Math.min(room - rest.x, 0));
+      // Its number stays up over the net: on the bridge it would cover posts.
+      const above = this.beside ? 0 : this.starD * 0.42 + this.labelH * 0.55;
+      star.tag.position.y = above + (tagY - rest.y) * down;
       const pop = t - this.bornAt;
       star.group.scale.setScalar(pop < 0.45 ? Math.max(0.001, easeOutBack(pop / 0.45)) : 1);
-      star.sprite.material.rotation = calm ? 0 : t * 0.6;
+      star.sprite.material.rotation = calm ? 0 : down ? Math.sin(t * 2.4) * 0.2 : t * 0.6;
+      if (!frame.hover)
+        this.crash.glow(star.group.position, this.starD, this.fallShown, dt, t, calm);
       this.shapeTrail(star, frame.stardust, frame.finale, calm, t, frame.low);
     }
 
@@ -1240,6 +1277,12 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
         0.2,
       );
       this.landed.scale.setScalar(this.starD * 0.85 * (calm ? 1 : 1 + Math.sin(t * 3) * 0.08));
+      const { late, down } = this.crash;
+      const hop = t - this.crash.hitAt;
+      this.landed.position.x += Math.sin(t * 47) * this.starD * 0.05 * late;
+      if (!calm && hop < 0.7)
+        this.landed.position.y += Math.abs(Math.sin(hop * 9)) * Math.exp(-hop * 4) * this.starD;
+      this.landed.material.color.lerpColors(this.starWhite, this.missBlue, down * 0.45);
     }
 
     // A pair hovers side by side over the middle, then drops onto its two spots.
@@ -1262,15 +1305,55 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
           STAR_Z,
         );
       } else {
-        view.group.position.set(x + wobble * (index ? 1 : -1), hoverY, STAR_Z);
+        // Out of dust, both sag a little where they hang, dizzy.
+        const { late, down } = this.crash;
+        const jolt = Math.sin(t * 47 + index) * this.starD * 0.05 * late;
+        view.group.position.set(
+          x + wobble * (index ? 1 : -1) + jolt,
+          hoverY - down * this.starD * 0.4,
+          STAR_Z,
+        );
       }
       view.group.scale.setScalar(
         Math.min(1, Math.max(0.001, easeOutBack((t - this.bornAt) / 0.45))),
       );
       view.sprite.material.map = this.tex.star;
-      view.sprite.material.rotation = calm ? 0 : t * 0.5 + index;
+      view.sprite.material.color.lerpColors(
+        this.starWhite,
+        this.missBlue,
+        this.crash.down * (this.dropAt > this.bornAt ? 0 : 0.45),
+      );
+      view.sprite.material.rotation = calm || this.crash.down ? 0 : t * 0.5 + index;
       this.shapeTrail(view, frame.stardust, false, calm, t);
     });
+    this.dizzySpots(frame, t, calm);
+  }
+
+  /** On the walkway at Nova's feet: it bounces, sits, and hops along when she walks on. */
+  private sitDown(rest: Vector3, down: number, t: number, calm: boolean) {
+    const floor = this.starD * 0.58;
+    rest.y = lerp(rest.y, floor, down);
+    rest.z = lerp(rest.z, STAR_Z + 0.1, down);
+    if (down < 1 || calm) return;
+    const since = t - this.crash.hitAt;
+    if (since < 1) rest.y += Math.abs(Math.sin(since * 8)) * Math.exp(-since * 4) * this.starD;
+    const behind = clamp01(Math.abs(this.novaX - this.starX) * 1.5);
+    rest.y += Math.abs(Math.sin(t * 9)) * behind * this.starD * 0.4;
+  }
+
+  /** The thud itself, once per star, and the little stars circling over whoever fell. */
+  private dizzySpots(frame: StarFrame, t: number, calm: boolean) {
+    const { spots, crash } = this;
+    spots.length = 0;
+    if (frame.kind === 'place') spots.push(this.star.group.position);
+    else if (frame.kind === 'landed') spots.push(this.landed.position);
+    else for (const view of this.pair) spots.push(view.group.position);
+    if (crash.lands(t) && !calm) {
+      if (frame.kind === 'compare') for (const at of spots) this.puff(at, 6);
+      else crash.thud(spots[0]!, this.starD);
+    }
+    const size = this.starD * (frame.kind === 'place' ? SEATED : 1);
+    crash.settle(spots, frame.kind !== 'compare', size, t, calm);
   }
 
   private shapeTrail(
@@ -1489,6 +1572,8 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     this.main?.dispose();
     for (const sky of this.collection) sky.dispose();
     this.night.dispose();
+    this.crash.dispose();
+    this.face.dispose();
     this.sparks.dispose();
     for (const label of this.postLabels) label.texture.dispose();
     for (const view of [this.star, ...this.pair]) view.label.texture.dispose();
