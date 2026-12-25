@@ -47,6 +47,7 @@ interface Stroke {
     '[class.wobble-b]': 'wobble() > 0 && wobble() % 2 === 0',
     '[attr.data-food]': 'food()',
     '[class.fine]': 'ticks() > 12',
+    '[class.over]': 'over()',
   },
   template: `<div
     #board
@@ -59,7 +60,13 @@ interface Stroke {
     (pointerup)="lift($event)"
     (pointercancel)="drop()"
   >
-    <app-picnic-food class="food" [food]="food()" [sizes]="sizes()" [marked]="marked()" />
+    <app-picnic-food
+      class="food"
+      [food]="food()"
+      [sizes]="sizes()"
+      [marked]="marked()"
+      [over]="over()"
+    />
     @if (round()) {
       <svg class="marks" viewBox="-12 -12 124 124" aria-hidden="true">
         <line class="given" x1="50" y1="50" x2="50" y2="6" />
@@ -112,6 +119,10 @@ export class PicnicCutter {
   readonly groupLabel = input('');
   readonly describedBy = input<string | null>(null);
   readonly disabled = input(false);
+  /** The food itself is seen in the 3D picture under the marks. */
+  readonly over = input(false);
+  /** Where a point of the window is on the board, when the board does not lie straight. */
+  readonly locate = input<((x: number, y: number) => BoardPoint) | null>(null);
   /** Goes up after each uneven share, to shake the pieces. */
   readonly wobble = input(0);
   /** The smallest and the biggest piece after an uneven share, until the next cut. */
@@ -222,6 +233,8 @@ export class PicnicCutter {
   }
 
   private point(event: PointerEvent): BoardPoint {
+    const locate = this.locate();
+    if (locate) return locate(event.clientX, event.clientY);
     const box = this.board().nativeElement.getBoundingClientRect();
     return {
       x: (event.clientX - box.left) / (box.width || 1),

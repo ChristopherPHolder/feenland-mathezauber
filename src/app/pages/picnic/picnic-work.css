@@ -14,11 +14,8 @@
   box-shadow: var(--shadow-panel);
   overflow: auto;
 }
-.cutter,
 .work > .work-food,
-.name-row,
-.choices.plates,
-.choices.blankets {
+.choices.plates {
   margin-block: auto;
 }
 .share-count {
@@ -43,6 +40,12 @@
   font-size: clamp(18px, 2.4vw, 23px);
   line-height: 1.35;
 }
+.ask-face {
+  display: inline-block;
+  width: 1.9em;
+  height: 1.9em;
+  vertical-align: middle;
+}
 .fraction {
   white-space: nowrap;
 }
@@ -61,33 +64,11 @@
 }
 
 /* Cutting */
-.cutter {
-  /* What the question, the buttons and the line below them need: the food gets the rest. */
-  --around: 210px;
-  --room: max(96px, 100cqh - var(--around));
-  --cut-size: min(420px, 58cqh, 100cqw, var(--room));
-  /* A bar is drawn 120 to 34, with a band of 26 pixels above and below it for the finger. */
-  --strip-width: min(560px, 100cqw, (var(--room) - 52px) * 3.5);
-  flex: none;
-}
-.has-help .cutter {
-  --cut-size: min(300px, 32cqh, 100cqw);
-}
 .has-help .work-food {
   width: min(40%, 22cqh, 200px);
 }
 .has-help .work-food.strip {
   width: min(100%, 78cqh, 420px);
-}
-/* With help showing, the blankets shrink so the hint and its buttons fit without scrolling. */
-.has-help .blanket-food {
-  width: min(70%, 18cqh, 150px);
-}
-.has-help .cloth {
-  width: min(60%, 16cqh, 120px);
-}
-.has-help .blanket-fraction {
-  font-size: 24px;
 }
 .cut-row {
   display: flex;
@@ -122,29 +103,18 @@
 .work-food.strip {
   width: min(100%, 520px);
 }
-.name-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-.name-row .work-food {
-  margin: 0;
-}
-.name-row .hero {
-  width: 52px;
-  height: 52px;
-}
-
 /* Answers */
 .choices {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
+}
+.close .choices {
+  margin-top: 8px;
 }
 .choices.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -190,7 +160,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .plate-choice,
-.blanket-choice,
 .same-choice {
   display: grid;
   place-items: center;
@@ -202,7 +171,6 @@
   box-shadow: 0 5px 0 #c8b496;
 }
 .plate-choice:active,
-.blanket-choice:active,
 .same-choice:active {
   box-shadow: 0 2px 0 #c8b496;
 }
@@ -212,49 +180,17 @@
 .plate-choice.strip app-picnic-food {
   width: 100%;
 }
-.choices.blankets {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-}
-.choices.blankets:has(.same-choice) {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-}
-.blanket-choice {
-  align-content: center;
-  background:
-    repeating-linear-gradient(90deg, #e2526e1f 0 14px, transparent 14px 28px),
-    repeating-linear-gradient(0deg, #e2526e1f 0 14px, #fffaf3 14px 28px);
-}
-.blanket-friends {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1px;
-}
-.blanket-friends app-animal-face {
-  width: 22px;
-  height: 22px;
-}
-.blanket-food {
-  width: min(80%, 28cqh, 180px);
-}
-.blanket-food.strip {
-  width: 100%;
-}
-.cloth {
-  width: min(70%, 24cqh, 150px);
-  aspect-ratio: 1.2;
-  border-radius: 50% 50% 14px 14px;
-  background: repeating-linear-gradient(45deg, #7fb5e8 0 8px, #a9cff2 8px 16px);
-  box-shadow: inset 0 -6px 0 #5a8fc4;
-}
-.blanket-fraction {
-  font-size: 30px;
-}
 .same-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   align-self: center;
-  padding: 10px 12px;
-  font-size: 18px;
+  width: min(100%, 320px);
+  min-height: 56px;
+  margin-top: 6px;
+  padding: 4px 12px;
+  font-size: 20px;
 }
 .same-choice span {
   font-size: 28px;
@@ -269,7 +205,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 14px;
 }
 .handful {
   width: auto;
@@ -429,19 +365,6 @@
   animation: none;
 }
 
-@media (max-width: 700px) {
-  .choices.blankets:has(.same-choice) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .same-choice {
-    order: 3;
-    grid-column: 1 / -1;
-    min-height: 52px;
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-  }
-}
 @media (max-width: 520px) {
   /* The hint takes the place of the share count and the status line, which say nothing new
      on screen; the status stays in the accessibility tree so the piece counts are still read. */
@@ -504,10 +427,6 @@
   .ask {
     font-size: 17px;
   }
-  .cutter {
-    --around: 162px;
-    --cut-size: min(46cqh, 100cqw, var(--room));
-  }
   .cut-row .button {
     padding-inline: 12px;
   }
@@ -528,13 +447,6 @@
   .status {
     font-size: 13px;
     line-height: 1.2;
-  }
-  .cutter {
-    --around: 142px;
-    --cut-size: min(46cqh, 100cqw, var(--room));
-  }
-  .has-help .cutter {
-    --cut-size: min(30cqh, 100cqw);
   }
   /* With help, the hint sits in one row beside its pieces or buttons, and the status steps
      aside, so nothing scrolls (still read out, so the piece counts are heard). */
@@ -581,12 +493,6 @@
   .finish-thought .button {
     min-height: 44px;
   }
-  .has-help .blanket-food {
-    width: min(50%, 14cqh);
-  }
-  .has-help .blanket-fraction {
-    font-size: 20px;
-  }
   .cut-row .button,
   .handful {
     min-height: 44px;
@@ -603,8 +509,5 @@
   }
   .plate-choice app-picnic-food {
     width: min(100%, 18cqh);
-  }
-  .blanket-food {
-    width: min(70%, 22cqh);
   }
 }

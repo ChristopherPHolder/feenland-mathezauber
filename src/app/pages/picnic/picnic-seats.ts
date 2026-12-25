@@ -16,6 +16,9 @@ export interface Seat {
  */
 export const SEAT_OVAL = { x: 3.5, z: 2.5 } as const;
 export const PLATE_OVAL = { x: 2.75, z: 1.7 } as const;
+/** Closer round a pie or cake, so a narrow screen shows the friends too while the camera is near. */
+const PIE_SEATS = { x: 2.85, z: 2.4 } as const;
+const PIE_PLATES = { x: 2.1, z: 1.68 } as const;
 /** The widest arc of guests, from the far side round to just past each end (about 200°). */
 const ARC = (200 / 180) * Math.PI;
 /** Two or three guests sit this far apart, so they spread round the food instead of bunching. */
@@ -26,18 +29,20 @@ const WIDEST_STEP = (70 / 180) * Math.PI;
  * open for the child: one guest sits across the food, a few spread round it, and up to ten fill
  * an arc from one end to the other. Each faces the food with its plate in front of it.
  */
-export function seatsRound(count: number, centreZ: number): Seat[] {
+export function seatsRound(count: number, centreZ: number, pie = false): Seat[] {
+  const seats = pie ? PIE_SEATS : SEAT_OVAL;
+  const plates = pie ? PIE_PLATES : PLATE_OVAL;
   const step = count > 1 ? Math.min(WIDEST_STEP, ARC / (count - 1)) : 0;
   const scale = count > 8 ? 0.72 : count > 6 ? 0.85 : 1;
   return Array.from({ length: count }, (_, index) => {
     // Angles run clockwise seen from above, 0 straight across the food.
     const angle = (index - (count - 1) / 2) * step;
     return {
-      x: Math.sin(angle) * SEAT_OVAL.x,
-      z: centreZ - Math.cos(angle) * SEAT_OVAL.z,
+      x: Math.sin(angle) * seats.x,
+      z: centreZ - Math.cos(angle) * seats.z,
       facing: -angle,
-      plateX: Math.sin(angle) * PLATE_OVAL.x,
-      plateZ: centreZ - Math.cos(angle) * PLATE_OVAL.z,
+      plateX: Math.sin(angle) * plates.x,
+      plateZ: centreZ - Math.cos(angle) * plates.z,
       scale,
     };
   });

@@ -90,3 +90,39 @@
 :host-context(.calm-motion) .berry.new {
   animation: none;
 }
+/* Sideways phones: the basket stands beside the plates, all as small as the card needs. */
+@media (max-height: 520px) and (orientation: landscape) {
+  :host {
+    grid-template-columns: 24% minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .basket {
+    width: 100%;
+  }
+  .plate {
+    justify-content: center;
+  }
+  .plate app-animal-face,
+  .lid {
+    width: 24px;
+    height: 24px;
+  }
+  .dish {
+    width: 27cqh;
+  }
+  /* Two rows of plates: the friends sit beside them. */
+  :host(.many) .plate {
+    grid-template-columns: auto auto;
+    align-items: center;
+  }
+  :host(.many) .plate app-animal-face,
+  :host(.many) .lid {
+    width: 18px;
+    height: 18px;
+    margin: 0 -4px 0 0;
+  }
+  :host(.many) .dish {
+    width: 20cqh;
+  }
+}

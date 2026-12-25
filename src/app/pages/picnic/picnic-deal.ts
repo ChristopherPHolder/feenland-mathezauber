@@ -13,7 +13,7 @@ const ROW = 5;
 @Component({
   selector: 'app-picnic-deal',
   imports: [AnimalFace],
-  host: { '[style.--plates]': 'plates().length' },
+  host: { '[style.--plates]': 'plates().length', '[class.many]': 'plates().length > 5' },
   template: `
     <div class="basket" role="img" [attr.aria-label]="basketLabel()">
       <svg viewBox="0 0 120 54" aria-hidden="true">
