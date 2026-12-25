@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Food } from './picnic-levels';
 import {
+  blanketBoxes,
   closeView,
+  flatBlankets,
   FOOD_Z,
   layFlat,
   layOnFood,
+  pairView,
   type Laid,
   PIE_RADIUS,
   projectClose,
@@ -109,6 +112,25 @@ describe('the food on the blanket and what lies over it', () => {
         .unit;
     expect(unit(768, 780, 8)).toBeLessThan(unit(768, 780, 1));
     expect(unit(370, 560, 8)).toBe(unit(370, 560, 1));
+  });
+
+  it('gives each blanket of a comparison its own half to tap, below the time track', () => {
+    for (const [width, height] of BOXES)
+      for (const [left, right] of [
+        blanketBoxes(pairView(width, height, true)),
+        flatBlankets(width, height, true),
+      ]) {
+        const name = `${width}x${height}`;
+        expect(left.left, name).toBeGreaterThanOrEqual(0);
+        expect(left.left + left.width, name).toBeLessThan(right.left);
+        expect(right.left + right.width, name).toBeLessThanOrEqual(width);
+        for (const box of [left, right]) {
+          expect(box.width, name).toBeGreaterThan(70);
+          expect(box.height, name).toBeGreaterThan(70);
+          expect(box.top, name).toBeGreaterThan(trackInset(width, height));
+          expect(box.top + box.height, name).toBeLessThanOrEqual(height);
+        }
+      }
   });
 
   it('shows the food at some size before the scene is measured', () => {

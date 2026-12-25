@@ -29,43 +29,46 @@ import type { PicnicFrame } from './picnic-frame';
         }
       </div>
     }
-    <div class="guests">
-      @for (guest of frame().guests; track $index) {
-        <app-animal-face [kind]="guest" [class.munch]="frame().served" [style.--i]="$index" />
-      }
-    </div>
-    <div class="blanket">
-      <div class="foods">
-        @for (food of frame().foods; track $index) {
-          @if (food.covered) {
-            <span class="cloth"></span>
-          } @else if (!frame().close) {
-            <!-- Close up the game lays the food here itself, with the marks to cut at. -->
-            <app-picnic-food
-              class="food"
-              [class.strip]="food.food === 'bar' || food.food === 'ribbon'"
-              [food]="food.food"
-              [sizes]="food.sizes"
-              [shaded]="food.shaded"
-              [second]="food.second ?? []"
-              [gone]="food.gone ?? []"
-              [apart]="frame().served"
-            />
-          }
-        }
-        @if (frame().measure; as measure) {
-          <app-picnic-measure class="food" [unit]="measure.unit" [share]="measure.share" />
-        }
-        @if (frame().berries; as berries) {
-          <svg class="basket" viewBox="0 0 60 40">
-            <path d="M4 14h52l-6 24H10z" />
-            @for (b of berryDots(); track $index) {
-              <circle [attr.cx]="b.x" [attr.cy]="b.y" r="3" />
-            }
-          </svg>
+    <!-- The two blankets of a comparison are the game's own answers, drawn over this. -->
+    @if (frame().close !== 'pair') {
+      <div class="guests">
+        @for (guest of frame().guests; track $index) {
+          <app-animal-face [kind]="guest" [class.munch]="frame().served" [style.--i]="$index" />
         }
       </div>
-    </div>
+      <div class="blanket">
+        <div class="foods">
+          @for (food of frame().foods; track $index) {
+            @if (food.covered) {
+              <span class="cloth"></span>
+            } @else if (!frame().close) {
+              <!-- Close up the game lays the food here itself, with the marks to cut at. -->
+              <app-picnic-food
+                class="food"
+                [class.strip]="food.food === 'bar' || food.food === 'ribbon'"
+                [food]="food.food"
+                [sizes]="food.sizes"
+                [shaded]="food.shaded"
+                [second]="food.second ?? []"
+                [gone]="food.gone ?? []"
+                [apart]="frame().served"
+              />
+            }
+          }
+          @if (frame().measure; as measure) {
+            <app-picnic-measure class="food" [unit]="measure.unit" [share]="measure.share" />
+          }
+          @if (frame().berries; as berries) {
+            <svg class="basket" viewBox="0 0 60 40">
+              <path d="M4 14h52l-6 24H10z" />
+              @for (b of berryDots(); track $index) {
+                <circle [attr.cx]="b.x" [attr.cy]="b.y" r="3" />
+              }
+            </svg>
+          }
+        </div>
+      </div>
+    }
     @if (frame().ants !== null) {
       <div
         class="ants"

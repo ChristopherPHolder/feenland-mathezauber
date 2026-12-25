@@ -162,7 +162,10 @@ describe('Picnic', () => {
       covered: false,
       same: false,
     });
-    expect(el(fixture).querySelector('[data-guide]')!.getAttribute('data-guide')).toBe('choices');
+    expect(el(fixture).querySelector('.work')!.getAttribute('data-guide')).toBe('choices');
+    // The blankets themselves are the answers, so the card does not draw them again.
+    expect(el(fixture).querySelector('.pair')!.getAttribute('data-guide')).toBe('pair');
+    expect(el(fixture).querySelector('.work app-picnic-food')).toBeNull();
     click(fixture, '.blanket-choice', 1);
     expect(el(fixture).querySelector('.hint')!.textContent).toContain(en.helpMoreFriends);
     // Only the answer is left, so the "tap here" halo must not ring it.

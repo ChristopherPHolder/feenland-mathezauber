@@ -29,7 +29,17 @@ import { PicnicMeadow } from './picnic-meadow';
 import { buildClock, buildJug, type MeasureModel } from './picnic-measure-models';
 import { roundFood } from './picnic-levels';
 import { SEAT_OVAL, seatsRound } from './picnic-seats';
-import { closeView, FOOD_Z, FOV, PIE_RADIUS, STRIP_LENGTH } from './picnic-view';
+import {
+  closeView,
+  FOOD_Z,
+  FOV,
+  MAT_RADIUS,
+  pairView,
+  PIE_RADIUS,
+  RING_SEAT,
+  SIDE_X,
+  STRIP_LENGTH,
+} from './picnic-view';
 
 /** The main blanket, centred on the origin. */
 const BLANKET = { width: 6.4, depth: 4.2 };
@@ -37,15 +47,12 @@ const BLANKET = { width: 6.4, depth: 4.2 };
 const BACK = { x: 0, z: -4.6, width: 7.4, depth: 1.5 };
 const MAX_BERRIES = 64;
 const SERVE_TIME = 0.8;
-/** Where the two pies of a comparison sit, left and right of the middle. */
-const SIDE_X = 1.85;
-/** Friends round a pie of a comparison: how far out they sit and their plates lie. */
-const RING_SEAT = 1.5;
-const RING_PLATE = 1.08;
+/** Round a pie of a comparison: how big it is, how long a bar is, how far out the plates lie. */
+const SIDE_PIE = 0.9;
+const SIDE_STRIP = 2.5;
+const RING_PLATE = 1.16;
 /** The widest arc of friends round one pie, in radians (about 115°). */
 const RING_ARC = 2;
-/** A round blanket under each pie of a comparison. */
-const MAT_RADIUS = 1.75;
 /** A plate's radius before a crowd shrinks it. */
 const PLATE_RADIUS = 0.4;
 /** A friend takes three bites of its piece, this long apart, and leaves crumbs on the plate. */
@@ -232,7 +239,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       );
       (mat.material.map as CanvasTexture).repeat.set(1.6, 1.6);
       mat.rotation.x = -Math.PI / 2;
-      mat.position.set(side ? SIDE_X : -SIDE_X, 0.02, FOOD_Z - 0.2);
+      mat.position.set(side ? SIDE_X : -SIDE_X, 0.02, FOOD_Z);
       mat.receiveShadow = true;
       this.mats.add(mat);
     });
@@ -308,12 +315,16 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     }
     // Round a pie or a cake alone they sit closer than round a bar, a basket or a jug.
     const round = frame.foods.length === 1 && roundFood(frame.foods[0].food);
-    const guestKey = JSON.stringify(frame.sides ?? frame.guests) + round;
+    const guestKey = `${JSON.stringify(frame.sides ?? frame.guests)} ${frame.kind === 'compare'} ${round}`;
     if (guestKey !== this.guestKey) {
       this.guestKey = guestKey;
-      if (frame.sides) this.buildSides(frame.sides);
+      const pair = frame.kind === 'compare';
+      if (frame.sides) this.buildSides(frame.sides, true);
+      else if (pair) this.buildSides([frame.guests.slice(0, 1), frame.guests.slice(1, 2)], false);
       else this.buildGuests(frame.guests, round);
-      this.mats.visible = !!frame.sides;
+      this.mats.visible = pair;
+      // Between the two blankets the biscuit lies in the middle, clear of both fractions.
+      this.antLine.root.position.set(pair ? 0.7 : 0, 0, pair ? 0.12 : 0);
       // New plates: the food is laid again so its pieces know where to go.
       this.foodKey = '';
     }
@@ -407,9 +418,10 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   /**
    * "Who gets more?": each pie's friends sit in an arc round its far side, each with a plate, so
    * three friends round one pie and eight round the other can be seen without counting. The more
-   * friends, the smaller they sit and the smaller their plates.
+   * friends, the smaller they sit and the smaller their plates. When each side is one friend's
+   * several pieces there are no plates.
    */
-  private buildSides(sides: readonly (readonly FriendKind[])[]) {
+  private buildSides(sides: readonly (readonly FriendKind[])[], plates: boolean) {
     this.clear(this.guests, true);
     this.clear(this.plates);
     this.critters = [];
@@ -422,7 +434,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       const gap = RING_SEAT * step;
       const scale = count > 1 ? Math.min(0.78, Math.max(0.42, gap / 0.86)) : 0.78;
       const plateRadius = count > 1 ? Math.min(0.3, Math.max(0.12, gap * 0.42)) : 0.3;
-      return kinds.map((kind, index) => {
+      const spots = kinds.map((kind, index) => {
         const angle = (index - (count - 1) / 2) * step;
         const critter = new Critter(kind, index + side * 10);
         critter.root.position.set(
@@ -435,6 +447,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         critter.root.scale.setScalar(scale);
         this.critters.push(critter);
         this.guests.add(critter.root);
+        if (!plates) return null;
         const spot = new Vector3(
           centreX + Math.sin(angle) * RING_PLATE,
           0.03,
@@ -443,6 +456,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         this.plates.add(this.plate(plateRadius + 0.03, spot));
         return spot;
       });
+      return spots.filter((spot) => !!spot);
     });
   }
 
@@ -489,8 +503,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       }
       const made =
         food.food === 'pie' || food.food === 'cake'
-          ? this.roundPieces(food, centre, foods.length > 1 ? 0.85 : PIE_RADIUS)
-          : this.stripPieces(food, centre, foods.length > 1 ? 2.5 : STRIP_LENGTH);
+          ? this.roundPieces(food, centre, foods.length > 1 ? SIDE_PIE : PIE_RADIUS)
+          : this.stripPieces(food, centre, foods.length > 1 ? SIDE_STRIP : STRIP_LENGTH);
       // On a comparison with friends round each pie, every friend gets a slice of their own pie.
       const spots = this.sideSpots[foodIndex];
       made.forEach((piece, index) => {
@@ -753,13 +767,11 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private takeAim(now: boolean) {
     const food = this.frame?.close;
     if (food) {
-      const view = closeView(
-        food,
-        this.frame!.guests.length,
-        this.width,
-        this.height,
-        this.frame!.timed,
-      );
+      const { guests, timed } = this.frame!;
+      const view =
+        food === 'pair'
+          ? pairView(this.width, this.height, timed)
+          : closeView(food, guests.length, this.width, this.height, timed);
       this.wanted = {
         eyeY: view.eye.y,
         eyeZ: view.eye.z,

@@ -15,8 +15,7 @@
   overflow: auto;
 }
 .work > .work-food,
-.choices.plates,
-.choices.blankets {
+.choices.plates {
   margin-block: auto;
 }
 .share-count {
@@ -70,16 +69,6 @@
 }
 .has-help .work-food.strip {
   width: min(100%, 78cqh, 420px);
-}
-/* With help showing, the blankets shrink so the hint and its buttons fit without scrolling. */
-.has-help .blanket-food {
-  width: min(70%, 18cqh, 150px);
-}
-.has-help .cloth {
-  width: min(60%, 16cqh, 120px);
-}
-.has-help .blanket-fraction {
-  font-size: 24px;
 }
 .cut-row {
   display: flex;
@@ -171,7 +160,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .plate-choice,
-.blanket-choice,
 .same-choice {
   display: grid;
   place-items: center;
@@ -183,7 +171,6 @@
   box-shadow: 0 5px 0 #c8b496;
 }
 .plate-choice:active,
-.blanket-choice:active,
 .same-choice:active {
   box-shadow: 0 2px 0 #c8b496;
 }
@@ -193,49 +180,17 @@
 .plate-choice.strip app-picnic-food {
   width: 100%;
 }
-.choices.blankets {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-}
-.choices.blankets:has(.same-choice) {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-}
-.blanket-choice {
-  align-content: center;
-  background:
-    repeating-linear-gradient(90deg, #e2526e1f 0 14px, transparent 14px 28px),
-    repeating-linear-gradient(0deg, #e2526e1f 0 14px, #fffaf3 14px 28px);
-}
-.blanket-friends {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1px;
-}
-.blanket-friends app-animal-face {
-  width: 22px;
-  height: 22px;
-}
-.blanket-food {
-  width: min(80%, 28cqh, 180px);
-}
-.blanket-food.strip {
-  width: 100%;
-}
-.cloth {
-  width: min(70%, 24cqh, 150px);
-  aspect-ratio: 1.2;
-  border-radius: 50% 50% 14px 14px;
-  background: repeating-linear-gradient(45deg, #7fb5e8 0 8px, #a9cff2 8px 16px);
-  box-shadow: inset 0 -6px 0 #5a8fc4;
-}
-.blanket-fraction {
-  font-size: 30px;
-}
 .same-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   align-self: center;
-  padding: 10px 12px;
-  font-size: 18px;
+  width: min(100%, 320px);
+  min-height: 56px;
+  margin-top: 6px;
+  padding: 4px 12px;
+  font-size: 20px;
 }
 .same-choice span {
   font-size: 28px;
@@ -410,19 +365,6 @@
   animation: none;
 }
 
-@media (max-width: 700px) {
-  .choices.blankets:has(.same-choice) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .same-choice {
-    order: 3;
-    grid-column: 1 / -1;
-    min-height: 52px;
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-  }
-}
 @media (max-width: 520px) {
   /* The hint takes the place of the share count and the status line, which say nothing new
      on screen; the status stays in the accessibility tree so the piece counts are still read. */
@@ -551,12 +493,6 @@
   .finish-thought .button {
     min-height: 44px;
   }
-  .has-help .blanket-food {
-    width: min(50%, 14cqh);
-  }
-  .has-help .blanket-fraction {
-    font-size: 20px;
-  }
   .cut-row .button,
   .handful {
     min-height: 44px;
@@ -573,8 +509,5 @@
   }
   .plate-choice app-picnic-food {
     width: min(100%, 18cqh);
-  }
-  .blanket-food {
-    width: min(70%, 22cqh);
   }
 }

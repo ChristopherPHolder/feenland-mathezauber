@@ -14,6 +14,11 @@ export const FOOD_Z = 0.45;
 /** How high the top of each food is over the grass. */
 const TOP: Record<Food, number> = { pie: 0.28, cake: 0.5, bar: 0.33, ribbon: 0.1 };
 
+/** "Who gets more?": two round blankets, left and right of the middle, with friends behind them. */
+export const SIDE_X = 1.5;
+export const MAT_RADIUS = 1.42;
+export const RING_SEAT = 1.6;
+
 /** The camera's field of view, in degrees. */
 export const FOV = 38;
 const HALF = Math.tan(((FOV / 2) * Math.PI) / 180);
@@ -90,6 +95,42 @@ function seated(food: Food, friends: number): readonly Place[] {
 /** The camera goes back to show every friend, but not so far that the marks get too small. */
 const SMALLEST_UNIT = 96;
 
+/** Where the camera stands to look at the food from this far away. */
+const from = (width: number, height: number, distance: number): CloseView => ({
+  width,
+  height,
+  eye: {
+    y: LOOKS_AT.y + Math.sin(PITCH) * distance,
+    z: LOOKS_AT.z + Math.cos(PITCH) * distance,
+  },
+  look: LOOKS_AT,
+  shift: 0,
+});
+
+/** The closest view from `start` on that shows all these places between `inset` and `below`. */
+function closest(
+  { width, height }: { width: number; height: number },
+  places: readonly Place[],
+  start: number,
+  inset: number,
+  below = 0,
+) {
+  for (let distance = start; ; distance *= 1.02) {
+    const view = from(width, height, distance);
+    const { left, right, top, bottom } = bounds(view, places);
+    const fits = right - left <= width * 0.97 && bottom - top <= (height - inset - below) * 0.96;
+    if (fits || distance > 60)
+      return {
+        distance,
+        view: { ...view, shift: (height + inset - below) / 2 - (top + bottom) / 2 },
+      };
+  }
+}
+const measured = (width: number, height: number) => ({
+  width: width || DEFAULT.width,
+  height: height || DEFAULT.height,
+});
+
 /** The camera as close to the food as fits, with the food and the friends in the free part. */
 export function closeView(
   food: Food,
@@ -98,36 +139,63 @@ export function closeView(
   boxHeight: number,
   timed: boolean,
 ): CloseView {
-  const width = boxWidth || DEFAULT.width;
-  const height = boxHeight || DEFAULT.height;
-  const inset = timed ? trackInset(width, height) : 0;
-  const at = (distance: number): CloseView => ({
-    width,
-    height,
-    eye: {
-      y: LOOKS_AT.y + Math.sin(PITCH) * distance,
-      z: LOOKS_AT.z + Math.cos(PITCH) * distance,
-    },
-    look: LOOKS_AT,
-    shift: 0,
-  });
-  /** The closest view from `start` on that shows all these places. */
-  const closest = (places: readonly Place[], start: number) => {
-    for (let distance = start; ; distance *= 1.02) {
-      const view = at(distance);
-      const { left, right, top, bottom } = bounds(view, places);
-      const fits = right - left <= width * 0.97 && bottom - top <= (height - inset) * 0.96;
-      if (fits || distance > 60)
-        return { distance, view: { ...view, shift: (height + inset) / 2 - (top + bottom) / 2 } };
-    }
-  };
+  const box = measured(boxWidth, boxHeight);
+  const inset = timed ? trackInset(box.width, box.height) : 0;
   const least = framed(food);
-  const near = closest(least, 3.5);
-  const across = closest([...least, ACROSS], near.distance);
-  const all = closest([...least, ACROSS, ...seated(food, friends)], across.distance);
+  const near = closest(box, least, 3.5, inset);
+  const across = closest(box, [...least, ACROSS], near.distance, inset);
+  const all = closest(box, [...least, ACROSS, ...seated(food, friends)], across.distance, inset);
   const big = ({ view }: { view: CloseView }) =>
     projectClose(view, { x: 0, y: TOP[food], z: FOOD_Z }).unit >= SMALLEST_UNIT;
   return ([all, across].find(big) ?? near).view;
+}
+
+/** The room under the blankets of a comparison for the lower half of their fractions. */
+const CHIP = 26;
+/** One blanket's places: its left and right edge, its front, and the heads of the friends. */
+const matPlaces = (side: number): readonly Place[] => {
+  const x = side ? SIDE_X : -SIDE_X;
+  return [
+    { x: x - MAT_RADIUS, y: 0, z: FOOD_Z },
+    { x: x + MAT_RADIUS, y: 0, z: FOOD_Z },
+    { x, y: 0, z: FOOD_Z + MAT_RADIUS },
+    { x, y: 1, z: FOOD_Z - RING_SEAT },
+  ];
+};
+
+/** The camera close to the two blankets of a comparison. */
+export function pairView(boxWidth: number, boxHeight: number, timed: boolean): CloseView {
+  const box = measured(boxWidth, boxHeight);
+  const inset = timed ? trackInset(box.width, box.height) : 0;
+  return closest(box, [...matPlaces(0), ...matPlaces(1)], 3.5, inset, CHIP).view;
+}
+
+/** A box on the scene, in pixels from its corner. */
+export interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+/** Where a finger taps each blanket: from its friends' heads down to its front. */
+export function blanketBoxes(view: CloseView): readonly Box[] {
+  return [0, 1].map((side) => {
+    const { left, right, top, bottom } = bounds(view, matPlaces(side));
+    return { left, top, width: right - left, height: bottom + CHIP - top };
+  });
+}
+/** Without 3D: two blankets beside each other under the time track. */
+export function flatBlankets(boxWidth: number, boxHeight: number, timed: boolean): readonly Box[] {
+  const { width, height } = measured(boxWidth, boxHeight);
+  const top = (timed ? trackInset(width, height) : 0) + 8;
+  const wide = Math.min(280, (width - 36) / 2);
+  const high = Math.min(280, height - top - 10);
+  return [0, 1].map((side) => ({
+    left: side ? width / 2 + 6 : width / 2 - 6 - wide,
+    top: top + (height - top - 10 - high) / 2,
+    width: wide,
+    height: high,
+  }));
 }
 
 function bounds(view: CloseView, places: readonly Place[]) {

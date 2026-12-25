@@ -81,7 +81,15 @@ import { fractionWords, picnicText, PicnicMessageKey } from './picnic-messages';
 import { PicnicScene } from './picnic-scene';
 import { PicnicScores } from './picnic-scores';
 import { PicnicSounds } from './picnic-sounds';
-import { closeView, type Laid, layFlat, layOnFood } from './picnic-view';
+import {
+  blanketBoxes,
+  closeView,
+  flatBlankets,
+  type Laid,
+  layFlat,
+  layOnFood,
+  pairView,
+} from './picnic-view';
 import {
   answerCompare,
   answerDeal,
@@ -219,7 +227,13 @@ export function segments(
   ],
   providers: [GameMusic, PicnicSounds],
   templateUrl: './picnic.html',
-  styleUrls: ['./picnic.css', './picnic-play.css', './picnic-work.css', './picnic-low.css'],
+  styleUrls: [
+    './picnic.css',
+    './picnic-play.css',
+    './picnic-work.css',
+    './picnic-low.css',
+    './picnic-pair.css',
+  ],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -530,6 +544,17 @@ export class Picnic {
       ? layOnFood(closeView(food, this.guests().length, width, height, timed), food, board)
       : layFlat(food, board, width, height, timed);
   });
+  /** A comparison is answered on its two blankets in the scene; they stay close when it is done. */
+  protected readonly pair = computed(
+    () => this.task().kind === 'compare' && !this.round().complete,
+  );
+  private readonly blanketPlaces = computed(() => {
+    const { width, height } = this.size();
+    const timed = this.trackShows();
+    return this.in3d()
+      ? blanketBoxes(pairView(width, height, timed))
+      : flatBlankets(width, height, timed);
+  });
   protected readonly in3d = computed(() => !!this.scene()?.ready());
   protected readonly trackShows = computed(
     () => this.timed() && !!this.antTotal() && (this.phase() !== 'done' || !this.round().antsCame),
@@ -582,12 +607,14 @@ export class Picnic {
     const task = this.task();
     if (task.kind !== 'compare') return [];
     const units = task.left.n === 1 && task.right.n === 1;
-    return (['left', 'right'] as const).map((side) => {
+    const places = this.blanketPlaces();
+    return (['left', 'right'] as const).map((side, index) => {
       const f = task[side];
       const sizes = equalSizes(f.d);
       const drawing = { food: task.food, sizes, shaded: sizes.map((_, i) => i < f.n) };
       return {
         side,
+        place: places[index],
         fraction: f,
         words: this.words(f),
         drawing,
@@ -705,7 +732,7 @@ export class Picnic {
     return {
       share: round.index,
       kind: task.kind,
-      close: this.closeFood(),
+      close: this.pair() ? 'pair' : this.closeFood(),
       timed: this.trackShows(),
       foods,
       berries,

@@ -220,7 +220,7 @@
         <p class="golden-chip">{{ t('golden') }}</p>
       }
     </ui-play-bar>
-    <div class="play-area stage-area" [class.close]="onBlanket()">
+    <div class="play-area stage-area" [class.close]="onBlanket() || pair()">
       <section
         #board
         class="board stage-box"
@@ -279,6 +279,59 @@
               }
             }
           </div>
+        }
+        <!-- "Who gets more?": the two blankets themselves are the answers. -->
+        @if (pair()) {
+          <fieldset
+            class="pair"
+            [class.is-flat]="!in3d()"
+            [disabled]="phase() === 'done'"
+            [attr.data-guide]="nextTap() === 'choices' ? 'pair' : null"
+          >
+            <legend class="sr-only">{{ t('choicesLabel') }}</legend>
+            @for (blanket of blankets(); track blanket.side) {
+              <button
+                type="button"
+                class="choice blanket-choice"
+                aria-describedby="ask"
+                [disabled]="tried(blanket.side)"
+                [style.left.px]="blanket.place.left"
+                [style.top.px]="blanket.place.top"
+                [style.width.px]="blanket.place.width"
+                [style.height.px]="blanket.place.height"
+                (click)="answerCompare(blanket.side)"
+              >
+                <span class="sr-only">{{ blanket.lead }}</span>
+                @if (!in3d()) {
+                  <span class="blanket-friends" aria-hidden="true">
+                    @for (friend of blanket.friends; track $index) {
+                      <app-animal-face [kind]="friend" />
+                    }
+                  </span>
+                  @if (frame().foods[$index].covered) {
+                    <span class="cloth" aria-hidden="true"></span>
+                  } @else {
+                    <app-picnic-food
+                      class="blanket-food"
+                      [class.strip]="
+                        blanket.drawing.food === 'bar' || blanket.drawing.food === 'ribbon'
+                      "
+                      [food]="blanket.drawing.food"
+                      [sizes]="blanket.drawing.sizes"
+                      [shaded]="blanket.drawing.shaded"
+                    />
+                  }
+                }
+                <span class="blanket-fraction">
+                  <ui-fraction
+                    [numerator]="blanket.fraction.n"
+                    [denominator]="blanket.fraction.d"
+                    [label]="blanket.words"
+                  />
+                </span>
+              </button>
+            }
+          </fieldset>
         }
         @if (trackShows()) {
           <ui-time-track
@@ -478,57 +531,15 @@
           }
           @case ('compare') {
             @if (task(); as compare) {
-              @if (compare.kind === 'compare') {
-                <fieldset class="choices blankets" [disabled]="phase() === 'done'">
-                  <legend class="sr-only">{{ t('choicesLabel') }}</legend>
-                  @for (blanket of blankets(); track blanket.side) {
-                    <button
-                      type="button"
-                      class="choice blanket-choice"
-                      [disabled]="tried(blanket.side)"
-                      (click)="answerCompare(blanket.side)"
-                    >
-                      <span class="sr-only">{{ blanket.lead }}</span>
-                      @if (blanket.friends.length) {
-                        <span class="blanket-friends" aria-hidden="true">
-                          @for (friend of blanket.friends; track $index) {
-                            <app-animal-face [kind]="friend" />
-                          }
-                        </span>
-                      }
-                      @if (compare.covered && phase() !== 'done') {
-                        <span class="cloth" aria-hidden="true"></span>
-                      } @else {
-                        <app-picnic-food
-                          class="blanket-food"
-                          [class.strip]="
-                            blanket.drawing.food === 'bar' || blanket.drawing.food === 'ribbon'
-                          "
-                          [food]="blanket.drawing.food"
-                          [sizes]="blanket.drawing.sizes"
-                          [shaded]="blanket.drawing.shaded"
-                        />
-                      }
-                      <span class="blanket-fraction">
-                        <ui-fraction
-                          [numerator]="blanket.fraction.n"
-                          [denominator]="blanket.fraction.d"
-                          [label]="blanket.words"
-                        />
-                      </span>
-                    </button>
-                    @if ($index === 0 && compare.same) {
-                      <button
-                        type="button"
-                        class="choice same-choice"
-                        [disabled]="tried('same')"
-                        (click)="answerCompare('same')"
-                      >
-                        <span aria-hidden="true">=</span> {{ t('sameButton') }}
-                      </button>
-                    }
-                  }
-                </fieldset>
+              @if (compare.kind === 'compare' && compare.same && phase() !== 'done') {
+                <button
+                  type="button"
+                  class="choice same-choice"
+                  [disabled]="tried('same')"
+                  (click)="answerCompare('same')"
+                >
+                  <span aria-hidden="true">=</span> {{ t('sameButton') }}
+                </button>
               }
             }
           }
