@@ -54,6 +54,7 @@
     width: min(100%, 26dvh);
   }
   .board-wrap {
+    flex-shrink: 30;
     min-height: 18dvh;
   }
 }

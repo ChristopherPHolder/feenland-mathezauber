@@ -449,6 +449,11 @@
     display: none;
   }
 }
+@media (max-width: 359px) and (orientation: portrait) {
+  .fly svg {
+    display: none;
+  }
+}
 /*
  * A small phone, or one with the browser's bars open: the cards have to be in view together with
  * the village, or the child never sees what a card does. A second row of cards makes its own room.
