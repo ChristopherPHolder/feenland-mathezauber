@@ -176,6 +176,32 @@ describe('the worksheets', () => {
       }
   });
 
+  it('say in words what each picture shows, in every language', () => {
+    const sum = (numbers: readonly number[]) => numbers.reduce((all, n) => all + n, 0);
+    for (const locale of GUIDE_LOCALES)
+      for (const kind of ['clock', 'dots', 'area'] as const)
+        SHEETS[kind].forEach((_, level) => {
+          for (let seed = 1; seed <= 8; seed++) {
+            const html = sheetHtml({ kind, level, seed, locale, solved: true });
+            const sheet = new DOMParser().parseFromString(html, 'text/html');
+            for (const item of sheet.querySelectorAll('li')) {
+              const label = item.querySelector('svg[role=img]')!.getAttribute('aria-label')!;
+              const shown = label.match(/\d+/g)!.map(Number);
+              const [first, second] = [...item.querySelectorAll('.gap')].map((one) =>
+                Number(one.textContent.replace(/\D/g, '')),
+              );
+              if (kind !== 'clock') expect(sum(shown), label).toBe(first);
+              else {
+                // Short hand: one number on the hour, two between hours. Long hand: marks, number.
+                const long = shown.slice(second ? 2 : 1);
+                const minute = ((long.at(-1)! % 12) * 5 + (long.length > 1 ? long[0] : 0)) % 60;
+                expect([shown[0], minute], label).toEqual([first, second]);
+              }
+            }
+          }
+        });
+  });
+
   it('have number walls that can be finished one brick at a time', () => {
     expect(wall([3, 5, 4])).toEqual([[3, 5, 4], [8, 9], [17]]);
     expect(solvable([[true, false, true], [false, false], [true]])).toBe(false);

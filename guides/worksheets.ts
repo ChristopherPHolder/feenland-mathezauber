@@ -56,6 +56,14 @@ interface SheetWords {
   readonly around: string;
   readonly corner: string;
   readonly nearest: string;
+  /** What the pictures show, for a child who hears the sheet: never the answer itself. */
+  readonly hands: (short: string, long: string) => string;
+  readonly on: (n: number) => string;
+  readonly between: (a: number, b: number) => string;
+  readonly marksAfter: (marks: number, n: number) => string;
+  readonly dotRows: string;
+  readonly squareRows: string;
+  readonly place: (row: number, column: number) => string;
 }
 
 const digital = (hour: number, minute: number, gap: Gap) =>
@@ -85,6 +93,13 @@ const WORDS: Readonly<Record<SheetLocale, SheetWords>> = {
     around: 'Umfang (Kästchenseiten)',
     corner: 'mit fehlender Ecke',
     nearest: 'gerundet auf',
+    hands: (short, long) => `Uhr: Der kurze Zeiger steht ${short}, der lange Zeiger ${long}.`,
+    on: (n) => `auf der ${n}`,
+    between: (a, b) => `zwischen ${a} und ${b}`,
+    marksAfter: (marks, n) => `${marks} ${marks === 1 ? 'Strich' : 'Striche'} nach der ${n}`,
+    dotRows: 'Volle Punkte in jeder Reihe',
+    squareRows: 'Kästchen in jeder Reihe, von oben',
+    place: (row, column) => `Reihe ${row}, Spalte ${column}:`,
   },
   en: {
     upTo: (n) => `to ${n}`,
@@ -109,6 +124,13 @@ const WORDS: Readonly<Record<SheetLocale, SheetWords>> = {
     around: 'Perimeter (square sides)',
     corner: 'with a corner missing',
     nearest: 'rounded to',
+    hands: (short, long) => `Clock: the short hand is ${short}, the long hand is ${long}.`,
+    on: (n) => `on the ${n}`,
+    between: (a, b) => `between ${a} and ${b}`,
+    marksAfter: (marks, n) => `${marks} ${marks === 1 ? 'mark' : 'marks'} after the ${n}`,
+    dotRows: 'Filled dots in each row',
+    squareRows: 'Squares in each row, from the top',
+    place: (row, column) => `row ${row}, column ${column}:`,
   },
   fr: {
     upTo: (n) => `jusqu’à ${n}`,
@@ -133,6 +155,14 @@ const WORDS: Readonly<Record<SheetLocale, SheetWords>> = {
     around: 'Périmètre (côtés de carreau)',
     corner: 'avec un coin en moins',
     nearest: 'arrondi à',
+    hands: (short, long) =>
+      `Horloge : la petite aiguille est ${short}, la grande aiguille est ${long}.`,
+    on: (n) => `sur le ${n}`,
+    between: (a, b) => `entre ${a} et ${b}`,
+    marksAfter: (marks, n) => `${marks} ${marks === 1 ? 'trait' : 'traits'} après le ${n}`,
+    dotRows: 'Points pleins dans chaque rangée',
+    squareRows: 'Carreaux dans chaque rangée, de haut en bas',
+    place: (row, column) => `ligne ${row}, colonne ${column} :`,
   },
   es: {
     upTo: (n) => `hasta ${n}`,
@@ -157,6 +187,13 @@ const WORDS: Readonly<Record<SheetLocale, SheetWords>> = {
     around: 'Perímetro (lados de cuadrito)',
     corner: 'sin una esquina',
     nearest: 'redondeado a',
+    hands: (short, long) => `Reloj: la aguja corta está ${short} y la aguja larga está ${long}.`,
+    on: (n) => `en el ${n}`,
+    between: (a, b) => `entre el ${a} y el ${b}`,
+    marksAfter: (marks, n) => `${marks} ${marks === 1 ? 'rayita' : 'rayitas'} después del ${n}`,
+    dotRows: 'Puntos llenos en cada fila',
+    squareRows: 'Cuadritos en cada fila, de arriba abajo',
+    place: (row, column) => `fila ${row}, columna ${column}:`,
   },
 };
 
@@ -328,10 +365,10 @@ const rounding =
 
 /* ---- Pictures ---- */
 
-const svg = (width: number, height: number, content: string) =>
-  `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true">${content}</svg>`;
+const svg = (width: number, height: number, content: string, label: string) =>
+  `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${label}">${content}</svg>`;
 
-function clockFace(hour: number, minute: number): string {
+function clockFace(hour: number, minute: number, words: SheetWords): string {
   const at = (turn: number, r: number) =>
     [60 + r * Math.sin(turn * 2 * Math.PI), 60 - r * Math.cos(turn * 2 * Math.PI)].map((n) =>
       n.toFixed(1),
@@ -347,10 +384,16 @@ function clockFace(hour: number, minute: number): string {
     const [x, y] = at((i + 1) / 12, 42);
     return `<text x="${x}" y="${y}">${i + 1}</text>`;
   }).join('');
+  const nearby = Math.floor(minute / 5) || 12;
+  const label = words.hands(
+    minute ? words.between(hour, (hour % 12) + 1) : words.on(hour),
+    minute % 5 ? words.marksAfter(minute % 5, nearby) : words.on(nearby),
+  );
   return svg(
     120,
     120,
     `<g class="clock"><circle cx="60" cy="60" r="58"/>${ticks}${numbers}${line((hour + minute / 60) / 12, 0, 26, 5)}${line(minute / 60, 0, 46, 3)}<circle class="hub" cx="60" cy="60" r="3.5"/></g>`,
+    label,
   );
 }
 
@@ -359,7 +402,7 @@ const clock =
   (random, gap, words) => {
     const hour = int(random, 1, 12);
     const minute = minutes(random);
-    return `${clockFace(hour, minute)}<span>${words.time(hour, minute, gap)}</span>`;
+    return `${clockFace(hour, minute, words)}<span>${words.time(hour, minute, gap)}</span>`;
   };
 
 const frame = (dots: number, x: number, rows: number, size: number) =>
@@ -371,19 +414,23 @@ const frame = (dots: number, x: number, rows: number, size: number) =>
     return `<circle class="${i < dots ? 'dot' : 'no-dot'}" cx="${cx}" cy="${cy}" r="${size * 0.38}"/>`;
   }).join('');
 
+/** How many of `n` dots lie in each of the rows, filled one after the other. */
+const inRows = (n: number, rows: number, size: number) =>
+  Array.from({ length: rows }, (_, i) => Math.min(size, Math.max(0, n - i * size))).join(', ');
+
 const dots =
   (frames: number): Draw =>
-  (random, gap) => {
+  (random, gap, words) => {
     const n = int(random, frames === 1 ? 1 : 11, frames * 10);
     const width = frames * 112;
     const picture =
       frame(Math.min(n, 10), 1, 1, 20) + (frames > 1 ? frame(n - 10, 113, 1, 20) : '');
-    return `${svg(width, 42, picture)}<span>${gap(n)}</span>`;
+    return `${svg(width, 42, picture, `${words.dotRows}: ${inRows(n, frames * 2, 5)}`)}<span>${gap(n)}</span>`;
   };
 
-const hundredField: Draw = (random, gap) => {
+const hundredField: Draw = (random, gap, words) => {
   const n = int(random, 11, 99);
-  return `${svg(150, 150, frame(n, 1, 10, 14))}<span>${gap(n)}</span>`;
+  return `${svg(150, 150, frame(n, 1, 10, 14), `${words.dotRows}: ${inRows(n, 10, 10)}`)}<span>${gap(n)}</span>`;
 };
 
 type Cell = readonly [row: number, column: number];
@@ -450,7 +497,7 @@ function grown(random: Random, size: number): Cell[] {
 
 const cutOut =
   (shape: (random: Random) => readonly Cell[]): Draw =>
-  (random, gap) => {
+  (random, gap, words) => {
     const cells = shape(random);
     const rows = Math.max(...cells.map((cell) => cell[0])) + 1;
     const columns = Math.max(...cells.map((cell) => cell[1])) + 1;
@@ -460,7 +507,7 @@ const cutOut =
     return `<div class="cut-out" style="grid-template-columns:repeat(${columns},2.3em)">${cells
       .map(([row, column], i) => {
         const n = (top + row) * 10 + left + column + 1;
-        return `<span style="grid-area:${row + 1}/${column + 1}">${i === given ? n : gap(n)}</span>`;
+        return `<span style="grid-area:${row + 1}/${column + 1}"><span class="vh">${words.place(row + 1, column + 1)}</span> ${i === given ? n : gap(n)}</span>`;
       })
       .join('')}</div>`;
   };
@@ -476,7 +523,8 @@ const area =
       for (let x = 0; x < width; x++)
         if (x < width - cutX || y >= cutY)
           cells.push(`<rect x="${x * 16 + 1}" y="${y * 16 + 1}" width="16" height="16"/>`);
-    return `${svg(width * 16 + 2, height * 16 + 2, `<g class="tiles">${cells.join('')}</g>`)}<span>${words.area} ${gap(cells.length)}</span><span>${words.around} ${gap(2 * (width + height))}</span>`;
+    const label = `${words.squareRows}: ${Array.from({ length: height }, (_, y) => (y < cutY ? width - cutX : width)).join(', ')}`;
+    return `${svg(width * 16 + 2, height * 16 + 2, `<g class="tiles">${cells.join('')}</g>`, label)}<span>${words.area} ${gap(cells.length)}</span><span>${words.around} ${gap(2 * (width + height))}</span>`;
   };
 
 /* ---- The levels of each sheet ---- */
