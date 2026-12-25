@@ -1,4 +1,11 @@
-<section class="game" [class.playing]="phase() !== 'intro'" aria-labelledby="game-title">
+<section
+  class="game"
+  [class.playing]="phase() !== 'intro'"
+  [style.--top.px]="room().top"
+  [style.--deck.px]="room().bottom"
+  [style.--deck-side.px]="room().right"
+  aria-labelledby="game-title"
+>
   <app-game-header
     [title]="t('title')"
     [detail]="t('level', { n: sprite().stage, total: total }) + ' · ' + spriteName()"
@@ -17,7 +24,18 @@
         [pictures]="spritePictures.pictures()"
       />
       <div class="intro-grid">
-        <div class="intro-demo"><app-duel-demo /></div>
+        <div class="intro-side">
+          <!-- Who waits, and where: only on a screen with room to spare. -->
+          <div class="poster" aria-hidden="true">
+            <app-duel-backdrop [sprite]="sprite().id" />
+            @if (spritePictures.pictures()[sprite().id]; as picture) {
+              <img [src]="picture" width="256" height="256" alt="" />
+            } @else {
+              <app-sprite-face [sprite]="sprite().id" />
+            }
+          </div>
+          <div class="intro-demo"><app-duel-demo [sprite]="sprite().id" /></div>
+        </div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ spriteName() }}</h2>
           <p class="goal-short">{{ t('goalShort') }}</p>
@@ -121,17 +139,13 @@
       </div>
     </section>
   } @else {
-    <div class="play-area">
-      <section
-        class="board"
-        [class.has-tip]="showTip()"
-        [attr.data-sky]="frame().sky"
-        [attr.aria-label]="t('arenaLabel')"
-      >
+    <!-- The arena fills the screen; the hearts, the sum and the stones lie on it. -->
+    <div class="play-area" (pointerdown)="endEntrance()">
+      <section class="board" [attr.aria-label]="t('arenaLabel')">
         <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
           <app-duel-arena [frame]="frame()" [picture]="portraits.pictures()[dragon().id]" />
         </app-three-stage>
-        <div class="hud">
+        <div #hud class="hud">
           <div
             class="hud-side is-dragon"
             role="img"
@@ -177,32 +191,73 @@
             <div class="flash" [attr.data-kind]="flash.kind" aria-hidden="true"></div>
           }
         }
-        @if (callout(); as shout) {
-          @for (id of shout.kind === 'gone' ? [] : [shout.id]; track id) {
-            <p class="callout" [attr.data-kind]="shout.kind" aria-hidden="true">
-              {{ shout.text }}
-            </p>
+        <div class="field">
+          @if (entering()) {
+            <div class="entrance" aria-hidden="true">
+              <span class="fighter is-dragon">{{ dragonName() }}</span>
+              <svg class="clash" viewBox="0 0 60 60">
+                <path
+                  class="burst"
+                  d="m30 2 7 14 15-6-5 15 12 6-13 7 6 15-15-5-7 11-7-11-15 5 6-15L1 31l12-6-5-15 15 6z"
+                />
+                <path class="bolt" d="M34 12 18 33h10l-3 16 17-22H31z" />
+              </svg>
+              <span class="fighter is-sprite">{{ spriteName() }}</span>
+            </div>
           }
-        }
-        @if (showTip()) {
-          <p class="tip">
-            <strong>{{ t('tipLead') }}</strong> {{ tip() }}
-          </p>
-        }
-        @if (reward(); as reward) {
-          <ui-reward-burst
-            [kind]="reward.kind"
-            [cheer]="reward.cheer"
-            [points]="reward.points"
-            [badges]="reward.badges"
-            [wait]="0.9"
-          />
-        }
+          @if (callout(); as shout) {
+            @for (id of shout.kind === 'gone' ? [] : [shout.id]; track id) {
+              <p class="callout" [attr.data-kind]="shout.kind" aria-hidden="true">
+                {{ shout.text }}
+              </p>
+            }
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [kind]="reward.kind"
+              [cheer]="reward.cheer"
+              [points]="reward.points"
+              [badges]="reward.badges"
+              [wait]="0.9"
+            />
+          }
+        </div>
       </section>
 
-      <div class="controls" [class.guide]="guideOn()">
+      <div
+        #deck
+        class="deck"
+        [class.guide]="guideOn()"
+        [class.is-result]="phase() === 'finished'"
+        [class.is-new]="entering()"
+      >
         @if (phase() === 'fighting') {
+          @if (showTip()) {
+            <p class="tip">
+              <strong>{{ t('tipLead') }}</strong> {{ tip() }}
+            </p>
+          }
           <div class="question-row">
+            <div class="duel-info">
+              <div class="meter streak" role="img" [attr.aria-label]="streakLabel()">
+                <span class="meter-name" aria-hidden="true">{{ t('streakShort') }}</span>
+                @for (slot of streakSlots; track slot) {
+                  <span class="pip" [class.is-on]="slot <= duel().streak"></span>
+                }
+              </div>
+              <div class="meter tier" role="img" [attr.aria-label]="tierLabel()">
+                <span class="meter-name" aria-hidden="true">{{ t('tierShort') }}</span>
+                @for (slot of tierSlots; track slot) {
+                  <svg
+                    class="tier-star"
+                    viewBox="0 0 24 24"
+                    [class.is-on]="slot <= duel().tier + 1"
+                  >
+                    <path d="m12 2 3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" />
+                  </svg>
+                }
+              </div>
+            </div>
             <p class="sum" [class.is-done]="!!answered()">
               <span class="sr-only">{{ spoken() }}</span>
               <span aria-hidden="true">{{ sum() }}</span>
@@ -217,30 +272,7 @@
               ?
             </button>
           </div>
-          <div class="duel-info">
-            <div class="meter streak" role="img" [attr.aria-label]="streakLabel()">
-              <span class="meter-name" aria-hidden="true">{{ t('streakShort') }}</span>
-              @for (slot of streakSlots; track slot) {
-                <span class="pip" [class.is-on]="slot <= duel().streak"></span>
-              }
-            </div>
-            <div class="meter tier" role="img" [attr.aria-label]="tierLabel()">
-              <span class="meter-name" aria-hidden="true">{{ t('tierShort') }}</span>
-              @for (slot of tierSlots; track slot) {
-                <svg class="tier-star" viewBox="0 0 24 24" [class.is-on]="slot <= duel().tier + 1">
-                  <path d="m12 2 3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" />
-                </svg>
-              }
-            </div>
-            <span class="info-chip" [style.--element]="elementColor(dragon().element)">
-              <span class="weak-dot" aria-hidden="true"></span>
-              {{ t('yourElement', { element: elementWord(dragon().element) }) }}
-            </span>
-            <span class="info-chip" [style.--element]="elementColor(sprite().weakTo)">
-              <span class="weak-dot" aria-hidden="true"></span>
-              {{ t('weakSpot', { element: elementWord(sprite().weakTo) }) }}
-            </span>
-          </div>
+          <!-- Four spell stones in the colour of the dragon's own element. -->
           <fieldset class="answers" [attr.aria-busy]="!!answered() || !fighting()">
             <legend class="sr-only">{{ t('answersLabel') }}</legend>
             @for (choice of question().choices; track $index) {
@@ -249,11 +281,21 @@
                 class="answer"
                 [class.is-right]="answered()?.value === choice"
                 [class.is-struck]="!answered() && duel().struck.includes(choice)"
+                [style.--element]="stoneColor($index)"
                 [disabled]="!answered() && duel().struck.includes(choice)"
                 [attr.aria-disabled]="!!answered() || !fighting()"
                 (click)="choose(choice)"
               >
-                {{ i.format(choice) }}
+                <svg class="gem" viewBox="0 0 100 92" aria-hidden="true">
+                  <path class="gem-lit" d="M26 2h48L66 18H34Z" />
+                  <path class="gem-up" d="M26 2 2 30l16 6 16-18ZM74 2l24 28-16 6-16-18Z" />
+                  <path class="gem-side" d="M2 30v28l16-2V36ZM98 30v28l-16-2V36Z" />
+                  <path class="gem-low" d="m2 58 24 32 8-16-16-18ZM98 58 74 90l-8-16 16-18Z" />
+                  <path class="gem-foot" d="M26 90h48l-8-16H34Z" />
+                  <path class="gem-face" d="M34 18h32l16 18v20L66 74H34L18 56V36Z" />
+                  <path class="gem-crack" d="m24 3 9 12-9 6 7 9M76 89l-9-12 9-6-7-9" />
+                </svg>
+                <span class="stone-number">{{ i.format(choice) }}</span>
               </button>
             }
           </fieldset>
@@ -319,7 +361,7 @@
     </div>
     @if (coachOpen()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
-        <app-duel-demo [alternate]="question().text === '4 + 3'" />
+        <app-duel-demo [sprite]="sprite().id" [alternate]="question().text === '4 + 3'" />
       </ui-coach-dialog>
     }
   }

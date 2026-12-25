@@ -25,7 +25,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
-import { SceneLoading } from '../../shared/three/scene-loading';
+import { SceneLoading, whenSceneShows } from '../../shared/three/scene-loading';
 import { DragonPortraits } from '../../shared/dragon-portraits';
 import { Dragon, DragonElement, dragonById, DRAGONS } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -47,12 +47,14 @@ import {
   startDuel,
   TOTAL_DUELS,
 } from './duel';
+import { SpriteFace } from '../../shared/sprite-face';
 import { DuelArena } from './duel-arena';
+import { DuelBackdrop } from './duel-backdrop';
 import { BookPage, DuelBook } from './duel-book';
 import { DuelScores } from './duel-scores';
 import { DuelSpritePictures } from './duel-sprite-pictures';
 import { DuelDemo } from './duel-demo';
-import { ArenaFrame, IMPACT_SECONDS, skyFor } from './duel-frame';
+import { ArenaFrame, ArenaRoom, ENTRANCE_SECONDS, IMPACT_SECONDS } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
 import { QuickSum, shownSum } from '../../core/facts/quick-sums';
@@ -136,6 +138,8 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
     DuelArena,
     DuelBook,
     DuelDemo,
+    DuelBackdrop,
+    SpriteFace,
   ],
   providers: [DuelSounds, GameMusic],
   templateUrl: './dragon-duel.html',
@@ -148,6 +152,7 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
   host: {
     '(document:visibilitychange)': 'visibilityChanged()',
     '(document:keydown)': 'onKey($event)',
+    '[class.dueling]': "phase() !== 'intro'",
   },
 })
 export class DragonDuel {
@@ -250,6 +255,10 @@ export class DragonDuel {
   protected readonly flash = signal<{ id: number; kind: 'big' | 'power' | 'ko' | 'zap' } | null>(
     null,
   );
+  /** The names and both fighters come in; the sprite only starts to charge afterwards. */
+  protected readonly entering = signal(false);
+  /** What the hearts and the deck take from the arena's edges, measured. */
+  protected readonly room = signal<ArenaRoom>({ top: 0, right: 0, bottom: 0 });
   protected readonly stars = signal(0);
   /** The reward card waits until the knock-out has played, so it never hides it. */
   private readonly rewardShown = signal(false);
@@ -270,7 +279,12 @@ export class DragonDuel {
     () => this.phase() === 'fighting' && this.duel().phase === 'fighting',
   );
   protected readonly question = computed(() => this.answered()?.question ?? this.duel().question);
-  protected readonly sum = computed(() => shownSum(this.question().text));
+  /** The sum as it is asked; once answered, the right number stands in its gap. */
+  protected readonly sum = computed(() => {
+    const answered = this.answered();
+    const text = shownSum(this.question().text);
+    return answered ? text.replace('?', this.i.format(answered.value)) : text;
+  });
   protected readonly showTip = computed(() => this.fighting() && this.tries() >= TIP_AFTER);
   /**
    * The answers hop to say "tap one of these": always while learning, else after a wait. Not
@@ -287,7 +301,8 @@ export class DragonDuel {
   protected readonly energyShare = computed(() => this.duel().energy / this.duel().full);
   protected readonly reward = computed(() => {
     const duel = this.duel();
-    if (duel.phase !== 'won' || this.phase() === 'intro' || !this.rewardShown()) return null;
+    // The result card says the same again, so the reward leaves when it comes.
+    if (duel.phase !== 'won' || this.phase() !== 'fighting' || !this.rewardShown()) return null;
     const stars = this.stars();
     const badges: string[] = [];
     const points = this.points();
@@ -313,7 +328,6 @@ export class DragonDuel {
       form: this.form(),
       outfit: this.hatchery.outfit(this.dragon()),
       sprite: sprite.id,
-      sky: skyFor(sprite.stage),
       phase: this.phase() === 'intro' ? 'intro' : duel.phase,
       charge: duel.charge,
       hits: duel.hits,
@@ -323,6 +337,8 @@ export class DragonDuel {
       hit,
       storm: duel.storm,
       rematch: duel.rematch,
+      entering: this.entering(),
+      room: this.room(),
     };
   });
   protected readonly loadWorld = earlyWorld<ArenaFrame>(() =>
@@ -330,7 +346,10 @@ export class DragonDuel {
   );
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly hud = viewChild<ElementRef<HTMLElement>>('hud');
+  private readonly deck = viewChild<ElementRef<HTMLElement>>('deck');
   private shownAt = 0;
+  private entranceTimer?: ReturnType<typeof setTimeout>;
   private calloutId = 0;
   private flashId = 0;
   private tick?: ReturnType<typeof setInterval>;
@@ -339,6 +358,7 @@ export class DragonDuel {
   /** Hits in a row since the last slip, for the climbing chime and the band. */
   private streak = 0;
   private readonly scenes = inject(SceneLoading);
+  private readonly whenSceneShows = whenSceneShows();
 
   constructor() {
     this.portraits.load();
@@ -348,7 +368,35 @@ export class DragonDuel {
       this.sprite();
       untracked(() => this.music.play(DUEL_MUSIC, 0));
     });
+    // The fighters are framed in what the bars leave free: above the deck, or beside it on a
+    // phone held sideways.
+    effect((cleanup) => {
+      const hud = this.hud()?.nativeElement;
+      const deck = this.deck()?.nativeElement;
+      if (!hud || !deck || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.measure(hud, deck));
+      observer.observe(hud);
+      observer.observe(deck);
+      observer.observe(this.host.nativeElement);
+      cleanup(() => observer.disconnect());
+    });
     inject(DestroyRef).onDestroy(() => this.stop());
+  }
+
+  private measure(hud: HTMLElement, deck: HTMLElement) {
+    const page = this.host.nativeElement.getBoundingClientRect();
+    const box = deck.getBoundingClientRect();
+    // In steps, so that a line more in the deck does not nudge the camera twice.
+    const step = (size: number) => Math.max(0, Math.ceil(size / 8) * 8);
+    const beside = box.left - page.left > page.width * 0.3;
+    const next = {
+      top: step(hud.getBoundingClientRect().bottom - page.top),
+      right: beside ? step(page.right - box.left) : 0,
+      bottom: beside ? 0 : step(page.bottom - box.top),
+    };
+    const now = this.room();
+    if (next.top !== now.top || next.right !== now.right || next.bottom !== now.bottom)
+      this.room.set(next);
   }
 
   protected t(key: DuelMessageKey, values: Record<string, string | number> = {}) {
@@ -368,6 +416,14 @@ export class DragonDuel {
   }
   protected elementColor(element: DragonElement) {
     return ATTACK_COLORS[element][0];
+  }
+  /** The stones glow in the dragon's own colour; a rainbow dragon has one for each. */
+  protected stoneColor(index: number) {
+    const element = this.dragon().element;
+    const colors = ATTACK_COLORS[element];
+    if (element === 'rainbow') return colors[(index * 2) % colors.length];
+    // White clouds would leave nothing to see of the cut.
+    return element === 'cloud' ? colors[2] : colors[0];
   }
   protected readonly paceOptions = computed(() =>
     this.paces.map((pace) => {
@@ -434,12 +490,28 @@ export class DragonDuel {
     this.music.play(DUEL_MUSIC, 1);
     this.sounds.play('start');
     this.tick = setInterval(() => this.onTick(), TICK_MS);
+    this.whenSceneShows(() => this.enter());
     this.armIdle();
     this.focusAnswers();
   }
 
+  private enter() {
+    this.entering.set(true);
+    this.shownAt = Date.now();
+    this.entranceTimer = setTimeout(() => this.endEntrance(), ENTRANCE_SECONDS * 1000);
+  }
+
+  /** The entrance is over, or tapped away: now the sprite charges and quick answers count. */
+  protected endEntrance() {
+    clearTimeout(this.entranceTimer);
+    if (!this.entering()) return;
+    this.entering.set(false);
+    this.shownAt = Date.now();
+  }
+
   protected choose(value: number) {
     if (!this.fighting() || this.answered() || this.coachOpen()) return;
+    this.endEntrance();
     const before = this.duel();
     const seconds = (Date.now() - this.shownAt) / 1000;
     const next = answer(before, value, seconds, this.pace());
@@ -502,7 +574,7 @@ export class DragonDuel {
   }
 
   private onTick() {
-    if (!this.fighting() || this.answered() || this.coachOpen()) return;
+    if (!this.fighting() || this.answered() || this.coachOpen() || this.entering()) return;
     if (this.document.visibilityState === 'hidden' || this.scenes.active()) return;
     const before = this.duel();
     const next = charge(before, TICK_MS / 1000, this.pace());
@@ -583,6 +655,7 @@ export class DragonDuel {
   /** Opens "how to duel"; the sprite holds its charge until the child closes it. */
   protected openCoach() {
     if (!this.fighting() || this.coachOpen()) return;
+    this.endEntrance();
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     this.coachOpen.set(true);
@@ -662,6 +735,9 @@ export class DragonDuel {
 
   private stop() {
     this.stopClock();
+    this.whenSceneShows.cancel();
+    clearTimeout(this.entranceTimer);
+    this.entering.set(false);
     for (const timer of this.timers) clearTimeout(timer);
     this.timers = [];
   }

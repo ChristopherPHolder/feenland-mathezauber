@@ -1,61 +1,53 @@
-/* The duel: the arena with its HUD and callouts, the sum and four answers, and the result.
-   A duel fits on one screen: the arena takes whatever height the answers leave. The page body
-   is padded by the notch and home bar on a home-screen iPhone, so leave that room too. */
-:host:has(.game.playing) {
-  padding-bottom: 12px;
+/* The duel: the arena fills the whole screen. The hearts and the energy float over it, and the
+   sum and four spell stones lie on a deck in front of it. The page body is padded by the notch
+   and the home bar of a home-screen iPhone, so that room is left out. */
+:host.dueling {
+  min-height: 0;
+  padding: 0;
+  background: none;
 }
 .game.playing {
-  min-height: calc(100dvh - 28px - var(--safe-y));
-  gap: 10px;
+  position: relative;
+  max-width: none;
+  height: calc(100dvh - var(--safe-y));
+  min-height: 340px;
+  gap: 0;
+  overflow: hidden;
 }
 .play-area {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  position: absolute;
+  inset: 0;
 }
 .board {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 190px;
-  border-radius: var(--radius-panel);
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  box-shadow: var(--shadow-panel);
-  background: linear-gradient(#bfe3ff, #eef8ff 55%);
-}
-/* The sky behind the 3D meadow: a sunset for the sky sprites, stars for the night ones. */
-.board[data-sky='dusk'] {
-  background: linear-gradient(#ff9e8a, #ffd2a8 45%, #fff0d8 60%);
-}
-.board[data-sky='night'] {
-  background:
-    radial-gradient(circle at 18% 14%, #fff8 1.5px, transparent 2.5px),
-    radial-gradient(circle at 64% 9%, #fffa 1.5px, transparent 2.5px),
-    radial-gradient(circle at 82% 22%, #fff8 1px, transparent 2px),
-    radial-gradient(circle at 40% 24%, #fff7 1px, transparent 2px),
-    radial-gradient(circle at 88% 8%, #fffde0 6%, transparent 6.5%),
-    linear-gradient(#1d2557, #4b4592 45%, #8a78c0 60%);
 }
 .scene {
   position: absolute;
   inset: 0;
 }
-.controls {
-  flex: none;
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--radius-panel);
-  background: var(--cream);
-  box-shadow: var(--shadow-panel);
+.playing app-game-header {
+  z-index: 4;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  background: #fffdf5eb;
+  box-shadow: 0 3px 14px #1d173840;
+}
+/* What the hearts and the deck leave free of the arena. */
+.field {
+  position: absolute;
+  inset: var(--top, 0px) var(--deck-side, 0px) var(--deck, 0px) 0;
+  z-index: 2;
+  pointer-events: none;
 }
 
 /* HUD: the dragon's hearts on the left, the sprite's energy and charge on the right. */
 .hud {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  left: 8px;
+  top: 84px;
+  right: calc(var(--deck-side, 0px) + 12px);
+  left: 12px;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: start;
@@ -64,20 +56,22 @@
 }
 .hud-side {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
-  padding: 6px 12px 8px;
-  border-radius: 16px;
-  background: #fffdf5e6;
-  box-shadow: var(--shadow-rest);
+  padding: 7px 14px 10px;
+  border-radius: 18px;
+  background: #1d1738cc;
+  box-shadow: inset 0 0 0 2px #ffffff2e;
+  color: var(--paper);
 }
 .hud-side.is-sprite {
   justify-items: end;
-  min-width: 120px;
+  width: clamp(150px, 32vw, 320px);
 }
 .hud-name {
+  max-width: 100%;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -87,37 +81,35 @@
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: #6a4fc4;
-  color: var(--paper);
   font-size: 12px;
 }
 .hearts {
   display: flex;
-  gap: 4px;
+  gap: 5px;
 }
 .hearts svg {
-  width: 26px;
-  height: 24px;
-  fill: #e2467c;
-  stroke: #9c1f4d;
+  width: 34px;
+  height: 32px;
+  fill: #ff4f8b;
+  stroke: #ffd0e0;
   stroke-width: 2;
   transition:
     fill 0.3s,
     transform 0.3s;
 }
 .hearts svg.is-empty {
-  fill: #e5e0ef;
-  stroke: #9a93b3;
+  fill: #ffffff1f;
+  stroke: #a79fd0;
   transform: scale(0.85);
 }
 .bar {
   position: relative;
   display: block;
   width: 100%;
-  min-width: 110px;
-  height: 12px;
+  height: 16px;
   border-radius: 8px;
-  background: #e9e4f2;
-  box-shadow: inset 0 0 0 2px #2a214822;
+  background: #ffffff33;
+  box-shadow: inset 0 0 0 2px #ffffff40;
   overflow: hidden;
 }
 .bar-fill {
@@ -127,14 +119,12 @@
   transition: inline-size 0.4s ease-out;
 }
 .energy .bar-fill {
-  background: var(--success-strong);
+  background: linear-gradient(#8ff0a8, #2fb866);
 }
 .energy.is-low .bar-fill {
-  background: var(--pink-deep);
+  background: linear-gradient(#ff9fbf, #f03a72);
 }
 .charge {
-  height: 16px;
-  min-width: 130px;
   overflow: visible;
 }
 .charge .bar-fill {
@@ -152,31 +142,26 @@
   stroke-width: 1.5;
 }
 
-/* What just happened, in big friendly words on the grass under the fighters' feet: above
-   their heads it would cover the sprite and its flying damage number. While the tip card holds
-   the grass, the words go up under the HUD. Screen readers hear the status. */
+/* What just happened, in big friendly words under the fighters' feet: above their heads it
+   would cover the sprite and its flying damage number. Screen readers hear the status. */
 .callout {
   position: absolute;
-  bottom: 14px;
+  bottom: 10px;
   z-index: 1;
   left: 50%;
   /* From left: 50% the box would shrink to half the arena and wrap every word. */
   width: max-content;
-  max-width: 90%;
+  max-width: calc(100% - 20px);
   margin: 0;
-  padding: 6px 18px;
+  padding: 6px 20px;
   border-radius: var(--radius-pill);
   background: var(--paper);
   box-shadow: var(--shadow-float);
-  font-size: clamp(18px, 3.4vw, 26px);
+  font-size: clamp(18px, 3.8vmin, 30px);
   font-weight: 600;
   text-align: center;
+  text-wrap: balance;
   transform: translateX(-50%);
-  pointer-events: none;
-}
-.board.has-tip .callout {
-  top: 74px;
-  bottom: auto;
 }
 .callout[data-kind='big'] {
   background: var(--gold);
@@ -185,38 +170,63 @@
   background: #4a3a8f;
   color: var(--paper);
 }
-.tip {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  left: 10px;
-  max-width: 440px;
-  margin: 0 auto;
-  padding: 8px 14px;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--paper);
-  box-shadow: var(--shadow-float);
-  font-size: 15px;
-  line-height: 1.35;
+ui-reward-burst {
+  pointer-events: auto;
 }
 
-/* The sum and the answers */
-.question-row {
+/* The deck: the place gets dark towards the stones, so they shine. */
+.deck {
+  --stone: clamp(72px, min(18vw, 17dvh), 148px);
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 10px;
+  padding: 30px 12px 14px;
+  background: linear-gradient(#1d173800, #1d1738cc 34%, #171230f2);
+}
+.question-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+  max-width: 900px;
+}
+.question-row .help {
+  justify-self: end;
 }
 .sum {
-  flex: 1;
   margin: 0;
-  font-size: clamp(30px, 6vw, 44px);
+  padding: 6px 30px;
+  border: 3px solid #ffe9a8;
+  border-radius: 18px;
+  background: linear-gradient(#fffefc, #f3ecff);
+  box-shadow:
+    0 6px 18px #0c0820aa,
+    inset 0 -8px 14px #c9b8f466;
+  font-size: clamp(30px, 6.4vmin, 56px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
   text-align: center;
-  line-height: 1.1;
+  white-space: nowrap;
 }
 .sum.is-done {
+  border-color: #8ff0a8;
+  background: var(--success-ground);
   color: var(--success-strong);
+}
+.tip {
+  max-width: 560px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: var(--paper);
+  font-size: 16px;
+  line-height: 1.35;
 }
 .help {
   display: grid;
@@ -229,77 +239,122 @@
   background: var(--paper);
   color: var(--violet);
   font: 600 26px var(--font-sans);
-  box-shadow: var(--shadow-rest);
   cursor: pointer;
 }
 .help:hover {
   background: var(--ground);
 }
-.help:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+.help:focus-visible,
+.answer:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 2px;
 }
 .answers {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 2.4vw, 30px);
+  width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
+/* A cut gem in the element's colour with its number on the bright face. */
 .answer {
-  min-height: 66px;
-  border: 3px solid #b9a9e0;
-  border-radius: 20px;
-  background: var(--paper);
-  color: var(--ink);
-  font: 600 clamp(26px, 5vw, 34px) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 5px 0 #8f84b8;
+  --gem: var(--element);
+  position: relative;
+  flex: none;
+  width: var(--stone);
+  aspect-ratio: 100 / 92;
+  padding: 0;
+  border: 0;
+  border-radius: 28%;
+  background: none;
+  color: #2a2148;
   cursor: pointer;
+  filter: drop-shadow(0 6px 5px #0009);
   transition:
-    transform 0.12s,
-    box-shadow 0.12s,
-    background 0.2s;
+    transform 0.14s,
+    opacity 0.2s;
+}
+.gem {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gem-face {
+  fill: color-mix(in srgb, var(--gem) 22%, #fffefc);
+}
+.gem-lit {
+  fill: color-mix(in srgb, var(--gem) 40%, white);
+}
+.gem-up {
+  fill: color-mix(in srgb, var(--gem) 78%, white);
+}
+.gem-side {
+  fill: var(--gem);
+}
+.gem-low {
+  fill: color-mix(in srgb, var(--gem) 82%, #2a2148);
+}
+.gem-foot {
+  fill: color-mix(in srgb, var(--gem) 62%, #2a2148);
+}
+.gem-crack {
+  display: none;
+  fill: none;
+  stroke: #2a2148;
+  stroke-width: 3;
+}
+.stone-number {
+  position: relative;
+  font: 600 calc(var(--stone) * 0.37) / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 .answer:hover:not([disabled]) {
-  background: var(--warm-ground);
+  transform: translateY(-5px) scale(1.04);
 }
 .answer:active:not([disabled]) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #8f84b8;
-}
-.answer:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  transform: translateY(3px) scale(0.94);
 }
 .answer.is-struck {
-  border-color: #d8d2e8;
-  background: #efecf5;
-  color: #6b6584;
-  box-shadow: none;
-  text-decoration: line-through 3px var(--pink-deep);
+  --gem: #8d88a6;
+  opacity: 0.62;
   cursor: default;
 }
-.answer.is-right {
-  border-color: var(--success-strong);
-  background: var(--success-ground);
-  box-shadow: 0 5px 0 var(--success-strong);
+.is-struck .gem-crack {
+  display: block;
 }
-/* "Tap one of these": a gold halo on every answer still open. */
+.answer.is-right {
+  --gem: #35c46f;
+  filter: drop-shadow(0 0 16px #8ff0a8);
+}
+.answers:has(.is-right) .answer:not(.is-right) {
+  opacity: 0.4;
+}
+/* "Tap one of these": a gold glow round every stone still open. */
 .guide .answer:not([disabled]) {
-  border-color: var(--gold-deep);
-  box-shadow:
-    0 0 0 4px var(--sun),
-    0 5px 0 #8f84b8;
+  filter: drop-shadow(0 0 5px #ffe27a) drop-shadow(0 0 12px #ffc53d);
 }
 
-/* The result, in place of the answers */
+/* The result: a card in front of the arena, where the dragon still cheers or sleeps. */
+.deck.is-result {
+  max-height: 100%;
+  padding-top: 0;
+  background: none;
+}
 .outcome {
   display: grid;
   gap: 6px;
   justify-items: center;
+  width: min(100%, 620px);
+  max-height: calc(100dvh - var(--safe-y) - 150px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-float);
   text-align: center;
 }
 .outcome:focus {
@@ -342,71 +397,38 @@
   margin-top: 6px;
 }
 
-/* iPad landscape and desktops: the arena beside a column of answers. */
-@media (min-width: 900px) and (orientation: landscape) {
-  .play-area {
-    flex-direction: row;
-    align-items: stretch;
+@media (max-width: 600px) {
+  .deck {
+    --stone: clamp(68px, min(22.4vw, 16dvh), 112px);
+    padding: 24px 8px 10px;
   }
-  .controls {
-    width: 360px;
-    align-content: center;
+  .question-row {
+    gap: 6px;
   }
-  .answers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .answer {
-    min-height: 90px;
-  }
-}
-@media (max-width: 520px) {
-  .controls {
-    gap: 8px;
-    padding: 10px;
-  }
-  /* Two rows of two big answers: easy to hit with a small finger. */
-  .answers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .answer {
-    min-height: 64px;
-    border-radius: 16px;
+  .sum {
+    padding: 5px 14px;
   }
   .help {
     width: 44px;
     height: 44px;
   }
-  .hud-side {
-    padding: 4px 8px 6px;
+  .meter-name {
+    display: none;
   }
-  .hud-side.is-sprite {
-    min-width: 0;
+  .hud {
+    top: 74px;
+    right: calc(var(--deck-side, 0px) + 8px);
+    left: 8px;
+  }
+  .hud-side {
+    padding: 5px 10px 8px;
   }
   .hud-name {
-    max-width: 120px;
-    font-size: 13px;
-  }
-  .callout {
-    bottom: 10px;
-    max-width: calc(100% - 20px);
-    padding: 4px 14px;
-    font-size: 18px;
-    text-wrap: balance;
-  }
-  .board.has-tip .callout {
-    top: 66px;
-  }
-  /* The reward card waits below the hearts and the energy bar. */
-  ui-reward-burst {
-    padding-top: 64px;
+    font-size: 15px;
   }
   .hearts svg {
-    width: 22px;
-    height: 20px;
-  }
-  .bar {
-    min-width: 90px;
+    width: 28px;
+    height: 26px;
   }
   .outcome-actions .button {
     min-height: 46px;
@@ -421,17 +443,37 @@
   .guide .answer:not([disabled]) {
     animation: tap-me 1.6s ease-in-out infinite;
   }
-  .answer:nth-child(3) {
+  .is-new .answer {
+    animation: stone-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  .answer.is-right {
+    animation: cast 0.5s ease-out both;
+  }
+  .answer:nth-of-type(2) {
     animation-delay: 0.12s;
   }
-  .answer:nth-child(4) {
+  .answer:nth-of-type(3) {
     animation-delay: 0.24s;
   }
-  .answer:nth-child(5) {
+  .answer:nth-of-type(4) {
     animation-delay: 0.36s;
+  }
+  .answer.is-right {
+    animation-delay: 0s;
   }
   .charge.is-high .bolt {
     animation: buzz 0.25s linear infinite;
+  }
+}
+@keyframes stone-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.4);
+  }
+}
+@keyframes cast {
+  40% {
+    transform: translateY(-16px) scale(1.2);
   }
 }
 @keyframes callout {
@@ -475,7 +517,7 @@
   }
 }
 :host-context(.calm-motion) .callout,
-:host-context(.calm-motion) .guide .answer,
+:host-context(.calm-motion) .answer,
 :host-context(.calm-motion) .charge .bolt {
   animation: none;
 }

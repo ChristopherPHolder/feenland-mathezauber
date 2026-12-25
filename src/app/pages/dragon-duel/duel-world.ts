@@ -1,13 +1,14 @@
 import {
   Box3,
-  CircleGeometry,
+  Color,
   CylinderGeometry,
   DirectionalLight,
+  Fog,
   Group,
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
+  Object3D,
   PCFShadowMap,
   SphereGeometry,
   Sprite as Billboard,
@@ -30,10 +31,19 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import type { DragonElement } from '../../core/dragons/dragons';
 import { type Hit, ZAP_HEAL } from './duel';
-import { type ArenaFrame, type DuelSky, FLIGHT_SECONDS, WIND_SECONDS } from './duel-frame';
+import {
+  type ArenaFrame,
+  type ArenaRoom,
+  ENTRANCE_SECONDS,
+  FLIGHT_SECONDS,
+  WIND_SECONDS,
+} from './duel-frame';
+import { DuelCrowd } from './duel-crowd';
 import { AttackShapes, ChargeRing, DamagePops, glowTexture, Shockwave } from './duel-fx';
 import { ATTACK_COLORS } from './duel-looks';
-import { ball, paint, SpriteModel, spriteScale } from '../../shared/three/sprites/sprite-model';
+import { DUEL_PLACES } from './duel-places';
+import { DuelScenery } from './duel-scenery';
+import { SpriteModel, spriteScale } from '../../shared/three/sprites/sprite-model';
 
 export const DRAGON_AT = new Vector3(-1.25, 0, 0.15);
 export const SPRITE_AT = new Vector3(1.3, 0, 0);
@@ -47,13 +57,12 @@ export const FORM_SCALE = [0.95, 0.8, 0.66];
 const ZAP_FROM = new Vector3(-0.4, 0.15, 0);
 const PUNCH_FROM = new Vector3(-0.3, 0.6, 3.2);
 
-const SKIES: Readonly<
-  Record<DuelSky, { sky: string; ground: string; light: number; grass: string; sun: number }>
-> = {
-  day: { sky: '#fff6fb', ground: '#7fb07a', light: 1.3, grass: '#8fd28a', sun: 2.4 },
-  dusk: { sky: '#ffd9c2', ground: '#8a7aa8', light: 1.1, grass: '#86c88a', sun: 2 },
-  night: { sky: '#c9d4ff', ground: '#3a4a7a', light: 1.05, grass: '#76b98e', sun: 1.5 },
-};
+/** The whole canvas is free: no bars over the arena. */
+const OPEN: ArenaRoom = { top: 0, right: 0, bottom: 0 };
+/** The camera looks down on the floor by this angle. */
+const PITCH = (9 * Math.PI) / 180;
+
+const WHITE = new Color('#ffffff');
 
 /** How hard each kind of hit lands: freeze, shake, knock-back and burst all scale with it. */
 interface Impact {
@@ -81,8 +90,8 @@ interface Attack {
 }
 
 /**
- * The duel arena: the child's dragon on the left, the sprite on the right, a meadow clearing
- * between. A right answer winds the dragon up and sends its element flying from its mouth; the
+ * The duel arena: the child's dragon on the left, the sprite on the right, in the place the
+ * sprite is at home in, with the small creatures that live there watching. A right answer winds the dragon up and sends its element flying from its mouth; the
  * hit freezes the world for a beat, shakes the camera, squashes and knocks the sprite back and
  * throws a damage number and sparks off it (more of everything for a critical, a weak spot or
  * a power hit). The sprite's charge is a big ring round it with a glow behind, and near full
@@ -96,8 +105,11 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
   private sprite?: SpriteModel;
   private frame?: ArenaFrame;
   private readonly hemi = new HemisphereLight('#fff6fb', '#7fb07a', 1.3);
-  private readonly grass: Mesh;
-  private sky: DuelSky = 'day';
+  private readonly haze = new Fog('#ffffff', 16, 40);
+  private scenery?: DuelScenery;
+  private crowd?: DuelCrowd;
+  /** The part of the canvas the camera frames right now: it glides to the one in the state. */
+  private room: ArenaRoom | null = null;
   private readonly glow = glowTexture();
   private readonly ring: ChargeRing;
   private readonly pops = new DamagePops(5);
@@ -142,6 +154,9 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
   private shakeAt = -10;
   private shakeStrength = 0;
   private punchAt = -10;
+  /** Real seconds of the last entrance. */
+  private enterAt = -10;
+  private entering = false;
   /** The sprite changed size: frame the camera again. */
   private relayout = false;
   private phase: ArenaFrame['phase'] = 'intro';
@@ -162,18 +177,15 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     this.fill.intensity = 0.5;
     this.scene.add(this.hemi);
     this.sun.position.set(2, 6, 4);
-    this.sun.shadow.camera.left = -3.5;
-    this.sun.shadow.camera.right = 3.5;
-    this.sun.shadow.camera.top = 3;
-    this.sun.shadow.camera.bottom = -2;
+    this.sun.shadow.camera.left = -5;
+    this.sun.shadow.camera.right = 5;
+    this.sun.shadow.camera.top = 4;
+    this.sun.shadow.camera.bottom = -3;
     this.sun.shadow.radius = 4;
     const rim = new DirectionalLight('#c9b8ff', 1);
     rim.position.set(-3, 2.5, -3);
     this.scene.add(rim);
-    this.grass = new Mesh(new CircleGeometry(14, 64), paint('#8fd28a', { roughness: 0.95 }));
-    this.grass.rotation.x = -Math.PI / 2;
-    this.grass.receiveShadow = true;
-    this.scene.add(this.grass, this.buildArena());
+    this.scene.fog = this.haze;
 
     this.ring = new ChargeRing(this.glow);
     this.scene.add(
@@ -238,6 +250,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     }
     if (!this.sprite || this.sprite.id !== frame.sprite) {
       if (this.sprite) this.drop(this.sprite.root);
+      this.moveTo(frame.sprite);
       this.sprite = new SpriteModel(frame.sprite);
       this.sprite.root.position.copy(SPRITE_AT);
       this.sprite.root.rotation.y = -0.6;
@@ -249,8 +262,10 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
       this.relayout = false;
       this.layout(this.camera.aspect);
     }
-    if (!previous || previous.sky !== frame.sky || previous.storm !== frame.storm)
-      this.setSky(frame.sky, frame.storm);
+    if (!previous || previous.sprite !== frame.sprite || previous.storm !== frame.storm)
+      this.setLight(frame.storm);
+    if (frame.entering && !this.entering) this.enterAt = this.elapsed;
+    this.entering = !!frame.entering;
     const hits = this.hits.take(frame.hits);
     if (frame.phase !== this.phase) {
       if (frame.phase === 'napping') this.napAt = this.clock + 0.4;
@@ -284,23 +299,41 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     }
   }
 
-  private setSky(sky: DuelSky, storm: boolean) {
-    this.sky = sky;
-    const look = SKIES[sky];
-    this.hemi.color.set(look.sky);
-    this.hemi.groundColor.set(look.ground);
-    this.hemi.intensity = look.light * (storm ? 0.7 : 1);
-    this.sun.intensity = look.sun * (storm ? 0.55 : 1);
-    (this.grass.material as MeshStandardMaterial).color.set(look.grass);
-    if (storm) (this.grass.material as MeshStandardMaterial).color.multiplyScalar(0.75);
+  /** Another sprite, another place: its home, its light and its small creatures. */
+  private moveTo(id: ArenaFrame['sprite']) {
+    this.leave();
+    this.scenery = new DuelScenery(id);
+    this.crowd = new DuelCrowd(id);
+    this.scene.add(this.scenery.root, this.crowd.root);
+  }
+
+  private leave() {
+    for (const part of [this.scenery, this.crowd]) {
+      if (!part) continue;
+      this.drop(part.root);
+      part.dispose();
+    }
+  }
+
+  private setLight(storm: boolean) {
+    const place = DUEL_PLACES[this.frame!.sprite];
+    this.hemi.color.set(place.sky[2]).lerp(WHITE, 0.6);
+    this.hemi.groundColor.set(place.ground);
+    this.hemi.intensity = place.light * (storm ? 0.75 : 1);
+    this.sun.color.set(place.sunColor);
+    this.sun.intensity = place.sun * (storm ? 0.6 : 1);
+    this.haze.color.set(place.sky[2]);
+    if (storm) this.haze.color.multiplyScalar(0.56);
+    this.scenery?.storm(storm);
   }
 
   override dispose() {
+    this.leave();
     this.glow.dispose();
     super.dispose();
   }
 
-  private drop(root: Group) {
+  private drop(root: Object3D) {
     this.scene.remove(root);
     disposeTree(root);
   }
@@ -318,60 +351,6 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     return out
       .copy(this.sprite?.root.position ?? SPRITE_AT)
       .setY((this.sprite?.root.position.y ?? 0) + 1.3 * scale);
-  }
-
-  private buildArena(): Group {
-    const arena = new Group();
-    const path = new Mesh(new CircleGeometry(1.9, 40), paint('#e9dcb8', { roughness: 1 }));
-    path.rotation.x = -Math.PI / 2;
-    path.position.y = 0.005;
-    path.scale.set(1.45, 0.6, 1);
-    path.receiveShadow = true;
-    arena.add(path);
-    // Two little standing stones mark each side's spot.
-    for (const at of [DRAGON_AT, SPRITE_AT]) {
-      const ring = new Mesh(new CircleGeometry(0.62, 32), paint('#d9c89c', { roughness: 1 }));
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(at.x, 0.01, at.z);
-      ring.receiveShadow = true;
-      arena.add(ring);
-    }
-    // Round trees behind, mushrooms and flowers in front.
-    const leaves = ['#5bb860', '#4fa45a', '#79c46f'];
-    for (let i = 0; i < 9; i++) {
-      const x = -4.4 + i * 1.1;
-      const z = -2.3 - (i % 2) * 0.55;
-      const trunk = new Mesh(new CylinderGeometry(0.08, 0.11, 0.7, 8), paint('#a57a4f'));
-      trunk.position.set(x, 0.35, z);
-      trunk.castShadow = true;
-      const crown = ball(
-        paint(leaves[i % 3], { roughness: 0.8 }),
-        0.55 + (i % 3) * 0.1,
-        x,
-        1.05 + (i % 2) * 0.15,
-        z,
-      );
-      arena.add(trunk, crown);
-    }
-    const petals = ['#ff8cbf', '#ffd43f', '#b79bff', '#fffefc'];
-    for (let i = 0; i < 14; i++) {
-      const x = -3.4 + ((i * 1.37) % 6.8);
-      const z = 1.0 + ((i * 0.53) % 1.2);
-      if (i % 4 === 0) {
-        const stem = new Mesh(new CylinderGeometry(0.05, 0.06, 0.16, 10), paint('#fff4e0'));
-        stem.position.set(x, 0.08, z);
-        const cap = new Mesh(
-          new SphereGeometry(0.13, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-          paint('#ff6f7d'),
-        );
-        cap.position.set(x, 0.15, z);
-        stem.castShadow = cap.castShadow = true;
-        arena.add(stem, cap);
-      } else {
-        arena.add(ball(paint(petals[i % 4]), 0.06, x, 0.07, z, [1, 0.6, 1]));
-      }
-    }
-    return arena;
   }
 
   private launch(element: DragonElement, hit: Hit | null) {
@@ -396,6 +375,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
             ? IMPACTS.big
             : IMPACTS.plain;
     const now = this.elapsed;
+    this.crowd?.cheer(this.clock, Math.min(1.7, impact.knock));
     this.hitAt = this.clock;
     this.hitImpact = impact;
     this.stopUntil = now + impact.stop;
@@ -460,23 +440,55 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
   }
 
   protected override layout(aspect: number) {
-    this.camera.aspect = aspect;
-    // Both fighters in frame: about 5 units wide and 2.6 tall around the clearing.
-    const tan = Math.tan((this.camera.fov * Math.PI) / 360);
-    // A tall arena (a phone held upright) frames tighter and lifts the fighters a little.
-    const tall = aspect < 1;
+    const { camera, width, height } = this;
+    camera.aspect = aspect;
+    // Both fighters stand in the part of the canvas the bars leave free: about 5 units wide,
+    // and 3 tall with the ring round the sprite's head.
+    const { top, right, bottom } = (this.room ??= { ...(this.frame?.room ?? OPEN) });
+    const freeWidth = Math.max(0.3, 1 - right / width);
+    const freeHeight = Math.max(0.3, 1 - (top + bottom) / height);
+    const tan = Math.tan((camera.fov * Math.PI) / 360);
+    const tall = (aspect * freeWidth) / freeHeight < 1.1;
     // A bigger sprite (the boss, a rematch) needs a wider view, or a phone cuts it off.
     const sprite = this.sprite
       ? spriteScale(this.sprite.id) * (this.frame?.rematch ? 1.08 : 1)
       : 1.2;
     const extra = Math.max(0, sprite - 1.2) * (tall ? 1.4 : 0.8);
-    const distance = Math.max(2.7 / (2 * tan), ((tall ? 4.7 : 5.3) + extra) / (2 * tan * aspect));
-    const lift = tall ? Math.min(0.45, (1 / aspect - 1) * 0.5) : 0;
-    this.cameraBase.set(0.05, 0.85 + distance * 0.26 + lift, distance);
-    this.lookBase.set(0.05, 0.75 + lift * 0.6, 0);
-    this.camera.position.copy(this.cameraBase);
-    this.camera.lookAt(this.lookBase);
-    this.camera.updateProjectionMatrix();
+    const wide = (tall ? 4.7 : 5.3) + extra;
+    const distance = Math.max(
+      (2.75 + extra) / (2 * tan * freeHeight),
+      wide / (2 * tan * aspect * freeWidth),
+    );
+    // With height to spare they stand low in the picture, and the place rises above them.
+    const view = 2 * tan * distance * freeHeight;
+    const look = view / 2 - Math.max(0.42, view * (tall ? 0.24 : 0.16));
+    this.cameraBase.set(0.03, look + Math.sin(PITCH) * distance, Math.cos(PITCH) * distance);
+    this.lookBase.set(0.03, look, 0);
+    this.haze.near = distance + 7;
+    this.haze.far = distance + 30;
+    camera.position.copy(this.cameraBase);
+    camera.lookAt(this.lookBase);
+    camera.setViewOffset(width, height, right / 2, (bottom - top) / 2, width, height);
+  }
+
+  /** The bars over the arena grow and shrink (a tip, the result): the camera glides along. */
+  private follow(dt: number, calm: boolean) {
+    const to = this.frame?.room;
+    const room = this.room;
+    if (!to || !room) return;
+    const off = Math.max(
+      Math.abs(to.top - room.top),
+      Math.abs(to.right - room.right),
+      Math.abs(to.bottom - room.bottom),
+    );
+    if (off === 0) return;
+    const share = calm || off < 0.5 ? 1 : 1 - Math.exp(-dt * 7);
+    this.room = {
+      top: room.top + (to.top - room.top) * share,
+      right: room.right + (to.right - room.right) * share,
+      bottom: room.bottom + (to.bottom - room.bottom) * share,
+    };
+    this.layout(this.camera.aspect);
   }
 
   protected override update(dt: number, now: number) {
@@ -485,6 +497,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     const sprite = this.sprite;
     if (!frame || !dragon || !sprite) return;
     const calm = this.calm;
+    this.follow(dt, calm);
     // Hit-stop: the world's clock nearly halts for a beat after a hit; the shake keeps going.
     const step = now < this.stopUntil ? dt * this.stopSlow : dt;
     this.clock += step;
@@ -502,6 +515,8 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     this.updateAttack(t, step);
     this.updateZap(t);
     this.updateCamera(now, calm);
+    this.scenery?.update(t, calm);
+    this.crowd?.update(t, step, charge > 0.76 || t - this.zapAt < 0.7, frame.phase === 'won', calm);
     this.ring.set(charge, this.spriteCenter, scale * 0.86, this.camera.quaternion, t, calm);
     this.pops.update(t);
     this.wave.update(t, this.camera.quaternion);
@@ -541,7 +556,12 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     shift -= jolt * 0.3;
     lean += jolt * 0.3;
     const squash = zapped < 0.6 ? impactSquash(t, this.zapAt, 0.28, 0.6) : stretch;
-    root.position.set(DRAGON_AT.x + shift, DRAGON_AT.y - 0.12 * size * curl, DRAGON_AT.z);
+    const entry = this.entry(calm);
+    root.position.set(
+      DRAGON_AT.x + shift - (1 - entry) * 2.6,
+      DRAGON_AT.y - 0.12 * size * curl + hopOf(entry),
+      DRAGON_AT.z,
+    );
     // Curled up, it turns a little towards the child so the tucked head and tail show.
     root.rotation.y = DRAGON_TURN - 0.35 * curl;
     root.rotation.z = napping ? 0.1 * curl : lean;
@@ -584,9 +604,10 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     const lunge = zapped < 0.4 ? Math.sin((zapped / 0.4) * Math.PI) * -0.55 : 0;
     const hop = giggle < 0.5 && !calm ? Math.sin((giggle / 0.5) * Math.PI) * 0.12 : 0;
     const tremble = windup > 0 && !calm ? Math.sin(t * 47) * 0.03 * windup : 0;
+    const entry = this.entry(calm);
     sprite.root.position.set(
-      SPRITE_AT.x + knock + lunge + tremble - windup * 0.1,
-      bob + hop + (sprite.floats ? 0.25 : 0.02),
+      SPRITE_AT.x + knock + lunge + tremble - windup * 0.1 + (1 - entry) * 2.6,
+      bob + hop + (sprite.floats ? 0.25 : 0.02) + hopOf(entry),
       SPRITE_AT.z,
     );
     // Recoil away from the dragon, a giggling wiggle, or the wind-up lean.
@@ -660,7 +681,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
         }
       }
     }
-    // Confetti showers the meadow for a while after the win.
+    // Confetti showers the place for a while after the win.
     if (frame.phase === 'won' && this.koAt > 0 && gone > 0.5 && gone < 3.2) {
       const colors = ATTACK_COLORS.rainbow;
       const n = calm ? 1 : 3;
@@ -672,6 +693,11 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
         });
       }
     }
+  }
+
+  /** How far the two have come in from the sides at the start of a duel, from 0 to 1. */
+  private entry(calm: boolean) {
+    return calm ? 1 : clamp01((this.elapsed - this.enterAt) / (ENTRANCE_SECONDS * 0.62));
   }
 
   private updateAttack(t: number, step: number) {
@@ -747,6 +773,12 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     camera.position.copy(this.cameraBase);
     this.look.copy(this.lookBase);
     if (!calm) {
+      // The entrance: from high over the place down to the two on their spots.
+      const enter = (now - this.enterAt) / ENTRANCE_SECONDS;
+      if (enter < 1) {
+        const far = 1 - smooth(enter);
+        camera.position.add(this.tmp.set(-1.6 * far, 1.5 * far, 1.8 * far));
+      }
       // The knock-out punches in toward the sprite during its slow-motion beat, then eases back.
       const punch = now - this.punchAt;
       if (punch >= 0 && punch < 1.6) {
@@ -765,4 +797,9 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
 /** How much of a shake that started at `at` is left at `now`, from 1 down to 0. */
 function shakeLeft(now: number, at: number) {
   return clamp01(1 - (now - at) / 0.4);
+}
+
+/** Three hops on the way in. */
+function hopOf(entry: number) {
+  return entry < 1 ? Math.abs(Math.sin(entry * Math.PI * 3)) * 0.34 * (1.2 - entry) : 0;
 }

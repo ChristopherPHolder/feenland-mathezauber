@@ -1,8 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 import { DragonFace } from '@feenland/ui';
 import { SpriteFace } from '../../shared/sprite-face';
+import { DuelBackdrop } from './duel-backdrop';
 import type { ArenaFrame } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';
+import { DUEL_PLACES } from './duel-places';
 
 /**
  * The flat duel arena, for devices without WebGL and for the tests: the dragon's portrait on
@@ -12,55 +14,79 @@ import { ATTACK_COLORS } from './duel-looks';
  */
 @Component({
   selector: 'app-duel-arena',
-  imports: [DragonFace, SpriteFace],
-  host: { 'aria-hidden': 'true', '[attr.data-sky]': 'frame().sky' },
+  imports: [DragonFace, DuelBackdrop, SpriteFace],
+  host: {
+    'aria-hidden': 'true',
+    '[class.is-storm]': 'frame().storm',
+    '[style.background]': 'place().ground',
+  },
   template: `
-    <svg class="ground" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice">
-      <ellipse cx="200" cy="232" rx="260" ry="70" class="grass" />
-      <ellipse cx="200" cy="214" rx="150" ry="22" class="path" />
-      <circle cx="40" cy="150" r="38" class="tree" />
-      <circle cx="360" cy="146" r="42" class="tree" />
-      <circle cx="94" cy="140" r="30" class="tree far" />
-      <circle cx="304" cy="138" r="30" class="tree far" />
-    </svg>
-    <div class="dragon" [class.is-napping]="frame().phase === 'napping'">
-      @if (picture(); as src) {
-        <img [src]="src" width="256" height="256" alt="" />
-      } @else {
-        <ui-dragon-face [colors]="frame().dragon" [form]="frame().form" />
-      }
-      @if (frame().phase === 'napping') {
-        <span class="zees"><span>Z</span><span>Z</span><span>Z</span></span>
-      }
-    </div>
-    <div
-      class="sprite"
-      [class.is-gone]="frame().phase === 'won'"
-      [class.is-boss]="frame().sprite === 'grumble'"
-      [style.--glow]="frame().phase === 'fighting' ? frame().charge : 0"
-    >
-      @if (frame().phase === 'fighting' && frame().charge > 0) {
-        <span class="ring" [class.is-high]="frame().charge > 0.72"></span>
-      }
-      @for (hit of [frame().hits]; track hit) {
-        <app-sprite-face [sprite]="frame().sprite" [class.is-hit]="hit > 0" />
-      }
-    </div>
+    <app-duel-backdrop [sprite]="frame().sprite" />
     @for (hit of [frame().hits]; track hit) {
-      @if (hit > 0) {
-        <span class="shot" [class.is-big]="frame().big" [style.--shot]="shotColor()"></span>
-        @if (frame().hit; as hit) {
-          <span class="damage" [class.is-big]="frame().big">−{{ hit.damage }}</span>
+      <svg
+        class="crowd"
+        viewBox="0 0 120 40"
+        [class.is-cheering]="hit > 0"
+        [class.is-ducking]="frame().phase === 'fighting' && frame().charge > 0.76"
+      >
+        @for (coat of place().crowd; track $index) {
+          <g [attr.transform]="'translate(' + (24 + $index * 36) + ' 36)'">
+            <g class="watcher">
+              <ellipse cy="-11" rx="11" ry="12" [attr.fill]="coat" />
+              <ellipse cy="-8" rx="6" ry="7" fill="#fff6e6" />
+              <g fill="#fff">
+                <circle cx="-4" cy="-17" r="3.4" />
+                <circle cx="4" cy="-17" r="3.4" />
+              </g>
+              <g fill="#2a2148">
+                <circle cx="-3.6" cy="-16.6" r="1.7" />
+                <circle cx="3.6" cy="-16.6" r="1.7" />
+              </g>
+            </g>
+          </g>
+        }
+      </svg>
+    }
+    <div class="fighters">
+      <div class="dragon" [class.is-napping]="frame().phase === 'napping'">
+        @if (picture(); as src) {
+          <img [src]="src" width="256" height="256" alt="" />
+        } @else {
+          <ui-dragon-face [colors]="frame().dragon" [form]="frame().form" />
+        }
+        @if (frame().phase === 'napping') {
+          <span class="zees"><span>Z</span><span>Z</span><span>Z</span></span>
+        }
+      </div>
+      <div
+        class="sprite"
+        [class.is-gone]="frame().phase === 'won'"
+        [class.is-boss]="frame().sprite === 'grumble'"
+        [style.--glow]="frame().phase === 'fighting' ? frame().charge : 0"
+      >
+        @if (frame().phase === 'fighting' && frame().charge > 0) {
+          <span class="ring" [class.is-high]="frame().charge > 0.72"></span>
+        }
+        @for (hit of [frame().hits]; track hit) {
+          <app-sprite-face [sprite]="frame().sprite" [class.is-hit]="hit > 0" />
+        }
+      </div>
+      @for (hit of [frame().hits]; track hit) {
+        @if (hit > 0) {
+          <span class="shot" [class.is-big]="frame().big" [style.--shot]="shotColor()"></span>
+          @if (frame().hit; as hit) {
+            <span class="damage" [class.is-big]="frame().big">−{{ hit.damage }}</span>
+          }
         }
       }
-    }
-    @for (zap of [frame().zaps]; track zap) {
-      @if (zap > 0) {
-        <svg class="bolt" viewBox="0 0 200 40" preserveAspectRatio="none">
-          <path d="M196 12 150 26 110 8 70 30 30 10 4 24" />
-        </svg>
+      @for (zap of [frame().zaps]; track zap) {
+        @if (zap > 0) {
+          <svg class="bolt" viewBox="0 0 200 40" preserveAspectRatio="none">
+            <path d="M196 12 150 26 110 8 70 30 30 10 4 24" />
+          </svg>
+        }
       }
-    }
+    </div>
   `,
   styles: `
     :host {
@@ -70,35 +96,36 @@ import { ATTACK_COLORS } from './duel-looks';
       min-height: 160px;
       overflow: hidden;
       border-radius: inherit;
-      --sky-top: #cfeaff;
-      --sky-low: #fdf6ff;
-      background: linear-gradient(var(--sky-top), var(--sky-low));
     }
-    :host([data-sky='dusk']) {
-      --sky-top: #ffb9a3;
-      --sky-low: #ffe6c9;
-    }
-    :host([data-sky='night']) {
-      --sky-top: #1d2557;
-      --sky-low: #5b4f9a;
-    }
-    .ground {
+    /* The place and the two in it stand in what the hearts and the deck leave free. */
+    app-duel-backdrop,
+    .fighters {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      inset: 0 0 var(--deck, 0px);
     }
-    .grass {
-      fill: #8fd28a;
+    .fighters {
+      inset: var(--top, 0px) var(--deck-side, 0px) var(--deck, 0px) 0;
+      max-width: 760px;
+      max-height: 460px;
+      margin: auto auto 0;
     }
-    .path {
-      fill: #e9dcb8;
+    :host(.is-storm) app-duel-backdrop {
+      filter: brightness(0.66) saturate(0.8);
     }
-    .tree {
-      fill: #5bb860;
+    .crowd {
+      position: absolute;
+      right: var(--deck-side, 0px);
+      bottom: calc(var(--deck, 0px) + 90px);
+      left: 0;
+      width: clamp(84px, 22%, 190px);
+      margin: auto;
+      overflow: visible;
     }
-    .tree.far {
-      fill: #79c46f;
+    .watcher {
+      transition: transform 0.2s;
+    }
+    .is-ducking .watcher {
+      transform: scale(1.15, 0.55);
     }
     .dragon,
     .sprite {
@@ -240,6 +267,12 @@ import { ATTACK_COLORS } from './duel-looks';
       .bolt {
         animation: flash 0.5s ease-out both;
       }
+      .is-cheering .watcher {
+        animation: cheer 0.35s 0.5s ease-out 2;
+      }
+      .is-cheering g:nth-child(2) .watcher {
+        animation-delay: 0.6s;
+      }
       .damage {
         animation: rise 1.1s 0.5s ease-out both;
       }
@@ -247,6 +280,11 @@ import { ATTACK_COLORS } from './duel-looks';
     @media (prefers-reduced-motion: reduce) {
       .damage {
         opacity: 1;
+      }
+    }
+    @keyframes cheer {
+      50% {
+        transform: translateY(-9px);
       }
     }
     @keyframes rise {
@@ -300,6 +338,7 @@ import { ATTACK_COLORS } from './duel-looks';
     }
     :host-context(.calm-motion) .shot,
     :host-context(.calm-motion) .sprite app-sprite-face,
+    :host-context(.calm-motion) .watcher,
     :host-context(.calm-motion) .bolt {
       animation: none;
     }
@@ -313,5 +352,6 @@ export class DuelArena {
   readonly frame = input.required<ArenaFrame>();
   /** The dragon's portrait, when the hatchery has drawn one. */
   readonly picture = input<string | undefined>(undefined);
+  protected readonly place = computed(() => DUEL_PLACES[this.frame().sprite]);
   protected readonly shotColor = computed(() => ATTACK_COLORS[this.frame().dragon.element][0]);
 }

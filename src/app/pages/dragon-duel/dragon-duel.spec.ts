@@ -51,8 +51,11 @@ const el = (fixture: ComponentFixture<DragonDuel>) => fixture.nativeElement as H
 const duel = (fixture: ComponentFixture<DragonDuel>) =>
   (fixture.componentInstance as unknown as Internals).duel;
 
+/** Starts the duel and taps the entrance away, so the sprite charges at once. */
 function start(fixture: ComponentFixture<DragonDuel>) {
   el(fixture).querySelector<HTMLButtonElement>('.start-dock button')!.click();
+  fixture.detectChanges();
+  el(fixture).querySelector('.play-area')!.dispatchEvent(new Event('pointerdown'));
   fixture.detectChanges();
 }
 
@@ -159,14 +162,14 @@ describe('Dragon Duels', () => {
   it('stops the tap-here halo once an answer is struck, so it never rings the right one alone', () => {
     const fixture = setup();
     start(fixture);
-    expect(el(fixture).querySelector('.controls.guide')).not.toBeNull();
+    expect(el(fixture).querySelector('.deck.guide')).not.toBeNull();
     tap(fixture, false);
-    expect(el(fixture).querySelector('.controls.guide')).toBeNull();
+    expect(el(fixture).querySelector('.deck.guide')).toBeNull();
     tap(fixture, false);
     tap(fixture, false);
     // Only the right answer is still open, and nothing points at it.
     expect(answers(fixture).filter((button) => !button.disabled)).toHaveLength(1);
-    expect(el(fixture).querySelector('.controls.guide')).toBeNull();
+    expect(el(fixture).querySelector('.deck.guide')).toBeNull();
   });
 
   it('charges the sprite while the child thinks and zaps a heart when it is full', () => {
@@ -178,6 +181,42 @@ describe('Dragon Duels', () => {
     fixture.detectChanges();
     expect(duel(fixture)().hearts).toBe(2);
     expect(el(fixture).querySelectorAll('.hearts .is-empty')).toHaveLength(1);
+  });
+
+  it('introduces both fighters first, and the sprite only charges afterwards', () => {
+    localStorage.setItem('feenland.duel-pace.v1', 'fast');
+    const fixture = setup('dragon-duel-2');
+    el(fixture).querySelector<HTMLButtonElement>('.start-dock button')!.click();
+    fixture.detectChanges();
+    const names = [...el(fixture).querySelectorAll('.entrance .fighter')];
+    expect(names.map((name) => name.textContent)).toEqual(['Ember', 'Puddle Pixie']);
+    vi.advanceTimersByTime(1500);
+    fixture.detectChanges();
+    expect(duel(fixture)().charge).toBe(0);
+    vi.advanceTimersByTime(1500);
+    fixture.detectChanges();
+    expect(el(fixture).querySelector('.entrance')).toBeNull();
+    expect(duel(fixture)().charge).toBeGreaterThan(0);
+  });
+
+  it('lets an answer end the entrance and count at once', () => {
+    const fixture = setup();
+    el(fixture).querySelector<HTMLButtonElement>('.start-dock button')!.click();
+    fixture.detectChanges();
+    tap(fixture, true);
+    expect(el(fixture).querySelector('.entrance')).toBeNull();
+    expect(duel(fixture)().hits).toBe(1);
+  });
+
+  it('puts the right number into the sum once it is answered', () => {
+    const fixture = setup();
+    start(fixture);
+    const { answer } = duel(fixture)().question;
+    const sum = () => el(fixture).querySelector('.sum [aria-hidden]')!.textContent;
+    expect(sum()).toContain('?');
+    tap(fixture, true);
+    expect(sum()).not.toContain('?');
+    expect(sum()).toContain(String(answer));
   });
 
   it('charges at a relaxed pace for a new player', () => {
