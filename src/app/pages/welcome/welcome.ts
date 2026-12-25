@@ -23,6 +23,9 @@ import { treasureCardText } from '../../core/treasure-card';
 import { TogetherPicture } from '../../shared/together-picture';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { ValleyStore } from '../../core/valley/valley-store';
+import { valleyCardText } from '../../core/valley/valley-card';
+import { ValleyEmblem } from '../../shared/valley-emblem';
 import { hatcheryText } from '../../core/dragons/hatchery-messages';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 const playLabels: Readonly<Record<string, MessageKey>> = {
@@ -76,6 +79,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
     EggIcon,
     DragonFace,
     TogetherPicture,
+    ValleyEmblem,
   ],
   template: ` <section class="home" aria-labelledby="welcome-title">
     <app-treasure-opening>
@@ -105,6 +109,22 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
       </div>
     </app-treasure-opening>
     <div class="contents">
+      <a
+        class="hatchery-card valley-card"
+        routerLink="/valley"
+        [class.is-ready]="valley.waiting().length > 0"
+      >
+        <app-valley-emblem class="valley-art" />
+        <span class="hatchery-copy">
+          <strong>{{ valleyText(i.locale(), 'title') }}</strong>
+          @for (line of valleyLines(); track $index) {
+            <span>{{ line }}</span>
+          }
+        </span>
+        <span class="hatchery-go"
+          >{{ valleyText(i.locale(), 'open') }}<ui-icon kind="arrow"
+        /></span>
+      </a>
       <a
         class="hatchery-card"
         routerLink="/hatchery"
@@ -270,6 +290,24 @@ export class Welcome {
   protected readonly togetherText = togetherText;
   protected readonly treasureText = treasureCardText;
   protected readonly hatchery = inject(HatcheryStore);
+  protected readonly valley = inject(ValleyStore);
+  protected readonly valleyText = valleyCardText;
+  /** What there is to do in the Dragon Valley, and who lives there. */
+  protected readonly valleyLines = computed(() => {
+    const locale = this.i.locale();
+    const text = (key: Parameters<typeof valleyCardText>[1], n = 0) =>
+      valleyCardText(locale, key, this.i.format(n));
+    if (!this.valley.valley().started) return [text('start')];
+    const seeds = this.valley.seeds();
+    const friends = this.valley.friends().length;
+    const todo = this.valley.waiting().length
+      ? text('waiting')
+      : seeds
+        ? text(seeds === 1 ? 'seed' : 'seeds', seeds)
+        : '';
+    const home = friends ? text(friends === 1 ? 'friend' : 'friends', friends) : '';
+    return [todo, home].filter(Boolean);
+  });
   protected readonly adventure = inject(AdventureStore);
   protected readonly todayHelp = computed(() => {
     const n = this.adventure.done();

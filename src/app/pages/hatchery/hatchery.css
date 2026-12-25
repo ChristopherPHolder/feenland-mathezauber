@@ -6,6 +6,15 @@
 .intro h1 {
   margin: 0;
 }
+.valley-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 18px;
+}
+.valley-link app-valley-emblem {
+  inline-size: 42px;
+}
 .intro p {
   margin: 8px 0 20px;
   max-width: 60ch;

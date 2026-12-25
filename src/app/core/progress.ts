@@ -46,10 +46,9 @@ export class ProgressService {
     this.save(progress);
     const newStars =
       (progress.stars?.[result.levelId] ?? 0) - (previous.stars?.[result.levelId] ?? 0);
-    if (newStars > 0) {
-      this.hatchery.warm(newStars * WARMTH_PER_STAR);
-      this.valley.earn(newStars, starTotal(previous));
-    }
+    if (newStars > 0) this.hatchery.warm(newStars * WARMTH_PER_STAR);
+    // A replay is told too: it won nothing, and the dialog after it says so by saying nothing.
+    this.valley.earn(Math.max(0, newStars), starTotal(previous));
     return true;
   }
   private save(progress: Progress) {

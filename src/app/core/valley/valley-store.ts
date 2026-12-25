@@ -1,4 +1,4 @@
-import { computed, Service } from '@angular/core';
+import { computed, Service, signal } from '@angular/core';
 import { saved } from '../saved';
 import { LandId, LANDS, ThingId } from './lands';
 import {
@@ -21,6 +21,8 @@ export class ValleyStore {
   readonly valley = computed(() => this.state());
   readonly saveFailed = this.state.saveFailed;
   readonly seeds = computed(() => this.state().seeds);
+  /** Seeds the last finished level brought; a replay brings none. */
+  readonly won = signal(0);
   /** Friends who live here, and how many there are to find in all. */
   readonly friends = computed(() => this.state().friends);
   readonly totalFriends = LANDS.reduce((sum, land) => sum + land.creatures.length * 2, 0);
@@ -36,6 +38,8 @@ export class ValleyStore {
 
   /** New level stars; `earlier` is how many the child had before them. */
   earn(stars: number, earlier: number) {
+    this.won.set(stars);
+    if (!stars) return;
     this.state.update((valley) => earnSeeds(valley, stars, earlier));
   }
 
