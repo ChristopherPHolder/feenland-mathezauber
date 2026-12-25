@@ -1029,10 +1029,11 @@ export class Clock {
         item.ask === 'minutes' ? this.lengthText(item, 'asked') : this.lengthText(item, 'answer');
       return { key: 'rightLength', values: { n: item.length!, time } };
     }
-    const time =
-      item.task === 'until'
-        ? `${untilMinutes(item)} ${this.t('minutesUnit')}`
-        : this.write(item.time, item);
+    if (item.task === 'until') {
+      const time = `${untilMinutes(item)} ${this.t('minutesUnit')}`;
+      return { key: item.back ? 'rightAgo' : 'rightUntil', values: { time } };
+    }
+    const time = this.write(item.time, item);
     if (item.length !== undefined) return { key: 'rightEnd', values: { time } };
     return { key: 'right', values: { event: this.eventName(item.event), time } };
   }
