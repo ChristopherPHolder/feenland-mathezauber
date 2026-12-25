@@ -21,6 +21,8 @@ import { TOTAL_STAGES as SHOWPIECES } from './pages/glass/glass-levels';
 import { GlassScores } from './pages/glass/glass-scores';
 import { TOTAL_STAGES as HOUSES } from './pages/gondola/gondola-levels';
 import { GondolaScores } from './pages/gondola/gondola-scores';
+import { DESIGN_IDS } from './pages/carpet/carpet-designs';
+import { CarpetScores } from './pages/carpet/carpet-scores';
 import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
 import { GOOD_IDS } from './pages/market/market-levels';
 import { MarketScores } from './pages/market/market-scores';
@@ -59,6 +61,7 @@ export function gameCollections(): readonly GameCollection[] {
   const bakery = inject(BakeryScores);
   const bridge = inject(BridgeScores);
   const calendar = inject(CalendarScores);
+  const carpet = inject(CarpetScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
   const fair = inject(FairScores);
@@ -118,6 +121,7 @@ export function gameCollections(): readonly GameCollection[] {
     'riddle-express': { have: express.line, total: LINE_PIECES },
     'lantern-lake': { have: lake.lit, total: ALL_LIGHTS },
     'penguin-ferry': { have: () => ferry.passengers().length, total: PASSENGERS.length },
+    'flying-carpets': { have: () => carpet.carpets().length, total: DESIGN_IDS.length },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },
   };
 

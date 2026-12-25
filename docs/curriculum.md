@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 435 selectable levels across thirty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 449 selectable levels across thirty-two games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -49,6 +49,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Riddle Express   | 4–6 riddles, the last one the big one, plus up to 2 kinds again            | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)                      |
 | The Lantern Lake     | up to 3 lakes (level 10: one big one), about 9 lanterns of the child's     | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace) |
 | The Penguin Ferry    | 4–5 crowds and the special passenger's, plus up to 2 kinds again           | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                        |
+| The Flying Carpets   | 4–6 carpets, the last one the special one, plus up to 2 kinds again        | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                      |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)       | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -535,6 +536,25 @@ Division with a remainder (issue #772), which no other game taught. The three th
 Levels 9–11 run the sum backwards, and in the fleet several answers are right. Two sizes that cannot carry a crowd are never asked, and in the tricky ones always sending the biggest ferry gets stuck, so a ferry has to be fetched back. Fetching one back costs nothing.
 
 A slip leaves the crowd where it is and says what to look at, never the number. A crowd that needed more than one try brings another of its kind back before the last one (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. All levels practise the skill `remainder`, which the parents' report counts with sharing.
+
+### The Flying Carpets: 14 levels (`pages/carpet/carpet-levels.ts`)
+
+| Topic           | Levels, easiest first                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| Fold it!        | small tables in two pieces · fold at five · fold at the ten, 11 to 13, to 19, with 6 to 9 |
+| Clever ways     | which two pieces make the carpet · one strip short of whole tens (19 × 6 = 20 × 6 − 6)    |
+| Big carpets     | whole tens from the small sum (30 × 4) · 34 × 5 · up to 98 × 9                            |
+| How long is it? | dividing past the table, with ten strips first (84 : 6) · with the tens the child chooses |
+| Folded twice    | four pieces (14 × 13) · all the tricks mixed (three stars)                                |
+
+Multiplying and dividing past the small table (issue #796), which no other game taught. A carpet is the array itself: 14 × 6 are 14 strips of 6 knots, and folding it is the distributive law.
+
+- **Every fold is right.** 14 × 6 can be 10 × 6 + 4 × 6 or 7 × 6 + 7 × 6; the game never says that a place is wrong. The ten is just the easiest one, and a golden thread marks it on every carpet. Up to 20 strips a carpet folds after every strip, longer ones only between the tens.
+- **The numbers belong to pieces.** Each piece wears its own sum, the piece that is asked for comes forward, and the pad says the sum again (`10 × 6 =`). The two colours are the same on the carpet, on the buttons and on the answer cards.
+- **The wrong pairs of level 6 are real slips:** the rest was not multiplied (10 × 6 + 4 × 1), a strip is missing or there twice, or a piece is too short.
+- **Dividing is the same picture backwards.** The knots are known and the strips are still rolled up. Any number of tens that fits may be hung up first; too many are the only slip.
+
+A slip lets the corners of the carpet droop and brings the rule for that step, never the number. A kind that needed more than one try comes back once before the last carpet, with other numbers (`MAX_COMEBACKS` 2). Folding at the ten practises `long-times`, the two dividing levels `long-share`; both count as `partial-products` in the parents' report.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

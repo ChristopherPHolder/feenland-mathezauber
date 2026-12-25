@@ -55,6 +55,8 @@ import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
 import { calendarLevels } from './pages/calendar/calendar-levels';
 import { postLevels } from './pages/post/post-levels';
 import { expressLevels } from './pages/express/express-levels';
+import { carpetLevels } from './pages/carpet/carpet-levels';
+import { CarpetScores } from './pages/carpet/carpet-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -324,6 +326,13 @@ export const worlds: readonly World[] = [
         emblem: '🐧',
         levels: ferryLevels,
       },
+      {
+        id: 'flying-carpets',
+        title: 'carpetChapter',
+        description: 'carpetChapterHelp',
+        emblem: '🧶',
+        levels: carpetLevels,
+      },
     ],
   },
   {
@@ -396,6 +405,7 @@ export function provideLevelBests(): Provider {
       inject(ExpressScores).best,
       inject(LakeScores).best,
       inject(FerryScores).best,
+      inject(CarpetScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
