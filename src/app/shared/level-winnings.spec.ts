@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { routes } from '../app.routes';
 import { AdventureStore } from '../core/adventure/adventure-store';
 import { TripStore } from '../core/valley/trip-store';
+import { VoyageStore } from '../core/valley/voyage-store';
 import { CompletionService } from '../core/completion';
 import { FactMemory } from '../core/facts/fact-memory';
 import { en } from '../core/messages/en';
@@ -64,6 +65,22 @@ describe('LevelWinnings', () => {
     };
     expect(finish()).toContain('New for your Dragon Valley: +2');
     expect(finish()).toBeUndefined();
+  });
+
+  it('says that the flying ship is finished until it sails, but not after a replay', () => {
+    const voyage = TestBed.inject(VoyageStore);
+    voyage.build(voyage.needed() - 2);
+    const finish = () => {
+      TestBed.inject(CompletionService).finish({
+        levelId: 'gondola-1',
+        completed: true,
+        mastered: false,
+        stars: 2,
+      });
+      return render().element.querySelector('ui-winnings-dialog')!.textContent;
+    };
+    expect(finish()).toContain('The flying ship is finished!');
+    expect(finish()).not.toContain('The flying ship');
   });
 
   it('says when these stars brought a dragon back from its trip', () => {

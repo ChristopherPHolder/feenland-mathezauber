@@ -25,6 +25,7 @@ import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { TripStore } from '../../core/valley/trip-store';
 import { ValleyStore } from '../../core/valley/valley-store';
+import { VoyageStore } from '../../core/valley/voyage-store';
 import { valleyCardText } from '../../core/valley/valley-card';
 import { ValleyEmblem } from '../../shared/valley-emblem';
 import { hatcheryText } from '../../core/dragons/hatchery-messages';
@@ -114,7 +115,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
       <a
         class="hatchery-card valley-card"
         routerLink="/valley"
-        [class.is-ready]="valley.waiting().length > 0 || trips.back()"
+        [class.is-ready]="valley.waiting().length > 0 || trips.back() || voyage.ready()"
       >
         <app-valley-emblem class="valley-art" />
         <span class="hatchery-copy">
@@ -294,6 +295,7 @@ export class Welcome {
   protected readonly hatchery = inject(HatcheryStore);
   protected readonly valley = inject(ValleyStore);
   protected readonly trips = inject(TripStore);
+  protected readonly voyage = inject(VoyageStore);
   protected readonly valleyText = valleyCardText;
   /** What there is to do in the Dragon Valley, and who lives there. */
   protected readonly valleyLines = computed(() => {
@@ -308,9 +310,11 @@ export class Welcome {
       ? valleyCardText(locale, 'back', this.hatchery.name(traveller))
       : this.valley.waiting().length
         ? text('waiting')
-        : seeds
-          ? text(seeds === 1 ? 'seed' : 'seeds', seeds)
-          : '';
+        : this.voyage.ready()
+          ? text('ship')
+          : seeds
+            ? text(seeds === 1 ? 'seed' : 'seeds', seeds)
+            : '';
     const home = friends ? text(friends === 1 ? 'friend' : 'friends', friends) : '';
     return [todo, home].filter(Boolean);
   });

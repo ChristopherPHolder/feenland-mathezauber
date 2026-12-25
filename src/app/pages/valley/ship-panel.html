@@ -1,0 +1,57 @@
+@if (voyage.next(); as next) {
+  <h2 tabindex="-1">{{ t(voyage.ready() ? 'done' : 'title') }}</h2>
+  <div class="next">
+    <app-valley-picture class="goal" [of]="next" />
+    <div>
+      <p>
+        {{ t('to') }} <strong>{{ name(next) }}</strong>
+      </p>
+      <p class="sr-only">{{ t('who') }}</p>
+      <p class="shapes" aria-hidden="true">
+        @for (creature of shapes(); track creature) {
+          <app-valley-picture [of]="creature" [dark]="true" />
+        }
+      </p>
+    </div>
+  </div>
+  @if (voyage.ready()) {
+    <button class="button primary sail" type="button" (click)="sail.emit()">
+      <span aria-hidden="true">⛵</span> {{ t('sail') }}
+    </button>
+  } @else {
+    <p class="sr-only">
+      {{ t('progress', { n: n(voyage.pieces()), total: n(voyage.needed()) }) }}
+    </p>
+    <div class="way" aria-hidden="true" [style.--share]="voyage.pieces() / voyage.needed()">
+      <span class="bar"></span>
+      <span class="count">⛵ {{ n(voyage.pieces()) }}/{{ n(voyage.needed()) }}</span>
+    </div>
+    <div class="foot" [class.is-extra]="lands().length > 1">
+      <p class="help"><span aria-hidden="true">⭐</span> {{ t('help') }}</p>
+      <a class="button secondary" routerLink="/games">{{ t('play') }}<ui-icon kind="arrow" /></a>
+    </div>
+  }
+} @else {
+  <h2 tabindex="-1">{{ t('all') }}</h2>
+}
+@if (lands().length > 1) {
+  <h3>{{ t('lands') }}</h3>
+  <ul class="lands">
+    @for (land of lands(); track land.id) {
+      <li>
+        <button
+          type="button"
+          [attr.aria-label]="landLabel(land)"
+          [attr.aria-current]="land.id === voyage.here() ? 'location' : null"
+          (click)="go.emit(land.id)"
+        >
+          <app-valley-picture [of]="land.id" />
+          <span class="name" aria-hidden="true">{{ name(land.id) }}</span>
+          @if (land.waiting) {
+            <span class="mark" aria-hidden="true">?</span>
+          }
+        </button>
+      </li>
+    }
+  </ul>
+}

@@ -1,10 +1,8 @@
 import { french } from '../../core/french';
 import type { Locale } from '../../core/messages';
-import type { CreatureId, ThingId } from '../../core/valley/lands';
 
 const en = {
   title: 'Dragon Valley',
-  detail: 'Plant things and see who moves in',
   dragons: 'Dragons',
   seeds: '{n} star seeds',
   seedOne: '1 star seed',
@@ -12,7 +10,6 @@ const en = {
   getSeeds: 'Win star seeds',
   friends: '{n} of {total} friends',
   trips: 'Dragon trips',
-  trip: 'Trip',
   patches: 'Places to plant',
   patchFree: 'Free place {n}',
   patchHas: '{thing}, place {n}',
@@ -47,30 +44,13 @@ const en = {
   unknown: 'A friend still to find',
   allHere: 'Everybody lives here now!',
   golden: 'Golden {name}',
-  flowers: 'Flowers',
-  mushroom: 'Toadstools',
-  berries: 'Berry bush',
-  log: 'Hollow log',
-  lantern: 'Lantern',
-  pond: 'Pond',
-  tree: 'Apple tree',
-  hive: 'Beehive',
-  bunny: 'Bunny',
-  hedgehog: 'Hedgehog',
-  duck: 'Duckling',
-  mouse: 'Mouse',
-  squirrel: 'Squirrel',
-  frog: 'Frog',
-  owl: 'Owl',
-  bear: 'Bear',
-} as const satisfies Record<ThingId | CreatureId, string> & Record<string, string>;
+} as const satisfies Record<string, string>;
 
 export type ValleyMessageKey = keyof typeof en;
 type Messages = Record<ValleyMessageKey, string>;
 
 const de: Messages = {
   title: 'Drachental',
-  detail: 'Pflanze etwas und schau, wer einzieht',
   dragons: 'Drachen',
   seeds: '{n} Sternsamen',
   seedOne: '1 Sternsamen',
@@ -78,7 +58,6 @@ const de: Messages = {
   getSeeds: 'Sternsamen holen',
   friends: '{n} von {total} Freunden',
   trips: 'Drachenreisen',
-  trip: 'Reise',
   patches: 'Plätze zum Pflanzen',
   patchFree: 'Freier Platz {n}',
   patchHas: '{thing}, Platz {n}',
@@ -113,27 +92,10 @@ const de: Messages = {
   unknown: 'Ein Freund, den du noch nicht kennst',
   allHere: 'Jetzt wohnen alle hier!',
   golden: 'Gold-{name}',
-  flowers: 'Blumen',
-  mushroom: 'Fliegenpilze',
-  berries: 'Beerenbusch',
-  log: 'Hohler Stamm',
-  lantern: 'Laterne',
-  pond: 'Teich',
-  tree: 'Apfelbaum',
-  hive: 'Bienenstock',
-  bunny: 'Hase',
-  hedgehog: 'Igel',
-  duck: 'Küken',
-  mouse: 'Maus',
-  squirrel: 'Eichhörnchen',
-  frog: 'Frosch',
-  owl: 'Eule',
-  bear: 'Bär',
 };
 
 const es: Messages = {
   title: 'Valle de los dragones',
-  detail: 'Planta cosas y mira quién viene a vivir',
   dragons: 'Dragones',
   seeds: '{n} semillas de estrella',
   seedOne: '1 semilla de estrella',
@@ -141,7 +103,6 @@ const es: Messages = {
   getSeeds: 'Ganar semillas',
   friends: '{n} de {total} amigos',
   trips: 'Viajes de dragones',
-  trip: 'Viaje',
   patches: 'Sitios para plantar',
   patchFree: 'Sitio libre {n}',
   patchHas: '{thing}, sitio {n}',
@@ -176,27 +137,10 @@ const es: Messages = {
   unknown: 'Un amigo por encontrar',
   allHere: '¡Ya viven todos aquí!',
   golden: '{name} de oro',
-  flowers: 'Flores',
-  mushroom: 'Setas',
-  berries: 'Arbusto de bayas',
-  log: 'Tronco hueco',
-  lantern: 'Farolillo',
-  pond: 'Estanque',
-  tree: 'Manzano',
-  hive: 'Colmena',
-  bunny: 'Conejito',
-  hedgehog: 'Erizo',
-  duck: 'Patito',
-  mouse: 'Ratón',
-  squirrel: 'Ardilla',
-  frog: 'Rana',
-  owl: 'Búho',
-  bear: 'Oso',
 };
 
 const fr: Messages = {
   title: 'Vallée des dragons',
-  detail: 'Plante des choses et vois qui s’installe',
   dragons: 'Dragons',
   seeds: '{n} graines d’étoile',
   seedOne: '1 graine d’étoile',
@@ -204,7 +148,6 @@ const fr: Messages = {
   getSeeds: 'Gagner des graines',
   friends: '{n} amis sur {total}',
   trips: 'Voyages de dragons',
-  trip: 'Voyage',
   patches: 'Places pour planter',
   patchFree: 'Place libre {n}',
   patchHas: '{thing}, place {n}',
@@ -239,22 +182,6 @@ const fr: Messages = {
   unknown: 'Un ami à trouver',
   allHere: 'Tout le monde habite ici maintenant !',
   golden: '{name} en or',
-  flowers: 'Fleurs',
-  mushroom: 'Champignons',
-  berries: 'Buisson de baies',
-  log: 'Tronc creux',
-  lantern: 'Lanterne',
-  pond: 'Mare',
-  tree: 'Pommier',
-  hive: 'Ruche',
-  bunny: 'Lapin',
-  hedgehog: 'Hérisson',
-  duck: 'Caneton',
-  mouse: 'Souris',
-  squirrel: 'Écureuil',
-  frog: 'Grenouille',
-  owl: 'Hibou',
-  bear: 'Ours',
 };
 
 export const valleyTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
@@ -268,23 +195,3 @@ export function valleyText(
     String(values[name] ?? ''),
   );
 }
-
-/** Where there is no 3D, and until the pictures are drawn. */
-export const VALLEY_EMOJI: Record<ThingId | CreatureId, string> = {
-  flowers: '🌼',
-  mushroom: '🍄',
-  berries: '🫐',
-  log: '🪵',
-  lantern: '🏮',
-  pond: '💧',
-  tree: '🍎',
-  hive: '🍯',
-  bunny: '🐰',
-  hedgehog: '🦔',
-  duck: '🐥',
-  mouse: '🐭',
-  squirrel: '🐿️',
-  frog: '🐸',
-  owl: '🦉',
-  bear: '🐻',
-};

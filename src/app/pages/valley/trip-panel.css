@@ -40,6 +40,10 @@ img {
   background: linear-gradient(#bfe6fb, #7cc7e8);
   font-size: 34px;
 }
+ui-loader.blank {
+  --loader-size: 44px;
+  container-type: size;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;

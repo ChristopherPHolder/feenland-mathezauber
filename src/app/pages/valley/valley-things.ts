@@ -2,6 +2,11 @@ import { Mesh } from 'three';
 import type { ThingId } from '../../core/valley/lands';
 import { SoftParts } from '../../shared/archipelago/soft-parts';
 import type { Kit } from '../../shared/three/toy-kit';
+import { CAVE_THINGS } from './models/cave';
+import type { DrawThing } from './models/face';
+import { LAGOON_THINGS } from './models/lagoon';
+import { SKY_THINGS } from './models/sky';
+import { SNOW_THINGS } from './models/snow';
 
 /*
  * What a child can plant, about a unit and a half wide with its foot at the origin. Each is baked
@@ -13,7 +18,7 @@ const BARK = '#80522e';
 const LEAF = '#58b356';
 const DEEP_LEAF = '#3f9a4c';
 
-const THINGS: Record<ThingId, (p: SoftParts) => void> = {
+const MEADOW_THINGS = {
   flowers(p) {
     p.ball(DEEP_LEAF, [0, 0.04, 0], [0.62, 0.13, 0.48]);
     const bloom = ['#ff7fb0', '#ffd23f', '#ffffff', '#b78cf5', '#ff9d5c', '#ff7fb0', '#7cc7ff'];
@@ -172,7 +177,34 @@ const THINGS: Record<ThingId, (p: SoftParts) => void> = {
     p.can('#f2e3c4', [0.2, 0.1, 0.15], 0.17, 0.2);
     p.ball('#ffb52e', [0.2, 0.2, 0.15], [0.15, 0.05, 0.15]);
   },
+} satisfies Partial<Record<ThingId, DrawThing>>;
+
+const THINGS: Record<ThingId, DrawThing> = {
+  ...MEADOW_THINGS,
+  ...LAGOON_THINGS,
+  ...SNOW_THINGS,
+  ...CAVE_THINGS,
+  ...SKY_THINGS,
 };
+
+/** What lies flat or stands like a house: no wind moves it. */
+export const FLAT_THINGS: ReadonlySet<ThingId> = new Set<ThingId>([
+  'pond',
+  'log',
+  'shells',
+  'sandcastle',
+  'chest',
+  'rowboat',
+  'lighthouse',
+  'icerink',
+  'igloo',
+  'cabin',
+  'sled',
+  'spring',
+  'cart',
+  'geode',
+  'belltower',
+]);
 
 export function buildThing(kit: Kit, id: ThingId): Mesh {
   const mesh = kit.bake(`thing:${id}`, () => {

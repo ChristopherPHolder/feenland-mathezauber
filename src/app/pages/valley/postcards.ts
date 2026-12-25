@@ -7,12 +7,14 @@ import type { PostcardScene } from './postcard-render';
 export class Postcards {
   private readonly view = inject(DOCUMENT).defaultView;
   readonly pictures = signal<Readonly<Record<string, string>>>({});
+  /** False where nothing can be drawn: the page then shows an emoji instead of a loader. */
+  readonly drawing = signal(typeof this.view?.WebGL2RenderingContext !== 'undefined');
   private readonly asked = new Set<string>();
   private queue: PostcardScene[] = [];
   private busy = false;
 
   load(scenes: readonly PostcardScene[]) {
-    if (typeof this.view?.WebGL2RenderingContext === 'undefined') return;
+    if (!this.drawing()) return;
     for (const scene of scenes) {
       if (this.asked.has(scene.key)) continue;
       this.asked.add(scene.key);
@@ -36,6 +38,7 @@ export class Postcards {
       press.close();
     } catch {
       this.queue = [];
+      this.drawing.set(false);
     }
     this.busy = false;
   }

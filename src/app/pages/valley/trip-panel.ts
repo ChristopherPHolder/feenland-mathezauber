@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DragonFace, Icon } from '@feenland/ui';
+import { DragonFace, Icon, Loader } from '@feenland/ui';
 import { WORLD_CATALOG } from '../../core/catalog';
 import { dragonById, DRAGONS } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -31,7 +31,7 @@ type View = 'trip' | 'who' | 'album' | { readonly card: Postcard; readonly fresh
  */
 @Component({
   selector: 'app-trip-panel',
-  imports: [DragonFace, Icon, RouterLink],
+  imports: [DragonFace, Icon, Loader, RouterLink],
   templateUrl: './trip-panel.html',
   styleUrl: './trip-panel.css',
 })
@@ -108,7 +108,7 @@ export class TripPanel {
     return dragon ? this.hatchery.name(dragon) : '';
   }
   protected picture({ place, dragon }: Postcard) {
-    return this.postcards.pictures()[`${place}+${dragon}`] ?? this.postcards.pictures()[place];
+    return this.postcards.pictures()[`${place}+${dragon}`];
   }
   protected line({ place, dragon }: Postcard) {
     return this.t(postcardLine(place, dragon));

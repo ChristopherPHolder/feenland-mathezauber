@@ -115,6 +115,15 @@ app-three-stage {
   background: var(--paper);
   font-size: 30px;
 }
+.who.is-ship {
+  inline-size: 130px;
+  block-size: 120px;
+  translate: -50% -50%;
+}
+.is-ship span {
+  inline-size: 46px;
+  block-size: 46px;
+}
 .friends.is-calling {
   background: var(--sun);
   animation: call 0.9s ease-in-out infinite;
@@ -158,6 +167,9 @@ app-three-stage {
   align-items: center;
   gap: 8px;
 }
+.purse {
+  gap: 6px;
+}
 .purse,
 .title-row {
   justify-content: space-between;
@@ -165,8 +177,8 @@ app-three-stage {
 .seeds {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 16px 4px 10px;
+  gap: 4px;
+  padding: 4px 12px 4px 8px;
   border-radius: 999px;
   background: var(--success-ground);
   color: var(--success-strong);
@@ -174,8 +186,9 @@ app-three-stage {
 }
 .friends,
 .shut {
+  min-inline-size: 44px;
   min-block-size: 44px;
-  padding: 0 14px;
+  padding: 0 11px;
   border: 0;
   border-radius: 999px;
   background: var(--paper);
@@ -189,7 +202,9 @@ app-three-stage {
 .friends {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 .friends[aria-pressed='true'] {
   background: var(--pink-ground);
@@ -493,6 +508,14 @@ button.need {
   .who.is-post {
     block-size: 92px;
   }
+  .who.is-ship {
+    inline-size: 80px;
+    block-size: 60px;
+  }
+  .is-ship span {
+    inline-size: 34px;
+    block-size: 34px;
+  }
   .name,
   .album button span {
     font-size: 12px;
@@ -516,6 +539,14 @@ button.need {
   }
   .who.is-post {
     block-size: 92px;
+  }
+  .who.is-ship {
+    inline-size: 80px;
+    block-size: 60px;
+  }
+  .is-ship span {
+    inline-size: 34px;
+    block-size: 34px;
   }
   .plus {
     inline-size: 26px;
