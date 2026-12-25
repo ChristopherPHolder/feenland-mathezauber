@@ -26,11 +26,14 @@ import {
   HOMES,
   LANDING,
   PATCH_SPOTS,
+  SHIP_SPOT,
   Spot,
   VALLEY_CAMERA,
 } from './valley-layout';
-import { buildEdge, buildGround, buildSoil, skyTexture } from './valley-scenery';
-import { buildThing } from './valley-things';
+import { buildEdge, buildGround, buildSea, buildSoil, SCENERY, skyTexture } from './valley-scenery';
+import { ValleyShip } from './valley-ship';
+import { buildThing, FLAT_THINGS } from './valley-things';
+import { Weather } from './valley-weather';
 
 const DRAGON_SIZE = [0.72, 0.62, 0.52];
 /** A thing grows out of the ground, and a friend jumps out of its hiding place. */
@@ -140,6 +143,9 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
   private readonly shade = new MeshStandardMaterial({ color: '#33405e', roughness: 1 });
   private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly sparks = new ParticleBurst({ capacity: 160, size: 0.16, gravity: -4 });
+  private readonly sky = new HemisphereLight();
+  private readonly ship = new ValleyShip(this.kit);
+  private weather: Weather | null = null;
   private land?: LandId;
   private readonly scenery = new Group();
   private frame?: ValleyFrame;
@@ -154,9 +160,6 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
     this.camera.position.set(...VALLEY_CAMERA.position);
     this.camera.lookAt(...VALLEY_CAMERA.target);
     this.fill.intensity = 0.5;
-    this.scene.add(new HemisphereLight('#fffaf0', '#8fbf8a', 1.35));
-    this.sun.color.set('#fff0d6');
-    this.sun.intensity = 2.2;
     this.sun.position.set(-5, 10, 5);
     this.sun.shadow.mapSize.set(2048, 2048);
     const view = this.sun.shadow.camera;
@@ -171,7 +174,7 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
     );
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.visible = false;
-    this.scene.add(this.scenery, this.ring, this.sparks);
+    this.scene.add(this.sky, this.scenery, this.ship.root, this.ring, this.sparks);
   }
 
   setState(frame: ValleyFrame) {
@@ -184,6 +187,7 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
     this.showDragons(frame.dragons);
     this.showGlobe(frame.globe);
     this.showTraveller(frame, previous);
+    this.ship.show(frame.ship, this.elapsed, fresh);
     this.ring.visible = frame.selected !== null;
     if (frame.selected !== null) {
       const [x, , z] = PATCH_SPOTS[frame.selected]!;
@@ -194,14 +198,40 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
 
   private showLand(land: LandId) {
     this.land = land;
-    for (const old of [...this.scenery.children]) this.scenery.remove(old);
+    // The ground, the sea and the sky are this land's own; everything baked belongs to the kit.
+    for (const old of [...this.scenery.children] as Mesh[]) {
+      this.scenery.remove(old);
+      if (old.material === this.kit.painted) continue;
+      old.geometry.dispose();
+      (old.material as MeshStandardMaterial).dispose();
+    }
     this.scenery.add(buildGround(land), buildEdge(this.kit, land));
+    const sea = buildSea(land);
+    if (sea) this.scenery.add(sea);
     for (const spot of PATCH_SPOTS) {
       const soil = buildSoil(this.kit, land);
       soil.position.set(...spot);
       this.scenery.add(soil);
     }
+    this.dropSky();
     this.scene.background = skyTexture(land);
+    const { above, below, glow, sun, shine } = SCENERY[land].light;
+    this.sky.color.set(above);
+    this.sky.groundColor.set(below);
+    this.sky.intensity = glow;
+    this.sun.color.set(sun);
+    this.sun.intensity = shine;
+    if (this.weather) {
+      this.scene.remove(this.weather);
+      this.weather.dispose();
+    }
+    this.weather = Weather.of(land);
+    if (this.weather) this.scene.add(this.weather);
+  }
+
+  private dropSky() {
+    const { background } = this.scene;
+    if (background && !(background instanceof Color)) background.dispose();
   }
 
   private showThings({ patches }: ValleyFrame, fresh: boolean) {
@@ -340,6 +370,15 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
       for (const { model } of this.dragons) model.cheer(t + 0.4);
       return;
     }
+    if (event.kind === 'sail') {
+      this.ship.sail(t);
+      const at = { x: SHIP_SPOT[0], y: SHIP_SPOT[1], z: SHIP_SPOT[2] + 1 };
+      for (const color of CONFETTI)
+        this.sparks.burst(at, color, this.calm ? 4 : 14, { speed: 3.6, spread: 1.2, life: 1.4 });
+      for (const { model } of this.dragons) model.cheer(t);
+      for (const figure of this.friends.values()) figure.joyAt = t + 0.2;
+      return;
+    }
     if (event.target === 'globe') {
       this.globe?.shake(t);
       return;
@@ -372,7 +411,7 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
       const grown = age < GROW ? Math.max(0.01, easeOutBack(age / GROW)) : 1;
       // A breath of wind.
       const sway = calm ? 0 : Math.sin(t * 1.3 + thing.mesh.position.x) * 0.018;
-      thing.mesh.rotation.z = thing.id === 'pond' || thing.id === 'log' ? 0 : sway;
+      thing.mesh.rotation.z = FLAT_THINGS.has(thing.id) ? 0 : sway;
       thing.mesh.scale.setScalar(calm ? 1 : grown);
     }
     for (const figure of this.friends.values()) figure.update(t, calm);
@@ -385,6 +424,8 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
     for (const { model } of this.dragons) model.update(t, true, calm);
     this.fly(t);
     this.globe?.update(dt, t, calm);
+    this.ship.update(t, calm);
+    if (!calm) this.weather?.update(t);
     const pulse = calm ? 0.8 : 0.65 + Math.sin(t * 5) * 0.3;
     this.ring.material.opacity = pulse;
     this.ring.scale.setScalar(calm ? 1 : 1 + Math.sin(t * 5) * 0.03);
@@ -392,9 +433,10 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
   }
 
   override dispose() {
-    for (const background of [this.scene.background])
-      if (background && !(background instanceof Color)) background.dispose();
+    this.dropSky();
     super.dispose();
+    this.weather?.dispose();
+    this.ship.dispose();
     this.kit.dispose();
     this.shade.dispose();
   }

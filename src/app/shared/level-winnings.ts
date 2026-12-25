@@ -26,6 +26,7 @@ import { playerText } from '../core/players/player-messages';
 import { valleyCardText } from '../core/valley/valley-card';
 import { TripStore } from '../core/valley/trip-store';
 import { ValleyStore } from '../core/valley/valley-store';
+import { VoyageStore } from '../core/valley/voyage-store';
 import { Players } from '../core/players/players';
 
 /**
@@ -76,6 +77,12 @@ import { Players } from '../core/players/players';
         <p uiWinningsGame class="seeds">
           <span aria-hidden="true">💌</span
           ><a routerLink="/valley">{{ valleyText(i.locale(), 'back', name) }}</a>
+        </p>
+      }
+      @if (seeds() && voyage.ready()) {
+        <p uiWinningsGame class="seeds">
+          <span aria-hidden="true">⛵</span
+          ><a routerLink="/valley">{{ valleyText(i.locale(), 'ship') }}</a>
         </p>
       }
       @if (players.trying()) {
@@ -147,6 +154,8 @@ export class LevelWinnings {
   /** Star seeds for the Dragon Valley: one for every star the level had not given before. */
   protected readonly seeds = computed(() => (this.players.trying() ? 0 : this.valley.won()));
   private readonly trips = inject(TripStore);
+  /** The flying ship to the next land: finished until the child sets sail. */
+  protected readonly voyage = inject(VoyageStore);
   private readonly hatchery = inject(HatcheryStore);
   /** The dragon whose trip these stars have finished. */
   protected readonly home = computed(() => {

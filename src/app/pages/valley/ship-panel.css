@@ -1,0 +1,183 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+h2,
+h3 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.2;
+}
+h3 {
+  font-size: 16px;
+}
+h2:focus {
+  outline: none;
+}
+p {
+  margin: 0;
+}
+.next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  font-size: 15px;
+  line-height: 1.25;
+}
+.next strong {
+  display: block;
+  font-size: 18px;
+}
+.goal {
+  flex: none;
+  font-size: 104px;
+}
+.shapes {
+  display: flex;
+  gap: 2px;
+  margin-block-start: 4px;
+  font-size: 40px;
+}
+.button {
+  justify-content: center;
+  min-block-size: 46px;
+}
+.sail {
+  min-block-size: 60px;
+  font-size: 22px;
+  animation: ready 1.2s ease-in-out infinite;
+}
+@keyframes ready {
+  50% {
+    transform: scale(1.03) translateY(-2px);
+  }
+}
+.way {
+  position: relative;
+  block-size: 34px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--pink);
+}
+.bar {
+  position: absolute;
+  inset: 0;
+  inline-size: max(34px, calc(var(--share) * 100%));
+  border-radius: inherit;
+  background: var(--sun);
+}
+.count {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.foot .button {
+  flex: none;
+  padding-inline: 16px;
+  font-size: 15px;
+}
+.help {
+  color: var(--muted);
+  font-size: 15px;
+}
+.lands {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lands button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 5px 2px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 46px;
+  line-height: 1;
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.lands [aria-current] {
+  border-color: var(--pink);
+  background: var(--pink-ground);
+}
+.name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  hyphens: auto;
+}
+.mark {
+  position: absolute;
+  inset: -4px -2px auto auto;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--sun);
+  font-size: 16px;
+  font-weight: 700;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 520px) and (orientation: portrait), (max-height: 520px) {
+  :host {
+    gap: 7px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  .goal {
+    font-size: 76px;
+  }
+  .shapes {
+    font-size: 32px;
+  }
+  .lands button {
+    font-size: 34px;
+  }
+  h3 {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sail {
+    animation: none;
+  }
+}

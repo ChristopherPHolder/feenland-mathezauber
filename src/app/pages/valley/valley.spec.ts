@@ -1,11 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LANDS } from '../../core/valley/lands';
 import { TripStore } from '../../core/valley/trip-store';
 import { ValleyStore } from '../../core/valley/valley-store';
+import { VoyageStore } from '../../core/valley/voyage-store';
 import { ValleyPage } from './valley';
-import { VALLEY_EMOJI, valleyTranslations } from './valley-messages';
+import { VALLEY_NAMES } from './valley-names';
 
 const seed = (valley: object) =>
   localStorage.setItem(
@@ -137,11 +138,46 @@ describe('the Dragon Valley page', () => {
     expect(element.querySelectorAll('app-trip-panel .album li')).toHaveLength(1);
   });
 
+  it('builds the ship piece by piece, and sails to the next land and back', () => {
+    seed({ friends: ['bunny'], lands: { lagoon: patches('shells', 'sandcastle') } });
+    const { element, tap } = open();
+    const voyage = TestBed.inject(VoyageStore);
+    voyage.build(24);
+    TestBed.tick();
+    tap('The flying ship: 24 of 25 pieces');
+    expect(element.textContent).toContain('Sunny lagoon');
+    expect(element.textContent).not.toContain('Set sail!');
+    voyage.build(3);
+    TestBed.tick();
+    vi.useFakeTimers();
+    try {
+      tap(/Set sail!/);
+      expect(voyage.here()).toBe('meadow');
+      vi.runAllTimers();
+      TestBed.tick();
+      expect(voyage.here()).toBe('lagoon');
+      expect(element.textContent).toContain('Hello, new land!');
+      tap('Look around');
+      // Another land, other friends; what the ship did not need starts the next one.
+      expect(element.textContent).toContain('0/16');
+      tap('Somebody is hiding here. Who is it?');
+      expect(element.textContent).toContain('Crab lives in your valley now.');
+      tap('The flying ship: 2 of 40 pieces');
+      tap('Go to: Green meadow');
+      vi.runAllTimers();
+      TestBed.tick();
+      expect(voyage.here()).toBe('meadow');
+      expect(element.textContent).toContain('1/16');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('has a name in every language and an emoji for every thing and creature', () => {
     for (const land of LANDS)
-      for (const { id } of [...land.things, ...land.creatures]) {
-        expect(VALLEY_EMOJI[id], id).toBeTruthy();
-        for (const texts of Object.values(valleyTranslations)) expect(texts[id], id).toBeTruthy();
+      for (const { id } of [land, ...land.things, ...land.creatures]) {
+        expect(VALLEY_NAMES[id], id).toHaveLength(5);
+        for (const text of VALLEY_NAMES[id]) expect(text, id).toBeTruthy();
       }
   });
 });

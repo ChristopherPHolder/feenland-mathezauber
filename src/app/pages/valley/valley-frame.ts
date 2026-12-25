@@ -12,9 +12,10 @@ export interface ValleyDragon {
 /** Something that just happened, for the scene to celebrate; a new number plays it once. */
 export interface ValleyEvent {
   readonly n: number;
-  /** A patch planted or put on, a friend found, somebody (or the globe) petted, a trip begun. */
-  readonly kind: 'plant' | 'meet' | 'pet' | 'depart';
-  /** A patch number, a friend's id, a dragon's or `globe`. */
+  /** A patch planted or put on, a friend found, somebody (or the globe) petted, a trip begun,
+   * the ship on its way to the next land. */
+  readonly kind: 'plant' | 'meet' | 'pet' | 'depart' | 'sail';
+  /** A patch number, a friend's id, a dragon's, `globe` or a land. */
   readonly target: number | string;
 }
 
@@ -32,5 +33,7 @@ export interface ValleyFrame {
   readonly traveller: (ValleyDragon & { readonly back: boolean }) | null;
   /** The place inside the snow globe. */
   readonly globe: string | null;
+  /** How much of the flying ship is built, 0 to 1. */
+  readonly ship: number;
   readonly event: ValleyEvent | null;
 }

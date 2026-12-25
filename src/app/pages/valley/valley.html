@@ -1,7 +1,7 @@
 <section class="game valley" aria-labelledby="valley-title">
   <app-game-header
     [title]="t('title')"
-    [detail]="t('detail')"
+    [detail]="t(land())"
     titleId="valley-title"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -51,6 +51,18 @@
           <span aria-hidden="true">?</span>
         </button>
       }
+      @if (voyage.ready() && !sailing()) {
+        <button
+          class="who is-ship"
+          type="button"
+          [style.left.%]="mooring.left"
+          [style.top.%]="mooring.top"
+          [attr.aria-label]="shipLabel()"
+          (click)="toggle('ship')"
+        >
+          <span aria-hidden="true">⛵</span>
+        </button>
+      }
       @if (trips.back()) {
         <button
           class="who is-post"
@@ -94,7 +106,20 @@
           } @else if (trips.out(); as trip) {
             <span aria-hidden="true">🐉</span>{{ n(trip.legs) }}/{{ n(trip.needed) }}
           } @else {
-            <span aria-hidden="true">🏝️</span>{{ t('trip') }}
+            <span aria-hidden="true">🏝️</span>
+          }
+        </button>
+        <button
+          class="friends"
+          type="button"
+          [class.is-calling]="voyage.ready() && !sailing()"
+          [attr.aria-label]="shipLabel()"
+          [attr.aria-pressed]="panel() === 'ship'"
+          (click)="toggle('ship')"
+        >
+          <span aria-hidden="true">⛵</span>
+          @if (voyage.next() && !voyage.ready()) {
+            {{ n(voyage.pieces()) }}/{{ n(voyage.needed()) }}
           }
         </button>
       </div>
@@ -109,6 +134,18 @@
           </div>
         </div>
         <button class="button primary" type="button" (click)="close()">{{ t('onward') }}</button>
+      } @else if (panel() === 'arrived') {
+        <div class="met">
+          <app-valley-picture [of]="land()" />
+          <div>
+            <p class="badge">{{ ship('welcome') }}</p>
+            <h2 #heading tabindex="-1">{{ t(land()) }}</h2>
+            <p>{{ ship('plant') }}</p>
+          </div>
+        </div>
+        <button class="button primary" type="button" (click)="close()">{{ ship('start') }}</button>
+      } @else if (panel() === 'ship') {
+        <app-ship-panel (sail)="setSail()" (go)="goTo($event)" />
       } @else if (panel() === 'trips') {
         <app-trip-panel (sent)="depart($event)" (opened)="arrived($event)" (globe)="shake()" />
       } @else if (panel() === 'album') {
@@ -248,5 +285,6 @@
       }
     </aside>
   </div>
+  <app-cloud-wipe [closed]="covered()" />
   <p class="sr-only" role="status">{{ notice() }}</p>
 </section>

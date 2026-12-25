@@ -63,3 +63,20 @@ globe. Stars won while nobody is out are a tail wind of up to three legs for the
 
 A place is a game's chapter id, so **a new game is a new place by itself**. Its postcard and globe
 are drawn from its landmark and climate in `shared/archipelago`; only ids are saved.
+
+### The flying ship and the lands
+
+`core/valley/voyage.ts` has the rules. Every new level star is also one piece of a flying ship, which
+hovers behind the land as a pale outline and turns real part by part. A finished ship sails to the
+next land when the child says so: the meadow, the lagoon (25 pieces), the snow land (40), the crystal
+cave (55) and the sky isle (70). A land that is open stays open, the ship panel goes back and forth,
+and pieces a ship did not need start the next one.
+
+Every land has its own eight things, eight creatures and their golden twins. To add one:
+
+1. `core/valley/lands.ts`: its things with prices and its creatures with what they like, and one more
+   number in `SHIP_PIECES`.
+2. `pages/valley/models/`: a model per thing and creature. A creature draws itself in the two
+   colours it is given, so its golden twin comes for free; the animals games share need no model.
+3. `valley-names.ts` (names and emoji), `SCENERY` in `valley-scenery.ts` (ground, plants, light, and
+   what lies round it) and the three things on its little picture in `valley-picture-render.ts`.

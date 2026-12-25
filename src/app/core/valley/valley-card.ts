@@ -11,6 +11,7 @@ const en = {
   friend: '1 friend lives here',
   open: 'Look',
   back: '{n} is back with a postcard!',
+  ship: 'The flying ship is finished!',
   won: 'New for your Dragon Valley: {n}',
 };
 type Key = keyof typeof en;
@@ -26,6 +27,7 @@ const TEXTS: Record<Locale, Record<Key, string>> = {
     friend: '1 Freund wohnt hier',
     open: 'Ansehen',
     back: '{n} ist mit einer Postkarte zurück!',
+    ship: 'Das fliegende Schiff ist fertig!',
     won: 'Neu für dein Drachental: {n}',
   },
   es: {
@@ -38,6 +40,7 @@ const TEXTS: Record<Locale, Record<Key, string>> = {
     friend: '1 amigo vive aquí',
     open: 'Ver',
     back: '¡{n} ha vuelto con una postal!',
+    ship: '¡El barco volador está listo!',
     won: 'Para tu valle de los dragones: {n}',
   },
   fr: french({
@@ -50,6 +53,7 @@ const TEXTS: Record<Locale, Record<Key, string>> = {
     friend: '1 ami habite ici',
     open: 'Voir',
     back: '{n} est de retour avec une carte postale !',
+    ship: 'Le bateau volant est prêt !',
     won: 'Pour ta vallée des dragons : {n}',
   }),
 };

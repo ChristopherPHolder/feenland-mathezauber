@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   signal,
@@ -25,9 +26,13 @@ import {
 } from '../../core/valley/valley';
 import { TripStore } from '../../core/valley/trip-store';
 import { ValleyStore } from '../../core/valley/valley-store';
+import { VoyageStore } from '../../core/valley/voyage-store';
 import { DragonPortraits } from '../../shared/dragon-portraits';
 import { GameHeader } from '../../shared/game-header';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { CLOUDS_CLOSE, CloudWipe } from './cloud-wipe';
+import { ShipMessageKey, shipText } from './ship-messages';
+import { ShipPanel } from './ship-panel';
 import { tripText } from './trip-messages';
 import { TripPanel } from './trip-panel';
 import type { ValleyEvent, ValleyFrame } from './valley-frame';
@@ -40,10 +45,12 @@ import {
   NICE_ORDER,
   PATCH_SPOTS,
   project,
+  SHIP_SPOT,
   Spot,
   VALLEY_ASPECT,
 } from './valley-layout';
 import { ValleyMessageKey, valleyText } from './valley-messages';
+import { NamedId, nameOf, VALLEY_NAMES } from './valley-names';
 import { ValleyPicture } from './valley-picture';
 import { ValleyPictures } from './valley-pictures';
 import { ValleySounds } from './valley-sounds';
@@ -52,8 +59,10 @@ import { ValleySounds } from './valley-sounds';
 const WISHES = 3;
 /** How near a tap has to be to somebody to pet them, in heights of the picture. */
 const REACH = 0.11;
+/** How long the finished ship flies before the clouds close, in milliseconds. */
+const CAST_OFF = 1500;
 
-type Panel = 'wishes' | 'album' | 'trips' | { readonly met: FriendId };
+type Panel = 'wishes' | 'album' | 'trips' | 'ship' | 'arrived' | { readonly met: FriendId };
 
 const share = (spot: Spot) => {
   const { x, y } = project(spot);
@@ -64,10 +73,21 @@ const share = (spot: Spot) => {
  * The Dragon Valley: new level stars are seeds, seeds buy things to plant, and whoever likes what
  * grows moves in for good. The wishes show what each friend still misses; a tap on it plants it.
  * Or tap a patch of earth and choose. The 3D valley only draws; every patch is a button over it.
+ * The flying ship behind the land leads to the next one, and later back and forth.
  */
 @Component({
   selector: 'app-valley',
-  imports: [DragonFace, GameHeader, Icon, RouterLink, ThreeStage, TripPanel, ValleyPicture],
+  imports: [
+    CloudWipe,
+    DragonFace,
+    GameHeader,
+    Icon,
+    RouterLink,
+    ShipPanel,
+    ThreeStage,
+    TripPanel,
+    ValleyPicture,
+  ],
   templateUrl: './valley.html',
   styleUrl: './valley.css',
   providers: [ValleySounds],
@@ -76,10 +96,17 @@ export class ValleyPage {
   protected readonly store = inject(ValleyStore);
   protected readonly sounds = inject(ValleySounds);
   protected readonly trips = inject(TripStore);
+  protected readonly voyage = inject(VoyageStore);
   protected readonly portraits = inject(DragonPortraits);
+  private readonly pictures = inject(ValleyPictures);
   private readonly hatchery = inject(HatcheryStore);
   private readonly i = inject(LocaleService);
-  protected readonly land = signal<LandId>('meadow');
+  protected readonly land = this.voyage.here;
+  /** The clouds are closed: the land behind them changes. */
+  protected readonly covered = signal(false);
+  /** On the way to another land. */
+  protected readonly sailing = signal(false);
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   protected readonly panel = signal<Panel>('wishes');
   /** The patch the child has tapped. */
   protected readonly selected = signal<number | null>(null);
@@ -92,6 +119,7 @@ export class ValleyPage {
   private readonly stage = viewChild.required(ThreeStage);
   private readonly tripPanel = viewChild(TripPanel);
   protected readonly landing = share(LANDING);
+  protected readonly mooring = share(SHIP_SPOT);
   /** The 3D valley draws the things; until then the buttons show their pictures. */
   protected readonly is3d = computed(() => this.stage().ready());
 
@@ -162,6 +190,7 @@ export class ValleyPage {
     dragons: this.dragons(),
     traveller: this.traveller(),
     globe: this.trips.globe(),
+    ship: this.voyage.next() ? this.voyage.pieces() / this.voyage.needed() : 1,
     event: this.event(),
   }));
   protected readonly loadWorld = earlyWorld<ValleyFrame>(() =>
@@ -170,11 +199,23 @@ export class ValleyPage {
 
   constructor() {
     this.store.open(inject(ProgressService).totalStars());
-    inject(ValleyPictures).load(this.land());
+    this.pictures.load(this.land());
+    inject(DestroyRef).onDestroy(() => this.timers.forEach(clearTimeout));
   }
 
-  protected t(key: ValleyMessageKey, values: Record<string, string | number> = {}) {
-    return valleyText(this.i.locale(), key, values);
+  protected t(key: ValleyMessageKey | NamedId, values: Record<string, string | number> = {}) {
+    const locale = this.i.locale();
+    return key in VALLEY_NAMES
+      ? nameOf(locale, key as NamedId)
+      : valleyText(locale, key as ValleyMessageKey, values);
+  }
+  protected ship(key: ShipMessageKey, values: Record<string, string | number> = {}) {
+    return shipText(this.i.locale(), key, values);
+  }
+  protected shipLabel() {
+    const [n, total] = [this.n(this.voyage.pieces()), this.n(this.voyage.needed())];
+    if (!this.voyage.next()) return this.ship('label');
+    return this.voyage.ready() ? this.ship('done') : this.ship('progress', { n, total });
   }
   protected n(value: number) {
     return this.i.format(value);
@@ -297,7 +338,7 @@ export class ValleyPage {
     this.panel.set('wishes');
   }
 
-  protected toggle(panel: 'album' | 'trips') {
+  protected toggle(panel: 'album' | 'trips' | 'ship') {
     this.portraits.load();
     const open = this.panel() === panel;
     this.close();
@@ -334,6 +375,56 @@ export class ValleyPage {
     this.sounds.play('snow');
   }
 
+  /** The finished ship takes everybody to the next land. */
+  protected setSail() {
+    const land = this.voyage.next();
+    if (!land || !this.voyage.ready() || this.sailing()) return;
+    this.close();
+    this.happen('sail', land);
+    this.sounds.play('sail');
+    this.notice.set(this.ship('off'));
+    this.pictures.loadLands([land]);
+    this.travel(CAST_OFF, () => {
+      this.voyage.sail();
+      this.panel.set('arrived');
+      this.sounds.play('meet', 0, 0.6);
+    });
+  }
+
+  /** Back to a land the child has been to. */
+  protected goTo(land: LandId) {
+    if (this.sailing()) return;
+    if (land === this.land()) return this.close();
+    this.sounds.play('snow');
+    this.travel(0, () => this.voyage.goTo(land));
+  }
+
+  /** The clouds close, the land changes behind them, and they open again. */
+  private travel(delay: number, arrive: () => void) {
+    this.sailing.set(true);
+    this.later(delay, () => this.covered.set(true));
+    this.later(delay + CLOUDS_CLOSE, () => {
+      this.close();
+      arrive();
+      this.pictures.load(this.land());
+      this.notice.set(this.ship('here', { land: this.t(this.land()) }));
+    });
+    // The new land is built while nobody sees it.
+    this.later(delay + CLOUDS_CLOSE + 350, () => {
+      this.covered.set(false);
+      this.sailing.set(false);
+      this.focusHeading();
+    });
+  }
+
+  private later(delay: number, run: () => void) {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      run();
+    }, delay);
+    this.timers.add(timer);
+  }
+
   protected pet(id: string, name: string) {
     this.happen('pet', id);
     this.sounds.play('pet', name.length);
@@ -347,8 +438,8 @@ export class ValleyPage {
     const x = (event.clientX - left) / width;
     const y = (event.clientY - top) / height;
     // Figures stand on their spot, so their middle is a little above it.
-    const away = (spot: Spot) => {
-      const at = project([spot[0], 0.45, spot[2]]);
+    const away = (spot: Spot, middle = 0.45) => {
+      const at = project([spot[0], middle, spot[2]]);
       return Math.hypot((at.x - x) * VALLEY_ASPECT, at.y - y);
     };
     const near = [
@@ -366,6 +457,7 @@ export class ValleyPage {
     if (this.trips.globe() && away(GLOBE_SPOT) < REACH && away(GLOBE_SPOT) < (near?.away ?? 1))
       this.shake();
     else if (near && near.away < REACH) this.pet(near.id, near.name);
+    else if (away(SHIP_SPOT, SHIP_SPOT[1]) < REACH * 1.5) this.toggle('ship');
   }
 
   private home(friend: FriendId): Spot {

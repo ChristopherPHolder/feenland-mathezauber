@@ -1,10 +1,10 @@
 import { Component, computed, inject, input } from '@angular/core';
-import type { ThingId } from '../../core/valley/lands';
-import { creatureOf, FriendId } from '../../core/valley/valley';
-import { VALLEY_EMOJI } from './valley-messages';
+import type { LandId, ThingId } from '../../core/valley/lands';
+import type { FriendId } from '../../core/valley/valley';
+import { emojiOf, NamedId } from './valley-names';
 import { ValleyPictures } from './valley-pictures';
 
-/** A small picture of a thing or a friend; `dark` keeps who it is a secret. Decorative. */
+/** A small picture of a thing, a friend or a whole land; `dark` keeps who it is a secret. Decorative. */
 @Component({
   selector: 'app-valley-picture',
   template: `@if (picture(); as src) {
@@ -34,12 +34,11 @@ import { ValleyPictures } from './valley-pictures';
   host: { 'aria-hidden': 'true', '[class.is-dark]': 'dark()' },
 })
 export class ValleyPicture {
-  readonly of = input.required<ThingId | FriendId>();
+  readonly of = input.required<ThingId | FriendId | LandId>();
   readonly dark = input(false);
   private readonly pictures = inject(ValleyPictures);
   protected readonly picture = computed(() => this.pictures.all()[this.of()]);
   protected readonly emoji = computed(() => {
-    const id = this.of();
-    return VALLEY_EMOJI[id as ThingId] ?? VALLEY_EMOJI[creatureOf(id as FriendId)];
+    return emojiOf(this.of().replace(/-gold$/, '') as NamedId);
   });
 }

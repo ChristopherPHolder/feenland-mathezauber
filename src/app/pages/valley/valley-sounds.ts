@@ -18,7 +18,9 @@ export type ValleySound =
   | 'pet'
   /** A dragon takes off, and snow whirls in the globe. */
   | 'fly'
-  | 'snow';
+  | 'snow'
+  /** The ship casts off. */
+  | 'sail';
 
 const STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
 
@@ -79,6 +81,14 @@ const VOICES: Record<ValleySound, Voice> = {
   snow: (s, at, key) => {
     [16, 14, 12, 9, 7].forEach((step, n) =>
       s.synth.note('kalimba', s.out, at + n * 0.1, key + step, 0.4, 0.45),
+    );
+  },
+  // A bell, wind in the sail, and a tune that climbs away.
+  sail: (s, at, key) => {
+    [0, 0.3].forEach((late) => s.synth.note('marimba', s.out, at + late, key + 12, 0.5, 0.7));
+    s.synth.hiss(s.out, at + 0.5, 0.9, 520, 0.12, 'lowpass', 0.8, 0.3);
+    [0, 4, 7, 9, 12].forEach((step, n) =>
+      s.synth.note('flute', s.out, at + 0.55 + n * 0.17, key + step, 0.45, 0.4),
     );
   },
   pet: (s, at, key, level) => {

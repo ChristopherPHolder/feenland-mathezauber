@@ -2,6 +2,8 @@
   <figure class="postcard" [class.is-fresh]="open.fresh">
     @if (picture(open.card); as src) {
       <img [src]="src" width="480" height="360" alt="" />
+    } @else if (postcards.drawing()) {
+      <ui-loader class="blank" [bare]="true" aria-hidden="true" />
     } @else {
       <span class="blank" aria-hidden="true">🏝️</span>
     }
@@ -26,6 +28,8 @@
         <button type="button" [class.is-shown]="trips.globe() === card.place" (click)="look(card)">
           @if (picture(card); as src) {
             <img [src]="src" width="480" height="360" alt="" />
+          } @else if (postcards.drawing()) {
+            <ui-loader class="blank" [bare]="true" aria-hidden="true" />
           } @else {
             <span class="blank" aria-hidden="true">🏝️</span>
           }
@@ -81,6 +85,8 @@
     <span class="goal" aria-hidden="true">
       @if (postcards.pictures()[trip.place]; as src) {
         <img [src]="src" width="480" height="360" alt="" />
+      } @else if (postcards.drawing()) {
+        <ui-loader class="blank" [bare]="true" aria-hidden="true" />
       } @else {
         <span class="blank">🏝️</span>
       }
@@ -133,6 +139,8 @@
         >
           @if (postcards.pictures()[place]; as src) {
             <img [src]="src" width="480" height="360" alt="" />
+          } @else if (postcards.drawing()) {
+            <ui-loader class="blank" [bare]="true" aria-hidden="true" />
           } @else {
             <span class="blank" aria-hidden="true">🏝️</span>
           }
