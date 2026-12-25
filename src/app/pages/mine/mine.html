@@ -417,7 +417,12 @@
                             "
                             (click)="fusePile(place)"
                           >
-                            {{ t(pileKey(place, 'fuse')) }}
+                            <span class="regroup-words">{{ t(pileKey(place, 'fuse')) }}</span>
+                            <span class="regroup-picture" aria-hidden="true">
+                              10 <app-mine-piece [place]="place" />
+                              <ui-icon kind="arrow" />
+                              <app-mine-piece [place]="pileAbove(place)" />
+                            </span>
                           </button>
                         }
                       </div>
@@ -446,7 +451,12 @@
                             "
                             (click)="crackPile(place)"
                           >
-                            {{ t(pileKey(place, 'crack')) }}
+                            <span class="regroup-words">{{ t(pileKey(place, 'crack')) }}</span>
+                            <span class="regroup-picture" aria-hidden="true">
+                              <app-mine-piece [place]="place" />
+                              <ui-icon kind="arrow" />
+                              10 <app-mine-piece [place]="pileBelow(place)" />
+                            </span>
                           </button>
                         }
                       </div>

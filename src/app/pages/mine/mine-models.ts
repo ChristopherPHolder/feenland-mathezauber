@@ -226,6 +226,23 @@ export class Cart {
       this.body.add(frame);
       this.frames.push(frame as unknown as Mesh);
     }
+    // A sign under each compartment shows its piece, so the piles match the pads below the scene.
+    const board = kit.mat('#fff0cf', { roughness: 0.9 });
+    for (const place of [0, 1, 2, 3].slice(0, places) as Place[]) {
+      const sign = new Group();
+      const tint = [PILE_TINT.gem, PILE_TINT.bar, PILE_TINT.block, '#c46f00'][place];
+      const glow = { emissive: tint, emissiveIntensity: 0.28, roughness: 0.3 };
+      const piece = new Mesh(kit.itemGeometry(place), kit.mat(tint, glow));
+      piece.scale.setScalar([0.95, 0.3, 0.3, 0.3][place]);
+      if (place === 1) piece.rotation.y = Math.PI / 2;
+      if (place === 2) piece.rotation.z = Math.PI / 2;
+      piece.position.y = 0.04;
+      sign.add(kit.block(board, 0.46, 0.04, 0.24), piece);
+      // Leaning out from the rim, so the camera above reads it.
+      sign.position.set(this.columnX(place), height * 0.62, depth / 2 + 0.17);
+      sign.rotation.x = 0.75;
+      this.body.add(sign);
+    }
     // A raised inner floor: the piles heap at the rim, where the camera can count them.
     this.items.position.y = height - 0.16;
     this.body.add(kit.block(dark, width, 0.04, depth, 0, height - 0.18, 0));
