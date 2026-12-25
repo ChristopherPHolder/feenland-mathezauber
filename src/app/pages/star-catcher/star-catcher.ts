@@ -21,7 +21,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CollectionRow, Icon, LevelRow, PaceChooser, TimeTrack } from '@feenland/ui';
+import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { whenSceneShows } from '../../shared/three/scene-loading';
@@ -143,6 +143,7 @@ const LAST_DUST = 0.9;
     StarPicture,
     StarReward,
     PaceChooser,
+    PlayBar,
     TimeTrack,
   ],
   providers: [GameMusic, StarSounds],

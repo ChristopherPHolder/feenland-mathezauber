@@ -25,6 +25,7 @@ import {
   LevelRow,
   PaceChooser,
   type PaceOption,
+  PlayBar,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { saved } from '../../core/saved';
@@ -96,6 +97,13 @@ type Feedback =
 const TICK_MS = 100;
 /** Set once the "where do I start?" film has been shown on this device. */
 const START_DEMO_KEY = 'feenland.number-wall.start-demo';
+/** The film for a level: its own step, or where to start on a wall with gaps above and below. */
+function demoFor(level: WallLevel): WallDemoKind {
+  const { pattern } = rulesFor(level);
+  if (pattern === 'mixed') return 'start';
+  return pattern === 'top' || pattern === 'buildUp' ? 'up' : 'down';
+}
+
 @Component({
   selector: 'app-number-wall',
   imports: [
@@ -114,6 +122,7 @@ const START_DEMO_KEY = 'feenland.number-wall.start-demo';
     WallReward,
     WallStartDemo,
     CoachDialog,
+    PlayBar,
     ThreeStage,
     NgOptimizedImage,
   ],
@@ -169,14 +178,7 @@ export class NumberWallComponent {
     levels.find((level) => !this.store.hasStar(level)) ?? levels[0]!,
   );
   /** The start screen's film: the level's own step, or where to start on mixed walls. */
-  protected readonly demoKind = computed<WallDemoKind>(() => {
-    const pattern = rulesFor(this.chosen()).pattern;
-    return pattern === 'mixed'
-      ? 'start'
-      : pattern === 'top' || pattern === 'buildUp'
-        ? 'up'
-        : 'down';
-  });
+  protected readonly demoKind = computed(() => demoFor(this.chosen()));
   protected readonly stars = [1, 2, 3] as const;
   protected readonly confetti = Array.from({ length: 12 }, (_, index) => index);
   /** Walls in the current level's run, not counting a fix-up wall at the end. */
@@ -201,6 +203,8 @@ export class NumberWallComponent {
       this.wallIndex() + 1 >= this.walls().length &&
       !!wallToFixUp(this.walls(), this.wallMissCounts()),
   );
+  /** The film behind the "?" while a level is played. */
+  protected readonly playedDemo = computed(() => demoFor(this.level()));
   /** The levels that hide bricks above and below: finding where to start is the new step. */
   protected readonly findsStart = computed(() => rulesFor(this.level()).pattern === 'mixed');
   /** The "where do I start?" film is open; the troll waits and the keys rest. */
@@ -471,7 +475,7 @@ export class NumberWallComponent {
   protected closeStartDemo() {
     if (!this.coaching()) return;
     this.coaching.set(false);
-    this.startDemoSeen.set(true);
+    if (this.findsStart()) this.startDemoSeen.set(true);
     this.startTroll();
     this.scene()?.nativeElement.focus({ preventScroll: true });
   }

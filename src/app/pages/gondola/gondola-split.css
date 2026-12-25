@@ -5,20 +5,22 @@
   display: block;
   --thumb: 52px;
   --token: 72px;
+  /* Room for the knob below the bunnies, so that it hides nobody's face. */
+  --knob: 20px;
 }
 .row {
   position: relative;
   width: 100%;
   max-width: calc(var(--n) * 68px + var(--thumb));
   margin: 0 auto;
-  padding: 10px calc(var(--thumb) / 2) 6px;
+  padding: 10px calc(var(--thumb) / 2) calc(6px + var(--knob));
   box-sizing: border-box;
   touch-action: none;
 }
 .first-band {
   position: absolute;
   top: 4px;
-  bottom: 0;
+  bottom: var(--knob);
   left: calc(var(--thumb) / 2);
   width: calc((100% - var(--thumb)) * var(--split) / var(--n));
   border-radius: 18px;
@@ -104,8 +106,13 @@
   border: 0;
   border-radius: 16px;
   background:
-    linear-gradient(90deg, transparent 38%, var(--pink) 38% 62%, transparent 62%),
-    radial-gradient(circle at 50% 50%, var(--paper) 0 13px, var(--pink) 13px 17px, transparent 18px);
+    radial-gradient(
+      circle at 50% calc(100% - 17px),
+      var(--paper) 0 10px,
+      var(--pink) 11px 16px,
+      transparent 17px
+    ),
+    linear-gradient(var(--pink) 0 0) 50% 0 / 8px calc(100% - 20px) no-repeat;
   box-shadow: none;
 }
 .handle::-moz-range-track {
@@ -119,8 +126,13 @@
   border: 0;
   border-radius: 16px;
   background:
-    linear-gradient(90deg, transparent 38%, var(--pink) 38% 62%, transparent 62%),
-    radial-gradient(circle at 50% 50%, var(--paper) 0 13px, var(--pink) 13px 17px, transparent 18px);
+    radial-gradient(
+      circle at 50% calc(100% - 17px),
+      var(--paper) 0 10px,
+      var(--pink) 11px 16px,
+      transparent 17px
+    ),
+    linear-gradient(var(--pink) 0 0) 50% 0 / 8px calc(100% - 20px) no-repeat;
 }
 .handle:focus-visible {
   outline: 3px solid var(--focus);
@@ -140,9 +152,15 @@
 @media (orientation: landscape) and (max-height: 520px) {
   :host {
     --token: 48px;
+    --knob: 12px;
   }
   .row {
     padding-top: 8px;
+  }
+}
+@media (orientation: portrait) and (max-height: 780px) {
+  :host {
+    --knob: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

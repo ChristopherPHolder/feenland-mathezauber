@@ -328,6 +328,7 @@ export const en = {
   wallDemoTitle: 'Where do I start?',
   wallDemoGo: 'Let’s build!',
   wallDemoOpen: 'Show me where to start',
+  wallShowTrick: 'Show me the trick',
   wallDemoNotYet: 'Not this one yet',
   wallDemoThisOne: 'This one: both bricks are there',
   wallDemoFound: 'Found it!',

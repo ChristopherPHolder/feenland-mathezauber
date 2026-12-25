@@ -52,29 +52,6 @@
   }
 }
 
-/* ? opens the film again at any time */
-.how-to {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: auto;
-  border: 2px solid var(--violet);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--violet);
-  font: 600 24px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
-.how-to:hover {
-  background: var(--ground);
-}
-.how-to:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 .how-to-dialog {
   width: min(420px, calc(100vw - 32px));
   padding: 20px;
