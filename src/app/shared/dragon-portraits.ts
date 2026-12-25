@@ -26,7 +26,9 @@ export class DragonPortraits {
   constructor() {
     effect(() => {
       if (!this.loaded()) return;
-      const changed = DRAGONS.filter((dragon) => this.look(dragon) !== this.drawn.get(dragon.id));
+      const changed = this.all().filter(
+        (dragon) => this.look(dragon) !== this.drawn.get(dragon.id),
+      );
       clearTimeout(this.pending);
       // Trying on one hat after another only needs a picture of the last one.
       if (changed.length)
@@ -40,7 +42,7 @@ export class DragonPortraits {
     this.started = true;
     // Render after the page has painted, so it never delays the first view.
     view.setTimeout(async () => {
-      await this.render(DRAGONS);
+      await this.render(this.all());
       this.loaded.set(true);
     }, 300);
   }
@@ -58,6 +60,11 @@ export class DragonPortraits {
         /* Without pictures the shelf shows emoji. */
       }
     }, 300);
+  }
+
+  /** The twelve of the book, and the mixed ones that have hatched. */
+  private all(): readonly Dragon[] {
+    return [...DRAGONS, ...this.store.mixes()];
   }
 
   private look(dragon: Dragon): string {

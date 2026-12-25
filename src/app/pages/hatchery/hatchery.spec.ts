@@ -13,6 +13,7 @@ import { TOTAL_DUELS } from '../dragon-duel/duel';
 import { DUEL_LEVELS, Hatchery } from './hatchery';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { hatcheryTranslations } from '../../core/dragons/hatchery-messages';
+import { mixTranslations } from './mix-messages';
 import { COACH_KEY } from '../crocodile/coach-memory';
 
 describe('the dragon hatchery', () => {
@@ -350,6 +351,97 @@ describe('the dragon hatchery', () => {
       expect(element.querySelector('.panel h2')!.textContent).toContain(
         'Fern is getting ready to evolve',
       );
+    });
+
+    describe('mixing eggs', () => {
+      const setUp = (extra: Record<string, unknown> = {}) => {
+        save(extra);
+        const fixture = TestBed.createComponent(Hatchery);
+        fixture.detectChanges();
+        const element = fixture.nativeElement as HTMLElement;
+        const press = (target: Element | null | undefined) => {
+          (target as HTMLButtonElement).click();
+          fixture.detectChanges();
+        };
+        const pick = (name: string) =>
+          element.querySelector<HTMLButtonElement>(`.pick[aria-label="${name}"]`)!;
+        const step = () => element.querySelector('.step')!.textContent!.trim();
+        return { fixture, element, press, pick, step, store: TestBed.inject(HatcheryStore) };
+      };
+
+      it('mixes two dragons into an egg, warms it with new stars and hatches it', () => {
+        const { fixture, element, press, pick, step, store } = setUp({ growth: 5 });
+        expect(element.textContent).toContain('0 of 120 mixed dragons found');
+        press(panelButton(element, 'Mix a new egg'));
+        expect(step()).toBe('Who gives the body?');
+        expect(panelButton(element, 'Lay the egg')).toBeUndefined();
+        press(pick('Ember'));
+        expect(step()).toBe('Who gives the wings and tail?');
+        // Its own kind makes nothing new.
+        expect(pick('Starlight Ember').disabled).toBe(true);
+        press(pick('Puff'));
+        press(panelButton(element, 'Lay the egg'));
+        expect(element.querySelector('.panel')!.textContent).toContain('Ember + Puff');
+        expect(element.textContent).toContain('0 of 20 warm');
+        expect(element.querySelector('.is-new')).toBeNull();
+
+        store.warm(25);
+        fixture.detectChanges();
+        expect(element.querySelector('.panel h2')!.textContent).toContain('ready to hatch');
+        tapThrice(fixture, element);
+        expect(element.querySelector('.panel h2')!.textContent).toBe('Emberpuff');
+        expect(element.querySelector('.panel')!.textContent).toContain(
+          'Emberpuff has Ember’s body and Puff’s wings and tail.',
+        );
+        expect(element.querySelector('.panel .stage-line')).toBeNull();
+        expect(element.textContent).toContain('1 of 120 mixed dragons found');
+        // What the egg did not need helped the dragon evolving.
+        expect(store.hatchery().growth).toBe(10);
+
+        press(panelButton(element, 'Mix another egg'));
+        press(pick('Ember'));
+        expect(pick('Puff, already mixed').disabled).toBe(true);
+      });
+
+      it('takes a pick back with a second tap', () => {
+        const { element, press, pick, step } = setUp();
+        press(element.querySelector('.is-new'));
+        press(pick('Ember'));
+        press(pick('Fern'));
+        expect(step()).toContain('What will hatch?');
+        press(pick('Fern'));
+        expect(step()).toBe('Who gives the wings and tail?');
+        press(element.querySelector('.slot'));
+        expect(step()).toBe('Who gives the body?');
+        press(panelButton(element, 'Not now'));
+        expect(element.querySelector('app-mix-picker')).toBeNull();
+      });
+
+      it('lets a dragon evolve while the mixed egg still needs warmth', () => {
+        const nest = { id: 'mix:ember+puff', warmth: 3 };
+        const { element } = setUp({ growth: 30, nest });
+        expect(element.querySelector('.panel h2')!.textContent).toContain(
+          'Fern is ready to evolve!',
+        );
+      });
+
+      it('shows the mixed egg in the game header', () => {
+        save({ nest: { id: 'mix:ember+puff', warmth: 3 } });
+        const fixture = TestBed.createComponent(EggChip);
+        fixture.detectChanges();
+        const element = fixture.nativeElement as HTMLElement;
+        expect(element.querySelector('a')!.getAttribute('aria-label')).toBe(
+          'Dragon Hatchery. Dragon egg: 3 of 20 warm',
+        );
+        expect(element.querySelector('app-egg-icon')).not.toBeNull();
+      });
+
+      it('has the same texts and placeholders in every language', () => {
+        const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+        for (const texts of Object.values(mixTranslations))
+          for (const [key, text] of Object.entries(mixTranslations.en))
+            expect(holes(texts[key as keyof typeof texts]), key).toEqual(holes(text));
+      });
     });
   });
 

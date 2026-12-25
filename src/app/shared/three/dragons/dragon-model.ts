@@ -87,6 +87,7 @@ export class DragonModel {
   ) {
     this.rig = {
       dragon,
+      trim: (dragon.mix?.wings ?? dragon).element,
       body: new Group(),
       head: new Group(),
       wings: [],

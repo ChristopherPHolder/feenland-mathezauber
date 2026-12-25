@@ -1,0 +1,166 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 28px);
+  line-height: 1.15;
+}
+h2:focus {
+  outline: none;
+}
+.sum {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 0.8fr);
+  align-items: center;
+  justify-items: center;
+  gap: 6px;
+}
+.sign {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.slot {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 2px;
+  inline-size: 100%;
+  min-block-size: 104px;
+  padding: 6px 4px 8px;
+  border: 3px dashed #c9bfa8;
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.slot:not(:disabled) {
+  border-style: solid;
+  border-color: var(--pink);
+  cursor: pointer;
+}
+.slot.is-next {
+  border-color: var(--pink);
+  background: var(--pink-ground);
+  animation: slot-call 1.4s ease-in-out infinite;
+}
+.slot img {
+  inline-size: min(100%, 76px);
+  block-size: auto;
+}
+.slot ui-dragon-face {
+  font-size: 34px;
+}
+.plain {
+  font-size: 34px;
+  line-height: 1.5;
+}
+.slot:not(.is-next) .plain {
+  opacity: 0.5;
+}
+.part {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.egg {
+  font-size: 44px;
+}
+.egg.is-made {
+  animation: egg-made 0.5s ease-out;
+}
+.step {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--pink-deep);
+}
+ul {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  padding: 2px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.pick.is-night {
+  background: linear-gradient(#2b2160, #4a3d8f 70%);
+}
+.pick[aria-pressed='true'] {
+  border-color: var(--pink);
+  transform: scale(0.94);
+}
+.pick:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+  cursor: default;
+}
+.pick.is-known:disabled {
+  opacity: 0.6;
+}
+.pick img {
+  inline-size: 100%;
+  block-size: auto;
+}
+.pick ui-dragon-face {
+  font-size: 24px;
+}
+.tick {
+  position: absolute;
+  inset: auto 2px 2px auto;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: var(--success-ground);
+  color: var(--success-strong);
+  font-size: 13px;
+  font-weight: 700;
+}
+.button {
+  justify-content: center;
+}
+.button app-egg-icon {
+  font-size: 18px;
+}
+@keyframes slot-call {
+  50% {
+    transform: scale(1.05);
+  }
+}
+@keyframes egg-made {
+  from {
+    transform: scale(0.4) rotate(-20deg);
+  }
+  60% {
+    transform: scale(1.2) rotate(8deg);
+  }
+}
+@media (max-width: 1240px) and (min-width: 701px) and (orientation: landscape), (max-width: 480px) {
+  ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot.is-next,
+  .egg.is-made {
+    animation: none;
+  }
+}
