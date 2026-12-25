@@ -227,13 +227,13 @@
     </ui-play-bar>
 
     <div
-      class="play-area"
+      class="play-area stage-area"
       [attr.data-mode]="mode()"
       [attr.data-task]="task().kind"
       [attr.data-guide]="nextTap()"
     >
-      <section class="stage" [class.timed]="timed()" [attr.aria-label]="t('stageLabel')">
-        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+      <section class="stage stage-box" [class.timed]="timed()" [attr.aria-label]="t('stageLabel')">
+        <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
           @if (solidTask()) {
             <app-solid-scene />
           } @else {
@@ -403,7 +403,7 @@
         }
       </section>
 
-      <div class="controls">
+      <div class="controls stage-card">
         <p class="order-line">{{ orderLine() }}</p>
         <p class="ask">{{ phase() === 'name' ? t('askShape') : taskPrompt() }}</p>
         <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>

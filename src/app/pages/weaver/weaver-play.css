@@ -424,6 +424,10 @@
 .board[data-guide='ribbon'] {
   border-radius: var(--radius-panel);
 }
+/* The clearing fills the page: there is no box to light, the hopping hand shows the ribbon. */
+.game.on-stage .board[data-guide='ribbon'] {
+  outline: none;
+}
 
 /* Tablets upright: the loom takes most of the page. */
 /* Wide and tall: the loom fills the room over one low row of controls, whose height is fixed
@@ -583,5 +587,12 @@
   }
   .chip-short {
     display: inline;
+  }
+}
+
+/* Room for the hint, so that the scene stays still when one comes. */
+@media (orientation: portrait) and (min-height: 740px) {
+  .play-area {
+    --card-room: 240px;
   }
 }

@@ -61,6 +61,12 @@ const FERNS = [frostFern(100, 1), frostFern(100, 2), frostFern(100, 4), frostFer
       pointer-events: none;
       container-type: size;
     }
+    /* The workshop fills the page: so does the cold. */
+    :host-context(.on-stage) {
+      inset: calc(-1 * var(--spread-top, 0px)) calc(-1 * var(--spread-right, 0px))
+        calc(-1 * var(--spread-bottom, 0px)) calc(-1 * var(--spread-left, 0px));
+      border-radius: 0;
+    }
     .warm,
     .blue,
     .event {

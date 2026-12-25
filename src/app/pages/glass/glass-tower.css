@@ -261,3 +261,12 @@
     display: none;
   }
 }
+/* The plate pad fills its panel, so a panel only as tall as what it holds would have none. */
+.game.on-stage.on-stage.on-stage .play-area[data-task='build'] > .controls {
+  align-self: stretch;
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .game.on-stage.on-stage.on-stage .play-area[data-task='build'] {
+    grid-template-rows: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+}

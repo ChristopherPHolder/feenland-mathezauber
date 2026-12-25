@@ -323,9 +323,10 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
 
     scene.add(this.sky);
     this.gust = new Gust(kit, scene, this.sun);
-    const meadow = new Mesh(new PlaneGeometry(150, 60), kit.mat(TONES.grass, { roughness: 1 }));
+    const meadow = new Mesh(new PlaneGeometry(150, 110), kit.mat(TONES.grass, { roughness: 1 }));
     meadow.rotation.x = -Math.PI / 2;
-    meadow.position.z = -20;
+    // On past the loom as well: behind an upright page the grass shows under it.
+    meadow.position.z = 5;
     meadow.receiveShadow = true;
     scene.add(meadow, this.garlands);
 

@@ -24,7 +24,9 @@ sit in a box. `behindPage` on `app-three-stage` does that for a game that has a 
    with the controls `stage-card`. `src/styles.css` styles them, but only while the game's root
    (`.game`) wears `on-stage`, which the stage sets. Without WebGL it does not, and the flat scene
    keeps its box. Add `stage-fill` beside `stage-area` when the scene should take all the height an
-   upright screen has left over the controls; without it the box keeps its own shape.
+   upright screen has left over the controls; without it the box keeps its own shape. Set
+   `--card-room` on the play area to the height of the card with a hint in it, so the scene does not
+   jump when a hint comes.
 3. No element between `.game` and the stage may clip (`overflow: hidden`), have a ground of its
    own or make a stacking context: the canvas lies behind them all.
 4. Build scenery past the edges. On a sideways iPad nearly half of the picture is beside the box,
@@ -38,7 +40,8 @@ in an upright window of less than 600, a `stage-card` that is too tall scrolls, 
 itself does not. The Clock Tower, the Calendar House, the Giant's Scales, the Fairy Bakery, the
 Mountain Gondola, the Gem Mine, the Fairy Market, the Treasure Castle, the Magic Cauldron, the
 Hundred Garden, the Riddle Express, the Wishing Fair, the Penguin Ferry, the Lantern Lake, the
-Fairy Picnic and the Dragon Post work like this. The castle, the duels, the fireworks and the
+Fairy Picnic, the Dragon Post, the Beaver Bridge, the Dragon Meadows, the Pattern Weaver, the
+Suitcase, the Story Theatre and the Glass Workshop work like this. The castle, the duels, the fireworks and the
 meadow came before it and lay their worlds out themselves.
 
 ## What makes a world look good

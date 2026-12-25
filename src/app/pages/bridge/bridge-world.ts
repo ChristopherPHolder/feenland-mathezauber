@@ -106,6 +106,8 @@ const DEG = Math.PI / 180;
 const SIN = Math.sin(CAMERA.tilt * DEG);
 const COS = Math.cos(CAMERA.tilt * DEG);
 const HALF_FOV = Math.tan((CAMERA.fov * DEG) / 2);
+/** From the far bank to under the controls: behind an upright page it is seen all the way down. */
+const RIVER = { wide: 40, middle: 15.6 } as const;
 /** Benno stands behind the log, so the log, the cut mark and the ruler stay in plain view. */
 const BENNO_Z = LOG.z - 0.72;
 /** How high a tossed piece rises above the straight line from the bench to the bridge. */
@@ -399,9 +401,9 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   // ---- Building ----------------------------------------------------------------------------
 
   private buildWater() {
-    const water = new Mesh(new PlaneGeometry(170, 12.4), this.waterPaint);
+    const water = new Mesh(new PlaneGeometry(170, RIVER.wide), this.waterPaint);
     water.rotation.x = -Math.PI / 2;
-    water.position.set(0, 0, 1.8);
+    water.position.set(0, 0, RIVER.middle);
     water.receiveShadow = true;
     this.surface.add(water);
     this.scene.add(this.surface);
@@ -411,15 +413,15 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       [8.5, 0.22, 0.02],
     ]) {
       const map = this.ripples.length ? lines.clone() : lines;
-      map.repeat.set(170 / size, 12.4 / size);
+      map.repeat.set(170 / size, RIVER.wide / size);
       map.needsUpdate = true;
       this.ripples.push(map);
       const sheet = new Mesh(
-        new PlaneGeometry(170, 12.4),
+        new PlaneGeometry(170, RIVER.wide),
         new MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false }),
       );
       sheet.rotation.x = -Math.PI / 2;
-      sheet.position.set(0, lift, 1.8);
+      sheet.position.set(0, lift, RIVER.middle);
       sheet.renderOrder = 1;
       this.surface.add(sheet);
     }

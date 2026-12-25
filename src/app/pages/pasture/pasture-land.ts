@@ -5,6 +5,8 @@ import {
   Color,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -19,8 +21,9 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { clamp01, smooth } from '../../shared/three/motion';
+import { NO_SPREAD, type Spread } from '../../shared/three/spread';
 import { DISTANCE, unproject, type Layout, type Rect } from './pasture-layout';
-import { Kit, LAND, makeBush, makeClump, makeTree, noise } from './pasture-models';
+import { CLUMP_LOOKS, Kit, LAND, makeBush, makeClump, makeTree, noise } from './pasture-models';
 
 /** The sky by the height of the sun: day, gold, dusk, night. */
 const SKIES = [
@@ -94,6 +97,8 @@ export class Land {
   private high = 1;
   private crest = 100;
   private width = 366;
+  /** How far the picture goes on beside the box, in pixels. */
+  private around = NO_SPREAD;
 
   constructor(
     private readonly kit: Kit,
@@ -133,11 +138,17 @@ export class Land {
     this.tint(1);
   }
 
-  /** Builds the slope for this screen. */
-  layout(at: Layout, camera: PerspectiveCamera, keep: readonly Rect[] = []) {
+  /** Builds the slope for this screen, and as far `around` it as the page shows of it. */
+  layout(
+    at: Layout,
+    camera: PerspectiveCamera,
+    keep: readonly Rect[] = [],
+    around: Spread = NO_SPREAD,
+  ) {
     const { kit, backdrop, hill } = this;
     this.crest = at.crest;
     this.width = at.width;
+    this.around = around;
     this.clear(hill);
     this.clear(backdrop, [this.sky, this.disc, this.halo, this.moon, this.stars]);
 
@@ -151,15 +162,18 @@ export class Land {
       .applyQuaternion(camera.quaternion)
       .add(camera.position);
     const { crest, width } = this;
+    const from = -around.left;
+    const full = width + around.left + around.right;
     const below = 70;
-    this.sky.scale.set(width + 40, crest + below + 20, 1);
-    this.sky.position.set(width / 2, 10 - (crest + below) / 2, -8);
+    const above = around.top + 10;
+    this.sky.scale.set(full + 40, crest + below + above, 1);
+    this.sky.position.set(from + full / 2, (above - crest - below) / 2, -8);
     this.sky.renderOrder = -10;
     const big = Math.max(0.6, Math.min(1.5, crest / 90));
-    const farHills = new Mesh(ridge(width, 34 * big, 1.3, 2.2), this.far);
-    farHills.position.set(0, -crest + 6 * big, -5);
-    const nearHills = new Mesh(ridge(width, 22 * big, 4.1, 3.1), this.near);
-    nearHills.position.set(0, -crest - 2, -3);
+    const farHills = new Mesh(ridge(full, 34 * big, 1.3, (2.2 * full) / width), this.far);
+    farHills.position.set(from, -crest + 6 * big, -5);
+    const nearHills = new Mesh(ridge(full, 22 * big, 4.1, (3.1 * full) / width), this.near);
+    nearHills.position.set(from, -crest - 2, -3);
     backdrop.add(this.sky, this.stars, this.halo, this.disc, this.moon, farHills, nearHills);
     this.stars.scale.set(width, -crest, 1);
     this.stars.children.forEach((star, n) => {
@@ -167,13 +181,13 @@ export class Land {
       star.scale.set(size / width, size / crest, 1);
     });
     this.drift.length = 0;
-    const clouds = Math.max(2, Math.round(width / 260));
+    const clouds = Math.max(2, Math.round(full / 260));
     for (let n = 0; n < clouds; n++) {
       const cloud = this.cloud(n);
       const size = (13 + noise(n + 4) * 9) * big;
       cloud.scale.setScalar(size);
       cloud.position.set(
-        width * ((n + 0.25 + noise(n) * 0.5) / clouds),
+        from + full * ((n + 0.25 + noise(n) * 0.5) / clouds),
         -crest * (0.16 + noise(n + 7) * 0.3),
         // Behind the sun, so it stays round.
         -7.6,
@@ -183,9 +197,10 @@ export class Land {
     }
 
     // The slope reaches from below the screen up to the ridge and falls away behind it.
-    const left = unproject(at, 0, at.height * 0.5).x;
-    const right = unproject(at, width, at.height * 0.5).x;
-    const front = unproject(at, 0, at.height).z + 2;
+    const foot = at.height + around.bottom;
+    const left = unproject(at, from, at.height * 0.5).x;
+    const right = unproject(at, from + full, at.height * 0.5).x;
+    const front = unproject(at, 0, foot).z + 2;
     const back = unproject(at, 0, crest).z;
     const wide = right - left + 6;
     const middle = (left + right) / 2;
@@ -249,9 +264,11 @@ export class Land {
       hill.add(mesh);
     };
     const step = Math.max(34, at.scale * 0.62);
+    // The clumps are many: one draw for all that look alike.
+    const clumps: Matrix4[][] = Array.from({ length: CLUMP_LOOKS }, () => []);
     let n = 0;
-    for (let py = crest + 4; py < at.height + step * 0.6; py += step * 0.8)
-      for (let px = -step * 0.4; px < width + step; px += step) {
+    for (let py = crest + 4; py < foot + step * 0.6; py += step * 0.8)
+      for (let px = from - step * 0.4; px < from + full + step; px += step) {
         n++;
         const spot = free(
           px + (noise(n) - 0.5) * step * 0.8,
@@ -259,11 +276,23 @@ export class Land {
           0.35,
         );
         if (!spot || noise(n + 77) < 0.42) continue;
-        put(makeClump(kit, n), spot, 0.7 + noise(n + 5) * 0.5);
+        const size = 0.7 + noise(n + 5) * 0.5;
+        clumps[n % CLUMP_LOOKS].push(
+          new Matrix4().makeScale(size, size, size).setPosition(spot.x, 0, spot.z),
+        );
       }
-    const trees = Math.max(3, Math.round(width / 150));
+    for (const [look, places] of clumps.entries()) {
+      if (!places.length) continue;
+      const { geometry, material } = makeClump(kit, look);
+      const mesh = new InstancedMesh(geometry, material, places.length);
+      places.forEach((place, index) => mesh.setMatrixAt(index, place));
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+      hill.add(mesh);
+    }
+    const trees = Math.max(3, Math.round(full / 150));
     for (let k = 0; k < trees; k++) {
-      const px = width * ((k + 0.5 + (noise(k + 60) - 0.5) * 0.7) / trees);
+      const px = from + full * ((k + 0.5 + (noise(k + 60) - 0.5) * 0.7) / trees);
       const spot = free(px, crest + 7 + noise(k + 3) * 6, 0.2);
       if (!spot) continue;
       const height = (46 + noise(k + 12) * 20) * big;
@@ -352,7 +381,8 @@ export class Land {
     if (!calm)
       for (const [n, cloud] of this.drift.entries()) {
         cloud.position.x += (n % 2 ? 2 : 3) * dt * (width / 800);
-        if (cloud.position.x > width + 60) cloud.position.x = -60;
+        if (cloud.position.x > width + this.around.right + 60)
+          cloud.position.x = -this.around.left - 60;
       }
   }
 
@@ -364,6 +394,7 @@ export class Land {
       if (child.geometry instanceof ShapeGeometry && !this.drift.includes(child))
         child.geometry.dispose();
       if (child.geometry instanceof PlaneGeometry) child.geometry.dispose();
+      if (child instanceof InstancedMesh) child.dispose();
     }
   }
   dispose() {

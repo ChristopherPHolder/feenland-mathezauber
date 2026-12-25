@@ -704,3 +704,21 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Room for the hint, so that the scene stays still when one comes. */
+@media (orientation: portrait) and (min-height: 740px) {
+  .play-area {
+    --card-room: 340px;
+  }
+}
+/* Wide and tall: the same, so a step that needs little shows the audience above its card. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .game.on-stage.on-stage .play-area {
+    grid-template-rows: minmax(0, 1fr) 286px;
+  }
+  .game.on-stage.on-stage .controls {
+    align-self: end;
+    block-size: auto;
+    max-block-size: 286px;
+  }
+}

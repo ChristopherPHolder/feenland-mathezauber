@@ -940,12 +940,16 @@ app-root:has(app-story-reader) {
     overscroll-behavior: contain;
   }
 }
-/* Upright, `stage-fill` gives the box whatever height the controls leave. */
+/* Upright, `stage-fill` gives the box whatever height the controls leave. A game sets `--card-room`
+   to the height of its card with a hint in it: the scene then stays where it is when one comes. */
 @media (orientation: portrait) {
   .on-stage.on-stage.on-stage .stage-fill {
     display: grid;
     flex: 1 1 auto;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) minmax(var(--card-room, 0), auto);
+  }
+  .on-stage.on-stage.on-stage .stage-fill > .stage-card {
+    align-self: end;
   }
   .on-stage.on-stage.on-stage .stage-fill > .stage-box {
     display: grid;
