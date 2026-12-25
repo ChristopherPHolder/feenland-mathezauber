@@ -65,6 +65,15 @@ describe('Play together', () => {
     localStorage.clear();
   });
 
+  it('leads to the other game for two, with a friend already chosen', () => {
+    const links = [...el(open()).querySelectorAll('.for-two a')] as HTMLAnchorElement[];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/together',
+      '/adventure/lake-1?with=friend',
+    ]);
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['page', null]);
+  });
+
   it('lets each child pick a dragon and sums, and both pick the game', () => {
     const page = open();
     expect(el(page).querySelector('h1')!.textContent).toContain('Play together');
