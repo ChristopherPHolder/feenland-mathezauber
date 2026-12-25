@@ -8,6 +8,10 @@ describe('canonicalUrl', () => {
     expect(canonicalUrl('/start/device#token=abc')).toBe('https://scoluna.com/start/device');
     expect(canonicalUrl('')).toBe('https://scoluna.com/');
   });
+
+  it('counts the start screen, where every new visitor lands, as Home', () => {
+    expect(canonicalUrl('/start?next=%2Fgames')).toBe('https://scoluna.com/');
+  });
 });
 
 describe('publicOrigin', () => {

@@ -126,6 +126,7 @@ export const fr: Messages = french({
   aboutText: 'Ta progression reste sur cet appareil.',
   aboutTextAccount:
     'Ta progression est enregistrée dans ton compte : tu peux continuer sur n’importe quel appareil.',
+  guides: 'Pour les parents et les enseignants',
   privacy: 'Confidentialité',
   statistics: 'Statistiques anonymes',
   statisticsHelp:

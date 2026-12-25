@@ -123,6 +123,7 @@ export const en = {
   about: 'About your adventure',
   aboutText: 'Your progress stays on this device.',
   aboutTextAccount: 'Your progress is saved in your account, so you can carry on from any device.',
+  guides: 'For parents and teachers',
   privacy: 'Privacy',
   statistics: 'Anonymous statistics',
   statisticsHelp:

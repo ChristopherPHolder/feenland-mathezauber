@@ -124,6 +124,7 @@ export const es: Messages = {
   aboutText: 'Tu progreso se guarda en este dispositivo.',
   aboutTextAccount:
     'Tu progreso se guarda en tu cuenta, así puedes seguir en cualquier dispositivo.',
+  guides: 'Para familias y docentes',
   privacy: 'Privacidad',
   statistics: 'Estadísticas anónimas',
   statisticsHelp:
