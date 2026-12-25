@@ -61,6 +61,8 @@ import { diveLevels } from './pages/dive/dive-levels';
 import { DiveScores } from './pages/dive/dive-scores';
 import { turtleLevels } from './pages/turtle/turtle-levels';
 import { TurtleScores } from './pages/turtle/turtle-scores';
+import { jamLevels } from './pages/jam/jam-levels';
+import { JamScores } from './pages/jam/jam-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -351,6 +353,13 @@ export const worlds: readonly World[] = [
         emblem: '🐢',
         levels: turtleLevels,
       },
+      {
+        id: 'caterpillar-jam',
+        title: 'jamChapter',
+        description: 'jamChapterHelp',
+        emblem: '🐛',
+        levels: jamLevels,
+      },
     ],
   },
   {
@@ -426,6 +435,7 @@ export function provideLevelBests(): Provider {
       inject(CarpetScores).best,
       inject(DiveScores).best,
       inject(TurtleScores).best,
+      inject(JamScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

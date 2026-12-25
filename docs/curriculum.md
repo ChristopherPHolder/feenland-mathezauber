@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 479 selectable levels across thirty-four games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 493 selectable levels across thirty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -52,6 +52,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Flying Carpets   | 4–6 carpets, the last one the special one, plus up to 2 kinds again             | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                                                                     |
 | The Deep Dive        | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
 | Turtle Land          | one land of 3–12 tiles, then 1–6 sums; from level 12 in turns with a neighbour  | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate) |
+| Caterpillar Jam      | 3–4 leaves, each solved in 1–13 moves                                           | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                       |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -597,6 +598,26 @@ A game about laying double tiles, after board games like Kingdomino and Dragomin
 A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first three levels and as `times` after that. The optional gull takes one of the loose tiles away when time is up, never the one in the child's hand, and only its bonus is gone.
 
 `turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful and 43 % against the clever one, and planning ahead wins most.
+
+### Caterpillar Jam: 14 levels (`pages/jam/jam-stages.ts`)
+
+| Topic             | Levels, easiest first                                                              |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| Make room         | a leaf of 5 × 5: one or two moves · two or three · three or four                   |
+| Long caterpillars | a leaf of 6 × 6 with caterpillars of three cells: 3–5 moves · 5–6 · 6–8            |
+| Dewdrops          | drops that nobody can push away: 4–6 moves · 6–8 · 8–10 with narrow lanes          |
+| Rosa and Benno    | two who want to leave, one to the right and one at the top: 4–6 moves · 6–8 · 8–10 |
+| The big knot      | 9–11 moves · 11–13 (the last needs three stars)                                    |
+
+A sliding-block puzzle after games like Rush Hour (issue #809), with names, pictures and leaves of our own. Every caterpillar crawls only forwards and backwards in its lane, and Rosa's way to her flower has to be free. There is nothing to calculate. It trains thinking backwards from the goal ("who is in the way, and who is in their way?"), planning several steps before the first one, and undoing an idea that did not work. The Memory world's games ask a child to keep things in mind, this one to look ahead; it counts as `logic` in the skill report, with the Riddle Express and the Lantern Lake.
+
+- **Every leaf can be solved, and the game knows how fast.** `solve` in `jam-leaf.ts` looks through all positions, breadth first. `jam-leaf.spec.ts` works out every leaf of every level again and compares it with the number of moves the level promises.
+- **One move is one caterpillar, however far it crawls.** Sliding the same one on is still that move, and sliding it back takes the move away again, so trying out costs nothing.
+- **The goal leaves room for a detour**: half as many moves again as the shortest way, and one more (`goalFor`). A leaf within its goal counts for the stars, the shortest way brings a few more points.
+- **There is no wrong answer and no dead end.** Every move can be taken back, one by one or all at once.
+- **The lamp thinks along, it does not solve.** It first shows who is in the way, and asked again who moves first on the shortest way from here, never where to. After the second time the leaf counts for the stars only when the child starts it again.
+
+The optional snail eats a corner of the leaf when time is up. Only the bonus goes with it, and the leaf stays as it is.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

@@ -14,6 +14,7 @@ export type TimeFigureKind =
   | 'monster'
   | 'moon'
   | 'sand'
+  | 'snail'
   | 'snow'
   | 'steps'
   | 'train'
@@ -149,6 +150,26 @@ export type TimeFigureKind =
         <path d="M12 5h16q0 10-6 15 6 5 6 15H12q0-10 6-15-6-5-6-15z" fill="#e9f4fb" />
         <path d="M14 12h12q-2 5-6 8-4-3-6-8zM13 35q1-6 7-8 6 2 7 8z" fill="#f2b544" />
         <path d="M20 19v10" stroke="#f2b544" stroke-width="2" />
+      }
+      @case ('snail') {
+        <path
+          d="M3 34q10-3 20-3 6-1 7-11 0-5 4-5 5 0 4 8-1 11-9 11z"
+          fill="#f4c98a"
+          stroke="#8a5a2c"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+        />
+        <path class="legs" d="M33 15l-2-8M36 15l2-8" stroke="#8a5a2c" />
+        <circle cx="31" cy="7" r="2" fill="#1d1420" />
+        <circle cx="38" cy="7" r="2" fill="#1d1420" />
+        <circle cx="16" cy="20" r="12" fill="#c9708f" stroke="#7a2f52" stroke-width="1.5" />
+        <path
+          d="M16 20q3-3 5 0t-2 6-9-1 1-12 13 2"
+          fill="none"
+          stroke="#7a2f52"
+          stroke-width="2.4"
+          stroke-linecap="round"
+        />
       }
       @case ('snow') {
         <g fill="#d5e3f5">

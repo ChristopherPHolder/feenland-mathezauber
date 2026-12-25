@@ -1,0 +1,305 @@
+<section
+  class="game"
+  [class.playing]="started() && !round().complete"
+  [attr.data-phase]="round().phase"
+  aria-labelledby="game-title"
+>
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-jam-demo [kind]="film()" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(position())) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="jam-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            <path class="pace-leaf" d="M2 27h28" />
+            @if (option.id === 'off') {
+              <path class="pace-none" d="M10 7l12 12M22 7L10 19" />
+            } @else {
+              <path class="pace-body" d="M4 25h20q3-1 3-8" />
+              <circle class="pace-shell" cx="13" cy="17" r="7" />
+              @if (option.id !== 'relaxed') {
+                <path class="pace-wind" d="M1 11h4M1 16h3" />
+              }
+              @if (option.id === 'fast') {
+                <path class="pace-wind" d="M2 6h6M1 21h3" />
+              }
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="album-strip"
+        [heading]="t('albumRow')"
+        [count]="t('albumProgress', { n: scores.found().length, total: total })"
+      >
+        <ul class="album">
+          @for (one of album(); track one.stage) {
+            <li class="fly" [class.mine]="one.mine">
+              @if (one.mine) {
+                <app-jam-butterfly [kind]="one.stage" />
+              } @else {
+                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+              }
+              <span class="sr-only">{{ one.label }}</span>
+            </li>
+          }
+        </ul>
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    @let done = result();
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="won-card">
+        <h2>{{ t(done.title) }}</h2>
+        <app-jam-butterfly class="won-picture" [kind]="position()" />
+        <p class="won-name">
+          {{ newFly() ? t('newFly', { name: flyName(position()) }) : flyName(position()) }}
+        </p>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ done.clean }}</strong
+            ><span>{{ t('tileGoal') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ done.best }}</strong
+            ><span>{{ t('tileBest') }}</span>
+          </li>
+          @if (round().quick) {
+            <li [style.--i]="3">
+              <strong>{{ round().quick }}</strong
+              ><span>{{ t('tileSnail') }}</span>
+            </li>
+          }
+        </ul>
+        <p class="outcome-help">{{ t(done.help) }}</p>
+        @if (saveFailed() || scores.saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().phase === 'free'"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <div
+        uiPlayBarProgress
+        class="beads"
+        role="img"
+        [attr.aria-label]="t('leafOf', { n: round().leaf + 1, total: round().tasks.length })"
+      >
+        @for (bead of beads(); track $index) {
+          <span [class.done]="bead.done" [class.clean]="bead.clean" [class.now]="bead.now">
+            <svg viewBox="0 0 32 32">
+              @if (bead.done) {
+                <path class="wing" d="M15 16Q4 2 3 11t9 8q-7 1-5 7 4 4 9-6" />
+                <path class="wing" d="M17 16Q28 2 29 11t-9 8q7 1 5 7-4 4-9-6" />
+                <path class="body" d="M16 9v15" />
+              } @else {
+                <path class="cocoon" d="M16 4q8 3 8 13t-8 12q-8-2-8-12T16 4z" />
+                <path class="thread" d="M9 12q7 4 14 0M8 19q8 4 16 0" />
+              }
+            </svg>
+          </span>
+        }
+      </div>
+    </ui-play-bar>
+    <div class="play-area stage-area stage-fill">
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
+        <div class="board stage-box" [class.timed]="timed()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
+            <app-jam-scene
+              [frame]="frame()"
+              [timed]="timed()"
+              [width]="size().width"
+              [height]="size().height"
+            />
+          </app-three-stage>
+          @if (round().phase === 'play') {
+            <!-- Fingers go by the scene: anywhere on the leaf. The buttons on the caterpillars are
+                 there for the keyboard and for screen readers. -->
+            <div
+              class="lanes"
+              role="group"
+              [attr.aria-label]="t('boardLabel')"
+              (pointerdown)="touch($event)"
+              (pointermove)="slide($event)"
+              (pointerup)="lift($event)"
+              (pointercancel)="release()"
+            >
+              @for (one of buttons(); track one.id) {
+                <button
+                  type="button"
+                  class="crawler"
+                  [attr.data-id]="one.id"
+                  [attr.aria-label]="one.label"
+                  [style.left.px]="one.box.x"
+                  [style.top.px]="one.box.y"
+                  [style.width.px]="one.box.width"
+                  [style.height.px]="one.box.height"
+                  (click)="press($event, one.id)"
+                ></button>
+              }
+            </div>
+          }
+          @if (showsTrack()) {
+            <ui-time-track
+              figure="snail"
+              [prize]="chain.prize(snailBase)"
+              [chain]="chain.lit()"
+              [share]="snailShare()"
+              [state]="round().late ? 'over' : locked() ? 'won' : 'running'"
+              [secondsText]="t('secondsLeft', { n: round().late ? 0 : secondsLeft() })"
+              [label]="t('timer')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
+          }
+          @if (banner(); as banner) {
+            <p class="banner" [class.gold]="banner !== 'snailBanner'" aria-hidden="true">
+              {{ t(banner) }}
+            </p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [kind]="reward.stars === 3 ? 'big' : 'plain'"
+              [cheer]="reward.cheer"
+              [badges]="[]"
+              [points]="reward.points"
+              [wait]="0.9"
+            />
+          }
+        </div>
+      </section>
+      <div class="controls stage-card">
+        <div class="says">
+          <p class="status" role="status" aria-live="polite" aria-atomic="true">
+            {{ statusText() }}
+          </p>
+          <p class="sr-only">{{ sceneText() }}</p>
+        </div>
+        @if (round().phase === 'hatch') {
+          <div class="after tools">
+            <button type="button" class="button primary" (click)="finish()">
+              {{ t('seeEnd') }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else {
+          <app-jam-desk
+            class="tools"
+            [moves]="moves()"
+            [goal]="task().goal"
+            [lamp]="round().lamp"
+            [disabled]="locked()"
+            [guide]="nextTap()"
+            (undo)="undo()"
+            (restart)="restart()"
+            (help)="shine()"
+          />
+        }
+        <!-- Under the buttons, so they stay put under the child's finger when a hint comes. -->
+        @if (lampText(); as hint) {
+          <p class="hint" role="status">{{ hint }}</p>
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-jam-demo [kind]="film()" />
+      </ui-coach-dialog>
+    }
+  }
+</section>
