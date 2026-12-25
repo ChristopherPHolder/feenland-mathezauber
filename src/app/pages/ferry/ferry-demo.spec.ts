@@ -4,11 +4,11 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { DEMO_TASKS, demoFrame, demoSteps, FerryDemo } from './ferry-demo';
 import { aboardIn } from './ferry-frame';
-import type { TaskKind } from './ferry-levels';
+import type { DemoKind } from './ferry-levels';
 import { ferryTranslations } from './ferry-messages';
 import { answerTo, asksOf } from './ferry-tasks';
 
-const KINDS = Object.keys(DEMO_TASKS) as TaskKind[];
+const KINDS = Object.keys(DEMO_TASKS) as DemoKind[];
 const en = ferryTranslations.en;
 
 describe('the film of the ferry', () => {
@@ -21,7 +21,16 @@ describe('the film of the ferry', () => {
     const last = steps.at(-1)!;
     expect(last.work.solved).toBe(true);
     const frame = demoFrame(kind, last);
-    const waiting = { board: 2, trips: 2, home: 0, share: 2, pick: 0, crowd: 2, fleet: 0 }[kind];
+    const waiting = {
+      board: 2,
+      trips: 2,
+      home: 0,
+      share: 2,
+      pick: 0,
+      leave: 2,
+      crowd: 2,
+      fleet: 0,
+    }[kind];
     expect(frame.n - aboardIn(frame)).toBe(waiting);
     expect(steps.reduce((ms, step) => ms + step.ms, 0)).toBeLessThan(16_000);
   });
@@ -36,7 +45,7 @@ describe('the film of the ferry', () => {
       TestBed.inject(MotionPreference).set(false);
       vi.useRealTimers();
     });
-    function show(kind: TaskKind) {
+    function show(kind: DemoKind) {
       const fixture = TestBed.createComponent(FerryDemo);
       fixture.componentRef.setInput('kind', kind);
       fixture.detectChanges();

@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 421 selectable levels across thirty games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 435 selectable levels across thirty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -48,6 +48,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Dragon Meadows       | 4–7 dragons and the big order, plus up to 2 kinds again                    | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)                       |
 | The Riddle Express   | 4–6 riddles, the last one the big one, plus up to 2 kinds again            | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)                      |
 | The Lantern Lake     | up to 3 lakes (level 10: one big one), about 9 lanterns of the child's     | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace) |
+| The Penguin Ferry    | 4–5 crowds and the special passenger's, plus up to 2 kinds again           | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                        |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)       | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -510,6 +511,26 @@ The first strategy game (issue #764), after the paper game in which two markers 
 - **The rivals** (`lake-mind.ts`) look at the board as a child does, with chances to miss things: whether they see their own row, guard against the other one, pick the best pad and think of the number they leave behind. `lake-balance.spec.ts` plays them against a model of a child: about four matches in five are won against the frog, half against the otter and a third against the owl. `BALANCE=1 npx vp test run src/app/pages/lake/lake-balance.spec.ts --silent=false` prints the table.
 - **Stars** are one for playing, one for winning and one for getting at least 80 % of the pads right the first time. A level is mastered by its sums, whoever wins.
 - **A friend** can play the moons on the same screen. Then nothing is scored or recorded for anybody, as only one child is signed in.
+
+### The Penguin Ferry: 14 levels (`pages/ferry/ferry-levels.ts`)
+
+| Topic           | Levels, easiest first                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Full ferries    | send full ferries yourself (2, 3, 5, 10 seats) · how many get full and who waits, with 2, 5 and 10 · with 3 and 4 · with 6 to 9 |
+| Everybody home  | the night ferry takes the rest too · day and night mixed                                                                        |
+| Several at once | 2 to 5 ferries with the same number on each · 3 to 6 ferries, more on each                                                      |
+| The right ferry | which of three leaves nobody behind · which leaves exactly so many · how big was the crowd                                      |
+| The fleet       | two sizes, nobody left · crowds where the big ferry first does not work · everything mixed (three stars)                        |
+
+Division with a remainder (issue #772), which no other game taught. The three things a child has to learn about it each have a place of their own:
+
+- **The rest is smaller than the ferry.** A ferry sails only when it is full, so a rest that is too big is one more ferry, and the hint says so.
+- **What the rest means depends on the story.** By day it waits; at night it needs a trip of its own. Level 6 mixes the two, so the question has to be read.
+- **Dividing has two pictures.** Levels 1–6 fill ferries of a size (how many groups?), levels 7 and 8 put a crowd on a number of ferries (how many in each?). Every ferry of the convoy gets one penguin after the other. Its decks are open and carry no seats that could be counted.
+
+Levels 9–11 run the sum backwards, and in the fleet several answers are right. Two sizes that cannot carry a crowd are never asked, and in the tricky ones always sending the biggest ferry gets stuck, so a ferry has to be fetched back. Fetching one back costs nothing.
+
+A slip leaves the crowd where it is and says what to look at, never the number. A crowd that needed more than one try brings another of its kind back before the last one (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. All levels practise the skill `remainder`, which the parents' report counts with sharing.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

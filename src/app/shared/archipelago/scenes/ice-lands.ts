@@ -25,9 +25,9 @@ function penguin(p: Parts, x: number, y: number, z: number, s: number, scarf: st
 /** A ferry with a row of seats, all of them taken. */
 function ferry(p: Parts, x: number, z: number, hull: string, scarves: readonly string[]) {
   const long = scarves.length * 0.62 + 0.9;
-  p.box(hull, [x, 0.36, z], [long, 0.5, 1.05]);
-  p.cone(hull, [x + long / 2 + 0.3, 0.36, z], 0.52, 0.66, [0, 0, -Math.PI / 2]);
-  p.box('#ffffff', [x, 0.63, z], [long + 0.1, 0.1, 1.15]);
+  p.box(hull, [x, 0.38, z], [long, 0.56, 1.15]);
+  p.can(hull, [x + long / 2, 0.38, z], 0.575, 0.56);
+  p.box('#f7d9a4', [x, 0.65, z], [long - 0.1, 0.06, 0.95]);
   p.can('#ffffff', [x - long / 2 + 0.1, 1, z - 0.2], 0.2, 0.75);
   p.can(GOLD, [x - long / 2 + 0.1, 1.42, z - 0.2], 0.23, 0.16);
   scarves.forEach((scarf, n) =>
@@ -38,31 +38,34 @@ function ferry(p: Parts, x: number, z: number, hull: string, scarves: readonly s
 const penguinFerry: Scene = (p, move, put) => {
   // The harbour: a full ferry on its way over, another one filling up, and igloos on the ice.
   p.patch('#4eb0dc', [0, 0.05, -0.1], 3.35, 2.2).patch('#7ccbec', [0.3, 0.062, 0.1], 2.6, 1.5);
-  ferry(move('ride', 0.7, 0.45), 0.35, -0.75, '#e2574c', [
+  ferry(move('ride', 0.7, 0.4), -0.35, -0.6, '#e2574c', [
     '#f2a93b',
     '#3fae8a',
     '#8a6be0',
     '#4f8fe6',
   ]);
   ferry(move('bob', 1.6, 0.07), -1.55, 0.75, '#3fae8a', ['#e8556d', '#f2a93b']);
-  // The shore on the right: one hops, two wait.
-  p.can('#f4faff', [2.25, 0.16, 0.95], 1.35, 0.3).can('#a9daf0', [2.25, 0.07, 0.95], 1.42, 0.16);
-  penguin(move('bob', 3.1, 0.3), 1.45, 0.42, 1.05, 0.95, '#8a6be0');
-  penguin(p, 2.2, 0.31, 0.75, 0.95, '#f2a93b');
-  penguin(p, 2.9, 0.31, 1.1, 0.95, '#3fae8a');
-  // Home: igloos at the back with a light in the door.
-  for (const [x, z, r] of [
-    [-1.9, -1.75, 0.95],
-    [1.7, -1.95, 1.1],
+  // The shore on the right: home, with a light in the door, and three who wait beside it.
+  p.can('#f4faff', [2.25, 0.16, 0.45], 1.5, 0.3).can('#a9daf0', [2.25, 0.07, 0.45], 1.58, 0.16);
+  for (const [x, y, z, r] of [
+    [2.3, 0.28, 0.1, 1.02],
+    [-2.7, 0.05, -1.3, 0.75],
   ] as const) {
-    p.dome('#f7fcff', [x, 0.05, z], [r, r * 0.92, r]);
-    p.dome('#cfe6f4', [x + 0.1, 0.05, z + r * 0.78], [r * 0.44, r * 0.52, r * 0.4]);
-    p.dome('#ffcf5a', [x + 0.1, 0.05, z + r * 1.04], [r * 0.27, r * 0.36, r * 0.16]);
+    p.dome('#fbfeff', [x, y, z], [r, r * 0.95, r]);
+    for (const [up, wide] of [
+      [0.3, 0.965],
+      [0.6, 0.79],
+    ] as const)
+      p.can('#a9d3ea', [x, y + r * up, z], r * wide, 0.045);
+    p.dome('#e3f2fb', [x, y, z + r * 0.85], [r * 0.46, r * 0.56, r * 0.42]);
+    p.dome('#ffbf3f', [x, y, z + r * 1.12], [r * 0.31, r * 0.42, r * 0.18]);
   }
-  put('igloo', 3.05, -0.75, 0.9);
-  put('snowPine', -0.2, -2.3, 1.1);
-  put('snowPine', -3.1, -0.85);
-  put('buoy', 0.55, 1.15, 0.9);
+  penguin(move('bob', 3.1, 0.3), 1.1, 0.42, 1.05, 0.95, '#8a6be0');
+  penguin(p, 1.62, 0.31, 1.5, 0.9, '#f2a93b');
+  penguin(p, 3.25, 0.31, 1.15, 0.95, '#3fae8a');
+  put('snowPine', -0.6, -2.3, 1.1);
+  put('snowPine', 3.3, -1.6);
+  put('buoy', 0.15, 1.35, 0.9);
 };
 
 export const ICE_LANDS: Readonly<Record<string, Scene>> = { 'penguin-ferry': penguinFerry };

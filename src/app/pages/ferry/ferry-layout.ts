@@ -189,7 +189,7 @@ export function layoutFor(boxWidth: number, boxHeight: number, harbour: Harbour)
     lanes,
     sign: {
       x: pad + sign * 0.85,
-      y: wide ? quay.y - sign * 0.1 : quay.y + (moored.length === 1 ? -sign * 0.45 : sign * 0.2),
+      y: wide ? quay.y - sign * 0.1 : quay.y + (moored.length === 1 ? -sign * 0.2 : sign * 0.2),
     },
   };
 }

@@ -40,6 +40,8 @@ export type Recipe =
       readonly tricky?: boolean;
     };
 export type TaskKind = Recipe['kind'];
+/** The films: one for each kind, and one where some shall stay on the ice. */
+export type DemoKind = TaskKind | 'leave';
 
 export interface FerryStage {
   readonly stage: number;
@@ -50,7 +52,7 @@ export interface FerryStage {
   readonly mixed?: boolean;
   readonly example: string;
   /** The film on the level card. */
-  readonly demo: TaskKind;
+  readonly demo: DemoKind;
   readonly masteryStars: 2 | 3;
 }
 
@@ -231,7 +233,7 @@ export const ferryStages: readonly FerryStage[] = [
       pick([6, 7, 8, 9], [25, 60], [2, 5]),
     ],
     example: '26 = 4 · 6 + 2',
-    demo: 'pick',
+    demo: 'leave',
     masteryStars: 2,
   },
   {

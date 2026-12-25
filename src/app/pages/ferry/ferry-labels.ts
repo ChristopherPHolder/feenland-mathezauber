@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { arrives, type FerryFrame, hullOf } from './ferry-frame';
+import { arrives, type FerryFrame, hullOf, OPEN_DECK } from './ferry-frame';
 import { layoutFor, type Mooring, rowsOf, ROW } from './ferry-layout';
 
 /** Hulls smaller than this have no room for a number. */
@@ -92,11 +92,11 @@ export class FerryLabels {
     const at = this.at();
     const label = (key: string, spot: Mooring, seats: number, late: number) => ({
       key,
-      text: `${seats}`,
+      text: seats ? `${seats}` : '?',
       hull: hullOf(seats).hull,
       x: spot.x,
       // On the side of the hull, under the front row of seats.
-      y: spot.y + ((rowsOf(seats) / 2) * ROW + 0.42) * spot.q,
+      y: spot.y + ((rowsOf(seats || OPEN_DECK) / 2) * ROW + 0.42) * spot.q,
       size: Math.max(12, Math.min(20, spot.q * 0.62)),
       late,
     });
@@ -104,7 +104,7 @@ export class FerryLabels {
       ? harbour.berths.map((seats, n) => label(`berth${n}`, at.berths[n]!, seats, 0))
       : [];
     const out = convoy.flatMap(({ seats }, n) =>
-      seats && at.lanes[n]!.q >= SMALL
+      at.lanes[n]!.q >= SMALL
         ? [label(`lane${n}`, at.lanes[n]!, seats, arrives(seats, n, harbour.busy))]
         : [],
     );

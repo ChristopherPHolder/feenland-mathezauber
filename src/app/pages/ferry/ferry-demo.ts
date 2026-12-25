@@ -19,7 +19,7 @@ import type { FerryFrame } from './ferry-frame';
 import { harbourView, NO_WORK, signText, type Work } from './ferry-frames';
 import { FerryIcon } from './ferry-icon';
 import { FerryLabels } from './ferry-labels';
-import type { TaskKind } from './ferry-levels';
+import type { DemoKind } from './ferry-levels';
 import { ferryText, type FerryMessageKey } from './ferry-messages';
 import { FerryScene } from './ferry-scene';
 import { asksOf, type Ask, type Task } from './ferry-tasks';
@@ -34,27 +34,29 @@ export interface DemoStep {
 }
 
 /** The film's crowds: small, fixed, and never the numbers of a level. */
-export const DEMO_TASKS: Readonly<Record<TaskKind, Task>> = {
+export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
   board: { kind: 'board', n: 12, seats: 5 },
   trips: { kind: 'trips', n: 17, seats: 5 },
   home: { kind: 'home', n: 12, seats: 5 },
   share: { kind: 'share', n: 11, ferries: 3 },
   pick: { kind: 'pick', n: 12, boats: [4, 5, 8], rest: 0 },
+  leave: { kind: 'pick', n: 14, boats: [4, 5, 8], rest: 2 },
   crowd: { kind: 'crowd', n: 17, seats: 5, trips: 3, rest: 2 },
   fleet: { kind: 'fleet', n: 10, boats: [3, 4] },
 };
-const SUMMARY: Readonly<Record<TaskKind, FerryMessageKey>> = {
+const SUMMARY: Readonly<Record<DemoKind, FerryMessageKey>> = {
   board: 'summaryBoard',
   trips: 'summaryTrips',
   home: 'summaryHome',
   share: 'summaryShare',
   pick: 'summaryPick',
+  leave: 'summaryPick',
   crowd: 'summaryCrowd',
   fleet: 'summaryFleet',
 };
 
 /** The film's pictures for each kind of level. The last one is where the film rests. */
-export function demoSteps(kind: TaskKind): readonly DemoStep[] {
+export function demoSteps(kind: DemoKind): readonly DemoStep[] {
   const step = (
     caption: FerryMessageKey,
     ms: number,
@@ -94,11 +96,14 @@ export function demoSteps(kind: TaskKind): readonly DemoStep[] {
         step('capDeal', 3000, null, { answered: { each: 3, wait: 2 }, solved }),
       ];
     case 'pick':
+    case 'leave': {
+      const caption = kind === 'pick' ? 'capFits' : 'capLeave';
       return [
-        step('capChoose', 2600),
-        step('capFits', 2300, 0),
-        step('capFits', 2600, null, { answered: { ferry: 4 }, solved }),
+        step(kind === 'pick' ? 'capChoose' : 'capLeave', 2600),
+        step(caption, 2300, 0),
+        step(caption, 2600, null, { answered: { ferry: 4 }, solved }),
       ];
+    }
     case 'crowd':
       return [
         step('capOut', 2300),
@@ -120,7 +125,7 @@ export function demoSteps(kind: TaskKind): readonly DemoStep[] {
 /** The film's own units: everything is laid out for this size and scaled to the box it gets. */
 export const STAGE = { width: 400, height: 190 } as const;
 
-export function demoFrame(kind: TaskKind, { work }: DemoStep): FerryFrame {
+export function demoFrame(kind: DemoKind, { work }: DemoStep): FerryFrame {
   return {
     ...harbourView(DEMO_TASKS[kind], work),
     turn: 0,
@@ -209,7 +214,7 @@ export class FerryDemo {
   private readonly i = inject(LocaleService);
   private readonly motion = inject(MotionPreference);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly kind = input.required<TaskKind>();
+  readonly kind = input.required<DemoKind>();
 
   protected readonly stage = STAGE;
   protected readonly steps = computed(() => demoSteps(this.kind()));
@@ -284,7 +289,7 @@ export class FerryDemo {
   constructor() {
     const destroyRef = inject(DestroyRef);
     // Another kind of level: its film starts from the first picture.
-    let seen: TaskKind | null = null;
+    let seen: DemoKind | null = null;
     effect(() => {
       const kind = this.kind();
       if (seen !== null && seen !== kind) {

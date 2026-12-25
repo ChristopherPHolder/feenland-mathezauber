@@ -166,12 +166,12 @@
 }
 
 .game {
-  --desk: 410px;
+  --desk: 414px;
   --least: 260px;
 }
 /* Typing takes one row more. */
 .game[data-ask='count'] {
-  --desk: 446px;
+  --desk: 458px;
 }
 .play-area {
   display: grid;
@@ -282,7 +282,7 @@
 .controls {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
   padding: 14px;
   border-radius: var(--radius-panel);
@@ -378,7 +378,7 @@
 }
 /* A phone on its side: the harbour on the left, the desk beside it, everything compact. */
 @media (orientation: landscape) and (max-height: 520px) {
-  /* The card stays clear of the meadow the child has just finished. */
+  /* The card stays clear of the ferries that have just left. */
   .board.wide ui-reward-burst {
     width: 50%;
     left: -6%;

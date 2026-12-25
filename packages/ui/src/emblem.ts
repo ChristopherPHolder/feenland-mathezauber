@@ -522,17 +522,13 @@ import { Component, input } from '@angular/core';
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M4 46q7-6 14 0t14 0 14 0 14 0v12H4z" fill="#4fa9dc" />
         <path d="M22 16c0-9 20-9 20 0 0 5 4 9 4 24H18c0-15 4-19 4-24z" fill="#35426b" />
-        <path
-          d="M25 24c0-6 14-6 14 0 2 4 3 9 3 16H22c0-7 1-12 3-16z"
-          fill="#ffffff"
-          stroke="none"
-        />
+        <path d="M25 24c0-6 14-6 14 0 2 4 3 9 3 16H22c0-7 1-12 3-16z" fill="#fff" stroke="none" />
         <circle cx="27.5" cy="16" r="2.2" class="dot" />
         <circle cx="36.5" cy="16" r="2.2" class="dot" />
         <path d="M28 20h8l-4 5z" fill="#f59a2e" />
         <path d="M20 27q12 6 24 0l1 5q-13 6-26 0z" fill="#ffc83d" />
         <path d="M7 39h50l-6 15H13z" fill="#e2574c" />
-        <path d="M6 38h52v5H6z" fill="#ffffff" />
+        <path d="M6 38h52v5H6z" fill="#fff" />
       </svg>
     }
     @case ('lantern-lake') {

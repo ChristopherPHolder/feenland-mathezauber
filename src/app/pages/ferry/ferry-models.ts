@@ -283,13 +283,13 @@ export function makeFerry(kit: Kit, seats: number, open: boolean): Mesh {
     slab(trim, 0.13, DECK - 0.24, DECK - 0.14);
     slab(hull, 0.09, DECK - 0.16, DECK + 0.02);
     slab('#fbe3b8', -0.07, DECK - 0.1, DECK + 0.028);
-    // Planks for an open deck, a round cushion for every seat.
+    // Long planks for an open deck, nothing there to count; a round cushion for every seat.
     if (open)
-      for (let n = 0; n < cols; n++) {
-        const plank = new Mesh(kit.cylinder, kit.mat('#dfba83'));
-        plank.scale.set(0.42, 0.02, (rows / 2) * ROW_DEEP - 0.02);
-        plank.position.set(n - (cols - 1) / 2, DECK + 0.022, 0);
-        group.add(plank);
+      for (const z of [-0.5, 0, 0.5]) {
+        const joint = new Mesh(kit.cylinder, kit.mat('#dfba83'));
+        joint.scale.set(cols / 2 + 0.2, 0.02, 0.028);
+        joint.position.set(-0.05, DECK + 0.022, z * rows * ROW_DEEP * 0.6);
+        group.add(joint);
       }
     else
       for (let seat = 0; seat < seats; seat++) {
