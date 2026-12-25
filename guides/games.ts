@@ -548,6 +548,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'popup-1',
+    'popupChapter',
+    ['Das Pop-up-Buch', 'The Pop-up Book', 'Le livre pop-up', 'El libro pop-up'],
+    [
+      'das Lesen und Schreiben von Wörtern: Buchstaben zu Lauten finden, Fehler entdecken und kurze Sätze verstehen',
+      'reading and spelling words: finding the letters for sounds, spotting mistakes and understanding short sentences',
+      'la lecture et l’écriture de mots : trouver les lettres des sons, repérer des erreurs et comprendre de courtes phrases',
+      'la lectura y la escritura de palabras: encontrar las letras de los sonidos, descubrir errores y entender frases cortas',
+    ],
+  ),
+  game(
     'picky-1',
     'pickyChapter',
     [

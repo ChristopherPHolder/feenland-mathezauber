@@ -109,6 +109,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'nut-machine': 'Your store',
     'butterfly-ball': 'Your butterfly book',
     'picky-monsters': 'Your book of picky eaters',
+    'popup-book': 'Your pop-up book',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -156,6 +157,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'nut-machine': 'Dein Vorrat',
     'butterfly-ball': 'Dein Schmetterlingsbuch',
     'picky-monsters': 'Dein Buch der Feinschmecker',
+    'popup-book': 'Dein Pop-up-Buch',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -203,6 +205,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'nut-machine': 'Tu despensa',
     'butterfly-ball': 'Tu libro de mariposas',
     'picky-monsters': 'Tu libro de tiquismiquis',
+    'popup-book': 'Tu libro pop-up',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -250,6 +253,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'nut-machine': 'Tes réserves',
     'butterfly-ball': 'Ton livre des papillons',
     'picky-monsters': 'Ton livre des difficiles',
+    'popup-book': 'Ton livre pop-up',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

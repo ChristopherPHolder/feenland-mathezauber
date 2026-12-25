@@ -3,42 +3,7 @@ import { Bits } from '../../shared/bits/bits-art';
 import { faceBits, type Mouth } from './picky-bits';
 import { BOOK } from './picky-book';
 import { LOOKS, PAINT_BLOTS } from './picky-looks';
-import {
-  SHEET_COLUMNS,
-  SHEET_ROWS,
-  SHEET_URL,
-  sheetPlace,
-  type Taste,
-  type ThingId,
-} from './picky-things';
-
-/** A thing's picture: one cell of the sheet. Decoration: its name is in the label beside it. */
-@Component({
-  selector: 'app-picky-thing',
-  template: '',
-  styles: `
-    :host {
-      display: block;
-      aspect-ratio: 1;
-      background-repeat: no-repeat;
-    }
-  `,
-  host: {
-    'aria-hidden': 'true',
-    '[style.background-image]': 'image',
-    '[style.background-size]': 'size',
-    '[style.background-position]': 'place()',
-  },
-})
-export class PickyThing {
-  readonly thing = input.required<ThingId>();
-  protected readonly image = `url(${SHEET_URL})`;
-  protected readonly size = `${SHEET_COLUMNS * 100}% ${SHEET_ROWS * 100}%`;
-  protected readonly place = computed(() => {
-    const [column, row] = sheetPlace(this.thing());
-    return `${(column / (SHEET_COLUMNS - 1)) * 100}% ${(row / (SHEET_ROWS - 1)) * 100}%`;
-  });
-}
+import { type Taste } from './picky-things';
 
 /** What somebody may like, as a sign. */
 @Component({

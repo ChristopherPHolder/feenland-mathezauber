@@ -22,7 +22,7 @@ import { clear, feed, name, type PickyPlay, startPlay, whoEats } from './picky-g
 import { pickyLayout, project } from './picky-layout';
 import { LOOKS } from './picky-looks';
 import { pickyText, type PickyMessageKey } from './picky-messages';
-import { NAMES } from './picky-names';
+import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
 import { PickyPlate, type PlateKind } from './picky-plate';
 import { PickyScene } from './picky-scene';
 import {

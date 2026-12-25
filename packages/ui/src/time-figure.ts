@@ -6,6 +6,7 @@ export type TimeFigureKind =
   | 'ant'
   | 'balloon'
   | 'bell'
+  | 'worm'
   | 'bubble'
   | 'candle'
   | 'cloud'
@@ -62,6 +63,24 @@ export type TimeFigureKind =
         <path d="M20 3c4 0 6 6 6 13 0 8-3 12-4 16h-4c-1-4-4-8-4-16 0-7 2-13 6-13z" fill="#ffd86b" />
         <path d="M16 32l1 3M24 32l-1 3" stroke="#7c5128" stroke-width="1.5" />
         <path d="M15 34h10v3q0 2-2 2h-6q-2 0-2-2z" fill="#b57a3c" />
+      }
+      @case ('worm') {
+        <g class="gust">
+          <circle cx="8" cy="29" r="5.500" fill="#5c9a35" />
+          <circle cx="14.500" cy="25.500" r="6.500" fill="#7cc04b" />
+          <path
+            d="M20 10l-3-6M28 10l3-6"
+            stroke="#4d8a2c"
+            stroke-width="2.200"
+            stroke-linecap="round"
+          />
+          <circle cx="24" cy="19" r="10.500" fill="#8fd05a" />
+          <circle cx="20.500" cy="17.500" r="4" fill="#fff" stroke="#3a2a55" stroke-width="1.700" />
+          <circle cx="29" cy="17.500" r="4" fill="#fff" stroke="#3a2a55" stroke-width="1.700" />
+          <circle cx="21.500" cy="17.800" r="1.600" fill="#2a2140" />
+          <circle cx="30" cy="17.800" r="1.600" fill="#2a2140" />
+          <path class="mouth" d="M21.500 24.500q3.500 2.800 7 0" />
+        </g>
       }
       @case ('bell') {
         <g class="gust">

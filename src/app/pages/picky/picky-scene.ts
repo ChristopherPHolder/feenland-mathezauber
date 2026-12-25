@@ -17,7 +17,8 @@ import {
 import { needsOf, type PickyFrame, turnOf } from './picky-frame';
 import { mouthOf, pickyLayout } from './picky-layout';
 import { CLOTH, LIGHT, LOOKS, WALL } from './picky-looks';
-import { SHEET_COLUMNS, SHEET_ROWS, SHEET_URL, sheetPlace, type ThingId } from './picky-things';
+import { SHEET_COLUMNS, SHEET_ROWS, SHEET_URL, sheetPlace } from '../../shared/toys/toy-list';
+import { type ThingId } from './picky-things';
 
 const crop = (id: ThingId) => {
   const [column, row] = sheetPlace(id);

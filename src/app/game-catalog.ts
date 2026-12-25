@@ -81,6 +81,8 @@ import { ballLevels } from './pages/ball/ball-levels';
 import { BallScores } from './pages/ball/ball-scores';
 import { pickyLevels } from './pages/picky/picky-levels';
 import { PickyScores } from './pages/picky/picky-scores';
+import { popupLevels } from './pages/popup/popup-levels';
+import { PopupScores } from './pages/popup/popup-scores';
 import { snowLevels } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
@@ -479,6 +481,13 @@ export const worlds: readonly World[] = [
         emblem: '🌍',
         levels: globeLevels,
       },
+      {
+        id: 'popup-book',
+        title: 'popupChapter',
+        description: 'popupChapterHelp',
+        emblem: '📖',
+        levels: popupLevels,
+      },
     ],
   },
   {
@@ -547,6 +556,7 @@ export function provideLevelBests(): Provider {
       inject(NutsScores).best,
       inject(BallScores).best,
       inject(PickyScores).best,
+      inject(PopupScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
