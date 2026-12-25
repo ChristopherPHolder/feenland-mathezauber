@@ -338,6 +338,7 @@ export const de: Messages = {
   wallDemoTitle: 'Wo fange ich an?',
   wallDemoGo: 'Los geht’s!',
   wallDemoOpen: 'Zeig mir, wo ich anfange',
+  wallShowTrick: 'Zeig mir den Trick',
   wallDemoNotYet: 'Der hier noch nicht',
   wallDemoThisOne: 'Der hier: Beide Steine sind da',
   wallDemoFound: 'Gefunden!',

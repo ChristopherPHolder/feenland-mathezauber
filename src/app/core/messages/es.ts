@@ -335,6 +335,7 @@ export const es: Messages = {
   wallDemoTitle: '¿Por dónde empiezo?',
   wallDemoGo: '¡A construir!',
   wallDemoOpen: 'Enséñame por dónde empezar',
+  wallShowTrick: 'Enséñame el truco',
   wallDemoNotYet: 'Este todavía no',
   wallDemoThisOne: 'Este: los dos ladrillos están',
   wallDemoFound: '¡Encontrado!',

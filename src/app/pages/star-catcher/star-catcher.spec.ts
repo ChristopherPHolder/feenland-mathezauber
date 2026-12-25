@@ -629,7 +629,7 @@ describe('showing the star catcher instead of telling', () => {
     useStar(fixture, 30);
     const dialog = element(fixture).querySelector<HTMLDialogElement>('dialog.how-to-dialog')!;
     dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
-    element(fixture).querySelector<HTMLButtonElement>('.how-to')!.click();
+    element(fixture).querySelector<HTMLButtonElement>('ui-play-bar .help')!.click();
     fixture.detectChanges();
     expect(dialog.showModal).toHaveBeenCalled();
     expect(dialog.querySelector('app-star-demo')).not.toBeNull();
@@ -650,7 +650,7 @@ describe('showing the star catcher instead of telling', () => {
     const dialog = element(fixture).querySelector<HTMLDialogElement>('dialog.how-to-dialog')!;
     dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
     const film = (open: boolean) => {
-      if (open) element(fixture).querySelector<HTMLButtonElement>('.how-to')!.click();
+      if (open) element(fixture).querySelector<HTMLButtonElement>('ui-play-bar .help')!.click();
       else dialog.dispatchEvent(new Event('close'));
       fixture.detectChanges();
     };

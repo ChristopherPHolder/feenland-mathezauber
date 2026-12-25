@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 
-/** What a game's score counts: points (a gold sparkle) or coins (a gold coin). */
-export type PlayBarScoreKind = 'points' | 'coins';
+/** What a game's score counts: points (a gold sparkle), coins (a gold coin) or gems (a blue gem). */
+export type PlayBarScoreKind = 'points' | 'coins' | 'gems';
 
 /**
  * The row above a game's play area, the same in every game: the round's progress on the left,
@@ -23,6 +23,9 @@ export type PlayBarScoreKind = 'points' | 'coins';
           @if (scoreKind() === 'coins') {
             <circle class="coin" cx="12" cy="12" r="10" />
             <circle class="coin-rim" cx="12" cy="12" r="6.5" />
+          } @else if (scoreKind() === 'gems') {
+            <path class="gem" d="M6.500 3.500h11L22.500 10 12 21.500 1.500 10z" />
+            <path class="gem-cut" d="M1.500 10h21M8.500 10 12 21.500 15.500 10 12 3.500z" />
           } @else {
             <path
               class="sparkle"
@@ -88,6 +91,18 @@ export type PlayBarScoreKind = 'points' | 'coins';
       fill: var(--gold);
       stroke: var(--gold-deep);
       stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+    .gem {
+      fill: #7fd3f2;
+      stroke: #2f7fa8;
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+    .gem-cut {
+      fill: none;
+      stroke: #2f7fa8;
+      stroke-width: 1.2;
       stroke-linejoin: round;
     }
     .coin-rim {

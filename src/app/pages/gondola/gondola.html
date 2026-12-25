@@ -329,7 +329,6 @@
                 <p>{{ t('splitNumbers') }}</p>
               </div>
             } @else {
-              <p class="split-help">{{ t(item().kind === 'add' ? 'splitAdd' : 'splitSub') }}</p>
               <app-gondola-split
                 #splitter
                 [group]="shape().group"
@@ -343,14 +342,6 @@
                 (gesture)="countGesture()"
                 (confirm)="hopIn()"
               />
-              <button
-                class="button primary hop"
-                type="button"
-                [disabled]="!splitting() || round().split < 1"
-                (click)="hopIn()"
-              >
-                {{ t(item().kind === 'add' ? 'hopIn' : 'sendDown') }}
-              </button>
             }
             <div
               class="taps"
@@ -358,6 +349,7 @@
               aria-labelledby="tap-label"
               [class.is-many]="tapCounts().length > 5"
               [style.--half]="tapRow()"
+              [style.--n]="tapCounts().length"
             >
               <p id="tap-label" class="tap-label">
                 {{ t(item().kind === 'add' ? 'tapAdd' : 'tapSub') }}
@@ -374,6 +366,16 @@
                 </button>
               }
             </div>
+            @if (!numbersOnly()) {
+              <button
+                class="button primary hop"
+                type="button"
+                [disabled]="!splitting() || round().split < 1"
+                (click)="hopIn()"
+              >
+                {{ t(item().kind === 'add' ? 'hopIn' : 'sendDown') }}
+              </button>
+            }
             @if (
               swappable() ||
               takeTenOffer() ||

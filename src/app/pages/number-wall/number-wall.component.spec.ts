@@ -113,7 +113,7 @@ describe('Number wall game', () => {
       const brick = openBricks().find((brick) => brick.getAttribute('aria-pressed') === 'true')!;
       typeNumber(answerFor(brick));
     };
-    const gems = () => element.querySelector('.gems strong')?.textContent?.trim();
+    const gems = () => element.querySelector('.points strong')?.textContent?.trim();
     /** Picks a level in the start screen's level row by its number, then starts it. */
     const play = (position: number) => {
       const pill = [...element.querySelectorAll<HTMLButtonElement>('.ui-level')].find(
@@ -201,7 +201,7 @@ describe('Number wall game', () => {
     expect(element.querySelectorAll('.ui-level.is-starred')).toHaveLength(2);
     expect(element.querySelectorAll('.castle .is-done')).toHaveLength(2);
     click('Build the magic wall');
-    expect(element.querySelector('.level-tag')?.textContent).toContain('Level 3');
+    expect(element.querySelector('app-game-header')?.textContent).toContain('Level 3');
   });
 
   it.each(['keypad', 'keyboard'] as const)(
@@ -258,7 +258,7 @@ describe('Number wall game', () => {
     const rounds = recordedRounds();
     const { element, click, status, solveSelected, gems, play } = setup();
     play(2);
-    expect(element.querySelector('.level-tag')?.textContent).toContain('The top brick');
+    expect(element.querySelector('app-game-header')?.textContent).toContain('The top brick');
     expect(sound.start).toHaveBeenCalled();
     expect(element.querySelector('.troll')).toBeTruthy();
     for (let wall = 0; wall < 8; wall++) {
@@ -286,7 +286,7 @@ describe('Number wall game', () => {
     expect(TestBed.inject(ProgressService).progress().completed).toContain('number-wall');
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
     click('Next level');
-    expect(element.querySelector('.level-tag')?.textContent).toContain('Level 3');
+    expect(element.querySelector('app-game-header')?.textContent).toContain('Level 3');
   });
 
   it('lets the troll bonk the wall, break hearts and knock it down after three hits', () => {
@@ -383,7 +383,7 @@ describe('Number wall game', () => {
     expect(element.querySelector('.dust strong')?.textContent).toBe('1');
     expect(element.querySelector('.dust')?.classList).toContain('ready');
     const dust = element.querySelector<HTMLButtonElement>('button.dust')!;
-    expect(dust.textContent?.replace(/\s+/g, ' ').trim()).toBe('🪄Fairy dust 1 / 3');
+    expect(dust.textContent?.replace(/\s+/g, ' ').trim()).toBe('Fairy dust 1 / 3');
     dust.click();
     fixture.detectChanges();
     expect(status()).toMatch(/^Fairy dust! The troll is asleep\. Trick: \d+ \+ \d+ = \?/);
@@ -567,10 +567,13 @@ describe('Number wall game', () => {
     click('Let’s build!');
     wait(1000);
     expect(game['trollProgress']()).toBeGreaterThan(before);
-    // Levels that light the first brick for the child have no film to open.
+    // Every other level shows its own step behind the "?".
     game['start'](1);
     fixture.detectChanges();
-    expect(element.querySelector('.demo-open')).toBeNull();
+    click('Show me the trick');
+    expect(element.querySelector('app-wall-start-demo .film')?.getAttribute('data-kind')).toBe(
+      'up',
+    );
   });
 
   it('reads adding instead of taking away and points at the rule without the result', () => {
@@ -631,10 +634,12 @@ describe('Number wall game', () => {
     const fixUp = game['wall']()!;
     expect(fixUp.missing).toEqual(first.missing);
     expect(fixUp.rows[0]!.join()).not.toBe(first.rows[0]!.join());
-    expect(element.querySelector('.level-tag')?.textContent).toContain('Fix-up wall');
+    expect(element.querySelector('.fix-up-tag')?.textContent).toContain('Fix-up wall');
     expect(element.querySelectorAll('.progress-brick')).toHaveLength(9);
     expect(element.querySelector('.progress-brick.is-fix-up.current')).toBeTruthy();
-    expect(element.querySelector('.progress')?.getAttribute('aria-valuemax')).toBe('9');
+    expect(element.querySelector('.hud [role=progressbar]')?.getAttribute('aria-valuemax')).toBe(
+      '9',
+    );
     const gemsBefore = game['gems']();
     solveSelected();
     expect(status()).toMatch(/^Fixed! You beat the tricky wall\. \+2 gems!/);
