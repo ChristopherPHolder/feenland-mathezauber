@@ -548,6 +548,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'picky-1',
+    'pickyChapter',
+    [
+      'Die Mäkelmonster',
+      'The Picky Monsters',
+      'Les Monstres difficiles',
+      'Los monstruos tiquismiquis',
+    ],
+    [
+      'das Entdecken von Regeln: Beispiele vergleichen, eine Vermutung prüfen und sagen, was alle gemeinsam haben',
+      'finding out rules: comparing examples, testing an idea and saying what they all have in common',
+      'la découverte de règles : comparer des exemples, vérifier une idée et dire ce qu’ils ont en commun',
+      'el descubrimiento de reglas: comparar ejemplos, comprobar una idea y decir qué tienen en común',
+    ],
+  ),
+  game(
     'planets-1',
     'planetsChapter',
     ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],

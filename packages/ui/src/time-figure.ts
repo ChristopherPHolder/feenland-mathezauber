@@ -5,6 +5,7 @@ export type TimeFigureKind =
   | 'alarm'
   | 'ant'
   | 'balloon'
+  | 'bell'
   | 'bubble'
   | 'candle'
   | 'cloud'
@@ -61,6 +62,17 @@ export type TimeFigureKind =
         <path d="M20 3c4 0 6 6 6 13 0 8-3 12-4 16h-4c-1-4-4-8-4-16 0-7 2-13 6-13z" fill="#ffd86b" />
         <path d="M16 32l1 3M24 32l-1 3" stroke="#7c5128" stroke-width="1.5" />
         <path d="M15 34h10v3q0 2-2 2h-6q-2 0-2-2z" fill="#b57a3c" />
+      }
+      @case ('bell') {
+        <g class="gust">
+          <path d="M20 3v5" stroke="#8a5a00" stroke-width="4" stroke-linecap="round" />
+          <circle cx="20" cy="34" r="4.500" fill="#a86a12" />
+          <path d="M6 32q4-4 4-12a10 10 0 0 1 20 0q0 8 4 12z" fill="#ffc93d" />
+          <path d="M5 31h30v3H5z" fill="#e09a14" />
+          <circle cx="17.500" cy="20" r="1.900" fill="#2a2140" />
+          <circle cx="25.500" cy="20" r="1.900" fill="#2a2140" />
+          <path class="mouth" d="M17.500 25q4 3.500 8 0" />
+        </g>
       }
       @case ('bubble') {
         <path d="M6 22h28q0 14-9 15H15Q6 36 6 22z" fill="#3b3350" />
@@ -305,6 +317,12 @@ export type TimeFigureKind =
     .smile {
       stroke: #f1c9b2;
       stroke-width: 1.6;
+    }
+    .mouth {
+      fill: none;
+      stroke: #2a2140;
+      stroke-width: 1.8;
+      stroke-linecap: round;
     }
     .flick {
       transform-box: fill-box;

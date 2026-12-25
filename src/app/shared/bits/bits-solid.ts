@@ -1,4 +1,13 @@
-import { type BufferGeometry, ExtrudeGeometry, Group, Mesh, Shape, Vector2, Vector3 } from 'three';
+import {
+  type BufferGeometry,
+  ExtrudeGeometry,
+  Group,
+  Mesh,
+  Shape,
+  SphereGeometry,
+  Vector2,
+  Vector3,
+} from 'three';
 import { roundRect } from '../three/heap';
 import type { Kit } from '../three/toy-kit';
 import type { Bit } from './bits';
@@ -46,4 +55,21 @@ export function solids(kit: Kit, bits: readonly Bit[], into = new Group()): Grou
     into.add(mesh);
   }
   return into;
+}
+
+/** A list of simple shapes, baked into one mesh. The same key is always the same mesh. */
+export function made(kit: Kit, key: string, bits: () => readonly Bit[], shade = false): Mesh {
+  const mesh = kit.bake(key, () => {
+    const root = solids(kit, bits());
+    // Small round things need no fine ball.
+    const lump = kit.shape('lump', () => new SphereGeometry(1, 14, 9));
+    root.traverse((one) => {
+      if (one instanceof Mesh && one.geometry === kit.ball && one.scale.x < 0.3)
+        one.geometry = lump;
+    });
+    return root;
+  });
+  mesh.castShadow = shade;
+  mesh.receiveShadow = shade;
+  return mesh;
 }

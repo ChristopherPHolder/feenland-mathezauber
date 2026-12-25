@@ -12,7 +12,7 @@ import { approach, clamp01, smooth } from '../../shared/three/motion';
 import { ParticleShape, type ParticleSystem } from '../../shared/three/particles';
 import type { Kit } from './suitcase-models';
 import { buildBalloon, buildCurtain, CASE, WALL_Z, WINDOW } from './suitcase-room';
-import { box } from './suitcase-shapes';
+import { box } from '../../shared/three/toy-shapes';
 
 /** What the balloon needs to know about the game right now. */
 export interface BalloonState {

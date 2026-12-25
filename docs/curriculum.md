@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 619 selectable levels across forty-four games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 633 selectable levels across forty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -62,6 +62,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Snow Dogs            | 6 calls, 3 small finds, 2 fields of long things, 2 matches or 6 fences          | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)           |
 | The Nut Machine      | 4–8 nuts to catch, 4 ways to build, or 3 machines for 4 to 8 nuts               | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                     |
 | The Butterfly Ball   | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios          | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)         |
+| The Picky Monsters   | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs            | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                      |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -804,6 +805,26 @@ A game of looking after the card game Set (issue #842): three belong together wh
 - **Nox can be beaten.** An owl moth sees a trio in every second turn, later in most of them; the child begins, and an odd number of trios means there is always a winner.
 
 The optional cloud makes everybody change places when the time is up. That costs the bonus and not the star. Every level adds a real butterfly to the book.
+
+### The Picky Monsters: 14 levels (`pages/picky/picky-stages.ts`)
+
+| Topic              | Levels, easiest first                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| What does it like? | a colour, 3 answers · a kind of thing (wheels, wings, food …) · both together, 4 answers                   |
+| Look closely       | much of it goes with a wrong answer too · harder kinds: round, cold, bright, with legs, fruit              |
+| Only a few bites   | 3 answers, 2 bites · 4 answers, 2 bites · 6 answers, 3 bites                                               |
+| Two at one table   | who eats it: one, the other, both or nobody? 6 things · 8 things · 9 things and 4 answers                  |
+| The feast          | two wishes at once ("red, and you can eat it") · the first letter of the word · one of everything together |
+
+A game of finding a rule from examples (issue #845), after _Things in Rings_ (things go into rings, and nobody knows the rule of a ring) and _Zendo_ (one knows the rule, the others test their ideas). The monsters, the pictures and the levels are our own. Finding what things have in common and where they differ is what psychologists call inductive reasoning, and it can be practised: Klauer and Phye's work with [school beginners](https://www.gwern.net/doc/dual-n-back/2002-klauer.pdf) trains exactly these comparisons, and there is a [collection of picture problems](https://researchportalplus.anu.edu.au/en/publications/categories-of-illustrated-problems-for-training-children-in-induc/) for it. Their programmes are taught by an adult; that a game does the same is our hope and not a finding.
+
+- **Seeing before naming.** In the first two topics the child finds everything the monster likes, and what was tried lies on two plates. Only then do the answers come, so the pile on the plate is the reason.
+- **Nothing to argue about.** Every thing has a clear yes or no for every taste, or it is left out: a tomato is never asked about as a fruit. `picky-stages.spec.ts` checks that exactly one answer fits what was eaten and what was not.
+- **A no tells as much as a yes.** With only a few bites the child picks the test that halves the answers. The bites are always enough when each is chosen well, and one fewer never is; a right answer that is not proven yet counts as a lucky guess.
+- **Two rules at once.** Four plates ask who eats a thing: one, the other, both or nobody. That is a Venn diagram with dinner on it.
+- **Letters are different in every language.** The word eater uses the words of the language the child plays in, and the words stand under the things.
+
+The optional dinner bell makes the things on the table change places when the time is up. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

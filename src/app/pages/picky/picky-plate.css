@@ -1,0 +1,151 @@
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 6px 6px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px #d5dae6;
+  container-type: size;
+}
+:host([data-kind='yum']) {
+  background: #eaf8e4;
+  box-shadow: inset 0 0 0 3px #57a63f;
+}
+:host([data-kind='bah']),
+:host([data-kind='nobody']) {
+  background: #f1eef4;
+  box-shadow: inset 0 0 0 3px #a79db5;
+}
+.whose {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 26px;
+}
+.whose app-picky-face,
+.whose svg {
+  flex: none;
+  width: 28px;
+}
+.whose .pair + .pair {
+  margin-left: -10px;
+}
+.whose svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: #6a6079;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.name::before,
+.word::before {
+  content: attr(data-text);
+}
+.pile {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 2px;
+  min-height: 0;
+}
+.thing {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  border-radius: 10px;
+}
+.thing app-picky-thing {
+  width: var(--s);
+}
+.thing.lit {
+  background: #fffdf4;
+  box-shadow:
+    0 0 0 3px #ffb800,
+    0 0 0 4.5px #7a5200;
+}
+/* A word beside a small picture, one after the other like in a line of text. */
+.pile.words {
+  align-content: start;
+  gap: 1px 10px;
+}
+.words .thing {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.words .thing.lit {
+  box-shadow: 0 0 0 2px #b27a00;
+}
+.words .thing app-picky-thing {
+  width: 18px;
+}
+.word {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* Here only the word fits, and it is the word that counts. */
+@container (max-width: 210px) {
+  .pile.words {
+    gap: 0 8px;
+  }
+  .words .thing app-picky-thing {
+    display: none;
+  }
+  .word {
+    line-height: 1.08;
+  }
+}
+/* Four plates on a phone: a face says as much as its name, and there are two faces for both. */
+@container (max-width: 104px) {
+  .whose {
+    gap: 2px;
+  }
+  .whose app-picky-face {
+    width: 22px;
+  }
+  .name {
+    font-size: 13px;
+  }
+  :host([data-kind='both']) .name,
+  :host([data-kind='nobody']) .name {
+    display: none;
+  }
+}
+@container (max-height: 74px) {
+  .words .word {
+    font-size: 12px;
+    line-height: 1;
+  }
+}
+@container (max-width: 68px) {
+  .name {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thing {
+    animation: lands 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+}
+@keyframes lands {
+  from {
+    scale: 0.2;
+  }
+}
+:host-context(.calm-motion) .thing {
+  animation: none;
+}

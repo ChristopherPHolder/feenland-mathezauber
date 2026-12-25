@@ -79,6 +79,8 @@ import { nutsLevels } from './pages/nuts/nuts-levels';
 import { NutsScores } from './pages/nuts/nuts-scores';
 import { ballLevels } from './pages/ball/ball-levels';
 import { BallScores } from './pages/ball/ball-scores';
+import { pickyLevels } from './pages/picky/picky-levels';
+import { PickyScores } from './pages/picky/picky-scores';
 import { snowLevels } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
@@ -427,6 +429,13 @@ export const worlds: readonly World[] = [
         emblem: '🦋',
         levels: ballLevels,
       },
+      {
+        id: 'picky-monsters',
+        title: 'pickyChapter',
+        description: 'pickyChapterHelp',
+        emblem: '👾',
+        levels: pickyLevels,
+      },
     ],
   },
   {
@@ -537,6 +546,7 @@ export function provideLevelBests(): Provider {
       inject(SnowScores).best,
       inject(NutsScores).best,
       inject(BallScores).best,
+      inject(PickyScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

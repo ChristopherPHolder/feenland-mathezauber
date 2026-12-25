@@ -72,3 +72,20 @@ export const shape = (color: string, points: readonly Corner[], more: More = {})
   const [w, h] = [Math.max(...xs) - left, Math.max(...ys) - top];
   return { ...box(color, left + w / 2, top + h / 2, w, h, more), kind: 'shape', points };
 };
+/** A smooth outline through these corners. */
+export function curve(corners: readonly Corner[], steps = 5): readonly Corner[] {
+  const at = (n: number) => corners[(n + corners.length) % corners.length]!;
+  return corners.flatMap((_, n) => {
+    const [a, b, c, d] = [at(n - 1), at(n), at(n + 1), at(n + 2)];
+    return Array.from({ length: steps }, (_, k): Corner => {
+      const t = k / steps;
+      const one = (i: 0 | 1) =>
+        0.5 *
+        (2 * b[i] +
+          (c[i] - a[i]) * t +
+          (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t +
+          (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t * t * t);
+      return [one(0), one(1)];
+    });
+  });
+}
