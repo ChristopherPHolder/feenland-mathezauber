@@ -97,6 +97,56 @@
   stroke: #9aa3ad;
   stroke-width: 3;
 }
+.paper {
+  fill: #fffaf0;
+  stroke: #c9a24a;
+  stroke-width: 2;
+}
+.now {
+  fill: #ffe9a8;
+}
+.number,
+.small,
+.sign text {
+  font:
+    600 32px Fredoka,
+    system-ui,
+    sans-serif;
+  text-anchor: middle;
+  fill: #16264f;
+}
+.small {
+  font-size: 18px;
+}
+.is-written,
+.small {
+  fill: #a3174f;
+}
+.strike,
+.line {
+  fill: none;
+  stroke: #a3174f;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.line {
+  stroke: #16264f;
+}
+.finger.is-moving,
+.sign {
+  transform: translate(var(--x), var(--y));
+}
+.sign rect {
+  fill: #fff4dc;
+  stroke: #8a5a32;
+  stroke-width: 2;
+}
+.sign.is-taken rect {
+  fill: #c9f0d2;
+}
+.sign text {
+  font-size: 21px;
+}
 .cart {
   transform: translate(calc(var(--x) + var(--roll) * 60px), 0);
 }
@@ -151,6 +201,13 @@
   }
   .cart {
     transition: transform 1s ease-in-out;
+  }
+  .sign {
+    transition: transform 0.7s ease-in-out;
+  }
+  .is-written,
+  .small {
+    animation: pop 0.4s 0.25s ease-out both;
   }
   .tap {
     animation: press 0.9s ease-in-out both;

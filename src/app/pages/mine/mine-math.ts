@@ -117,8 +117,8 @@ export function cracksFor(a: number, b: number): Place[] {
 
 // Orders
 
-/** What an order asks: build a number, change it by 10 or 100, add, take away, or round. */
-export type OrderKind = 'build' | 'step' | 'add' | 'sub' | 'round';
+/** What an order asks: build a number, change it by 10 or 100, add, take away, round, or put numbers in a line. */
+export type OrderKind = 'build' | 'step' | 'add' | 'sub' | 'round' | 'line';
 
 /** The twelve things the fairies order; the royal order is always the crown. */
 export const TREASURES = [
@@ -139,16 +139,24 @@ export type TreasureKind = (typeof TREASURES)[number];
 
 export interface Order {
   readonly kind: OrderKind;
-  /** build: the number; step: the start; add/sub: the first number; round: the number. */
+  /** build: the number; step: the start; add/sub: the first number; round: the number; line: the first in line. */
   readonly a: number;
-  /** step: +10, −10, +100 or −100; add/sub: the second number; round: 10 or 100; build: 0. */
+  /** step: +10, −10, +100 or −100; add/sub: the second number; round: 10 or 100; build: 0; line: 1 for the smallest first, −1 for the biggest first. */
   readonly b: number;
+  /** line: the numbers as they stand on the shelves, not yet in order. */
+  readonly numbers?: readonly number[];
+}
+
+/** The numbers of a `line` order the way it wants them: smallest first, or biggest first. */
+export function inLine(order: Order): number[] {
+  return [...(order.numbers ?? [])].sort((x, y) => (x - y) * order.b);
 }
 
 /** The number the order wants in the cart at the end (the answer). */
 export function target(order: Order): number {
   switch (order.kind) {
     case 'build':
+    case 'line':
       return order.a;
     case 'step':
     case 'add':
@@ -193,10 +201,10 @@ export function farShelf(order: Order, shelf: number) {
 
 /** The cart an order starts with: empty to build, the start number to step or take from. */
 export function startPiles(order: Order): Piles {
-  return order.kind === 'build' ? EMPTY : pilesOf(order.a);
+  return order.kind === 'build' || order.kind === 'line' ? EMPTY : pilesOf(order.a);
 }
 
-/** The order as the scroll shows it, with the school's minus sign. */
+/** The order as the scroll shows it, with the school's minus sign; a line as it ends up. */
 export function orderText(order: Order) {
   switch (order.kind) {
     case 'build':
@@ -208,6 +216,8 @@ export function orderText(order: Order) {
       return `${order.a} + ${order.b}`;
     case 'sub':
       return `${order.a} − ${order.b}`;
+    case 'line':
+      return inLine(order).join(order.b > 0 ? ' < ' : ' > ');
   }
 }
 
@@ -226,6 +236,9 @@ export type MineSkill =
   | 'crackBlock'
   | 'thousand'
   | 'shelves'
+  | 'inLine'
+  | 'paperAdd'
+  | 'paperSub'
   | 'master';
 
 export interface MineLevel {
@@ -236,8 +249,11 @@ export interface MineLevel {
   readonly example: string;
   /** How many piles the cart uses: 2 (bars and gems), 3 (blocks too) or 4 (a giant crystal). */
   readonly places: 2 | 3 | 4;
-  /** How the answer is given after adding or taking away. */
-  readonly answer: 'choices' | 'pad';
+  /**
+   * How the answer is given after adding or taking away: four choices, the number pad, or on
+   * paper: the written sum is worked out digit by digit while a cloth covers the carts.
+   */
+  readonly answer: 'choices' | 'pad' | 'paper';
   /** The gems fade to digits: the cart shows each pile as a number. */
   readonly digits?: boolean;
   /** Three stars are needed to master the level. */
@@ -342,6 +358,50 @@ const thousand = (random: Random, index: number): Order => {
   // The royal order adds two three-digit numbers that make a thousand.
   return index % 2 === 0 || index === ROYAL ? add(1000 - b, b) : sub(1000, b);
 };
+/** Three-digit adding on paper: a column of ten or more in the ones, in the tens or in both. */
+const PAPER_FUSES = ['0', '1', '0,1'] as const;
+/**
+ * Three-digit taking away on paper, by the cracks it needs: a bar, a block, both, or a block
+ * and then a bar through a zero. The answer always has three digits too, so there is never a
+ * 0 to write in front.
+ */
+const paperSub = (random: Random, cracks: '1' | '2' | '1,2' | '2,1') =>
+  draw(
+    random,
+    () =>
+      cracks === '2,1'
+        ? sub(100 * randomInt(random, 3, 9) + randomInt(random, 0, 8), randomInt(random, 102, 789))
+        : sub(randomInt(random, 211, 989), randomInt(random, 102, 789)),
+    (o) =>
+      o.a - o.b >= 100 &&
+      cracksFor(o.a, o.b).join() === cracks &&
+      (Math.floor(o.a / 10) % 10 === 0) === (cracks === '2,1'),
+  );
+const PAPER_CRACKS = ['1', '2', '1,2', '2,1'] as const;
+
+/**
+ * Four numbers to put in line, each time with another trap: the same three digits in another
+ * order (352, 325, 532, 253), the same hundreds (463, 436, 460, 406), or a number that is
+ * shorter (47 beside 407, 470 and 740). Every other order wants the biggest first.
+ */
+const lineOrder = (random: Random, index: number): Order => {
+  const [x, y, z] = shuffle(random, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const of = (...digits: number[]) => Number(digits.join(''));
+  const sets = [
+    shuffle(random, [of(x, y, z), of(x, z, y), of(y, x, z), of(y, z, x), of(z, x, y), of(z, y, x)]),
+    [of(z, x, y), of(z, y, x), of(z, x, 0), of(z, 0, x)],
+    [of(x, y), of(x, 0, y), of(x, y, 0), of(y, x, 0)],
+  ];
+  const picked = sets[index === ROYAL ? 1 : index % 3].slice(0, SHELVES);
+  const b = index % 2 === 0 && index !== ROYAL ? 1 : -1;
+  const rank = [...picked].sort((p, q) => p - q);
+  // Never already in line, whichever way round.
+  let numbers = shuffle(random, picked);
+  while (numbers.every((n, at) => n === rank[at] || n === rank[SHELVES - 1 - at]))
+    numbers = shuffle(random, picked);
+  return { kind: 'line', a: b > 0 ? rank[0] : rank[SHELVES - 1], b, numbers };
+};
+
 /** A number to round, never already on a shelf. */
 const roundOrder = (random: Random, to: 10 | 100, max: number): Order =>
   draw(
@@ -417,6 +477,15 @@ export const mineLevels: readonly MineLevel[] = [
     make: (random, index) => stepOrder(random, STEPS[index % STEPS.length]),
   },
   {
+    stage: 16,
+    group: 'mineBars',
+    skill: 'inLine',
+    example: '406 < 436 < 463',
+    places: 3,
+    answer: 'choices',
+    make: lineOrder,
+  },
+  {
     stage: 5,
     group: 'mineFusing',
     skill: 'fuseOnes',
@@ -481,6 +550,24 @@ export const mineLevels: readonly MineLevel[] = [
     places: 4,
     answer: 'pad',
     make: thousand,
+  },
+  {
+    stage: 14,
+    group: 'mineWritten',
+    skill: 'paperAdd',
+    example: '148 + 235',
+    places: 3,
+    answer: 'paper',
+    make: (random, index) => bigCarts(random, index === ROYAL ? '0,1' : PAPER_FUSES[index % 3]),
+  },
+  {
+    stage: 15,
+    group: 'mineWritten',
+    skill: 'paperSub',
+    example: '452 − 128',
+    places: 3,
+    answer: 'paper',
+    make: (random, index) => paperSub(random, index === ROYAL ? '2,1' : PAPER_CRACKS[index % 4]),
   },
   {
     stage: 11,
@@ -578,7 +665,8 @@ export function createRound(level: MineLevel, random: Random = Math.random): Rou
   return orders;
 }
 
-const sameOrder = (x: Order, y: Order) => x.kind === y.kind && x.a === y.a && x.b === y.b;
+const sameOrder = (x: Order, y: Order) =>
+  x.kind === y.kind && x.a === y.a && x.b === y.b && inLine(x).join() === inLine(y).join();
 
 /**
  * Puts a missed order back into the round once, just before the royal order. It comes back as
@@ -592,7 +680,7 @@ export function comeBack(
 ): RoundOrder[] {
   const royal = orders.findIndex((order) => order.royal);
   const at = royal < 0 ? orders.length : royal;
-  const back: RoundOrder = { ...missed, kind: fresh.kind, a: fresh.a, b: fresh.b, comeback: true };
+  const back: RoundOrder = { ...missed, ...fresh, comeback: true };
   return [...orders.slice(0, at), back, ...orders.slice(at)];
 }
 
@@ -809,6 +897,13 @@ export function orderMoves(order: Order, places: number, answer: MineLevel['answ
   const moves = { read: 1, tap: 0, think: 0, regroup: 0, count: 0, digit: 0, choose: 0 };
   const result = target(order);
   const digits = String(result).length;
+  if (answer === 'paper') {
+    // Every column is worked out and its digit typed; every ten carried or cracked is noticed.
+    moves.count += digits;
+    moves.digit += digits;
+    moves.regroup += (order.kind === 'add' ? fusesFor : cracksFor)(order.a, order.b).length;
+    return moves;
+  }
   const answerMoves = () => {
     moves.count += places;
     if (answer === 'pad') {
@@ -840,6 +935,11 @@ export function orderMoves(order: Order, places: number, answer: MineLevel['answ
     case 'round':
       moves.think += 3;
       moves.tap += 1;
+      break;
+    case 'line':
+      // Each number is found among those still on the shelves; the last one needs no thinking.
+      moves.think += 2 * (SHELVES - 1);
+      moves.tap += SHELVES;
       break;
   }
   return moves;

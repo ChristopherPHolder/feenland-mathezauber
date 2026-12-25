@@ -529,6 +529,7 @@ export const curriculumEn = {
   mineCracking: 'Cracking',
   mineThousand: 'A thousand',
   mineRound: 'Close enough',
+  mineWritten: 'On paper',
   mineMaster: 'Mine master',
   mine1: 'Bars and gems',
   mine1Help: 'Build numbers to 100 from bars (tens) and gems (ones), like 47.',
@@ -556,6 +557,12 @@ export const curriculumEn = {
   mine12Help: 'Everything mixed, the gems turned to digits. Three stars to master it.',
   mine13: 'A thousand',
   mine13Help: 'Ten blocks fuse into a giant crystal: to 1000 and back, like 999 + 1 and 1000 − 1.',
+  mine14: 'Adding on paper',
+  mine14Help: 'The gems hide under a cloth: add column by column with the small 1, like 148 + 235.',
+  mine15: 'Taking away on paper',
+  mine15Help: 'Column by column, taking a ten from the left when it is too few, like 452 − 128.',
+  mine16: 'In line',
+  mine16Help: 'Put four numbers to 1000 in order, like 406, 436 and 463.',
   // Hundred garden
   gardenChapter: 'The Hundred Garden',
   gardenChapterHelp:

@@ -537,6 +537,7 @@ export const curriculumFr: CurriculumMessages = {
   mineCracking: 'Casser',
   mineThousand: 'Mille',
   mineRound: 'À peu près',
+  mineWritten: 'Sur le papier',
   mineMaster: 'Maître de la mine',
   mine1: 'Barres et gemmes',
   mine1Help:
@@ -569,6 +570,14 @@ export const curriculumFr: CurriculumMessages = {
   mine13: 'Mille',
   mine13Help:
     'Dix blocs fusionnent en un cristal géant : jusqu’à 1000 et retour, comme 999 + 1 et 1000 − 1.',
+  mine14: 'L’addition posée',
+  mine14Help:
+    'Les gemmes se cachent sous un tissu : ajoute colonne par colonne avec le petit 1, comme 148 + 235.',
+  mine15: 'La soustraction posée',
+  mine15Help:
+    'Colonne par colonne, en prenant une dizaine à gauche quand ça ne suffit pas, comme 452 − 128.',
+  mine16: 'Dans l’ordre',
+  mine16Help: 'Range quatre nombres jusqu’à 1000, comme 406, 436 et 463.',
   // Hundred garden
   gardenChapter: 'Le jardin des cent',
   gardenChapterHelp:

@@ -217,3 +217,12 @@ svg {
 :host-context(.calm-motion) .crystal {
   animation: none;
 }
+
+.cloth {
+  fill: #4aa39a;
+  stroke: #ffe9b8;
+  stroke-width: 2.5;
+}
+.shelf.is-lined .tag {
+  fill: #8fd6a0;
+}
