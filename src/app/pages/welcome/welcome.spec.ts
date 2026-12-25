@@ -2,15 +2,55 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { routes } from '../../app.routes';
 import { AdventureStore } from '../../core/adventure/adventure-store';
+import { SHELF } from '../../core/adventure/games-for-you';
 import { LocaleService } from '../../core/locale';
+import { worlds } from '../../game-catalog';
 import { openRoute } from '../../testing/route-harness';
-describe('Home game cards', () => {
+import { playLabel } from './play-labels';
+describe('Home', () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('feenland.locale', 'en');
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
-  it('counts the magic walls levels and stars the way the games hub shows them', async () => {
+  it('is a short shelf of games, not a list of all of them', async () => {
+    const h = await openRoute('/');
+    const tiles = h.routeNativeElement?.querySelectorAll('app-for-you li');
+    expect(tiles?.length).toBe(SHELF);
+    for (const tile of tiles ?? []) expect(tile.textContent).toContain('New');
+  });
+  it('goes on with the game played last and counts its stars', async () => {
+    localStorage.setItem(
+      'feenland.play-log.v1',
+      JSON.stringify({
+        version: 1,
+        rounds: [
+          ['clock-1', 100, 60, 8, 0, 3],
+          ['crocodile-1', 300, 60, 8, 0, 3],
+        ],
+      }),
+    );
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({
+        version: 1,
+        mastered: ['clock-1', 'crocodile-1'],
+        chapters: [],
+        explored: [],
+        completed: ['clock-1', 'crocodile-1'],
+        stars: { 'clock-1': 3, 'crocodile-1': 3 },
+      }),
+    );
+    const h = await openRoute('/');
+    const [first, second, third] = h.routeNativeElement?.querySelectorAll('app-for-you li') ?? [];
+    expect(first?.getAttribute('data-game')).toBe('compare-crocodile');
+    expect(first?.querySelector('a')?.getAttribute('href')).toBe('/adventure/crocodile-2');
+    expect(first?.textContent).toContain('3 of 51 stars');
+    expect(first?.textContent).toContain('Keep playing');
+    expect(second?.getAttribute('data-game')).toBe('clock-tower');
+    expect(third?.textContent).toContain('New');
+  });
+  it('counts the magic walls stars the way the games map shows them', async () => {
     localStorage.setItem(
       'feenland.number-wall.v1',
       JSON.stringify({
@@ -21,17 +61,14 @@ describe('Home game cards', () => {
         pace: 'steady',
       }),
     );
+    localStorage.setItem(
+      'feenland.play-log.v1',
+      JSON.stringify({ version: 1, rounds: [['number-wall', 100, 60, 8, 0, 1]] }),
+    );
     const h = await openRoute('/');
-    const card = h.routeNativeElement?.querySelector('[data-game="number-walls"]');
-    const i = TestBed.inject(LocaleService);
-    expect(card?.textContent).toContain(i.t('chapterStars', { n: 4, total: 33 }));
-    expect(card?.textContent).toContain(i.t('allLevelsCount', { n: 11 }));
-  });
-  it('counts catalog levels for the other games', async () => {
-    const h = await openRoute('/');
-    const card = h.routeNativeElement?.querySelector('[data-game="compare-crocodile"]');
-    expect(card?.textContent).toContain(
-      TestBed.inject(LocaleService).t('chapterStars', { n: 0, total: 51 }),
+    const tile = h.routeNativeElement?.querySelector('[data-game="number-walls"]');
+    expect(tile?.textContent).toContain(
+      TestBed.inject(LocaleService).t('chapterStars', { n: 4, total: 33 }),
     );
   });
   it("leads into today's adventure and says how far it is", async () => {
@@ -55,12 +92,9 @@ describe('Home game cards', () => {
     );
     expect(toHub.length).toBe(1);
   });
-  it('gives every game card its own verb instead of a plain "Play"', async () => {
-    const h = await openRoute('/');
-    const play = TestBed.inject(LocaleService).t('play');
-    const buttons = [...(h.routeNativeElement?.querySelectorAll('a.game-link') ?? [])];
-    expect(buttons.length).toBeGreaterThan(15);
-    for (const button of buttons) expect(button.textContent?.trim()).not.toBe(play);
+  it('has a verb of its own for every game instead of a plain "Play"', () => {
+    for (const chapter of worlds.flatMap((world) => world.chapters))
+      expect(playLabel(chapter), chapter.id).not.toBe('play');
   });
   it('counts hatched dragons in the journey, not the old worlds', async () => {
     const h = await openRoute('/');

@@ -2,7 +2,7 @@
 
 Scoluna grows through configuration. `core/catalog.ts` models World → Chapter → Level and `game-catalog.ts` lists them; each level references independent learning skill IDs and a challenge format. IDs are permanent, language-independent keys. Display strings come from `core/messages/<locale>.ts`, one download per language.
 
-There are no prerequisites: every level is open from the first visit. `levelState` is `open` or `completed`. `nextLevel` traverses catalog order for the first unplayed level, else the first unmastered one; an empty result means caught up for now. Every level in the catalog is a playable game; there is no placeholder content. A chapter is one game and carries an emblem; Home and the games hub render straight from the catalog (see [navigation](../navigation.md)).
+There are no prerequisites: every level is open from the first visit. `levelState` is `open` or `completed`. `nextLevel` traverses catalog order for the first unplayed level, else the first unmastered one; an empty result means caught up for now. Every level in the catalog is a playable game; there is no placeholder content. A chapter is one game and carries an emblem; the games hub renders straight from the catalog and Home picks from it (see [navigation](../navigation.md)).
 
 Progress uses `feenland.progress`, a version-1 JSON object with deduplicated `mastered`, `chapters`, and `explored` ID lists. Exploring means entering a world's detail route or one of its games, not opening Home/map. Chapter awards are stored independently of current catalog completion. Never derive earned awards from a growing denominator. Preserve unknown IDs when loading; removed/reorganized content must not delete accomplishments. Rename IDs only with an explicit versioned migration and tests. Unsupported/corrupt saves load safely; future schema migrations must retain a recoverable original save before writing a new format. Browser storage failures keep exploration usable in memory and show a localized notice.
 
@@ -16,7 +16,7 @@ Current scope delivers Home, the games hub, the games, supplied-result completio
 
 ### Games hub
 
-`WORLD_CATALOG` supplies the same configuration to recommendations, Home cards and hub sections. Worlds own colours and emblems that theme the sections of the games they contain; adding a chapter adds a section and a Home card without changing a template or a route. Entering a game records exploration of its world.
+`WORLD_CATALOG` supplies the same configuration to recommendations, Home's shelf and hub sections. Worlds own colours and emblems that theme the sections of the games they contain; adding a chapter adds a section, and a game Home can offer, without changing a template or a route. Entering a game records exploration of its world.
 
 ### Challenge results and completion
 

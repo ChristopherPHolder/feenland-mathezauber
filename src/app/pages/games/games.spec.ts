@@ -247,6 +247,11 @@ describe('Games hub', () => {
     );
   });
   it('grows with the catalog without template changes', async () => {
+    // Home shows the games played last, so the new game has been played here.
+    localStorage.setItem(
+      'feenland.play-log.v1',
+      JSON.stringify({ version: 1, rounds: [['new-level', 100, 60, 8, 0, 3]] }),
+    );
     const numbers = worlds[0];
     TestBed.overrideProvider(WORLD_CATALOG, {
       useValue: [

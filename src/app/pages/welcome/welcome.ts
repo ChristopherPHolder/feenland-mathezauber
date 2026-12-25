@@ -3,19 +3,15 @@ import { RouterLink } from '@angular/router';
 import { type AdventureKey, adventureText } from '../../core/adventure/adventure-messages';
 import { AdventureStore } from '../../core/adventure/adventure-store';
 import { TreasureOpening } from '../../shared/treasure-opening';
-import { Chapter, entryLevel, levelStars, WORLD_CATALOG } from '../../core/catalog';
 import { FactMemory } from '../../core/facts/fact-memory';
 import { type FactMessageKey, factText } from '../../core/facts/fact-messages';
 import { LocaleService } from '../../core/locale';
 import { PagePreload } from '../../core/page-preload';
-import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { Avatar, DragonFace, Emblem, Icon } from '@feenland/ui';
+import { Avatar, DragonFace, Icon } from '@feenland/ui';
 import { Players } from '../../core/players/players';
 import { playerText } from '../../core/players/player-messages';
 import { defaultAvatar } from '../../core/players/player-colours';
-import { levels as wallLevels } from '../number-wall/number-wall';
-import { NumberWallStore } from '../number-wall/number-wall-store';
 import { DragonPortraits } from '../../shared/dragon-portraits';
 import { dragonById, STAGES } from '../../core/dragons/dragons';
 import { togetherText } from '../../core/together';
@@ -29,53 +25,8 @@ import { VoyageStore } from '../../core/valley/voyage-store';
 import { valleyCardText } from '../../core/valley/valley-card';
 import { ValleyEmblem } from '../../shared/valley-emblem';
 import { hatcheryText } from '../../core/dragons/hatchery-messages';
+import { ForYou } from './for-you';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
-const playLabels: Readonly<Record<string, MessageKey>> = {
-  'fairy-defense': 'fairyPlay',
-  crocodile: 'crocodilePlay',
-  'number-wall': 'numberWallPlay',
-  'unicorn-race': 'racePlay',
-  'treasure-lock': 'lockPlay',
-  potions: 'potionPlay',
-  bakery: 'bakeryPlay',
-  drums: 'drumsPlay',
-  'star-catcher': 'starCatcherPlay',
-  fireworks: 'fireworksPlay',
-  gondola: 'gondolaPlay',
-  meadow: 'meadowPlay',
-  picnic: 'picnicPlay',
-  'glass-workshop': 'glassPlay',
-  scales: 'scalesPlay',
-  market: 'marketPlay',
-  clock: 'clockPlay',
-  'dragon-duel': 'duelPlay',
-  'gem-mine': 'minePlay',
-  garden: 'gardenPlay',
-  bridge: 'bridgePlay',
-  'pattern-weaver': 'weaverPlay',
-  'wishing-fair': 'fairPlay',
-  'dragon-meadows': 'pasturePlay',
-  suitcase: 'suitcasePlay',
-  theatre: 'theatrePlay',
-  post: 'postPlay',
-  express: 'expressPlay',
-  'penguin-ferry': 'ferryPlay',
-  'flying-carpets': 'carpetPlay',
-  'deep-dive': 'divePlay',
-  'turtle-land': 'turtlePlay',
-  'caterpillar-jam': 'jamPlay',
-  'washing-day': 'washPlay',
-  'who-is-awake': 'awakePlay',
-  'runaway-planets': 'planetsPlay',
-  'sleepy-robots': 'robotsPlay',
-  'meerkat-dig': 'digPlay',
-  lake: 'lakePlay',
-  calendar: 'calPlay',
-};
-/** Games that share a level format with another game get their verb by chapter. */
-const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
-  'zahlenreise-2': 'zahlenreisePlay',
-};
 @Component({
   selector: 'app-welcome',
   imports: [
@@ -84,7 +35,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
     RouterLink,
     TreasureOpening,
     Icon,
-    Emblem,
+    ForYou,
     EggIcon,
     DragonFace,
     TogetherPicture,
@@ -118,159 +69,132 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
       </div>
     </app-treasure-opening>
     <div class="contents">
-      <a
-        class="hatchery-card valley-card"
-        routerLink="/valley"
-        [class.is-ready]="valley.waiting().length > 0 || trips.back() || voyage.ready()"
-      >
-        <app-valley-emblem class="valley-art" />
-        <span class="hatchery-copy">
-          <strong>{{ valleyText(i.locale(), 'title') }}</strong>
-          @for (line of valleyLines(); track $index) {
-            <span>{{ line }}</span>
-          }
-        </span>
-        <span class="hatchery-go"
-          >{{ valleyText(i.locale(), 'open') }}<ui-icon kind="arrow"
-        /></span>
-      </a>
-      <a
-        class="hatchery-card"
-        routerLink="/hatchery"
-        [class.is-ready]="hatchery.ready() || hatchery.chests() > 0"
-      >
-        <span class="hatchery-art" aria-hidden="true">
-          @if (homeDragon(); as dragon) {
-            @if (portraits.pictures()[dragon.id]; as picture) {
-              <img [src]="picture" width="256" height="256" alt="" />
-            } @else if (!hatchery.hatching()) {
-              <ui-dragon-face
-                class="hatchery-egg"
-                [colors]="dragon"
-                [form]="hatchery.stage(dragon)"
-              />
+      <app-for-you />
+      <div class="places">
+        <a
+          class="hatchery-card valley-card"
+          routerLink="/valley"
+          [class.is-ready]="valley.waiting().length > 0 || trips.back() || voyage.ready()"
+        >
+          <app-valley-emblem class="valley-art" />
+          <span class="hatchery-copy">
+            <strong>{{ valleyText(i.locale(), 'title') }}</strong>
+            @for (line of valleyLines(); track $index) {
+              <span>{{ line }}</span>
             }
-          }
-          @if (hatchery.hatching()) {
-            <app-egg-icon class="hatchery-egg" [dragon]="hatchery.egg()" [warmth]="eggWarmth()" />
-          }
-        </span>
-        <span class="hatchery-copy">
-          @if (hatchery.hatching()) {
-            <strong>{{ h('homeTitle') }}</strong>
-            <span>{{
-              hatchery.ready()
-                ? h('homeReady')
-                : h('warmth', {
-                    n: i.format(hatchery.progress()),
-                    total: i.format(hatchery.needed()),
-                  })
-            }}</span>
-            <small>{{
-              hatchery.favorite()
-                ? h('homeFavorite', { name: hatchery.name(hatchery.favorite()!) })
-                : h('homeNoDragon')
-            }}</small>
-          } @else if (hatchery.raising(); as dragon) {
-            <strong>{{ h('growTitle', { name: hatchery.name(dragon) }) }}</strong>
-            <span>{{
-              hatchery.ready()
-                ? h('growReadyTitle', { name: hatchery.name(dragon) })
-                : h('growth', {
-                    n: i.format(hatchery.progress()),
-                    total: i.format(hatchery.needed()),
-                  })
-            }}</span>
-            <small>{{ h(stages[hatchery.stage(dragon)]) }}</small>
-          } @else {
-            <strong>{{ h('allGrand') }}</strong>
-            @if (hatchery.needed(); as needed) {
+          </span>
+          <span class="hatchery-go"
+            ><span>{{ valleyText(i.locale(), 'open') }}</span
+            ><ui-icon kind="arrow"
+          /></span>
+        </a>
+        <a
+          class="hatchery-card"
+          routerLink="/hatchery"
+          [class.is-ready]="hatchery.ready() || hatchery.chests() > 0"
+        >
+          <span class="hatchery-art" aria-hidden="true">
+            @if (homeDragon(); as dragon) {
+              @if (portraits.pictures()[dragon.id]; as picture) {
+                <img [src]="picture" width="256" height="256" alt="" />
+              } @else if (!hatchery.hatching()) {
+                <ui-dragon-face
+                  class="hatchery-egg"
+                  [colors]="dragon"
+                  [form]="hatchery.stage(dragon)"
+                />
+              }
+            }
+            @if (hatchery.hatching()) {
+              <app-egg-icon class="hatchery-egg" [dragon]="hatchery.egg()" [warmth]="eggWarmth()" />
+            }
+          </span>
+          <span class="hatchery-copy">
+            @if (hatchery.hatching()) {
+              <strong>{{ h('homeTitle') }}</strong>
               <span>{{
-                h('chestPoints', {
-                  n: i.format(hatchery.progress()),
-                  total: i.format(needed),
-                })
+                hatchery.ready()
+                  ? h('homeReady')
+                  : h('warmth', {
+                      n: i.format(hatchery.progress()),
+                      total: i.format(hatchery.needed()),
+                    })
               }}</span>
+              <small>{{
+                hatchery.favorite()
+                  ? h('homeFavorite', { name: hatchery.name(hatchery.favorite()!) })
+                  : h('homeNoDragon')
+              }}</small>
+            } @else if (hatchery.raising(); as dragon) {
+              <strong>{{ h('growTitle', { name: hatchery.name(dragon) }) }}</strong>
+              <span>{{
+                hatchery.ready()
+                  ? h('growReadyTitle', { name: hatchery.name(dragon) })
+                  : h('growth', {
+                      n: i.format(hatchery.progress()),
+                      total: i.format(hatchery.needed()),
+                    })
+              }}</span>
+              <small>{{ h(stages[hatchery.stage(dragon)]) }}</small>
             } @else {
-              <small>{{ h('allGrandHelp') }}</small>
+              <strong>{{ h('allGrand') }}</strong>
+              @if (hatchery.needed(); as needed) {
+                <span>{{
+                  h('chestPoints', {
+                    n: i.format(hatchery.progress()),
+                    total: i.format(needed),
+                  })
+                }}</span>
+              } @else {
+                <small>{{ h('allGrandHelp') }}</small>
+              }
             }
-          }
-          @if (hatchery.growing() && !hatchery.hatchery().nest) {
-            <span><span aria-hidden="true">🥚</span> {{ h('homeMix') }}</span>
-          }
-          @if (hatchery.chests()) {
-            <span><span aria-hidden="true">🗝️</span> {{ h('chestWaiting') }}</span>
-          }
-        </span>
-        <span class="hatchery-go">{{ h('homeAction') }}<ui-icon kind="arrow" /></span>
-      </a>
-      <a class="hatchery-card sky-card" routerLink="/sky">
-        <span class="sky-art" aria-hidden="true"><ui-icon kind="star" /></span>
-        <span class="hatchery-copy">
-          <strong>{{ f('title') }}</strong>
-          <span>{{ goldStars() }}</span>
-        </span>
-        <span class="hatchery-go">{{ f('open') }}<ui-icon kind="arrow" /></span>
-      </a>
-      <a class="hatchery-card treasure-card" routerLink="/treasures">
-        <span class="treasure-art" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="hatchery-copy">
-          <strong>{{ treasureText(i.locale(), 'title') }}</strong>
-          <span>{{ treasureText(i.locale(), 'help') }}</span>
-        </span>
-        <span class="hatchery-go"
-          >{{ treasureText(i.locale(), 'open') }}<ui-icon kind="arrow"
-        /></span>
-      </a>
-      <a class="hatchery-card together-card" routerLink="/together">
-        <app-together-picture class="together-art" />
-        <span class="hatchery-copy">
-          <strong>{{ togetherText(i.locale(), 'title') }}</strong>
-          <span>{{ togetherText(i.locale(), 'invite') }}</span>
-        </span>
-        <span class="hatchery-go">{{ i.t('play') }}<ui-icon kind="arrow" /></span>
-      </a>
-      <section class="games" aria-labelledby="games-title">
-        <h2 id="games-title">{{ i.t('homeGames') }}</h2>
-        <ul class="game-list">
-          @for (game of games(); track game.chapter.id) {
-            <li
-              class="game-card"
-              [attr.data-game]="game.chapter.id"
-              [style.--world-color]="game.color"
-              [style.--world-ground]="game.ground"
-            >
-              <span class="game-emblem"
-                ><ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem"
-              /></span>
-              <div class="game-copy">
-                <h3 [id]="'game-' + game.chapter.id">{{ i.t(game.chapter.title) }}</h3>
-                <p>{{ i.t(game.chapter.description) }}</p>
-                <p class="game-meta">
-                  <ui-icon kind="star" />{{
-                    i.t('chapterStars', { n: game.stars, total: game.total })
-                  }}
-                </p>
-              </div>
-              <div class="game-actions">
-                <a
-                  class="button primary game-link"
-                  [routerLink]="['/adventure', game.entry]"
-                  [attr.aria-describedby]="'game-' + game.chapter.id"
-                  >{{ i.t(game.play) }}<ui-icon kind="arrow"
-                /></a>
-                <a
-                  class="levels-link"
-                  [routerLink]="game.shelf"
-                  [queryParams]="game.query"
-                  [fragment]="game.chapter.id"
-                  >{{ i.t('allLevelsCount', { n: game.levels }) }}<ui-icon kind="arrow"
-                /></a>
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
+            @if (hatchery.growing() && !hatchery.hatchery().nest) {
+              <span><span aria-hidden="true">🥚</span> {{ h('homeMix') }}</span>
+            }
+            @if (hatchery.chests()) {
+              <span><span aria-hidden="true">🗝️</span> {{ h('chestWaiting') }}</span>
+            }
+          </span>
+          <span class="hatchery-go"
+            ><span>{{ h('homeAction') }}</span
+            ><ui-icon kind="arrow"
+          /></span>
+        </a>
+        <a class="hatchery-card sky-card" routerLink="/sky">
+          <span class="sky-art" aria-hidden="true"><ui-icon kind="star" /></span>
+          <span class="hatchery-copy">
+            <strong>{{ f('title') }}</strong>
+            <span>{{ goldStars() }}</span>
+          </span>
+          <span class="hatchery-go"
+            ><span>{{ f('open') }}</span
+            ><ui-icon kind="arrow"
+          /></span>
+        </a>
+        <a class="hatchery-card treasure-card" routerLink="/treasures">
+          <span class="treasure-art" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="hatchery-copy">
+            <strong>{{ treasureText(i.locale(), 'title') }}</strong>
+            <span>{{ treasureText(i.locale(), 'help') }}</span>
+          </span>
+          <span class="hatchery-go"
+            ><span>{{ treasureText(i.locale(), 'open') }}</span
+            ><ui-icon kind="arrow"
+          /></span>
+        </a>
+        <a class="hatchery-card together-card" routerLink="/together">
+          <app-together-picture class="together-art" />
+          <span class="hatchery-copy">
+            <strong>{{ togetherText(i.locale(), 'title') }}</strong>
+            <span>{{ togetherText(i.locale(), 'invite') }}</span>
+          </span>
+          <span class="hatchery-go"
+            ><span>{{ i.t('play') }}</span
+            ><ui-icon kind="arrow"
+          /></span>
+        </a>
+      </div>
       <section class="journey" aria-labelledby="journey-title">
         <h2 id="journey-title">{{ i.t('journey') }}</h2>
         <dl>
@@ -378,44 +302,5 @@ export class Welcome {
     values: Record<string, string | number> = {},
   ) {
     return hatcheryText(this.i.locale(), key, values);
-  }
-  private readonly catalog = inject(WORLD_CATALOG);
-  private readonly walls = inject(NumberWallStore);
-  /** One card per game, straight from the catalog: adding a chapter adds a card. */
-  protected readonly games = computed(() =>
-    this.catalog.flatMap((world) =>
-      world.chapters.map((chapter: Chapter) => {
-        const { levels, stars } = this.tally(chapter);
-        return {
-          chapter,
-          color: world.color,
-          ground: world.ground,
-          entry: entryLevel(chapter, this.p.progress())?.id ?? chapter.levels[0]?.id,
-          play:
-            chapterPlayLabels[chapter.id] ?? playLabels[chapter.levels[0]?.format ?? ''] ?? 'play',
-          // A game's levels are a map of their own on the hub; the school book is its own page.
-          shelf: world.id === 'school' ? '/book' : '/games',
-          query: world.id === 'school' ? null : { game: chapter.id },
-          levels,
-          total: levels * 3,
-          stars,
-        };
-      }),
-    ),
-  );
-  /**
-   * Levels and earned stars of a game, as the games hub shows them. Magic walls is one
-   * catalog level with its own levels inside, each rated by the wall game's store.
-   */
-  private tally(chapter: Chapter) {
-    if (chapter.levels[0]?.format === 'number-wall')
-      return {
-        levels: wallLevels.length,
-        stars: wallLevels.reduce((sum, level) => sum + this.walls.rating(level), 0),
-      };
-    return {
-      levels: chapter.levels.length,
-      stars: chapter.levels.reduce((sum, level) => sum + levelStars(level, this.p.progress()), 0),
-    };
   }
 }

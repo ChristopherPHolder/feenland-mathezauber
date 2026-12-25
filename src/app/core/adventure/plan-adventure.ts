@@ -159,7 +159,7 @@ export function placePicks<Stop extends PlannedStop>(
 }
 
 /** For each game, the first unplayed level that is not below where the child is. */
-function nextSteps(
+export function nextSteps(
   levels: readonly AdventureLevel[],
   played: (level: AdventureLevel) => boolean,
   year: number,

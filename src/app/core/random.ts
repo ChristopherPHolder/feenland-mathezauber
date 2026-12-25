@@ -36,3 +36,10 @@ export function seeded(seed: number): Random {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** A seed from a text, so "this day and this child" always gives the same choice. */
+export function seedOf(text: string): number {
+  let value = 7;
+  for (const letter of text) value = (value * 31 + letter.codePointAt(0)!) >>> 0;
+  return value;
+}

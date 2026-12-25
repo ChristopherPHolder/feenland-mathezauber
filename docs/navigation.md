@@ -6,7 +6,7 @@ Scoluna has one rule for getting around: **every game and every level is open, a
 
 | Route                   | Screen            | What it does                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/`                     | Home              | Hero with **Today's adventure**, an **All games** button, one card per game with its own Play button and an "All levels" link, and the cumulative journey counts.                                                                                                                                                                                |
+| `/`                     | Home              | Hero with **Today's adventure** and an **All games** button, then **For you** (see [For you](#for-you)), the ways to the valley, the hatchery, the starry sky, My treasures and Play together, and the cumulative journey counts.                                                                                                                |
 | `/today`                | Today's adventure | Three stops picked for this child and the story they lead to (see [Today's adventure](#todays-adventure)); `/today?page=<number>` reads a page.                                                                                                                                                                                                  |
 | `/sky`                  | Starry sky        | One star per fact to know by heart, in four skies (+ − × ÷). A star turns to gold once its sum was right on several days. Home links to it; see [facts](facts.md).                                                                                                                                                                               |
 | `/treasures`            | My treasures      | What the child has collected in every game: a medallion each, whose ring fills up, and the nearly full ones on top. Home links to it; see [My treasures](#my-treasures).                                                                                                                                                                         |
@@ -45,6 +45,16 @@ The earlier world map and its drill-down (`/worlds`, `/worlds/:id`, `/worlds/:wo
 `/together` (`src/app/pages/together`, issue #756) is for two children at one screen. Each picks a dragon and the sums that suit them, and pulls a rope with every right answer: against each other over a mud puddle, or side by side against Grumble. It is a screen of its own and not a level: two children share one player here, so it gives no stars, no eggs and no facts, and the play history hears nothing of it. The last setup stays on the device (`feenland.this-device.together.v1`, never synced). How the rope stays fair between a six and a nine year old is in [curriculum](curriculum.md#play-together-pagestogethertugts).
 
 Two pills over the picture name the games for two: the rope pull, and the Lantern Lake (`/adventure/lake-1?with=friend`), which opens with the friend already chosen. That choice lasts for the visit (`sessionStorage`), so the next day the child meets their own rival again and not both sides at once.
+
+## For you
+
+Home never lists all the games: with forty of them that was twenty screens on a phone (issue #830). It shows eight tiles instead, chosen by `gamesForYou` (`core/adventure/games-for-you.ts`), a pure function:
+
+- **Keep playing**: up to four games, the last played first (from the play log, `core/play-log.ts`; older progress without a log counts too). A tile opens the same level again until it brought two stars, then the next open one.
+- **New**: games never played that have a step fitting the child (`nextSteps`, the same as Today's adventure), from different worlds, and not the games today's adventure has already. A new game begins at level 1, where it explains itself, unless that is more than a school year too easy. The choice holds for the day; tomorrow brings others.
+- With every game known, all eight go on.
+
+A new game needs nothing but its row in `level-years.ts` (how hard it is) and its verb in `pages/welcome/play-labels.ts` ("Feed the crocodile"), which a spec asks for.
 
 ## My treasures
 
@@ -124,7 +134,7 @@ Switching levels never requires leaving the game:
 - **The Sleepy Robots** has fourteen level routes (`/adventure/robots-1` … `-14`); its intro has a level strip 1–14 (two rows on a phone) with the current level marked `aria-current="page"`, the film, the alarm clock's pace and the robots, one per level that says something when tapped, and the finish shows the new robot and offers the next level.
 - **The Meerkat Dig** has fourteen level routes (`/adventure/dig-1` … `-14`); its intro has a level strip 1–14 (two rows on a phone) with the current level marked `aria-current="page"`, the film, the sandstorm's pace and the museum, one mosaic per level that says something when tapped, and the finish shows the new mosaic and offers the next level.
 - **Pack My Suitcase** has eighteen level routes (`/adventure/suitcase-1` … `-18`); its intro has a level strip 1–18 with the current level marked `aria-current="page"`, the film, the balloon's pace, the longest list ever and the travel stickers, one per trip, and the finish shows the packing list and offers the next level.
-- **Defend the Fairy Castle** keeps its wave path (all twenty waves open) and the picture cards for the thirty practice stages, grouped under a heading per topic. Those stages belong to the castle chapter, so Home shows one castle card and the hub lists them under the castle section.
+- **Defend the Fairy Castle** keeps its wave path (all twenty waves open) and the picture cards for the thirty practice stages, grouped under a heading per topic. Those stages belong to the castle chapter, so Home shows the castle as one game and the hub lists them under the castle section.
 - Finishing a round offers Next level, Play again and All games. On a phone the buttons stay at the bottom edge while the finish card is taller than the window (`.outcome-actions` in `src/styles.css`, one rule for every game), so the way on is never below the screen.
 
 ### After a deploy
@@ -135,12 +145,12 @@ Games handle keys on `document`. A handler that cancels Enter or Space must let 
 
 ## Where the data comes from
 
-`game-catalog.ts` (in `src/app`) is the single source: World → Chapter → Level, typed by `core/catalog.ts`. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. Home and the hub both render straight from `WORLD_CATALOG`, so adding a chapter adds a card on Home and a section in the hub with no template changes.
+`game-catalog.ts` (in `src/app`) is the single source: World → Chapter → Level, typed by `core/catalog.ts`. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. The hub renders straight from `WORLD_CATALOG`, so adding a chapter adds a section there with no template changes, and Home's shelf picks from the same catalog.
 
 - `levelState(level, progress)` is `open` or `completed`; there is no locked state.
 - `levelStars(level, progress)` is the best star count recorded, `0` until played.
 - `nextLevel(catalog, progress)` is the recommendation on the games map and the completion page: the first unplayed level, else the first played but unmastered one.
-- `entryLevel(chapter, progress)` is where a game's Play button on Home goes: the first unmastered level, else the first level.
+- `entryLevel(chapter, progress)` is where a game's island on the map and its treasure lead: the first unmastered level, else the first level.
 - `results.ts` records a result for any known, non-playtest level. Results still come only from the games themselves, never from a URL.
 
 Game-specific extras on the hub cards come from the games' own stores: the castle's wave count (`CampaignStore`), the crocodile's best points (`CrocodileScores`) and the wall levels' star ratings (`NumberWallStore`).
