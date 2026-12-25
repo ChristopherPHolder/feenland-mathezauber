@@ -22,6 +22,16 @@ const RING = 150;
 export class LockDial {
   readonly frame = input.required<LockFrame>();
   protected readonly center = CENTER;
+  /** The share of the time gone, as sand on the dial; null without an hourglass or once open. */
+  protected readonly gone = computed(() => {
+    const { time, opened } = this.frame();
+    return time === null || opened ? null : 1 - time;
+  });
+  /** The heap behind the chest grows from the bottom of the dial's middle. */
+  protected readonly dune = computed(() => {
+    const top = 344 - 74 * (this.gone() ?? 0);
+    return `M92 352Q150 ${top} 200 ${top + 10}T308 352Q200 372 92 352z`;
+  });
   protected readonly ticks = computed(() => {
     const { max } = this.frame();
     const step = labelStep(max);

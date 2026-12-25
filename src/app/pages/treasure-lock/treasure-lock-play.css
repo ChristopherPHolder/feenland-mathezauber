@@ -50,50 +50,6 @@
   font-weight: 600;
 }
 
-/* Hourglass */
-.hourglass {
-  display: grid;
-  grid-template-columns: auto 1fr 3.5em auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px 6px 16px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-}
-.hourglass-label {
-  font-weight: 600;
-}
-.sand {
-  height: 14px;
-  border-radius: 7px;
-  background: #ece6ff;
-  overflow: hidden;
-}
-.sand span {
-  display: block;
-  height: 100%;
-  width: calc(var(--sand) * 100%);
-  background: var(--sun);
-  transition: width 1s linear;
-}
-.sand.urgent span {
-  background: var(--pink);
-}
-.seconds {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.hourglass-off {
-  min-height: 40px;
-  padding: 6px 14px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-}
-
 /*
  * While playing, the page fits the screen without scrolling: the board takes whatever height
  * the header, the HUD and the controls leave. Board and controls sit side by side on wide
@@ -129,6 +85,11 @@
   position: absolute;
   inset: 0;
   padding: 4%;
+}
+/* The time track lies across the top: the flat dial starts below it. */
+.timed app-lock-dial {
+  box-sizing: border-box;
+  padding-top: 40px;
 }
 .controls {
   display: flex;
@@ -255,8 +216,7 @@
   cursor: not-allowed;
 }
 .spell:focus-visible,
-.restart:focus-visible,
-.hourglass-off:focus-visible {
+.restart:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -327,12 +287,6 @@
   .hop-count {
     font-size: 15px;
   }
-  .hourglass {
-    grid-template-columns: auto 1fr 3em;
-  }
-  .hourglass-off {
-    grid-column: 1 / -1;
-  }
   .goal-text {
     font-size: 19px;
   }
@@ -349,9 +303,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sand.urgent span {
-    animation: urgent 0.5s ease-in-out infinite alternate;
-  }
   .restart.nudge {
     animation: nudge 1.2s ease-in-out infinite;
   }
@@ -362,12 +313,6 @@
     box-shadow: 0 0 0 6px #f5b40055;
   }
 }
-@keyframes urgent {
-  to {
-    opacity: 0.55;
-  }
-}
-:host-context(.calm-motion) .sand.urgent span,
 :host-context(.calm-motion) .restart.nudge {
   animation: none;
 }
@@ -415,12 +360,8 @@
     grid-row: 2 / -1;
     min-height: 0;
   }
-  .hud,
-  .hourglass {
+  .hud {
     grid-column: 2;
-  }
-  .hourglass {
-    padding: 2px 4px 2px 12px;
   }
   .chest-slot {
     height: 28px;

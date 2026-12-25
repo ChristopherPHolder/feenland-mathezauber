@@ -254,15 +254,22 @@ export class TreasureCave extends Group {
     this.update(0, true);
   }
 
-  /** Flickers the torches; under calm motion they burn steady. */
-  update(t: number, calm: boolean) {
+  /**
+   * Flickers the torches; under calm motion they burn steady. `fire` is how much of the torch is
+   * left: 1 burns bright, 0.1 is an ember.
+   */
+  update(t: number, calm: boolean, fire = 1) {
     for (const torch of this.torches) {
-      const f = calm ? 1 : flicker(t, torch.seed);
+      // A torch that burns down gutters more and more.
+      const f =
+        fire *
+        (calm ? 1 : flicker(t, torch.seed) + Math.sin(t * 31 + torch.seed) * 0.25 * (1 - fire));
+      const wide = Math.sqrt(fire) / Math.sqrt(f / fire);
       const [big, core] = torch.flames;
-      big!.scale.set(1.25 / Math.sqrt(f), 1.9 * f, 1.25 / Math.sqrt(f));
-      core!.scale.set(0.6, 1.1 * f * f, 0.6);
+      big!.scale.set(1.25 * wide, 1.9 * f, 1.25 * wide);
+      core!.scale.set(0.6 * wide, 1.1 * f * f, 0.6 * wide);
       big!.rotation.z = calm ? 0 : Math.sin(t * 5 + torch.seed) * 0.08;
-      torch.glow.material.opacity = 0.45 + (f - 1) * 1.2;
+      torch.glow.material.opacity = Math.max(0.08, 0.45 * fire + (f - fire) * 1.2);
       torch.light.intensity = torch.power * f;
     }
   }
