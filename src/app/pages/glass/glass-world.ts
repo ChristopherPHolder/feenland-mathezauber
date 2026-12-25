@@ -613,13 +613,27 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       this.kiln.root.position.set(TABLE.x + side * 0.72, TABLE_TOP, TABLE.z - 1.9);
     } else {
       this.irisHome.set(-reach, 1.15, FLOOR_Z);
-      this.customerGroup.position.set(reach, 0, FLOOR_Z);
+      this.customerGroup.position.set(reach, 0, this.standingZ(target, pitch, distance));
       this.kiln.root.position.set(reach * 0.42, 0.45, 0.8);
     }
     this.iris.root.position.copy(this.irisHome);
     this.iris.root.scale.setScalar(1);
     this.iris.root.visible = true;
     if (cut || this.calm || this.elapsed < 0.2) this.snapView();
+  }
+
+  /**
+   * How far in front of the wall the customer stands: as near to the child as the picture shows
+   * the feet, because a wide, low window cuts the front of the floor off.
+   */
+  private standingZ(target: Vector3, pitch: number, distance: number) {
+    const feet = new Vector3();
+    let z = FLOOR_Z;
+    for (; z > 0.75; z -= 0.1) {
+      const { bottom } = this.project([feet.set(0, 0, z + 0.4)], target, pitch, distance);
+      if (bottom - (this.wanted?.offY ?? 0) < this.height - 4) break;
+    }
+    return z;
   }
 
   private project(corners: readonly Vector3[], target: Vector3, pitch: number, distance: number) {
@@ -728,7 +742,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
 
     const tower = frame.mode === 'tower';
     this.table.visible = tower;
-    this.windowGroup.visible = !tower;
+    // The glass to fill and the windows to compare bring their own frames: no second one behind.
+    this.windowGroup.visible = frame.mode === 'window' && !frame.framed;
     if (this.solids) this.solids.root.visible = frame.mode === 'solid';
 
     // Sunlight through a fired window.
