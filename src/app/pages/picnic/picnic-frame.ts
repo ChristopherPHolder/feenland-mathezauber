@@ -1,6 +1,8 @@
+import type { CloseUp } from './picnic-close-up';
 import type { Fraction } from './fractions';
 import type { Food, Measure, TaskKind } from './picnic-levels';
 import type { FriendKind } from './picnic-friends';
+import type { TablePlan } from './picnic-table';
 
 /** One food on the blanket: its pieces as shares of the whole, and which have jam. */
 export interface FoodOnBlanket {
@@ -20,10 +22,12 @@ export interface PicnicFrame {
   readonly share: number;
   readonly kind: TaskKind;
   /**
-   * The one food a child cuts or reads: the camera is close to it until it is shared. On a
-   * comparison it is close to the two blankets.
+   * What the camera is close to: the one food a child cuts or reads, until it is shared; the two
+   * blankets of a comparison; the plates and the basket; the jug or the clock.
    */
-  readonly close: Food | 'pair' | null;
+  readonly close: CloseUp | null;
+  /** How the plates stand while berries are shared. */
+  readonly table: TablePlan | null;
   /** The time track lies over the top of the picture. */
   readonly timed: boolean;
   /** The food in the middle; two on a comparison (left and right); none for berries. */

@@ -90,6 +90,9 @@ import {
   layOnFood,
   pairView,
 } from './picnic-view';
+import { type CloseUp, isFood } from './picnic-close-up';
+import { layTable, planTable, tableBoxes, type TablePlan } from './picnic-table';
+import { answerPlace, flatVessel, vesselView, written } from './picnic-vessels';
 import {
   answerCompare,
   answerDeal,
@@ -129,6 +132,11 @@ export type Segment =
   /** `after` is the full stop or comma that must stay on the fraction's line. */
   | { readonly fraction: Fraction; readonly words: string; readonly after: string };
 type RewardKind = 'yum' | 'first' | 'golden' | 'cake';
+
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
 
 interface Counters {
   readonly rights: number;
@@ -519,24 +527,34 @@ export class Picnic {
     return `${this.t('plateLabel', { n: index + 1 })}: ${this.t(equal ? 'plateEqual' : 'plateUneven', values)}`;
   }
 
-  /** The one food of this share, when it is on the blanket for a child to cut or to read. */
-  protected readonly onBlanket = computed<Food | null>(() => {
+  /** What is asked lies on the blanket itself; only plates to pick from lie on the card. */
+  protected readonly onBlanket = computed(() => this.task().kind !== 'pick');
+  /**
+   * What the camera is close to. A food goes to the plates once it is shared, with everybody in
+   * the picture; blankets, plates of berries and measures stay close, to look at the answer.
+   */
+  private readonly closeUp = computed<CloseUp | null>(() => {
     const task = this.task();
-    const { kind } = task;
-    return kind === 'cut' || kind === 'fair' || kind === 'name' || kind === 'parts'
-      ? task.food
-      : null;
+    if (this.round().complete) return null;
+    switch (task.kind) {
+      case 'pick':
+        return null;
+      case 'compare':
+        return 'pair';
+      case 'deal':
+        return 'deal';
+      case 'measure':
+        return task.unit === 'metre' ? 'ribbon' : task.unit;
+      default:
+        return this.served() ? null : task.food;
+    }
   });
-  /** The camera stays close to it until it is shared. */
-  private readonly closeFood = computed(() =>
-    this.served() || this.round().complete ? null : this.onBlanket(),
-  );
   /** The scene's size in pixels; 0 until measured, which lays it out at a default size. */
-  private readonly size = signal({ width: 0, height: 0 });
+  private readonly size = signal<Size>({ width: 0, height: 0 });
   /** What lies over the food on the blanket, exactly on it: the cut marks, or its description. */
   protected readonly laid = computed<Laid | null>(() => {
-    const food = this.closeFood();
-    if (!food) return null;
+    const food = this.closeUp();
+    if (!food || !isFood(food)) return null;
     const { width, height } = this.size();
     const board = this.task().kind === 'cut';
     const timed = this.trackShows();
@@ -544,10 +562,29 @@ export class Picnic {
       ? layOnFood(closeView(food, this.guests().length, width, height, timed), food, board)
       : layFlat(food, board, width, height, timed);
   });
-  /** A comparison is answered on its two blankets in the scene; they stay close when it is done. */
-  protected readonly pair = computed(
-    () => this.task().kind === 'compare' && !this.round().complete,
-  );
+  /** A comparison is answered on its two blankets in the scene. */
+  protected readonly pair = computed(() => this.closeUp() === 'pair');
+  /** A jug or a clock: what is written on it, and the drawing's place without 3D. */
+  protected readonly vessel = computed(() => {
+    const task = this.task();
+    const closeUp = this.closeUp();
+    if (task.kind !== 'measure' || (closeUp !== 'litre' && closeUp !== 'hour')) return null;
+    const { width, height } = this.size();
+    const timed = this.trackShows();
+    const label = this.measureLabel(task);
+    if (!this.in3d())
+      return { label, unit: closeUp, share: task.share, flat: flatVessel(width, height, timed) };
+    const view = vesselView(closeUp, width, height, timed);
+    const answer = `${this.i.format(measureAnswer(task))} ${this.measureSign(task)}`;
+    return {
+      label,
+      unit: closeUp,
+      share: task.share,
+      flat: null,
+      words: written(view, closeUp),
+      answer: this.served() ? { text: answer, ...answerPlace(view, closeUp, task.share) } : null,
+    };
+  });
   private readonly blanketPlaces = computed(() => {
     const { width, height } = this.size();
     const timed = this.trackShows();
@@ -586,6 +623,11 @@ export class Picnic {
         covered: task.covered,
         label: this.partsLabel(task),
       };
+    if (task.kind === 'measure' && task.unit === 'metre') {
+      const sizes = equalSizes(task.share.d);
+      const shaded = sizes.map((_, i) => i < task.share.n);
+      return { ...plain, food: 'ribbon', sizes, shaded, label: this.measureLabel(task) } as const;
+    }
     return null;
   });
   private partsLabel(task: PartsTask) {
@@ -598,6 +640,7 @@ export class Picnic {
   protected measureLabel(task: MeasureTask) {
     return this.t(MEASURE_KEYS[task.unit].drawing, { d: task.share.d, k: task.share.n });
   }
+  protected readonly measureAnswer = measureAnswer;
   protected measureSign(task: MeasureTask) {
     return MEASURES[task.unit].sign;
   }
@@ -627,6 +670,25 @@ export class Picnic {
     });
   });
 
+  /** The tallest the scene has been at this width: the card grows and shrinks during a share. */
+  private readonly room = linkedSignal<Size, Size>({
+    source: this.size,
+    computation: (size, before) =>
+      before?.value.width === size.width && before.value.height > size.height ? before.value : size,
+  });
+  /** How the plates of a deal stand. It is planned for all the room, so no plate moves later. */
+  private readonly tablePlan = computed<TablePlan | null>(() => {
+    if (this.closeUp() !== 'deal') return null;
+    const { width, height } = this.room();
+    return planTable(this.guests().length, width, height);
+  });
+  /** Where the plates and the basket of a deal are on the scene. */
+  protected readonly dealPlaces = computed(() => {
+    const plan = this.tablePlan();
+    if (!plan) return null;
+    const { width, height } = this.size();
+    return tableBoxes(layTable(this.guests().length, plan, width, height, this.trackShows()));
+  });
   protected readonly dealPlates = computed(() => {
     const task = this.task();
     if (task.kind !== 'deal') return null;
@@ -732,7 +794,8 @@ export class Picnic {
     return {
       share: round.index,
       kind: task.kind,
-      close: this.pair() ? 'pair' : this.closeFood(),
+      close: this.closeUp(),
+      table: this.tablePlan(),
       timed: this.trackShows(),
       foods,
       berries,

@@ -29,12 +29,20 @@ import { PicnicMeadow } from './picnic-meadow';
 import { buildClock, buildJug, type MeasureModel } from './picnic-measure-models';
 import { roundFood } from './picnic-levels';
 import { SEAT_OVAL, seatsRound } from './picnic-seats';
+import { closeUpView } from './picnic-close-up';
 import {
-  closeView,
+  layTable,
+  onPlate,
+  type Table,
+  TABLE_BASKET,
+  TABLE_FRIEND,
+  TABLE_PLATE,
+} from './picnic-table';
+import { VESSEL_Y } from './picnic-vessels';
+import {
   FOOD_Z,
   FOV,
   MAT_RADIUS,
-  pairView,
   PIE_RADIUS,
   RING_SEAT,
   SIDE_X,
@@ -46,6 +54,7 @@ const BLANKET = { width: 6.4, depth: 4.2 };
 /** The back blanket where the friends who joined the picnic stay. */
 const BACK = { x: 0, z: -4.6, width: 7.4, depth: 1.5 };
 const MAX_BERRIES = 64;
+const BASKET_LAYER = 24;
 const SERVE_TIME = 0.8;
 /** Round a pie of a comparison: how big it is, how long a bar is, how far out the plates lie. */
 const SIDE_PIE = 0.9;
@@ -60,6 +69,9 @@ const BITES = [0.25, 0.75, 1.25];
 const BITTEN = 0.18;
 const CRUMBS_PER_BITE = 3;
 const MAX_CRUMBS = 96;
+/** A berry's way from the basket to its plate, in seconds, and how long after the one before. */
+const FLIGHT = 0.45;
+const NEXT_BERRY = 0.05;
 
 /** A flat wedge from `start` to `end` (shares of a turn, clockwise from the far side). */
 function wedgeShape(radius: number, start: number, end: number) {
@@ -160,6 +172,11 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly basket = new Group();
   private readonly basketBerries: InstancedMesh;
   private readonly plateBerries: InstancedMesh;
+  /** The plan of the plates and the basket while berries are shared. */
+  private table: Table | null = null;
+  /** Every berry on a plate: where it lies, and when it leaves the basket. */
+  private berries: { readonly spot: Vector3; readonly at: number }[] = [];
+  private landed = true;
   private readonly antLine: AntLine;
   private readonly crumbs: InstancedMesh;
   private crumbAt = -10;
@@ -200,6 +217,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly cloth = paint('#8fbfea', { roughness: 0.9 });
   private readonly plateMaterial = paint('#ffffff', { roughness: 0.35 });
   private readonly plateRim = paint('#8fc6ec', { roughness: 0.4 });
+  private readonly laterRim = paint('#f2b632', { roughness: 0.4 });
   private readonly cherry = paint('#d81e45', { roughness: 0.25 });
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -251,7 +269,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     const tub = new Mesh(new CylinderGeometry(0.75, 0.6, 0.55, 24, 1, true), weave);
     tub.position.y = 0.28;
     tub.castShadow = true;
-    const bottom = new Mesh(new CircleGeometry(0.6, 24), weave);
+    const bottom = new Mesh(new CircleGeometry(0.61, 24), paint('#8a5a2c', { roughness: 1 }));
     bottom.rotation.x = -Math.PI / 2;
     bottom.position.y = 0.02;
     const arc = new Shape();
@@ -264,6 +282,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     handle.position.set(0, 0.5, -0.03);
     this.basket.add(tub, bottom, handle);
     this.basket.position.set(0, 0, 0.5);
+    this.basket.scale.setScalar(TABLE_BASKET);
     this.scene.add(this.basket);
     const berry = new SphereGeometry(0.075, 10, 8);
     const berryPaint = paint('#c4234a', { roughness: 0.3 });
@@ -313,21 +332,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       this.servedAt = -10;
       this.crumbAt = -10;
     }
-    // Round a pie or a cake alone they sit closer than round a bar, a basket or a jug.
-    const round = frame.foods.length === 1 && roundFood(frame.foods[0].food);
-    const guestKey = `${JSON.stringify(frame.sides ?? frame.guests)} ${frame.kind === 'compare'} ${round}`;
-    if (guestKey !== this.guestKey) {
-      this.guestKey = guestKey;
-      const pair = frame.kind === 'compare';
-      if (frame.sides) this.buildSides(frame.sides, true);
-      else if (pair) this.buildSides([frame.guests.slice(0, 1), frame.guests.slice(1, 2)], false);
-      else this.buildGuests(frame.guests, round);
-      this.mats.visible = pair;
-      // Between the two blankets the biscuit lies in the middle, clear of both fractions.
-      this.antLine.root.position.set(pair ? 0.7 : 0, 0, pair ? 0.12 : 0);
-      // New plates: the food is laid again so its pieces know where to go.
-      this.foodKey = '';
-    }
+    this.seat(frame);
     const joinedKey = frame.joined.join(',');
     if (joinedKey !== this.joinedKey) {
       this.joinedKey = joinedKey;
@@ -357,7 +362,9 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       if (cuts) this.cutAt = this.elapsed;
     }
     this.layoutBerries();
-    const closeKey = frame.close ? `${frame.close} ${frame.guests.length} ${frame.timed}` : '';
+    const closeKey = frame.close
+      ? `${frame.close} ${frame.guests.length} ${frame.timed} ${JSON.stringify(frame.table)}`
+      : '';
     if (closeKey !== this.closeKey) {
       // Glides close and back; between two close views the marks are already in their new place.
       const still = !!closeKey && !!this.closeKey;
@@ -369,6 +376,76 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   }
 
   // ---- Building ---------------------------------------------------------------------------------
+
+  /** Puts the friends and their plates in their places, when either has changed. */
+  private seat(frame: PicnicFrame) {
+    // Round a pie or a cake alone they sit closer than round a bar or a jug.
+    const round = frame.foods.length === 1 && roundFood(frame.foods[0].food);
+    const table =
+      frame.close === 'deal' && frame.table
+        ? layTable(frame.guests.length, frame.table, this.width, this.height, frame.timed)
+        : null;
+    const pair = frame.kind === 'compare';
+    const guestKey = JSON.stringify([
+      frame.sides ?? frame.guests,
+      pair,
+      round,
+      table?.plates,
+      table?.basket,
+      frame.berries?.later,
+    ]);
+    if (guestKey === this.guestKey) return;
+    this.guestKey = guestKey;
+    this.table = table;
+    if (table) this.buildTable(frame.guests, table, frame.berries?.later ?? 0);
+    else if (frame.sides) this.buildSides(frame.sides, true);
+    else if (pair) this.buildSides([frame.guests.slice(0, 1), frame.guests.slice(1, 2)], false);
+    else this.buildGuests(frame.guests, round);
+    this.mats.visible = pair;
+    // Between the two blankets the biscuit lies in the middle, clear of both fractions; berries
+    // are shared behind it.
+    this.antLine.root.position.set(pair ? 0.7 : 0, 0, pair ? 0.12 : table ? table.front - 1.55 : 0);
+    // New plates: the food is laid again so its pieces know where to go.
+    this.foodKey = '';
+  }
+
+  /** Sharing berries: the plates in rows, a friend behind each; nobody sits at one for later. */
+  private buildTable(kinds: readonly FriendKind[], table: Table, later: number) {
+    this.clear(this.guests, true);
+    this.clear(this.plates);
+    this.critters = [];
+    this.sideSpots = [];
+    this.plateSpots = table.plates.map(({ x, z }, index) => {
+      const spot = new Vector3(x, 0.03, z);
+      const saved = index >= kinds.length - later;
+      this.plates.add(this.plate(TABLE_PLATE, spot, saved ? this.laterRim : this.plateRim));
+      if (saved) {
+        this.plates.add(this.lunchBox(x, z - TABLE_PLATE - 0.2));
+        return spot;
+      }
+      const critter = new Critter(kinds[index], index);
+      critter.root.position.set(x, 0, z - TABLE_PLATE - 0.17);
+      critter.root.scale.setScalar(TABLE_FRIEND);
+      this.critters.push(critter);
+      this.guests.add(critter.root);
+      return spot;
+    });
+    this.basket.position.set(table.basket.x, 0, table.basket.z);
+  }
+
+  /** Behind a plate for later: the lunch box its berries go home in. */
+  private lunchBox(x: number, z: number) {
+    const box = new Group();
+    const tin = new Mesh(new BoxGeometry(0.62, 0.26, 0.36), this.cloth);
+    tin.position.y = 0.13;
+    const lid = new Mesh(new BoxGeometry(0.66, 0.06, 0.4), this.laterRim);
+    lid.position.y = 0.29;
+    const knob = ball(this.laterRim, 0.06, 0, 0.35, 0, [1, 0.8, 1], 10);
+    tin.castShadow = lid.castShadow = true;
+    box.add(tin, lid, knob);
+    box.position.set(x, 0, z);
+    return box;
+  }
 
   /**
    * The guests sit round the food, each facing it with a plate of its own in front of it, so
@@ -396,7 +473,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   }
 
   /** A picnic plate: a white well with a raised blue rim. */
-  private plate(radius: number, spot: Vector3) {
+  private plate(radius: number, spot: Vector3, edge = this.plateRim) {
     const plate = new Group();
     const well = new Mesh(
       new CylinderGeometry(radius * 0.86, radius * 0.72, 0.035, 28),
@@ -404,7 +481,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     );
     well.position.y = -0.005;
     well.receiveShadow = true;
-    const rim = new Mesh(new TorusGeometry(radius * 0.9, radius * 0.11, 8, 32), this.plateRim);
+    const rim = new Mesh(new TorusGeometry(radius * 0.9, radius * 0.11, 8, 32), edge);
     rim.rotation.x = Math.PI / 2;
     rim.position.y = 0.02;
     rim.scale.z = 0.55;
@@ -484,7 +561,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         : buildClock(measure.share)
       : null;
     if (!this.measure) return;
-    this.measure.root.position.set(0, 0.02, FOOD_Z);
+    this.measure.root.position.set(0, VESSEL_Y, FOOD_Z);
     this.scene.add(this.measure.root);
     this.measureAt = this.elapsed;
   }
@@ -512,7 +589,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         this.pieces.push(spots ? this.onPlate(piece, spots[index], centre) : piece);
       });
       // Pieces go to the plates in order once served (a comparison stays on its blankets).
-      if (foods.length === 1)
+      // A ribbon that is measured stays whole.
+      if (foods.length === 1 && this.frame?.kind !== 'measure')
         this.pieces = this.pieces.map((piece, index) =>
           this.onPlate(piece, this.plateSpots[index], centre),
         );
@@ -643,44 +721,70 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     });
   }
 
-  /** Puts the berries in the basket and on the plates, rows of five on each plate. */
+  /** Puts the berries in the basket and plans the ones on the plates, rows of five on each. */
   private layoutBerries() {
     const berries = this.frame?.berries;
     this.basket.visible = !!berries;
-    let index = 0;
-    if (berries) {
-      for (let i = 0; i < Math.min(berries.basket, MAX_BERRIES); i++, index++) {
-        const ring = Math.floor(i / 12);
-        const angle = i * 2.4;
-        const radius = 0.15 + ((i * 7) % 5) * 0.1;
-        this.dummy.position.set(
-          this.basket.position.x + Math.cos(angle) * radius,
-          0.45 + ring * 0.07,
-          this.basket.position.z + Math.sin(angle) * radius * 0.9,
-        );
-        this.dummy.updateMatrix();
-        this.basketBerries.setMatrixAt(i, this.dummy.matrix);
-      }
+    const left = Math.min(berries?.basket ?? 0, MAX_BERRIES);
+    const { x, z } = this.basket.position;
+    for (let i = 0; i < left; i++) {
+      // A sunflower spiral, layer on layer, fills the basket evenly.
+      const layer = Math.floor(i / BASKET_LAYER);
+      const angle = i * 2.39996;
+      const radius = 0.5 * Math.sqrt(((i % BASKET_LAYER) + 0.5) / BASKET_LAYER);
+      this.dummy.position.set(
+        x + Math.cos(angle) * radius,
+        0.26 + layer * 0.1,
+        z + Math.sin(angle) * radius,
+      );
+      this.dummy.updateMatrix();
+      this.basketBerries.setMatrixAt(i, this.dummy.matrix);
     }
-    this.basketBerries.count = index;
+    this.basketBerries.count = left;
     this.basketBerries.instanceMatrix.needsUpdate = true;
-    let onPlates = 0;
-    if (berries)
-      berries.plates.forEach((count, plate) => {
-        const spot = this.plateSpots[plate];
-        if (!spot) return;
-        for (let i = 0; i < count && onPlates < MAX_BERRIES; i++, onPlates++) {
-          const row = Math.floor(i / 5);
-          this.dummy.position.set(
-            spot.x - 0.2 + (i % 5) * 0.1,
-            0.1 + Math.floor(row / 3) * 0.1,
-            spot.z - 0.1 + (row % 3) * 0.1,
-          );
-          this.dummy.updateMatrix();
-          this.plateBerries.setMatrixAt(onPlates, this.dummy.matrix);
-        }
-      });
-    this.plateBerries.count = onPlates;
+
+    const before = this.berries;
+    this.berries = [];
+    berries?.plates.forEach((count, plate) => {
+      const spot = this.plateSpots[plate];
+      if (!spot) return;
+      const had = before.length / berries.plates.length;
+      for (let i = 0; i < count; i++) {
+        const { x, y } = onPlate(i, count);
+        this.berries.push({
+          spot: new Vector3(spot.x + x * TABLE_PLATE, 0.09, spot.z + y * TABLE_PLATE),
+          // The new handful flies, plate after plate; the others are there or on their way.
+          at:
+            before[plate * had + i] && i < had
+              ? before[plate * had + i].at
+              : this.calm
+                ? -10
+                : this.elapsed + (i - had) * NEXT_BERRY * 2 + plate * NEXT_BERRY,
+        });
+      }
+    });
+    this.landed = false;
+    this.flyBerries(this.elapsed);
+  }
+
+  /** Every berry on its plate, or on its way there from the basket. */
+  private flyBerries(t: number) {
+    if (this.landed) return;
+    this.landed = true;
+    const { x, z } = this.basket.position;
+    this.berries.slice(0, MAX_BERRIES).forEach(({ spot, at }, index) => {
+      const way = Math.max(0, Math.min(1, (t - at) / FLIGHT));
+      if (way < 1) this.landed = false;
+      const go = smooth(way);
+      this.dummy.position.set(
+        x + (spot.x - x) * go,
+        0.4 + (spot.y - 0.4) * go + Math.sin(way * Math.PI) * 0.7,
+        z + (spot.z - z) * go,
+      );
+      this.dummy.updateMatrix();
+      this.plateBerries.setMatrixAt(index, this.dummy.matrix);
+    });
+    this.plateBerries.count = Math.min(this.berries.length, MAX_BERRIES);
     this.plateBerries.instanceMatrix.needsUpdate = true;
   }
 
@@ -765,13 +869,11 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
 
   /** Close to the food while a child cuts or reads it, back to everybody once it is shared. */
   private takeAim(now: boolean) {
-    const food = this.frame?.close;
-    if (food) {
-      const { guests, timed } = this.frame!;
-      const view =
-        food === 'pair'
-          ? pairView(this.width, this.height, timed)
-          : closeView(food, guests.length, this.width, this.height, timed);
+    const closeUp = this.frame?.close;
+    if (closeUp) {
+      const { guests, timed, table } = this.frame!;
+      const { width, height } = this;
+      const view = closeUpView(closeUp, guests.length, width, height, timed, table);
       this.wanted = {
         eyeY: view.eye.y,
         eyeZ: view.eye.z,
@@ -836,6 +938,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       piece.mesh.rotation.z =
         frown < 0.8 && !calm ? Math.sin(frown * 30 + index) * 0.06 * (1 - frown / 0.8) : 0;
     });
+    this.flyBerries(t);
     // The jug fills and the clock's hour runs when a share starts.
     this.measure?.fill(calm ? 1 : smooth((t - this.measureAt) / 1.1));
     // Friends.

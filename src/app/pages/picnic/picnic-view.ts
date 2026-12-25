@@ -12,7 +12,7 @@ export const PIE_RADIUS = 1.15;
 export const STRIP_LENGTH = 3.8;
 export const FOOD_Z = 0.45;
 /** How high the top of each food is over the grass. */
-const TOP: Record<Food, number> = { pie: 0.28, cake: 0.5, bar: 0.33, ribbon: 0.1 };
+export const FOOD_TOP: Record<Food, number> = { pie: 0.28, cake: 0.5, bar: 0.33, ribbon: 0.1 };
 
 /** "Who gets more?": two round blankets, left and right of the middle, with friends behind them. */
 export const SIDE_X = 1.5;
@@ -69,7 +69,7 @@ export function projectClose(view: CloseView, place: Place) {
 
 /** What has to be on the screen: the food with its ring of marks. */
 function framed(food: Food): readonly Place[] {
-  const y = TOP[food];
+  const y = FOOD_TOP[food];
   const across = roundFood(food) ? PIE_RADIUS * 1.36 : STRIP_LENGTH / 2 + 0.2;
   const deep = roundFood(food) ? PIE_RADIUS * 1.36 : 0.85;
   return [
@@ -95,30 +95,42 @@ function seated(food: Food, friends: number): readonly Place[] {
 /** The camera goes back to show every friend, but not so far that the marks get too small. */
 const SMALLEST_UNIT = 96;
 
-/** Where the camera stands to look at the food from this far away. */
-const from = (width: number, height: number, distance: number): CloseView => ({
+/** How steeply a camera looks down, and the point it looks at. */
+export interface Gaze {
+  readonly pitch: number;
+  readonly look: { readonly y: number; readonly z: number };
+}
+const ON_FOOD: Gaze = { pitch: PITCH, look: LOOKS_AT };
+
+/** Where the camera stands to look that way from this far away. */
+const from = (
+  width: number,
+  height: number,
+  distance: number,
+  { pitch, look }: Gaze,
+): CloseView => ({
   width,
   height,
-  eye: {
-    y: LOOKS_AT.y + Math.sin(PITCH) * distance,
-    z: LOOKS_AT.z + Math.cos(PITCH) * distance,
-  },
-  look: LOOKS_AT,
+  eye: { y: look.y + Math.sin(pitch) * distance, z: look.z + Math.cos(pitch) * distance },
+  look,
   shift: 0,
 });
 
 /** The closest view from `start` on that shows all these places between `inset` and `below`. */
-function closest(
+export function closest(
   { width, height }: { width: number; height: number },
   places: readonly Place[],
   start: number,
   inset: number,
   below = 0,
+  gaze: Gaze = ON_FOOD,
 ) {
   for (let distance = start; ; distance *= 1.02) {
-    const view = from(width, height, distance);
+    const view = from(width, height, distance, gaze);
     const { left, right, top, bottom } = bounds(view, places);
-    const fits = right - left <= width * 0.97 && bottom - top <= (height - inset - below) * 0.96;
+    // The camera looks along the middle: neither side may reach further than half the picture.
+    const side = Math.max(width / 2 - left, right - width / 2);
+    const fits = side <= width * 0.485 && bottom - top <= (height - inset - below) * 0.96;
     if (fits || distance > 60)
       return {
         distance,
@@ -126,7 +138,8 @@ function closest(
       };
   }
 }
-const measured = (width: number, height: number) => ({
+/** A box that is not measured yet counts as a phone's. */
+export const measured = (width: number, height: number) => ({
   width: width || DEFAULT.width,
   height: height || DEFAULT.height,
 });
@@ -146,7 +159,7 @@ export function closeView(
   const across = closest(box, [...least, ACROSS], near.distance, inset);
   const all = closest(box, [...least, ACROSS, ...seated(food, friends)], across.distance, inset);
   const big = ({ view }: { view: CloseView }) =>
-    projectClose(view, { x: 0, y: TOP[food], z: FOOD_Z }).unit >= SMALLEST_UNIT;
+    projectClose(view, { x: 0, y: FOOD_TOP[food], z: FOOD_Z }).unit >= SMALLEST_UNIT;
   return ([all, across].find(big) ?? near).view;
 }
 
@@ -198,7 +211,7 @@ export function flatBlankets(boxWidth: number, boxHeight: number, timed: boolean
   }));
 }
 
-function bounds(view: CloseView, places: readonly Place[]) {
+export function bounds(view: CloseView, places: readonly Place[]) {
   const spots = places.map((place) => projectClose(view, place));
   const [xs, ys] = [spots.map(({ x }) => x), spots.map(({ y }) => y)];
   return {
@@ -244,7 +257,7 @@ const onBlanket = (food: Food, board: boolean) =>
 
 /** Lays the food's drawing (or its cutting board) exactly on the food in the 3D picture. */
 export function layOnFood(view: CloseView, food: Food, board: boolean): Laid {
-  const y = TOP[food];
+  const y = FOOD_TOP[food];
   const wide = onBlanket(food, board);
   // As big as it looks, so lines and buttons keep the size they were drawn for.
   const across = Math.round(wide * projectClose(view, { x: 0, y, z: FOOD_Z }).unit);
@@ -311,7 +324,7 @@ export function layFlat(
   };
 }
 /** How far down the free part of the flat picture the food lies. */
-const FLAT_MIDDLE = 0.62;
+export const FLAT_MIDDLE = 0.62;
 
 function inverse(m: readonly (readonly number[])[]): number[][] {
   const [[a, b, c], [d, e, f], [g, h, i]] = m;

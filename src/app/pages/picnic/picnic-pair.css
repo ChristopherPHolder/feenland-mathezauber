@@ -149,3 +149,64 @@
     font-size: 14px;
   }
 }
+
+/* What is written on the jug, the clock and the ribbon. */
+.on-vessel {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.flat-vessel {
+  position: absolute;
+}
+.written {
+  position: absolute;
+  translate: -50% -50%;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.written.on-glass {
+  padding: 0.1em 0.45em;
+  border-radius: var(--radius-pill);
+  background: #ffffffd9;
+}
+.written.is-answer {
+  padding: 5px 12px;
+  border: 3px solid var(--sun);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  font-size: clamp(17px, 2.6vw, 26px);
+}
+.written.is-answer.beside {
+  translate: -70% -50%;
+}
+.written.on-ribbon {
+  top: 100%;
+  translate: -50% 6px;
+}
+.ribbon-end {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding: 1px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.ribbon-end.is-far {
+  right: 0;
+  left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .written {
+    animation: pair-in 0.3s 0.4s ease-out backwards;
+  }
+}
+:host-context(.calm-motion) .written {
+  animation: none;
+}

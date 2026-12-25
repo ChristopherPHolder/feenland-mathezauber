@@ -668,7 +668,8 @@ export function taskFriends(task: Task): number {
     case 'compare':
       return 2;
     case 'measure':
-      return 3;
+      // One at each side, so nobody sits behind the glass.
+      return 2;
     case 'deal':
       return task.share.d;
     default:

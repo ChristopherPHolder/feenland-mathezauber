@@ -126,3 +126,39 @@
     width: 20cqh;
   }
 }
+/* On the scene: every plate and the basket stand where the picnic's plan puts them. */
+:host(.placed) {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+:host(.placed) .plates {
+  display: contents;
+}
+:host(.placed) .plate {
+  position: absolute;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: end;
+  justify-items: center;
+  align-items: end;
+}
+:host(.placed) .plate app-animal-face,
+:host(.placed) .lid {
+  width: 46%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 0 -10%;
+}
+:host(.placed) .dish {
+  width: 100%;
+  max-width: none;
+}
+:host(.placed) .basket {
+  position: absolute;
+  display: grid;
+  align-items: center;
+}
