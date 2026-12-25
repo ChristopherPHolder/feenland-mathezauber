@@ -521,6 +521,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'nuts-1',
+    'nutsChapter',
+    ['Die Nussmaschine', 'The Nut Machine', 'La machine à noix', 'La máquina de nueces'],
+    [
+      'Logisches Denken: einem Ablauf Schritt für Schritt folgen und eine Maschine mit Weichen selbst bauen',
+      'logical thinking: following a process step by step and building a machine with switches',
+      'le raisonnement logique : suivre un mécanisme pas à pas et construire une machine à bascules',
+      'el pensamiento lógico: seguir un proceso paso a paso y construir una máquina con balancines',
+    ],
+  ),
+  game(
     'planets-1',
     'planetsChapter',
     ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],

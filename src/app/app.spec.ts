@@ -107,7 +107,7 @@ describe('Scoluna navigation', () => {
     // Someone who has mastered everything still gets an adventure.
     expect(h.routeNativeElement?.querySelector('a[href="/today"]')).toBeTruthy();
     expect([...h.routeNativeElement!.querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
-      String(mastered.length),
+      mastered.length.toLocaleString('en'),
       '1',
       // Dragons hatched: this player has no hatchery save yet.
       '0',

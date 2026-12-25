@@ -479,6 +479,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#4f8fcc',
     plants: ['snowPine', 'snowPine', 'lantern', 'snowPine', 'rock'],
   },
+  /** A wood in October: moss and fallen leaves, and every tree in red and gold. */
+  'nut-machine': {
+    grass: '#a7a94a',
+    lip: '#7d8f3a',
+    earth: '#8a5a36',
+    sand: '#ecd29a',
+    path: '#e8c988',
+    shallow: '#b5e6d2',
+    deep: '#3b9aa6',
+    plants: ['autumn', 'autumn', 'mushroom', 'autumn', 'stump'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',

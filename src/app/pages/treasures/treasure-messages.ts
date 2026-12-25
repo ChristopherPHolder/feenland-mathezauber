@@ -106,6 +106,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'sleepy-robots': 'Your robots',
     'meerkat-dig': 'Your museum',
     'snow-dogs': 'Your dogs',
+    'nut-machine': 'Your store',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -150,6 +151,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'sleepy-robots': 'Deine Roboter',
     'meerkat-dig': 'Dein Museum',
     'snow-dogs': 'Deine Hunde',
+    'nut-machine': 'Dein Vorrat',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -194,6 +196,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'sleepy-robots': 'Tus robots',
     'meerkat-dig': 'Tu museo',
     'snow-dogs': 'Tus perros',
+    'nut-machine': 'Tu despensa',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -238,6 +241,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'sleepy-robots': 'Tes robots',
     'meerkat-dig': 'Ton musée',
     'snow-dogs': 'Tes chiens',
+    'nut-machine': 'Tes réserves',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

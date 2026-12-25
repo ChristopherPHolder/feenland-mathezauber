@@ -43,6 +43,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'sleepy-robots': 'robotsPlay',
   'meerkat-dig': 'digPlay',
   'snow-dogs': 'snowPlay',
+  'nut-machine': 'nutsPlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };
