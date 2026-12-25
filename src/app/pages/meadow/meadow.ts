@@ -51,7 +51,7 @@ import {
 } from './meadow-count';
 import { MeadowCritter } from './meadow-critter';
 import { MeadowDemo } from './meadow-demo';
-import { MeadowFrame } from './meadow-frame';
+import { MeadowFrame, MeadowRoom } from './meadow-frame';
 import {
   answerPoints,
   axisTop,
@@ -184,6 +184,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
   templateUrl: './meadow.html',
   styleUrls: ['./meadow.css', './meadow-play.css', './meadow-fit.css'],
   host: {
+    '[class.showing]': 'playing()',
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
   },
@@ -223,6 +224,10 @@ export class Meadow {
     this.stage();
     return false;
   });
+  /** A round is on: the meadow fills the screen. */
+  protected readonly playing = computed(() => this.started() && !this.round().complete);
+  /** What the bars and the controls cover of the meadow. */
+  protected readonly room = signal<MeadowRoom>({ top: 0, right: 0, bottom: 0, left: 0 });
   protected readonly paces = MEADOW_PACES;
   protected readonly pace = saved(PACE_KEY, parseMeadowPace, { format: 'text' });
   /** The game clock in seconds, moved on by the ticker while a count runs. */
@@ -316,6 +321,7 @@ export class Meadow {
       rights: round.counters.rights,
       slips: round.counters.slips,
       moth: round.counters.moth,
+      room: this.room(),
     };
   });
   protected readonly loadWorld = earlyWorld<MeadowFrame>(() =>
@@ -352,6 +358,7 @@ export class Meadow {
   });
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly field = viewChild<ElementRef<HTMLElement>>('field');
   private readonly ticking = signal(false);
   private ticker?: ReturnType<typeof setInterval>;
   private timer?: ReturnType<typeof setTimeout>;
@@ -373,7 +380,39 @@ export class Meadow {
         else if (level !== null) this.music.intensity(level);
       });
     });
+    // The camera frames the part of the meadow the bars and the controls leave free.
+    effect((cleanup) => {
+      const field = this.field()?.nativeElement;
+      if (!field || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.measure(field));
+      observer.observe(field);
+      observer.observe(this.host.nativeElement);
+      cleanup(() => observer.disconnect());
+    });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
+  }
+
+  private measure(field: HTMLElement) {
+    const page = this.host.nativeElement.getBoundingClientRect();
+    const box = field.getBoundingClientRect();
+    // On a phone held sideways the chart takes the meadow's place: the camera stays as it was.
+    if (!box.width || !box.height) return;
+    // In steps, so that a line more in the controls does not nudge the camera twice.
+    const step = (size: number) => Math.max(0, Math.round(size / 8) * 8);
+    const next = {
+      top: step(box.top - page.top),
+      right: step(page.right - box.right),
+      bottom: step(page.bottom - box.bottom),
+      left: step(box.left - page.left),
+    };
+    const now = this.room();
+    if (
+      next.top !== now.top ||
+      next.right !== now.right ||
+      next.bottom !== now.bottom ||
+      next.left !== now.left
+    )
+      this.room.set(next);
   }
 
   protected t(key: MeadowMessageKey, values: Record<string, string | number> = {}) {

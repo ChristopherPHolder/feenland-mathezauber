@@ -10,6 +10,14 @@ export interface FrameWalker {
   readonly counted: boolean;
 }
 
+/** What the page covers of the meadow on each side, in pixels: the camera frames the rest. */
+export interface MeadowRoom {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
 /**
  * Everything the meadow scenes draw, worked out by the page. The scenes only draw it: they
  * never decide anything. Walkers carry their start time on the game clock, so a scene can move
@@ -37,15 +45,17 @@ export interface MeadowFrame {
   readonly rights: number;
   readonly slips: number;
   readonly moth: number;
+  readonly room?: MeadowRoom;
 }
 
 /**
  * The meadow path, shared by the 3D world and the flat meadow: `p` runs from 0 (the left edge)
- * to 1 (the right edge), and the path winds towards the viewer and back. x and z are in world
+ * to 1 (the right edge), and the path winds towards the viewer and back. It runs on past both
+ * ends, for pictures wider than the walk. x and z are in world
  * units; the flat meadow maps them onto its picture.
  */
 export function pathPoint(p: number): { x: number; z: number; heading: number } {
-  const t = Math.max(-0.1, Math.min(1.1, p));
+  const t = Math.max(-1.5, Math.min(2.5, p));
   const x = -7.2 + t * 14.4;
   const z = 1.2 + Math.sin(t * Math.PI * 1.6 + 0.3) * 1.1;
   const dx = 14.4;
