@@ -476,3 +476,8 @@
     font-size: 12px;
   }
 }
+/* The card is a row upright: the sentence wraps before it pushes the button out. */
+.game.on-stage.on-stage .stage-card > .says {
+  flex-shrink: 1;
+  min-width: 0;
+}

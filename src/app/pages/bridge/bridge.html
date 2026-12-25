@@ -248,15 +248,15 @@
         </p>
       }
     </ui-play-bar>
-    <div class="play-area">
-      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+    <div class="play-area stage-area stage-fill">
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
         <div
-          class="board"
+          class="board stage-box"
           [class.timed]="timed()"
           [class.golden]="golden()"
           [class.finale]="finale()"
         >
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
             <app-bridge-scene [frame]="frame()" />
           </app-three-stage>
           <app-bridge-ruler
@@ -376,7 +376,7 @@
           }
         </div>
       </section>
-      <div class="controls" [attr.data-guide]="nextTap()">
+      <div class="controls stage-card" [attr.data-guide]="nextTap()">
         <div class="says">
           <p class="gap-count">
             {{

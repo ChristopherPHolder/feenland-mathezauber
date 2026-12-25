@@ -201,7 +201,8 @@ export class ThreeStage<S> {
       bottom: Math.max(0, outer.bottom - box.bottom),
       left: Math.max(0, box.left - outer.left),
     };
-    const { style } = this.host;
+    // On the page's root, so that what a game lays over its scene can reach as far as the world.
+    const { style } = page;
     for (const [side, by] of Object.entries(around))
       style.setProperty(`--spread-${side}`, `${by}px`);
     style.setProperty('--spread-width', `${box.width + around.left + around.right}px`);

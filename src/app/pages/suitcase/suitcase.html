@@ -259,10 +259,10 @@
         </button>
       }
     </ui-play-bar>
-    <div class="play-area">
-      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
-        <div class="board" [class.golden]="golden()" [class.is-open]="open()">
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+    <div class="play-area stage-area">
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
+        <div class="board stage-box" [class.golden]="golden()" [class.is-open]="open()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
             <app-suitcase-scene [frame]="frame()" [layout]="layout()" />
           </app-three-stage>
           <ul class="things" [class.is-guided]="guiding()" [attr.aria-label]="t('shelfLabel')">
@@ -346,7 +346,7 @@
           }
         </div>
       </section>
-      <div class="controls">
+      <div class="controls stage-card">
         <div class="says">
           <p class="turn-count">
             {{

@@ -28,12 +28,14 @@ import {
 import { approach, clamp01, easeOutBack, EventCounter, shake } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { disposeTree, Stage } from '../../shared/three/stage';
+import { Kit } from '../../shared/three/toy-kit';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { Customer } from './glass-levels';
 import { GlassArt, GlassFrame, GLASS, paintArt, RAINBOW, trackInset } from './glass-frame';
 import { outlineBox, parseOutline, Tower } from './glass-shapes';
 
 import { Kiln } from './glass-kiln';
+import { buildShelves } from './glass-shelves';
 import { buildIris } from './iris-model';
 import { SOLID_DISTANCE, SolidModels } from './solid-models';
 import { reachOf, type SolidId } from './solid-shapes';
@@ -90,6 +92,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly patchCanvas = document.createElement('canvas');
   private readonly patchTexture: CanvasTexture;
   private readonly kiln = new Kiln();
+  private readonly kit = new Kit();
   /** Slot 0 is the light of the kiln's fire. */
   private readonly fx = new ParticleSystem({ capacity: 130, pinned: 1 });
   private readonly breath = new Color('#e8f3ff');
@@ -189,7 +192,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, 10);
-    this.scene.add(wall, skirting, floor);
+    this.scene.add(wall, skirting, floor, buildShelves(this.kit));
 
     // The window: lead frame, a bright sky behind clear glass, a sill and a little lunette.
     const lead = new MeshStandardMaterial({ color: '#4a3a62', roughness: 0.5 });
@@ -863,6 +866,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
 
   override dispose() {
     this.fx.dispose();
+    this.kit.dispose();
     this.solids?.dispose();
     this.patchTexture.dispose();
     this.cubeGeometry.dispose();

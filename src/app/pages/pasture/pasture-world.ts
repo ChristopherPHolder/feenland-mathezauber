@@ -150,7 +150,8 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
     // The backdrop hangs on the camera, so the camera is aimed first.
     aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     this.evening.layout(this.at);
-    this.land.layout(this.at, this.camera, this.frame?.timed ? this.evening.places : []);
+    const keep = this.frame?.timed ? this.evening.places : [];
+    this.land.layout(this.at, this.camera, keep, this.around);
     this.sized = true;
     if (this.frame) {
       this.groundKey = '';

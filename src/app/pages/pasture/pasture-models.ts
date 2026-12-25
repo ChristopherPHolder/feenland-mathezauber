@@ -109,23 +109,20 @@ function tuft(kit: Kit, color: string, x: number, z: number, y: number, size: nu
   root.rotation.x = -LEAN;
   return root;
 }
+/** A petal: a few pixels wide and there are hundreds of them, so of the plain ball. */
+function speck(kit: Kit, color: string, r: number, high: number, x: number, y: number, z: number) {
+  const mesh = new Mesh(kit.smallBall, kit.mat(color));
+  mesh.scale.set(r, high, r);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
 function blossom(kit: Kit, color: string, x: number, z: number, y: number): Object3D {
   const root = new Group();
   for (let n = 0; n < 5; n++) {
     const angle = (n / 5) * Math.PI * 2;
-    root.add(
-      kit.blob(
-        kit.mat(color),
-        0.036,
-        0.016,
-        0.036,
-        Math.cos(angle) * 0.045,
-        0,
-        Math.sin(angle) * 0.045,
-      ),
-    );
+    root.add(speck(kit, color, 0.036, 0.016, Math.cos(angle) * 0.045, 0, Math.sin(angle) * 0.045));
   }
-  root.add(kit.blob(kit.mat('#ffcf3f'), 0.03, 0.026, 0.03, 0, 0.008, 0));
+  root.add(speck(kit, '#ffcf3f', 0.03, 0.026, 0, 0.008, 0));
   root.position.set(x, y, z);
   return root;
 }
@@ -441,9 +438,11 @@ export function makeBush(kit: Kit, look = 0): Mesh {
     return group;
   });
 }
+/** How many different clumps there are. */
+export const CLUMP_LOOKS = 4;
 /** Grass and flowers for the hill round the plot. */
 export function makeClump(kit: Kit, look: number): Mesh {
-  return kit.bake(`clump-${look % 4}`, () => {
+  return kit.bake(`clump-${look % CLUMP_LOOKS}`, () => {
     const group = new Group();
     for (let n = 0; n < 4; n++)
       group.add(

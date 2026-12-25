@@ -431,3 +431,10 @@
     min-height: 50px;
   }
 }
+
+/* Room for the hint, so that the scene stays still when one comes. */
+@media (orientation: portrait) and (min-height: 740px) {
+  .play-area {
+    --card-room: 262px;
+  }
+}

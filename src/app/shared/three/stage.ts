@@ -108,7 +108,7 @@ export abstract class Stage {
   /** The box the world frames, in pixels: the canvas without its `spread`. */
   protected width = 1;
   protected height = 1;
-  private around = NO_SPREAD;
+  protected around = NO_SPREAD;
   private canvasWidth = 0;
   private canvasHeight = 0;
   /** Adapt render quality to the frame rate; false holds the best level. */

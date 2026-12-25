@@ -14,6 +14,7 @@ import {
   MeshBasicMaterial,
   MeshMatcapMaterial,
   MeshStandardMaterial,
+  MirroredRepeatWrapping,
   PlaneGeometry,
   Shape,
   ExtrudeGeometry,
@@ -352,7 +353,11 @@ function backdrop(): Mesh {
   if (c) paintDusk(c, 1024);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const mesh = new Mesh(new PlaneGeometry(17, 17), new MeshBasicMaterial({ map: texture }));
+  // Mirrored once on either side: behind a wide page the room goes on there.
+  texture.wrapS = MirroredRepeatWrapping;
+  texture.repeat.x = 3;
+  texture.offset.x = -1;
+  const mesh = new Mesh(new PlaneGeometry(51, 17), new MeshBasicMaterial({ map: texture }));
   mesh.position.z = -8;
   mesh.renderOrder = -2;
   return mesh;

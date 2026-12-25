@@ -239,10 +239,13 @@
         </p>
       }
     </ui-play-bar>
-    <div class="play-area" [attr.data-step]="acting() === null ? round().step : 'watch'">
-      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
-        <div class="board" [class.golden]="golden()" [class.timed]="timed()">
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+    <div
+      class="play-area stage-area stage-fill"
+      [attr.data-step]="acting() === null ? round().step : 'watch'"
+    >
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
+        <div class="board stage-box" [class.golden]="golden()" [class.timed]="timed()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
             <app-theatre-scene [frame]="frame()" />
           </app-three-stage>
           @if (round().step === 'card') {
@@ -278,7 +281,7 @@
           }
         </div>
       </section>
-      <div class="controls" [attr.data-guide]="nextTap()">
+      <div class="controls stage-card" [attr.data-guide]="nextTap()">
         <div class="says">
           <p class="story-count">
             {{
