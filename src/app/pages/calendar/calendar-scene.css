@@ -127,3 +127,51 @@ text {
 .pin.end {
   fill: #e2436b;
 }
+.dusk {
+  fill: #ff9d6b;
+}
+.dusk.night {
+  fill: #1f2a66;
+}
+.stars {
+  fill: #fff3c4;
+}
+.loose {
+  fill: var(--cream);
+  stroke: #a8a0b8;
+  stroke-width: 1.5;
+}
+.bubble {
+  fill: #cfe8ffb8;
+  stroke: #6fa6d8;
+  stroke-width: 1.5;
+}
+.zs {
+  fill: none;
+  stroke: #26315c;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubble {
+    animation: snore 1.7s ease-in-out infinite alternate;
+  }
+  .zs {
+    animation: rise 1.7s ease-in-out infinite alternate;
+  }
+}
+@keyframes snore {
+  from {
+    transform: scale(0.35);
+  }
+}
+@keyframes rise {
+  to {
+    transform: translateY(-5px);
+  }
+}
+:host-context(.calm-motion) .bubble,
+:host-context(.calm-motion) .zs {
+  animation: none;
+}

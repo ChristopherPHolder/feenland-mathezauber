@@ -219,30 +219,14 @@
       @if (round().golden) {
         <p class="golden-chip">{{ t('goldenChip') }}</p>
       }
-      @if (timed()) {
-        <p
-          class="candle-chip"
-          [class.out]="round().candle === 'out'"
-          [class.low]="candleLow()"
-          [style.--burn]="round().candle === 'lit' ? burn() : round().candle === 'out' ? 1 : 0"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect class="wax" x="8" y="9" width="8" height="13" rx="1.5" />
-            @if (round().candle !== 'out') {
-              <g class="flame-spot"><path class="flame" d="M12 1q4 4 0 7q-4-3 0-7z" /></g>
-            } @else {
-              <path class="smoke" d="M12 20q-3-3 0-6t0-6" />
-            }
-          </svg>
-          <span
-            >{{ t('candle') }}: {{ t(round().candle === 'out' ? 'candleOut' : 'candleLit') }}</span
-          >
-          <span class="burn-meter" aria-hidden="true"><span></span></span>
-        </p>
-      }
     </ui-play-bar>
     <div class="play-area" [class.is-reading]="task() !== 'set'" [class.is-pad]="padKind()">
-      <section class="board" [class.midnight]="midnight()" [attr.aria-label]="t('boardLabel')">
+      <section
+        class="board"
+        [class.timed]="timed()"
+        [class.midnight]="midnight()"
+        [attr.aria-label]="t('boardLabel')"
+      >
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-clock-scene [frame]="frame()" />
         </app-three-stage>
@@ -273,6 +257,21 @@
               (tap)="tapStop($event)"
             />
           }
+        }
+        @if (timed() && (round().candle === 'lit' || (round().candle === 'out' && playing()))) {
+          <ui-time-track
+            figure="candle"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
+            [share]="1 - burn()"
+            [state]="
+              round().phase === 'solved' ? 'won' : round().candle === 'out' ? 'over' : 'running'
+            "
+            [secondsText]="t('secondsLeft', { n: round().candle === 'out' ? 0 : secondsLeft() })"
+            [label]="t('candle')"
+            [offLabel]="t('timerOff')"
+            (off)="selectPace('off')"
+          />
         }
         @if (midnight() && round().phase === 'play') {
           <p class="midnight-banner" aria-hidden="true">{{ t('midnightBanner') }}</p>

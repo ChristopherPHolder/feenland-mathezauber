@@ -226,14 +226,14 @@ describe('the Pattern Weaver', () => {
   it('has no wind at first; with wind a gust takes only the bonus thread', () => {
     const fixture = setup('weaver-1');
     start(fixture);
-    expect(el(fixture).querySelector('.wind-chip')).toBeNull();
+    expect(el(fixture).querySelector('ui-time-track')).toBeNull();
     expect(inside(fixture).frame().timer).toBeNull();
     TestBed.resetTestingModule();
 
     localStorage.setItem('feenland.weaver-pace.v1', 'fast');
     const windy = setup('weaver-1');
     start(windy);
-    expect(el(windy).querySelector('.wind-chip')).not.toBeNull();
+    expect(el(windy).querySelector('ui-time-track')).not.toBeNull();
     solve(windy);
     const quick = round(windy);
     expect(quick.threads).toBe(1);
@@ -241,6 +241,7 @@ describe('the Pattern Weaver', () => {
     step(windy, (windSeconds('fast', task(windy).kind) + 1) * 1000);
     expect(round(windy).gone).toBe(true);
     expect(round(windy).solved).toBe(false);
+    expect(el(windy).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
     solve(windy);
     expect(round(windy)).toMatchObject({ threads: 1, results: [true, true], misses: 0 });
   });

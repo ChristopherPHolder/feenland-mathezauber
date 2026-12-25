@@ -235,34 +235,35 @@
       @if (round().golden) {
         <p class="golden-chip">{{ t('goldenChip') }}</p>
       }
-      @if (timed()) {
-        <p
-          class="cocoa-chip"
-          [class.cold]="round().cocoa === 'cold'"
-          [style.--cloud]="round().cocoa === 'warm' ? cloud() : 1"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="mug" d="M4 9h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" />
-            <path class="mug-handle" d="M16 11h2a3 3 0 0 1 0 6h-2" />
-            @if (round().cocoa !== 'cold') {
-              <path class="steam" d="M8 6q-1-2 0-4m4 4q-1-2 0-4" />
-            }
-          </svg>
-          <span
-            >{{ t('cocoa') }}: {{ t(round().cocoa === 'cold' ? 'cocoaCold' : 'cocoaWarm') }}</span
-          >
-          <span class="cloud-meter" aria-hidden="true"><span></span></span>
-          @if (round().cocoa === 'warm') {
-            <strong class="cocoa-stake">+{{ i.format(cocoaPoints) }}</strong>
-          }
-        </p>
-      }
     </ui-play-bar>
     <div class="play-area" [class.is-down]="item().kind === 'sub'">
-      <section class="board" [class.big]="big()" [attr.aria-label]="t('boardLabel')">
+      <section
+        class="board"
+        [class.timed]="timed()"
+        [class.big]="big()"
+        [attr.aria-label]="t('boardLabel')"
+      >
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-gondola-platform [frame]="frame()" />
         </app-three-stage>
+        @if (
+          timed() &&
+          (round().cocoa === 'warm' || (round().cocoa === 'cold' && round().phase !== 'solved'))
+        ) {
+          <ui-time-track
+            figure="snow"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
+            [share]="1 - cloud()"
+            [state]="
+              round().phase === 'solved' ? 'won' : round().cocoa === 'cold' ? 'over' : 'running'
+            "
+            [secondsText]="t('secondsLeft', { n: round().cocoa === 'cold' ? 0 : secondsLeft() })"
+            [label]="t('cloudLabel')"
+            [offLabel]="t('timerOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (big() && round().phase === 'split') {
           <p class="big-banner" aria-hidden="true">{{ t('bigBanner') }}</p>
         }

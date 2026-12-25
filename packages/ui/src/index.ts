@@ -25,4 +25,5 @@ export { SoundToggle } from './sound-toggle';
 export { StarRating } from './star-rating';
 export { TimeFigure, type TimeFigureKind } from './time-figure';
 export { TimeTrack, type TimeTrackState } from './time-track';
+export { timeTrackRoom } from './time-track-room';
 export { WinningsDialog, type WinningsAward, type WinningsAwardKind } from './winnings-dialog';

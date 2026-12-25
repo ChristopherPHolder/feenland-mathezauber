@@ -23,6 +23,7 @@ import {
   PlayBar,
   RewardBurst,
   RewardBurstKind,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -48,6 +49,7 @@ import {
   findSlip,
   FIREFLIES,
   firefliesLeft,
+  POINTS,
   GARDEN_PACES,
   GardenItem,
   GardenPace,
@@ -195,6 +197,7 @@ const ARROWS: Record<string, readonly [row: number, col: number]> = {
     GardenScene,
     GardenStones,
     GardenDemo,
+    TimeTrack,
   ],
   providers: [GameMusic, GardenSounds],
   templateUrl: './garden.html',
@@ -239,6 +242,7 @@ export class Garden {
   protected readonly timed = computed(() => this.pace() !== 'off');
   private readonly flies = countdown(() => {
     this.round.update((round) => ({ ...round, fireflies: 'gone' }));
+    this.sounds.play('night', 0, 0.35);
     this.status.set({ key: 'firefliesGone' });
   });
   /** Fireflies still hovering over the cut-out. */
@@ -246,6 +250,15 @@ export class Garden {
     this.round().fireflies === 'here' ? firefliesLeft(this.flies.share()) : 0,
   );
   protected readonly fireflySlots = Array.from({ length: FIREFLIES }, (_, index) => index + 1);
+  protected readonly flyTotal = this.flies.total;
+  protected readonly flyShare = this.flies.share;
+  protected readonly secondsLeft = this.flies.secondsLeft;
+  /** The points still to be had, or just won: 5 for every firefly. */
+  protected readonly flyPrize = computed(() => {
+    const { phase, caught } = this.round();
+    const left = phase === 'solved' ? caught : Math.max(1, this.hovering());
+    return `+${this.i.format(left * POINTS.firefly)}`;
+  });
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly coaching = signal(false);
@@ -377,8 +390,17 @@ export class Garden {
       arrows: way && !!item.ground,
       poked: find && play ? round.poked : null,
       golden: round.golden,
+      timed: this.timed() && !complete,
+      // In fortieths, so the scene is not handed a new frame for every tick of the clock.
+      evening:
+        !this.flyTotal() || complete
+          ? null
+          : play
+            ? Math.round((1 - this.flyShare()) * 40) / 40
+            : 0,
+      dark: play && round.fireflies === 'gone',
       finale: !complete && item.finale,
-      fireflies: !this.timed() || complete ? -1 : this.hovering(),
+      fireflies: !this.flyTotal() || complete ? -1 : this.hovering(),
       jar: round.jar,
       lanterns: this.lanterns().map((lantern) => lantern.stars),
       hops: round.hops,
@@ -972,7 +994,8 @@ export class Garden {
   // ---- The fireflies -----------------------------------------------------------------------
 
   private startFlies() {
-    const seconds = turnSeconds(this.pace(), turnWork(this.item()));
+    // A cut-out that comes back pays no fireflies, so none come.
+    const seconds = this.round().repeat ? 0 : turnSeconds(this.pace(), turnWork(this.item()));
     this.lastHovering = seconds ? FIREFLIES : 0;
     this.round.update((round) => ({ ...round, fireflies: seconds ? 'here' : 'none' }));
     this.flies.start(seconds);

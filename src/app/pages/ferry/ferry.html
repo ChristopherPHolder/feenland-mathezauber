@@ -250,7 +250,8 @@
           @if (timed() && tideTotal() && (!round().solved || inTime())) {
             <ui-time-track
               figure="wave"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="tideShare()"
               [state]="round().solved ? 'won' : round().gone ? 'over' : 'running'"
               [secondsText]="t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })"

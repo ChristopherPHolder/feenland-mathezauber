@@ -19,7 +19,7 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { clamp01, smooth } from '../../shared/three/motion';
-import { DISTANCE, unproject, type Layout } from './pasture-layout';
+import { DISTANCE, unproject, type Layout, type Rect } from './pasture-layout';
 import { Kit, LAND, makeBush, makeClump, makeTree, noise } from './pasture-models';
 
 /** The sky by the height of the sun: day, gold, dusk, night. */
@@ -89,6 +89,8 @@ export class Land {
     near: new Color(),
     light: new Color(),
   };
+  /** How dark it is, 0 to 1. */
+  night = 0;
   private high = 1;
   private crest = 100;
   private width = 366;
@@ -132,7 +134,7 @@ export class Land {
   }
 
   /** Builds the slope for this screen. */
-  layout(at: Layout, camera: PerspectiveCamera) {
+  layout(at: Layout, camera: PerspectiveCamera, keep: readonly Rect[] = []) {
     const { kit, backdrop, hill } = this;
     this.crest = at.crest;
     this.width = at.width;
@@ -230,6 +232,14 @@ export class Land {
         return null;
       if (at.wide && px < bubble.x + bubble.width && py < bubble.y + bubble.height * 0.8)
         return null;
+      for (const box of keep)
+        if (
+          px > box.x - margin * at.scale &&
+          px < box.x + box.width + margin * at.scale &&
+          py > box.y &&
+          py < box.y + box.height + margin * at.scale * 1.5
+        )
+          return null;
       return { x, z };
     };
     const put = (mesh: Mesh, spot: { x: number; z: number }, size: number) => {
@@ -316,10 +326,11 @@ export class Land {
     this.near.color.copy(near);
     this.white.color.set('#ffffff').lerp(low, 0.25 + 0.5 * (1 - this.high));
     this.sun.color.copy(light);
-    this.sun.intensity = 1.5 + 1.1 * smooth(this.high * 1.6);
-    this.fill.intensity = 0.75 + 0.35 * smooth(this.high * 2);
-    this.fill.color.set('#e6efff').lerp(other.set('#aab2ff'), 1 - smooth(this.high * 2.4));
+    this.sun.intensity = 0.95 + 1.65 * smooth(this.high * 1.7);
+    this.fill.intensity = 0.5 + 0.6 * smooth(this.high * 2);
+    this.fill.color.set('#e6efff').lerp(other.set('#8f9cff'), 1 - smooth(this.high * 2.4));
     const night = 1 - smooth(this.high / 0.1);
+    this.night = night;
     this.stars.visible = this.moon.visible = night > 0.02;
     this.stars.children.forEach((star) => ((star as Sprite).material.opacity = night));
     this.moon.material.opacity = night;

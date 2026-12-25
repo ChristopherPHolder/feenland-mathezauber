@@ -1,9 +1,12 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { boardX, BRIDGE, StarFrame } from './star-frame';
 import { StarPicture } from './star-picture';
 
 /** Where the falling star's top edge is, as a share of the board: high up, then above Nova. */
 const SKY_TOP = 0.08;
+/** With a timer the star starts below the time track. */
+const SKY_TOP_TIMED = 0.18;
 const SKY_LOW = 0.5;
 const HOVER = 0.35;
 
@@ -16,7 +19,7 @@ const HOVER = 0.35;
  */
 @Component({
   selector: 'app-star-bridge',
-  imports: [StarPicture],
+  imports: [NgTemplateOutlet, StarPicture],
   templateUrl: './star-bridge.html',
   styleUrl: './star-bridge.css',
   host: {
@@ -26,6 +29,7 @@ const HOVER = 0.35;
     '[style.--bridge-y.%]': 'bridge.y * 100',
     '[class.is-comet]': 'frame().comet',
     '[class.is-finale]': 'frame().finale',
+    '[class.is-dark]': 'down()',
   },
 })
 export class StarBridge {
@@ -50,7 +54,18 @@ export class StarBridge {
   protected readonly starTop = computed(() => {
     const frame = this.frame();
     const fall = frame.hover ? HOVER : frame.fall;
-    return (SKY_TOP + (SKY_LOW - SKY_TOP) * fall) * 100;
+    const top = frame.timed ? SKY_TOP_TIMED : SKY_TOP;
+    return (top + (SKY_LOW - top) * fall) * 100;
+  });
+  /** Its stardust is spent: the star has thudded onto the bridge, and the lamps are out. */
+  protected readonly down = computed(() => {
+    const { hover, fall, phase } = this.frame();
+    return !hover && fall >= 1 && (phase === 'falling' || phase === 'bounced');
+  });
+  /** How red the falling star glows, 0 to 1. */
+  protected readonly heat = computed(() => {
+    const { hover, fall, phase } = this.frame();
+    return hover || phase === 'caught' || this.down() ? 0 : Math.max(0, fall - 0.3) / 0.7;
   });
   protected readonly trail = computed(() => Math.max(0.12, this.frame().stardust));
   protected readonly pairSpots = computed(() => {

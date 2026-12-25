@@ -23,6 +23,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { CoachDialog, Icon, LevelRow, PaceChooser, PlayBar, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { LockDemo } from './lock-demo';
 import { LockDial } from './lock-dial';
 import { LockFrame } from './lock-frame';
@@ -162,6 +163,8 @@ const HURRY_SECONDS = 3;
   },
 })
 export class TreasureLock {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(LockSounds);
@@ -423,6 +426,7 @@ export class TreasureLock {
   }
 
   protected play() {
+    this.chain.reset();
     clearTimeout(this.timer);
     this.sand.stop();
     this.round.set(this.fresh());
@@ -644,13 +648,14 @@ export class TreasureLock {
       ? round.keys.map((won, slot) => (slot === round.index ? Math.max(won, stars) : won))
       : [...round.keys, stars];
     const crystal = round.crystal === 'shining';
-    const coins = chestCoins({
-      stars,
-      gem: round.gemTaken,
-      crystal,
-      streak,
-      big: this.big(),
-    });
+    const coins =
+      chestCoins({
+        stars,
+        gem: round.gemTaken,
+        crystal,
+        streak,
+        big: this.big(),
+      }) + this.chain.add(crystal);
     this.round.set({
       ...round,
       keys,

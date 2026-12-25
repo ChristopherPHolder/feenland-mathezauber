@@ -1,8 +1,10 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   ALL_STONES,
   CAMERA,
   cameraPlace,
+  cricketSpots,
   DEFAULT_SIZE,
   poseFor,
   project,
@@ -152,4 +154,35 @@ describe('framing the whole garden', () => {
       expect(back.width).toBeGreaterThanOrEqual(least);
       expect(back.height).toBeGreaterThanOrEqual(least);
     });
+});
+
+it('keeps the whole garden below the time track', () => {
+  for (const { name, width, height } of SIZES) {
+    const pose = poseFor(ALL_STONES, width, height, true);
+    for (let stone = 1; stone <= 10; stone++)
+      expect(stoneBox(pose, stone, width, height).top, name).toBeGreaterThanOrEqual(
+        timeTrackRoom(true, width, height) - 1,
+      );
+  }
+});
+
+it('seats the crickets beside a cut-out, off its stones and inside the picture', () => {
+  for (const { name, width, height } of SIZES) {
+    const cells = [42, 43, 52, 53];
+    const pose = poseFor(cells, width, height, true);
+    for (const spot of cricketSpots({ cells, route: null, task: 'fill' }, pose, width / height)) {
+      const at = project(pose, spot.x, 0, spot.z, width, height);
+      expect(at.x, name).toBeGreaterThan(0);
+      expect(at.x, name).toBeLessThan(width);
+      for (const stone of cells) {
+        const box = stoneBox(pose, stone, width, height);
+        const inside =
+          at.x > box.left &&
+          at.x < box.left + box.width &&
+          at.y > box.top &&
+          at.y < box.top + box.height;
+        expect(inside, `${name} ${stone}`).toBe(false);
+      }
+    }
+  }
 });

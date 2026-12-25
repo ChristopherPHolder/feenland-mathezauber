@@ -374,7 +374,8 @@
         ) {
           <ui-time-track
             figure="flame"
-            [prize]="hotPrize"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="kilnShare()"
             [state]="phase() === 'fired' ? 'won' : round().cooled ? 'over' : 'running'"
             [secondsText]="t('secondsLeft', { n: round().cooled ? 0 : secondsLeft() })"

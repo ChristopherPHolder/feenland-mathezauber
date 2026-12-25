@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { TimeFigure, type TimeFigureKind } from './time-figure';
 
 /** What the time does right now: running, run out, or beaten by a right answer. */
@@ -9,7 +9,8 @@ export type TimeTrackState = 'running' | 'over' | 'won';
  * runs out on (a wave, a cloud, an ant) races along the track towards the prize, the points for
  * being in time. A child sees it from the corner of the eye. It warms up from half time, shakes
  * and lights the edge of the board near the end, and when it arrives, the prize bursts. A right
- * answer in time sends the prize up to the score instead.
+ * answer in time sends the prize up to the score instead. With `chain`, every answer in time in a
+ * row lights a spark on the prize, and the sparks go out with the time.
  *
  * It lies over the whole board (which must be positioned) and lets every touch through but the
  * one on its own small cross. Give the game's own event in the scene as well: this strip says how
@@ -33,14 +34,23 @@ export type TimeTrackState = 'running' | 'over' | 'won';
             <path d="M16 37v-6a4 4 0 0 1 8 0v6z" fill="#a4632e" />
           </svg>
         } @else {
-          <span class="prize"
-            ><svg viewBox="0 0 24 24">
-              <path d="M12 1.5 14.8 9.2 22.5 12l-7.7 2.8L12 22.5l-2.8-7.7L1.5 12l7.7-2.8z" /></svg
-            >{{ prize() }}</span
+          <span class="prize">
+            @if (chain() !== null) {
+              <span class="chain">
+                @for (link of links; track link) {
+                  <svg viewBox="0 0 24 24" [class.lit]="link <= chain()!">
+                    <path [attr.d]="star" />
+                  </svg>
+                }
+              </span>
+            }
+            <svg viewBox="0 0 24 24">
+              <path [attr.d]="star" /></svg
+            >{{ shownPrize() }}</span
           >
         }
-        <ui-time-figure class="figure" [kind]="figure()" [out]="state() === 'over'" />
-        @if (state() !== 'running') {
+        <ui-time-figure class="figure" [kind]="figure()" [out]="shown() === 'over'" />
+        @if (shown() !== 'running') {
           <span class="burst">
             @for (bit of bits; track bit) {
               <i [style.--a]="bit * 45 + 'deg'"></i>
@@ -63,7 +73,8 @@ export type TimeTrackState = 'running' | 'over' | 'won';
     </div>
     <div class="edge" aria-hidden="true"></div>`,
   host: {
-    '[attr.data-state]': 'state()',
+    '[attr.data-state]': 'shown()',
+    '[attr.data-chain]': 'chain() || null',
     '[class.is-warm]': 'warm()',
     '[class.is-hot]': 'hot()',
     '[style.--gone]': 'gone()',
@@ -169,6 +180,41 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       stroke: var(--gold-deep);
       stroke-width: 1.6;
       stroke-linejoin: round;
+    }
+    /* The more sparks burn, the hotter the prize glows. */
+    :host([data-chain]) .prize {
+      background: linear-gradient(#ffe27a, var(--gold));
+      box-shadow: 0 0 8px 2px #ffd76a99;
+    }
+    :host([data-chain='2']) .prize {
+      box-shadow: 0 0 12px 4px #ffb84dbb;
+    }
+    :host([data-chain='3']) .prize {
+      background: linear-gradient(#fff1a8, #ffb84d);
+      box-shadow:
+        0 0 0 2px #fff4c4,
+        0 0 16px 6px #ff9a3dcc;
+    }
+    .chain {
+      position: absolute;
+      inset: auto -4px -10px;
+      display: flex;
+      justify-content: center;
+      gap: 1px;
+    }
+    .chain svg {
+      width: 16px;
+      height: 16px;
+      fill: #47536f;
+      stroke: #14213d;
+      stroke-width: 3;
+      paint-order: stroke;
+    }
+    .chain .lit {
+      fill: #ffe45c;
+    }
+    :host([data-state='over']) .chain .lit {
+      opacity: 0;
     }
     .castle {
       position: absolute;
@@ -313,6 +359,12 @@ export type TimeTrackState = 'running' | 'over' | 'won';
       .burst i {
         animation: track-burst 0.7s ease-out both;
       }
+      .chain .lit {
+        animation: track-light 0.5s ease-out;
+      }
+      :host([data-state='over']) .chain .lit {
+        animation: track-drop 0.7s ease-in both;
+      }
       :host([data-state='over']) .castle {
         animation: track-quake 0.6s ease-in-out;
       }
@@ -323,6 +375,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
     :host-context(.calm-motion) .figure,
     :host-context(.calm-motion) .strip,
     :host-context(.calm-motion) .prize,
+    :host-context(.calm-motion) .chain .lit,
     :host-context(.calm-motion) .castle,
     :host-context(.calm-motion) .edge,
     :host-context(.calm-motion) .beat,
@@ -404,6 +457,23 @@ export type TimeTrackState = 'running' | 'over' | 'won';
         transform: rotate(var(--a)) translateX(44px) scale(0.3);
       }
     }
+    @keyframes track-light {
+      from {
+        transform: scale(0) rotate(-180deg);
+      }
+      60% {
+        transform: scale(1.9) rotate(20deg);
+      }
+    }
+    @keyframes track-drop {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+        transform: translateY(34px) rotate(160deg);
+      }
+    }
     @keyframes track-fly {
       30% {
         transform: scale(1.5) rotate(-8deg);
@@ -423,6 +493,8 @@ export class TimeTrack {
   readonly figure = input.required<TimeFigureKind>();
   /** The points for being in time, e.g. "+15". */
   readonly prize = input('');
+  /** Answers in time in a row, 0 to 3: that many sparks burn on the prize. `null` shows none. */
+  readonly chain = input<number | null>(null);
   /** What stands at the end: the prize, or the castle the figure marches on. */
   readonly goal = input<'prize' | 'castle'>('prize');
   /** The seconds left, in the player's language; may be empty. */
@@ -434,9 +506,21 @@ export class TimeTrack {
   readonly off = output();
 
   protected readonly bits = [0, 1, 2, 3, 4, 5, 6, 7];
+  protected readonly links = [1, 2, 3];
+  protected readonly star = 'M12 1.5 14.8 9.2 22.5 12l-7.7 2.8L12 22.5l-2.8-7.7L1.5 12l7.7-2.8z';
+  /** An answer after the time ran out doesn't bring the prize back: it stays over. */
+  protected readonly shown = linkedSignal<TimeTrackState, TimeTrackState>({
+    source: this.state,
+    computation: (state, before) => (state === 'won' && before?.value === 'over' ? 'over' : state),
+  });
+  /** The prize that flies up is the one just won, not the next one. */
+  protected readonly shownPrize = linkedSignal<{ prize: string; won: boolean }, string>({
+    source: () => ({ prize: this.prize(), won: this.state() === 'won' }),
+    computation: ({ prize, won }, before) => (won && before ? before.value : prize),
+  });
   protected readonly gone = computed(() =>
-    this.state() === 'over' ? 1 : Math.min(1, Math.max(0, 1 - this.share())),
+    this.shown() === 'over' ? 1 : Math.min(1, Math.max(0, 1 - this.share())),
   );
-  protected readonly warm = computed(() => this.state() === 'running' && this.gone() >= 0.5);
-  protected readonly hot = computed(() => this.state() === 'running' && this.gone() >= 0.75);
+  protected readonly warm = computed(() => this.shown() === 'running' && this.gone() >= 0.5);
+  protected readonly hot = computed(() => this.shown() === 'running' && this.gone() >= 0.75);
 }

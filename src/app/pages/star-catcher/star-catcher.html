@@ -172,15 +172,6 @@
           <strong>+5</strong>
         </p>
       }
-      @if (timed()) {
-        <p class="stardust" [class.is-empty]="stardustLeft() === 0" [class.is-low]="low()">
-          <span class="stardust-label">{{ t('stardust') }}</span>
-          <span class="stardust-bar" aria-hidden="true"
-            ><span [style.--left]="stardustLeft() / 15"></span
-          ></span>
-          <strong>+{{ stardustLeft() }}</strong>
-        </p>
-      }
       <button
         type="button"
         class="how-to"
@@ -205,6 +196,18 @@
         <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
           <app-star-bridge [frame]="frame()" />
         </app-three-stage>
+        @if (timed() && (round().phase !== 'caught' || stardustLeft() > 0)) {
+          <ui-time-track
+            figure="comet"
+            [prize]="'+' + i.format(stardustLeft() || 1)"
+            [share]="1 - round().fall"
+            [state]="round().phase === 'caught' ? 'won' : round().fall >= 1 ? 'over' : 'running'"
+            [secondsText]="t('secondsLeft', { n: secondsLeft() })"
+            [label]="t('stardust')"
+            [offLabel]="t('timerOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (item().kind === 'place') {
           <div
             class="track"

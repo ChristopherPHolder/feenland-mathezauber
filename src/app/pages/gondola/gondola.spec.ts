@@ -426,22 +426,26 @@ describe('the mountain gondola', () => {
     expect(houses[1].querySelector('.flag')).toBeNull();
   });
 
+  it('has no time track without a cloud', () => {
+    const fixture = setup('gondola-2');
+    start(fixture);
+    expect(element(fixture).querySelector('ui-time-track')).toBeNull();
+  });
+
   it('lets the cocoa go cold when the cloud arrives, without stopping the ride', () => {
     localStorage.setItem('feenland.gondola-pace.v1', 'fast');
     const fixture = setup('gondola-2');
     const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
     useItem(fixture, { kind: 'add', a: 8, b: 5 });
-    expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('warm');
-    expect(element(fixture).querySelector('.cocoa-stake')!.textContent).toBe('+15');
+    expect(element(fixture).querySelector('ui-time-track .prize')!.textContent!.trim()).toBe('+15');
     step(fixture, 11_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cold);
     // The tune hurried as the cloud drew near, and calmed once it arrived.
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
-    expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('cold');
-    expect(element(fixture).querySelector('.cocoa-stake')).toBeNull();
+    expect(element(fixture).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
     tap(fixture, 2);
     ride(fixture);
     choose(fixture, 13);

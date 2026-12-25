@@ -4,15 +4,6 @@
   ui-number-pad.is-guided {
     animation: hop 1.2s ease-in-out infinite;
   }
-  .fly-dot.is-here {
-    animation: glow 1.6s ease-in-out infinite alternate;
-  }
-  .fly-dot.is-here:nth-child(2) {
-    animation-delay: -0.5s;
-  }
-  .fly-dot.is-here:nth-child(3) {
-    animation-delay: -1s;
-  }
   .next {
     animation: arrive 0.35s ease-out 0.5s backwards;
   }
@@ -23,12 +14,6 @@
 @keyframes hop {
   50% {
     translate: 0 -4px;
-  }
-}
-@keyframes glow {
-  to {
-    scale: 0.82;
-    opacity: 0.75;
   }
 }
 @keyframes arrive {
@@ -47,7 +32,6 @@
   }
 }
 :host-context(.calm-motion) ui-number-pad.is-guided,
-:host-context(.calm-motion) .fly-dot.is-here,
 :host-context(.calm-motion) .next,
 :host-context(.calm-motion) .outcome .star.earned {
   animation: none;

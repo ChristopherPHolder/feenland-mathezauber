@@ -54,6 +54,18 @@ function seatsFor(x: number, y: number, w: number, h: number, count: number): Se
   });
 }
 
+/** Round flakes as one path, spread over two frames so that they can fall for ever. */
+function flakesOf(count: number, seed: number): string {
+  const scatter = (n: number) => {
+    const x = Math.sin((n + seed) * 127.1 + 11.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  return Array.from({ length: count }, (_, nr) => {
+    const [x, y] = [scatter(nr) * 540, scatter(nr + 200) * 300];
+    return [0, -300].map((up) => `M${x.toFixed(0)} ${(y + up).toFixed(0)}h.01`).join('');
+  }).join('');
+}
+
 /**
  * The gondola station drawn flat: the mountain with Gusti's cable, the summit village, the
  * boarding cabin with its ten seats in two rows of five, the waiting bunnies split by the handle,
@@ -80,6 +92,16 @@ function seatsFor(x: number, y: number, w: number, h: number, count: number): Se
     <path class="snowcap" d="M330 32l20-12 40 18-14 4-12-6-14 8-12-6-14 6z" />
     @for (tree of trees; track $index) {
       <path class="tree" [attr.d]="tree" />
+    }
+    @if (storm(); as storm) {
+      <rect
+        class="gloom"
+        x="-300"
+        y="-300"
+        width="1080"
+        height="552"
+        [style.opacity]="storm.gloom"
+      />
     }
     <!-- The summit village: one building per finished level. -->
     @for (house of houses(); track house.key) {
@@ -123,6 +145,7 @@ function seatsFor(x: number, y: number, w: number, h: number, count: number): Se
     @for (cabin of cabins(); track cabin.key) {
       <g
         class="cabin"
+        [class.is-swinging]="storm()?.late && cabin.key === 'front'"
         [class.is-golden]="cabin.golden"
         [class.is-pulse]="cabin.pulse"
         [class.is-glow]="cabin.glow"
@@ -151,6 +174,21 @@ function seatsFor(x: number, y: number, w: number, h: number, count: number): Se
           [attr.height]="cabin.h * 0.72"
           [attr.rx]="cabin.h * 0.14"
         />
+        @if (cabin.key === 'front' && storm(); as storm) {
+          <g [attr.transform]="'translate(' + cabin.x + ' ' + cabin.y + ')'">
+            @if (storm.over) {
+              <path
+                class="icicles"
+                d="M8 6l3 13 3-13M30 6l2 9 3-9M54 6l3 12 3-12M84 6l3 10 3-10M110 6l3 13 3-13"
+              />
+            }
+            <path
+              class="load"
+              [attr.transform]="'scale(' + cabin.w / 128 + ' ' + storm.pile + ')'"
+              d="M-3 7Q-7-4 12-9 30-21 62-22 98-22 116-9 135-4 131 7 120 11 112 6 100 11 88 6 72 12 60 6 44 11 34 6 20 12 12 6 2 11-3 7z"
+            />
+          </g>
+        }
         @switch (cabin.look) {
           @case ('seats') {
             @for (seat of cabin.seats; track $index) {
@@ -203,6 +241,7 @@ function seatsFor(x: number, y: number, w: number, h: number, count: number): Se
         class="bunny"
         [class.is-first]="bunny.first"
         [class.is-away]="bunny.away"
+        [class.is-cold]="storm()?.over"
         [attr.transform]="'translate(' + bunny.x + ' ' + bunny.y + ')'"
       >
         <path class="ear" d="M-6-22-8-38q2-4 5 0l1 15zM6-22l2-16q3-4 5 0l-3 16z" />
@@ -236,7 +275,7 @@ function seatsFor(x: number, y: number, w: number, h: number, count: number): Se
       </g>
     }
 
-    @if (frame().cloud > 0) {
+    @if (frame().cloud > 0 && !cleared()) {
       <g
         class="cloud"
         [attr.transform]="
@@ -249,8 +288,13 @@ function seatsFor(x: number, y: number, w: number, h: number, count: number): Se
         [style.--dark]="frame().cloud"
       >
         <path d="M-40 10q-10-18 10-22 6-18 28-12 16-10 30 6 22 0 18 20z" />
-        @if (frame().cocoa === 'cold') {
-          <path class="flakes" d="M-24 22v6M-6 26v6M12 22v6M28 26v6" />
+      </g>
+    }
+    @if (storm(); as storm) {
+      <g class="snowfall" [class.is-storm]="storm.late || storm.over">
+        <path class="flakes" [attr.d]="flakes" />
+        @if (storm.late || storm.over) {
+          <path class="flakes is-thick" [attr.d]="thickFlakes" />
         }
       </g>
     }
@@ -283,6 +327,27 @@ export class GondolaPlatform {
     'M190 178l8-18 8 18z',
     'M160 198l9-20 9 20z',
   ];
+
+  /** Snowflakes over the whole picture, from the top of the frame to one frame above it. */
+  protected readonly flakes = flakesOf(26, 3);
+  protected readonly thickFlakes = flakesOf(34, 50);
+  protected readonly cleared = computed(
+    () => this.frame().phase === 'solved' || this.frame().phase === 'complete',
+  );
+  /** The storm that comes with the pace; null without one, and once the turn is right. */
+  protected readonly storm = computed(() => {
+    const { cloud, cocoa } = this.frame();
+    const over = cocoa === 'cold';
+    if (this.cleared() || (!over && cloud <= 0)) return null;
+    const share = over ? 1 : cloud;
+    const tenth = Math.round(share * 20) / 20;
+    return {
+      over,
+      late: !over && share >= 0.75,
+      gloom: over ? 0.62 : tenth * 0.38,
+      pile: Math.max(0.05, tenth),
+    };
+  });
 
   protected readonly layout = computed(() => sceneLayout(this.frame()));
 

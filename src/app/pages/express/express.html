@@ -371,7 +371,8 @@
           @if (timed() && clockTotal() && (!riding() || onTime()) && !round().complete) {
             <ui-time-track
               figure="train"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="clockShare()"
               [state]="riding() ? 'won' : round().late ? 'over' : 'running'"
               [secondsText]="t('secondsLeft', { n: round().late ? 0 : secondsLeft() })"

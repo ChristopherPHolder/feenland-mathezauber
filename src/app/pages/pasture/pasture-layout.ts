@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import {
   allCells,
   boxOf,
@@ -100,10 +101,24 @@ function outline(grid: Grid) {
 
 const DEFAULT = { width: 366, height: 434 };
 
-/** Places the plot, the bubble and the dragon in a box of so many pixels. */
-export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid): Layout {
+/** Places the plot, the bubble and the dragon in a box of so many pixels, under the time track. */
+export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid, timed = false): Layout {
   const width = boxWidth || DEFAULT.width;
   const height = boxHeight || DEFAULT.height;
+  const top = timeTrackRoom(timed, width, height);
+  const at = place(width, height - top, grid);
+  if (!top) return at;
+  return {
+    ...at,
+    height,
+    cy: at.cy + top,
+    crest: at.crest + top,
+    bubble: { ...at.bubble, y: at.bubble.y + top },
+    dragon: { ...at.dragon, y: at.dragon.y + top },
+  };
+}
+
+function place(width: number, height: number, grid: Grid): Layout {
   const wide = width > height * 1.35;
   const low = height < 330;
   const pad = wide && low ? 5 : Math.min(14, height * 0.03);
@@ -240,3 +255,78 @@ export function pegsOf(grid: Grid, cells: Cells): readonly { x: number; z: numbe
 export const allEdges = (grid: Grid): readonly number[] => [
   ...new Set(allCells(grid).flatMap((cell) => [...edgesOf(grid, cell)])),
 ];
+
+// ---- Who else is on the hill ----------------------------------------------------------------------------
+
+/** Where an animal can stand: its feet, and how tall it may be, in pixels. */
+export interface RestSpot extends Point {
+  readonly size: number;
+}
+/** Smaller than this nobody would know what it is. */
+const SMALLEST = 34;
+
+/**
+ * Places on the hill where nothing else is: clear of the plot, the waiting dragon, its order and
+ * the time track. The first is high up on the hill, the others lie low. A small screen has room
+ * for fewer, or for none.
+ */
+export function restSpots(at: Layout, count: number): readonly RestSpot[] {
+  const { width, height, grid, bubble, dragon, scale } = at;
+  const plot = cellsBox(at, allCells(grid));
+  const rim = Math.max(5, scale * RIM);
+  const taken: Rect[] = [
+    { x: 0, y: -999, width, height: 999 + timeTrackRoom(true, width, height) + 2 },
+    {
+      x: plot.x - rim,
+      y: plot.y - rim * 2,
+      width: plot.width + rim * 2,
+      height: plot.height + rim * 3,
+    },
+    bubble,
+    {
+      x: dragon.x - dragon.size * 0.68,
+      y: dragon.y - dragon.size,
+      width: dragon.size * 1.36,
+      height: dragon.size * 1.1,
+    },
+  ];
+  const biggest = Math.min(height * 0.24, width * 0.17, scale * 1.05, 118);
+  const spots: RestSpot[] = [];
+  for (let nr = 0; nr < count; nr++) {
+    const cap = biggest * (nr ? 0.8 : 1);
+    let best: RestSpot | null = null;
+    let most = 0;
+    for (let col = 1; col < 32; col++)
+      for (let row = 0; row <= 24; row++) {
+        const x = (width * col) / 32;
+        const y = at.crest + 12 + ((height - at.crest - 18) * row) / 24;
+        const size = Math.min(cap, room(x, y, width, height, taken));
+        if (size < SMALLEST) continue;
+        const high = (y - at.crest) / (height - at.crest);
+        // Big counts most; then high up for the first, further down for the others.
+        const worth = size * (1 + 0.25 * (nr ? high : 1 - high));
+        if (worth > most) [best, most] = [{ x, y, size }, worth];
+      }
+    if (!best) break;
+    spots.push(best);
+    taken.push({
+      x: best.x - best.size * 0.55,
+      y: best.y - best.size,
+      width: best.size * 1.1,
+      height: best.size * 1.12,
+    });
+  }
+  return spots;
+}
+/** How tall something with its feet here can be without touching any of these. */
+function room(x: number, y: number, width: number, height: number, taken: readonly Rect[]): number {
+  // Clear of the edges too, with room for a shadow below.
+  let size = Math.min(Math.min(x, width - x) / 0.55, (height - y - 4) / 0.14);
+  for (const box of taken) {
+    if (y < box.y - 3) continue;
+    const aside = Math.max(box.x - x, x - box.x - box.width);
+    const above = y - (box.y + box.height);
+    size = Math.min(size, Math.max(aside / 0.55, above));
+  }
+  return size;
+}

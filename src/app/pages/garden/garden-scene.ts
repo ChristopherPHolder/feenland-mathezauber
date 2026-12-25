@@ -13,6 +13,7 @@ import {
 import { MotionPreference } from '../../core/motion';
 import { RUN_HOP, type GardenFrame } from './garden-frame';
 import {
+  cricketSpots,
   DEFAULT_SIZE,
   type Point,
   poseFor,
@@ -109,7 +110,8 @@ const centre = (quad: readonly Point[]): Point => ({
     @for (tuft of tufts(); track $index) {
       <path class="tuft" [attr.d]="tuft" />
     }
-    @if (frame().finale) {
+    <rect class="evening" [attr.width]="w()" [attr.height]="h()" />
+    @if (frame().finale || frame().dark) {
       <circle
         class="moonlight"
         [attr.cx]="moon().x"
@@ -125,6 +127,7 @@ const centre = (quad: readonly Point[]): Point => ({
         [class.cell]="stone.cell"
         [class.shown]="stone.shown"
         [class.lit]="stone.lit"
+        [class.blank]="!stone.cell && !stone.shown && !stone.lit"
         [class.selected]="stone.selected"
         [class.mossy]="stone.mossy"
         [class.poked]="stone.poked"
@@ -237,6 +240,33 @@ const centre = (quad: readonly Point[]): Point => ({
       </g>
     }
 
+    @for (cricket of crickets(); track $index) {
+      <g
+        class="cricket"
+        [style.--i]="$index"
+        [attr.transform]="
+          'translate(' + cricket.x + ' ' + cricket.y + ') scale(' + cricket.scale + ')'
+        "
+      >
+        <g class="cricket-jump">
+          <path class="cricket-leg" d="M-13-3l-7-12l8 6M13-3l7-12l-8 6" />
+          <path class="cricket-feeler" d="M-4-24q-3-9-11-10M4-24q3-9 11-10" />
+          <ellipse class="cricket-body" cx="0" cy="-9" rx="12" ry="9" />
+          <ellipse class="cricket-belly" cx="0" cy="-6" rx="7" ry="5.5" />
+          <circle class="cricket-body" cx="0" cy="-19" r="8.5" />
+          <circle class="cricket-white" cx="-3.6" cy="-21" r="3" />
+          <circle class="cricket-white" cx="3.6" cy="-21" r="3" />
+          <circle class="cricket-eye" cx="-3.2" cy="-20.5" r="1.6" />
+          <circle class="cricket-eye" cx="3.2" cy="-20.5" r="1.6" />
+          <path class="cricket-smile" d="M-2.5-15.5q2.5 2.2 5 0" />
+          <path
+            class="cricket-note"
+            d="M17-28v-12l7-2v11M17-28a3 2.4 0 1 1-1-1.6M24-31a3 2.4 0 1 1-1-1.6"
+          />
+        </g>
+      </g>
+    }
+
     @for (fly of flies(); track $index) {
       <g class="firefly" [style.--i]="$index">
         <circle
@@ -321,6 +351,9 @@ const centre = (quad: readonly Point[]): Point => ({
   styleUrl: './garden-scene.css',
   host: {
     '[class.is-golden]': 'frame().golden',
+    '[class.is-evening]': 'evening() !== null',
+    '[class.is-dark]': 'frame().dark',
+    '[style.--late]': 'evening()',
     '[class.is-finale]': 'frame().finale',
     '[class.is-solved]': "frame().phase === 'solved'",
     '[class.is-complete]': "frame().phase === 'complete'",
@@ -334,7 +367,9 @@ export class GardenScene {
   private readonly size = signal<{ width: number; height: number }>(DEFAULT_SIZE);
   protected readonly w = computed(() => this.size().width);
   protected readonly h = computed(() => this.size().height);
-  private readonly pose = computed(() => poseFor(this.frame().focus, this.w(), this.h()));
+  private readonly pose = computed(() =>
+    poseFor(this.frame().focus, this.w(), this.h(), this.frame().timed),
+  );
   /** How many pixels wide a stone is at the middle of the view: the scene's ruler. */
   private readonly unit = computed(() => {
     const pose = this.pose();
@@ -345,6 +380,23 @@ export class GardenScene {
 
   /** How wide the soft edge of a stone is drawn: it rounds the corners and scales with the view. */
   protected readonly edge = computed(() => Math.max(1, Math.min(6, this.unit() * 0.055)));
+
+  /** How far the evening has come, 0 to 1; null without a timer. */
+  protected readonly evening = computed(() => {
+    const { evening, dark } = this.frame();
+    return dark ? 1 : (evening ?? null);
+  });
+  /** Night has fallen: the crickets sing in front of the cut-out. */
+  protected readonly crickets = computed(() => {
+    const frame = this.frame();
+    if (!frame.dark) return [];
+    const [pose, w, h] = [this.pose(), this.w(), this.h()];
+    const scale = Math.max(0.5, Math.min(1.7, this.unit() / 46));
+    return cricketSpots(frame, pose, w / h).map((spot) => ({
+      ...project(pose, spot.x, 0, spot.z, w, h),
+      scale,
+    }));
+  });
 
   /** The stone that just wobbled, and whether its count is odd, so the wobble plays again. */
   protected readonly wobble = signal<{ stone: number; odd: boolean } | null>(null);

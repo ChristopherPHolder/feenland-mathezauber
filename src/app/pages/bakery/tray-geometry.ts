@@ -141,11 +141,7 @@ export interface TrayFit extends Rect {
   readonly scale: number;
 }
 
-/** The strip across the top of the board that the time track takes, in pixels. */
-export const trackRoom = (width: number, height: number, timed: boolean) =>
-  !timed ? 0 : width < 480 || height < 330 ? 38 : 48;
-
-/** `inset` keeps a strip free at the top, for the time track: see `trackRoom`. */
+/** `inset` keeps a strip free at the top, for the time track: see `timeTrackRoom`. */
 export function fitTray(
   width: number,
   boardHeight: number,

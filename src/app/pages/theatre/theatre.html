@@ -251,7 +251,8 @@
           @if (timed() && patienceTotal() && (!ended() || inTime()) && !round().complete) {
             <ui-time-track
               figure="yawn"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="patienceShare()"
               [state]="ended() ? 'won' : round().restless ? 'over' : 'running'"
               [secondsText]="t('secondsLeft', { n: round().restless ? 0 : secondsLeft() })"

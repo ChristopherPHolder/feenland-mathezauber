@@ -219,39 +219,11 @@
       @if (golden()) {
         <p class="golden-chip">{{ t('golden') }}</p>
       }
-      @if (timed() && antTotal() && phase() !== 'done') {
-        <div
-          class="ant-chip"
-          [class.urgent]="!round().antsCame && secondsLeft() <= 5"
-          [class.arrived]="round().antsCame"
-        >
-          <svg class="ant-track" viewBox="0 0 44 16" aria-hidden="true">
-            <rect class="track" x="1" y="11" width="42" height="3" rx="1.5" />
-            <rect class="walked" x="1" y="11" [attr.width]="42 * antShare()" height="3" rx="1.5" />
-            <g [attr.transform]="'translate(' + (2 + 30 * antShare()) + ' 2)'">
-              <circle cx="2.5" cy="5" r="2.5" />
-              <circle cx="6.5" cy="5" r="2" />
-              <circle cx="10.5" cy="4.4" r="2.5" />
-            </g>
-          </svg>
-          <span class="sr-only">{{ t('ants') }}</span>
-          <span class="seconds" role="timer" aria-live="off">{{
-            round().antsCame ? '0' : t('secondsLeft', { n: secondsLeft() })
-          }}</span>
-          <button
-            type="button"
-            class="timer-off"
-            (click)="selectPace('off')"
-            [attr.aria-label]="t('timerOff')"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
-      }
     </ui-play-bar>
     <div class="play-area">
       <section
         class="board"
+        [class.timed]="timed()"
         [class.golden]="golden()"
         [class.cake]="cake()"
         [attr.aria-label]="t('sceneLabel')"
@@ -259,6 +231,19 @@
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-picnic-scene [frame]="frame()" />
         </app-three-stage>
+        @if (timed() && antTotal() && (phase() !== 'done' || !round().antsCame)) {
+          <ui-time-track
+            figure="ant"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
+            [share]="1 - antShare()"
+            [state]="phase() === 'done' ? 'won' : round().antsCame ? 'over' : 'running'"
+            [secondsText]="t('secondsLeft', { n: round().antsCame ? 0 : secondsLeft() })"
+            [label]="t('ants')"
+            [offLabel]="t('timerOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (banner(); as banner) {
           <p class="banner" [class.gold]="banner === 'goldenBanner'" aria-hidden="true">
             {{ t(banner) }}

@@ -22,10 +22,19 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CollectionRow, Icon, LevelRow, NumberPad, PaceChooser, PlayBar } from '@feenland/ui';
+import {
+  CollectionRow,
+  Icon,
+  LevelRow,
+  NumberPad,
+  PaceChooser,
+  PlayBar,
+  TimeTrack,
+} from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { whenSceneShows } from '../../shared/three/scene-loading';
+import { TimeChain } from '../../shared/time-chain';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
 import { GondolaDemo } from './gondola-demo';
@@ -51,7 +60,6 @@ import {
   isMastered,
   Move,
   parseGondolaPace,
-  POINTS,
   queueEncore,
   quickSplit,
   roundStars,
@@ -166,6 +174,7 @@ const IDLE_MS = 6000;
     GondolaCard,
     GondolaDemo,
     GondolaCoach,
+    TimeTrack,
   ],
   providers: [GameMusic, GondolaSounds],
   templateUrl: './gondola.html',
@@ -175,6 +184,8 @@ const IDLE_MS = 6000;
   },
 })
 export class Gondola {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(GondolaSounds);
@@ -216,8 +227,7 @@ export class Gondola {
   });
   /** How far the cloud has drifted in this turn, 0 to 1. */
   protected readonly cloud = computed(() => (this.drift.total() ? 1 - this.drift.share() : 0));
-  /** What warm cocoa is worth, shown on the chip so the stakes read at a glance. */
-  protected readonly cocoaPoints = POINTS.cocoa;
+  protected readonly secondsLeft = this.drift.secondsLeft;
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newBuilding = signal<number | null>(null);
@@ -472,6 +482,7 @@ export class Gondola {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
@@ -786,16 +797,17 @@ export class Gondola {
     const oneMove = firstTry && !head && round.moves <= 1 && !round.showBunnies;
     const cocoa = round.cocoa === 'warm';
     const vip = round.vipTurn === round.index;
-    const gain = turnPoints({
-      firstTry,
-      oneMove,
-      cocoa,
-      clever: round.clever,
-      vip,
-      golden: round.golden,
-      big: this.big(),
-      head,
-    });
+    const gain =
+      turnPoints({
+        firstTry,
+        oneMove,
+        cocoa,
+        clever: round.clever,
+        vip,
+        golden: round.golden,
+        big: this.big(),
+        head,
+      }) + this.chain.add(cocoa);
     const streak = clean ? round.streak + 1 : 0;
     const encore = round.encore[round.index];
     const queued = clean ? null : queueEncore(round, round.index);

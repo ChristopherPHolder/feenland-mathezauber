@@ -32,9 +32,11 @@ import {
   PlayBar,
   TimeTrack,
   type TimeTrackState,
+  timeTrackRoom,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { dragonById } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { BakeryCard } from './bakery-card';
@@ -102,7 +104,7 @@ import { BakeryReward, BakeryRewardKind } from './bakery-reward';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { BakeryTray } from './bakery-tray';
-import { fitTray, lineAt, nearestGap, pieceAt, trackRoom, trayGeometry } from './tray-geometry';
+import { fitTray, lineAt, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
 import { saved } from '../../core/saved';
 
 type Note = { readonly key: BakeryMessageKey; readonly values?: Record<string, string | number> };
@@ -196,6 +198,8 @@ const NO_COUNTERS: Counters = {
   },
 })
 export class Bakery {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
@@ -390,7 +394,7 @@ export class Bakery {
       this.boardSize().width,
       this.boardSize().height,
       this.geometry(),
-      trackRoom(this.boardSize().width, this.boardSize().height, this.timed()),
+      timeTrackRoom(this.timed(), this.boardSize().width, this.boardSize().height),
     ),
   );
   /** Where the child's finger or pointer is over the tray, in tray units. */
@@ -634,6 +638,7 @@ export class Bakery {
   }
 
   protected play() {
+    this.chain.reset();
     clearTimeout(this.timer);
     this.oven.stop();
     this.round.set(this.fresh());
@@ -920,7 +925,8 @@ export class Bakery {
     const perfect = this.timed() && this.ovenTotal() > 0 && !round.crispy;
     const golden = round.streak >= GOLDEN_STREAK && firstTry;
     const cake = this.cake();
-    const gain = bakePoints({ firstTry, trick, memory, perfect, golden, cake });
+    const gain =
+      bakePoints({ firstTry, trick, memory, perfect, golden, cake }) + this.chain.add(perfect);
     const streak = firstTry ? round.streak + 1 : 0;
     const squares = this.scores.bake(shown, trick || memory);
     let orders = round.orders;

@@ -2,7 +2,7 @@ import { Group, type Mesh } from 'three';
 import { animal, eye, INK } from '../../shared/archipelago/figures';
 import type { Parts, Xyz } from '../../shared/archipelago/parts';
 import { SoftParts } from '../../shared/archipelago/soft-parts';
-import { approach, clamp01, EventCounter, Spring } from '../../shared/three/motion';
+import { approach, clamp01, EventCounter, smooth, Spring } from '../../shared/three/motion';
 import type { Kit } from '../../shared/three/toy-kit';
 import type { Visitor } from './calendar-tasks';
 
@@ -22,10 +22,15 @@ const baked = (kit: Kit, key: string, build: (p: SoftParts) => void): Mesh => {
   return mesh;
 };
 
+/** One nod while he fights the sleep, in seconds. */
+const NOD = 1.9;
+
 /** How Tilo feels: `doze` closes his eyes, `happy` keeps his arms up. */
 export interface TiloMood {
   readonly doze: number;
   readonly happy: boolean;
+  /** How hard he fights the sleep, 0 to 1: his head sinks and he starts up again. */
+  readonly fight?: number;
 }
 
 /**
@@ -34,7 +39,7 @@ export interface TiloMood {
  */
 export class Tilo {
   readonly root = new Group();
-  private readonly head = new Group();
+  readonly head = new Group();
   private readonly tail: Mesh;
   private readonly cap: Mesh;
   private readonly lids: Mesh[] = [];
@@ -45,6 +50,10 @@ export class Tilo {
   private lift = 0;
   private shakeAt = -10;
   private hopAt = -10;
+  /** He was woken out of his sleep: a much bigger jump. */
+  private startled = false;
+  private slept = false;
+  private slump = 0;
   private readonly shakes = new EventCounter();
   private readonly hops = new EventCounter();
 
@@ -135,34 +144,62 @@ export class Tilo {
    * and shakes his head for the other.
    */
   animate(dt: number, t: number, mood: TiloMood, cheers: number, slips: number, calm: boolean) {
-    if (this.hops.take(cheers)) this.hopAt = t;
+    if (this.hops.take(cheers)) {
+      this.hopAt = t;
+      this.startled = this.slept;
+    }
     if (this.shakes.take(slips)) this.shakeAt = t;
-    const { doze, happy } = mood;
+    const { doze, happy, fight = 0 } = mood;
     const asleep = doze >= 0.97 && !happy;
+    this.slept = asleep;
+    this.slump = calm
+      ? asleep
+        ? 1
+        : 0
+      : approach(this.slump, asleep ? 1 : 0, asleep ? 5 : 12, dt);
+    // Fighting the sleep: down it goes, slowly, and up with a jerk.
+    const turn = (t % NOD) / NOD;
+    const sinking = calm || asleep || happy ? 0 : fight;
+    const sunk = turn < 0.74 ? smooth(turn / 0.74) : 0;
+    const jerk = turn >= 0.74 ? Math.sin(((turn - 0.74) / 0.26) * Math.PI) : 0;
     // Every few seconds a blink; the sleepier, the longer it takes.
     const into = (t * 0.31 + 0.2) % 1;
     const blink =
       !calm && into < 0.045 + doze * 0.09 ? Math.sin((into / (0.045 + doze * 0.09)) * Math.PI) : 0;
-    const shut = asleep ? 1 : happy ? 0 : Math.max(clamp01((doze - 0.25) / 0.75) * 0.62, blink);
+    const heavy = clamp01((doze - 0.25) / 0.75) * 0.62;
+    const awake = heavy + ((jerk ? 0 : sunk) - heavy) * sinking;
+    const shut = asleep ? 1 : happy ? 0 : Math.max(awake, blink * (1 - sinking));
     this.lid = calm ? shut : approach(this.lid, shut, 14, dt);
     // The lid is half a ball: turned up it hides behind the eye, turned down it covers it.
     for (const lid of this.lids) lid.rotation.x = -1.25 + this.lid * 2.45;
     const breath = calm ? 0 : Math.sin(t * (asleep ? 1.7 : 2.6));
-    const nod = asleep ? 0.2 + breath * 0.05 : clamp01(doze - 0.4) * 0.16;
-    this.tilt.step(dt, asleep ? 0.38 : 0);
+    const nod =
+      (asleep ? 0.3 + breath * 0.07 : clamp01(doze - 0.4) * 0.16) +
+      sinking * (0.5 * sunk - 0.26 * jerk);
+    this.tilt.step(dt, asleep ? 0.46 : 0);
     const shaking = t - this.shakeAt;
     const no = !calm && shaking < 0.9 ? Math.sin(shaking * 19) * 0.36 * (1 - shaking / 0.9) : 0;
-    this.head.rotation.set(nod, no, calm ? (asleep ? 0.38 : 0) : this.tilt.value);
-    this.head.position.y = 0.49 + breath * 0.006;
+    this.head.rotation.set(nod, no, calm ? (asleep ? 0.46 : 0) : this.tilt.value);
+    this.head.position.set(
+      0.05 * this.slump,
+      0.49 + breath * 0.006 - 0.055 * this.slump + sinking * (0.035 * jerk - 0.03 * sunk),
+      0.02 + 0.03 * this.slump,
+    );
     const hop = t - this.hopAt;
-    const jump = !calm && hop < 1.1 ? Math.abs(Math.sin((hop / 1.1) * Math.PI * 2)) * 0.2 : 0;
-    this.root.children[0]!.scale.y = 1 + breath * 0.012 + jump * 0.25;
+    const jump =
+      !calm && hop < 1.1
+        ? Math.abs(Math.sin((hop / 1.1) * Math.PI * 2)) * (this.startled ? 0.42 : 0.2)
+        : 0;
+    const body = this.root.children[0]!;
+    body.scale.y = 1 + breath * (asleep ? 0.03 : 0.012) + jump * 0.25 - 0.07 * this.slump;
+    body.rotation.z = -0.07 * this.slump;
     this.lift = calm ? (happy ? 1 : 0) : approach(this.lift, happy ? 1 : 0, 10, dt);
     const wave = calm || !happy ? 0 : Math.sin(t * 9) * 0.2;
     this.arms.forEach((arm, index) => {
       const side = index ? 1 : -1;
-      arm.rotation.z = side * (0.28 + this.lift * 2.15 + wave);
-      arm.rotation.x = -0.15 - this.lift * 0.2;
+      arm.rotation.z =
+        side * (0.28 + this.lift * 2.15 + wave + sinking * jerk * 0.9 - 0.2 * this.slump);
+      arm.rotation.x = -0.15 - this.lift * 0.2 + 0.2 * this.slump;
     });
     this.swing.step(dt, happy ? 0.35 : asleep ? -0.35 : 0);
     this.tail.rotation.z = calm ? 0 : this.swing.value + Math.sin(t * 1.5) * 0.08;

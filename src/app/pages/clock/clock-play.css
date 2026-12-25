@@ -5,7 +5,7 @@
   min-height: calc(100dvh - var(--safe-y) - 32px);
 }
 
-/* HUD: the times of the round, points, Golden Hour and the candle, on one row */
+/* HUD: the times of the round, points and Golden Hour, on one row */
 .turn-strip {
   display: flex;
   flex: 1 1 auto;
@@ -41,8 +41,7 @@
   stroke: #c9b8ff;
   stroke-width: 2.4;
 }
-.golden-chip,
-.candle-chip {
+.golden-chip {
   display: flex;
   flex: none;
   align-items: center;
@@ -58,35 +57,6 @@
   background: linear-gradient(90deg, #ffe066, var(--gold));
   border: 2px solid var(--gold-deep);
   font-weight: 600;
-}
-.candle-chip {
-  font-size: 15px;
-}
-.candle-chip svg {
-  width: 22px;
-  height: 22px;
-}
-.candle-chip .wax {
-  fill: #fff1d6;
-  stroke: #c98a3a;
-  stroke-width: 1.5;
-}
-.candle-chip .flame {
-  fill: #ff9933;
-}
-.burn-meter {
-  width: 48px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: #ffe6b8;
-}
-.burn-meter span {
-  display: block;
-  width: calc((1 - var(--burn)) * 100%);
-  height: 100%;
-  background: #ff9933;
-  transition: width 0.3s linear;
 }
 
 /* Tower and controls */
@@ -129,6 +99,15 @@
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
+}
+/* Under the time track. */
+.timed .midnight-banner {
+  top: 56px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .midnight-banner {
+    top: 45px;
+  }
 }
 .controls {
   display: flex;
@@ -392,7 +371,6 @@ ui-number-pad.is-guided {
     grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr);
     gap: 8px;
   }
-  .candle-chip > span:not(.burn-meter),
   .turn-name,
   .event-face {
     display: none;
@@ -454,9 +432,6 @@ ui-number-pad.is-guided {
 }
 /* Upright phones: a little less chrome so the tower keeps its room. */
 @media (orientation: portrait) and (max-width: 520px) {
-  .candle-chip > span:not(.burn-meter) {
-    display: none;
-  }
   .controls {
     gap: 8px;
     padding: 10px 12px;

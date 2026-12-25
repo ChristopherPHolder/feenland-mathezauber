@@ -39,6 +39,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { Sequence } from '../../shared/sequence';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import {
   type Board,
   boardOf,
@@ -202,6 +203,8 @@ const MOST = 19;
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Express {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(ExpressSounds);
@@ -664,6 +667,7 @@ export class Express {
   // ---- The journey ----------------------------------------------------------------------------------
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.clock.clear();
     this.round.set(this.freshRound());
@@ -956,7 +960,7 @@ export class Express {
     this.clock.stop();
     const steam = round.streak >= STEAM_STREAK && firstTry;
     const big = this.big();
-    const gain = departurePoints({ firstTry, onTime, steam, big });
+    const gain = departurePoints({ firstTry, onTime, steam, big }) + this.chain.add(onTime);
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: ExpressMessageKey[] = [];
     if (firstTry && this.comeback()) tags.push('comebackTag');

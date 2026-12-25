@@ -36,6 +36,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { outlineSolution } from './glass-designs';
 import { GlassDemo } from './glass-demo';
 import { GLASS, type GlassArt, type GlassFrame, type GlassMode } from './glass-frame';
@@ -56,7 +57,6 @@ import {
   type GlassPace,
   kilnSeconds,
   parseGlassPace,
-  POINTS,
   RAINBOW_STREAK,
   type Task,
   towerDone,
@@ -256,6 +256,8 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
   },
 })
 export class Glass {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(GlassSounds);
@@ -401,8 +403,6 @@ export class Glass {
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly kilnShare = this.kiln.share;
-  /** What a window finished by a burning fire earns on top. */
-  protected readonly hotPrize = `+${POINTS.hot}`;
 
   // ---- Mirror ---------------------------------------------------------------------------------
 
@@ -716,6 +716,7 @@ export class Glass {
   }
 
   protected play() {
+    this.chain.reset();
     clearTimeout(this.timer);
     this.kiln.stop();
     this.round.set(this.fresh());
@@ -1274,7 +1275,7 @@ export class Glass {
     const rainbow = this.rainbow();
     const showpiece = this.showpiece();
     const hot = this.timed() && this.kilnTotal() > 0 && !round.cooled;
-    const gain = firingPoints({ firstTry, hot, rainbow, showpiece });
+    const gain = firingPoints({ firstTry, hot, rainbow, showpiece }) + this.chain.add(hot);
     const streak = firstTry ? round.streak + 1 : 0;
     const again = round.again[round.index] ?? false;
     const encore = withEncore(

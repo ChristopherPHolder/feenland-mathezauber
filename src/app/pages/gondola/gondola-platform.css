@@ -5,6 +5,8 @@
 }
 svg {
   display: block;
+  /* The storm reaches past the picture, over the whole board. */
+  overflow: visible;
   width: 100%;
   height: 100%;
 }
@@ -188,8 +190,24 @@ svg {
 }
 .flakes {
   stroke: #fff;
-  stroke-width: 3;
+  stroke-width: 5;
   stroke-linecap: round;
+}
+.flakes.is-thick {
+  stroke-width: 7;
+}
+.gloom {
+  fill: #4a5f8c;
+}
+.load {
+  fill: var(--paper);
+  stroke: #b9cfe4;
+  stroke-width: 1.5;
+}
+.icicles {
+  fill: #cfeaff;
+  stroke: #7fb4dc;
+  stroke-width: 1;
 }
 .goat-body,
 .goat-head,
@@ -238,6 +256,21 @@ svg {
   .steam {
     animation: steam 1.6s ease-in-out infinite;
   }
+  .snowfall {
+    animation: fall 9s linear infinite;
+  }
+  .snowfall.is-storm {
+    animation: drive 2.2s linear infinite;
+  }
+  .cabin.is-swinging {
+    animation: swing 0.8s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: top;
+  }
+  .bunny.is-cold .fur,
+  .bunny.is-cold .ear {
+    animation: shiver 0.12s linear infinite alternate;
+  }
 }
 @keyframes pulse {
   50% {
@@ -254,6 +287,35 @@ svg {
     transform: translate(40px, 246px) rotate(8deg);
   }
 }
+@keyframes fall {
+  to {
+    transform: translateY(300px);
+  }
+}
+@keyframes drive {
+  from {
+    transform: translateX(40px);
+  }
+  to {
+    transform: translate(-60px, 300px);
+  }
+}
+@keyframes swing {
+  from {
+    transform: rotate(-2.4deg);
+  }
+  to {
+    transform: rotate(2.4deg);
+  }
+}
+@keyframes shiver {
+  from {
+    transform: translateX(-0.6px);
+  }
+  to {
+    transform: translateX(0.6px);
+  }
+}
 @keyframes steam {
   50% {
     opacity: 0.3;
@@ -263,6 +325,11 @@ svg {
 :host-context(.calm-motion) .cabin.is-pulse,
 :host-context(.calm-motion) .cabin.is-glow .seat.is-empty,
 :host-context(.calm-motion) .is-complete .goat,
-:host-context(.calm-motion) .steam {
+:host-context(.calm-motion) .steam,
+:host-context(.calm-motion) .snowfall,
+:host-context(.calm-motion) .snowfall.is-storm,
+:host-context(.calm-motion) .cabin.is-swinging,
+:host-context(.calm-motion) .bunny.is-cold .fur,
+:host-context(.calm-motion) .bunny.is-cold .ear {
   animation: none;
 }

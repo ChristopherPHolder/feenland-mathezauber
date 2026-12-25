@@ -86,6 +86,35 @@ describe('the flat village', () => {
   });
 });
 
+describe('the weather over the flat village', () => {
+  it('draws the clouds in with the time, and rains at the end of it', () => {
+    const { root, fixture } = show(PostMap, { frame: { ...frame, sky: 0.9 } });
+    const gloom = () => Number(root.style.getPropertyValue('--gloom'));
+    const early = gloom();
+    expect(root.classList).not.toContain('is-late');
+    expect(root.querySelector('.rainfall')).toBeNull();
+
+    fixture.componentRef.setInput('frame', { ...frame, sky: 0.1 });
+    fixture.detectChanges();
+    expect(gloom()).toBeGreaterThan(early);
+    expect(root.classList).toContain('is-late');
+
+    fixture.componentRef.setInput('frame', { ...frame, sky: 0, rain: true });
+    fixture.detectChanges();
+    expect(root.querySelector('.rainfall')).not.toBeNull();
+    // Everybody has an umbrella, so none of them points at the house.
+    expect(root.querySelectorAll('.umbrella').length).toBe(frame.village.houses.length);
+    expect(root.querySelector('.hat')).not.toBeNull();
+  });
+
+  it('has no weather without a timer, nor on the plan', () => {
+    const { root } = show(PostMap, { frame: { ...frame, sky: null, rain: false } });
+    expect(root.querySelector('.weather')).toBeNull();
+    const plan = show(PostMap, { frame: { ...frame, rain: true }, plan: true }).root;
+    expect(plan.querySelector('.weather, .umbrella, .puddle')).toBeNull();
+  });
+});
+
 describe('the plan on the desk', () => {
   it('has a button on every roof, named by its square on the plan', () => {
     const picked: string[] = [];

@@ -34,6 +34,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { FerryDemo } from './ferry-demo';
 import { FerryDesk, type Move } from './ferry-desk';
 import { aboardIn, boardSeconds, MISS_SECONDS, type FerryFrame } from './ferry-frame';
@@ -155,6 +156,8 @@ const HURRY_SECONDS = 5;
   },
 })
 export class PenguinFerry {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(FerrySounds);
@@ -432,6 +435,7 @@ export class PenguinFerry {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.nextAfterCoach = false;
     this.tide.stop();
@@ -553,7 +557,7 @@ export class PenguinFerry {
     this.tide.release('miss');
     this.banner.set(null);
     const finale = this.finale();
-    const gain = ferryPoints({ firstTry, inTime, finale });
+    const gain = ferryPoints({ firstTry, inTime, finale }) + this.chain.add(inTime);
     const tags: FerryMessageKey[] = [];
     if (firstTry) tags.push(this.comeback() ? 'comebackTag' : 'firstTryTag');
     if (inTime) tags.push('shellTag');

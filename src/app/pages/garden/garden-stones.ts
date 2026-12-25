@@ -163,6 +163,8 @@ export class GardenStones {
   readonly label = input.required<string>();
   /** A stone's accessible name: its number when shown, where it lies when blank. */
   readonly stoneName = input.required<(stone: number, blank: boolean) => string>();
+  /** The time track lies across the top, so the garden stands lower. */
+  readonly timed = input(false);
   readonly pick = output<number>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -181,7 +183,7 @@ export class GardenStones {
     const height = this.size().height || DEFAULT_SIZE.height;
     const focus = this.focus();
     if (!focus.length) return [];
-    const pose = poseFor(focus, width, height);
+    const pose = poseFor(focus, width, height, this.timed());
     const shown = this.shown();
     const name = this.stoneName();
     return this.cells().map((stone) => {

@@ -241,4 +241,17 @@ describe('finding a stone in the flat garden', () => {
       expect(lx < left - 4 || ly < top - 4).toBe(true);
     }
   });
+
+  it('grows dark with the evening and brings the crickets at night, never without a timer', () => {
+    const { fixture, root } = render();
+    const host = root.querySelector('app-garden-scene')!;
+    expect(host.classList).not.toContain('is-evening');
+    fixture.componentInstance.frame.set({ ...frame, evening: 0.5 });
+    fixture.detectChanges();
+    expect(host.classList).toContain('is-evening');
+    expect(root.querySelector('.cricket')).toBeNull();
+    fixture.componentInstance.frame.set({ ...frame, evening: 1, dark: true });
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.cricket')).toHaveLength(3);
+  });
 });

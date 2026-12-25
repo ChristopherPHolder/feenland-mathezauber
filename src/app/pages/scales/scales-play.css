@@ -89,65 +89,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.soup-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #ffe9c4;
-  stroke: #f3d2a2;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #e88a1a;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.soup-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.soup-chip.bubbled .ring-fill {
-  stroke: #8c5a2b;
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--paper);
-  cursor: pointer;
-}
-.timer-off {
-  width: 36px;
-  height: 36px;
-  border: 2px solid #e6cfae;
-  color: var(--ink);
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
 
 /* The kitchen and the controls */
 .play-area {
@@ -253,6 +194,30 @@
 .banner.gold {
   background: linear-gradient(#ffe680, #ffc21a);
   color: var(--ink);
+}
+/* Under the time track. */
+.timed .recipe-chip,
+.timed .equation {
+  top: 58px;
+}
+.timed .banner {
+  top: 104px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .recipe-chip,
+  .timed .equation {
+    top: 45px;
+  }
+  .timed .banner {
+    top: 88px;
+  }
+}
+/* Sideways the cook would look out from behind the sum. */
+@media (max-height: 520px) {
+  .timed .equation {
+    left: 10px;
+    translate: none;
+  }
 }
 .controls {
   display: flex;
@@ -471,7 +436,7 @@
   font-size: 17px;
   box-shadow: 0 3px 0 #7d0e3b;
 }
-:is(.pick, .weight-button, .jug-button, .pan-chip, .pad-key, .timer-off):focus-visible {
+:is(.pick, .weight-button, .jug-button, .pan-chip, .pad-key):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }

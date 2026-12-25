@@ -78,7 +78,11 @@ export class PastureLabels {
   readonly solved = input(false);
   readonly width = input(0);
   readonly height = input(0);
-  private readonly at = computed(() => layoutFor(this.width(), this.height(), this.task().grid));
+  /** The time track lies across the top. */
+  readonly timed = input(false);
+  private readonly at = computed(() =>
+    layoutFor(this.width(), this.height(), this.task().grid, this.timed()),
+  );
 
   protected readonly sides = computed(() => {
     const task = this.task();

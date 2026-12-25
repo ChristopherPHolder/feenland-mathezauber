@@ -12,6 +12,7 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Dweller, type Spot } from './pasture-dweller';
+import { PastureEvening } from './pasture-evening';
 import { PIECE_SECONDS, type PastureFrame } from './pasture-frame';
 import { Land } from './pasture-land';
 import {
@@ -86,6 +87,7 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
   private readonly kit = new Kit();
   private readonly land = new Land(this.kit, this.sun, this.fill);
   private readonly fx = new ParticleSystem({ capacity: 500 });
+  private readonly evening = new PastureEvening(this.kit, this.fx);
   private readonly ground = new Group();
   private readonly grass = new Group();
   private readonly fenceRoot = new Group();
@@ -137,16 +139,18 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
       this.fenceRoot,
       this.props,
       this.clouds,
+      this.evening.root,
       this.fx,
     );
   }
 
   protected override layout() {
     const grid = this.frame?.grid ?? this.at.grid;
-    this.at = layoutFor(this.width, this.height, grid);
+    this.at = layoutFor(this.width, this.height, grid, this.frame?.timed);
     // The backdrop hangs on the camera, so the camera is aimed first.
     aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
-    this.land.layout(this.at, this.camera);
+    this.evening.layout(this.at);
+    this.land.layout(this.at, this.camera, this.frame?.timed ? this.evening.places : []);
     this.sized = true;
     if (this.frame) {
       this.groundKey = '';
@@ -157,9 +161,10 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
   setState(frame: PastureFrame) {
     const first = !this.frame;
     const { grid } = this.at;
+    const moved = !!frame.timed !== !!this.frame?.timed;
     this.frame = frame;
     if (!this.sized) return;
-    if (frame.grid.cols !== grid.cols || frame.grid.rows !== grid.rows) {
+    if (moved || frame.grid.cols !== grid.cols || frame.grid.rows !== grid.rows) {
       this.layout();
       return;
     }
@@ -173,6 +178,7 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
     const key = `${frame.turn}|${frame.grid.cols}x${frame.grid.rows}|${frame.plot.join()}|${frame.things.map(({ what, cell }) => what + cell).join()}`;
     const fresh = key !== this.groundKey;
     if (fresh) {
+      this.evening.settle();
       this.groundKey = key;
       this.buildGround(frame);
       this.settle();
@@ -592,7 +598,16 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
       );
     }
   }
-  private snore({ x, z }: Spot) {
+  /** How sleepy the waiting dragon is: 0 by day, 1 in the dark. */
+  private get sleepy(): number {
+    const sun = this.frame?.sun ?? 1;
+    return sun <= 0 ? 1 : Math.min(0.9, clamp01((0.25 - sun) / 0.2));
+  }
+  private nods(t: number): boolean {
+    return !this.calm && this.sleepy < 1 && t % 1.9 < 0.95;
+  }
+
+  private snore({ x, z }: Spot, big = 1) {
     const spec = this.fx.spec.reset();
     spec.shape = ParticleShape.Disc;
     spec.life = 2.1;
@@ -604,7 +619,7 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
     spec.curl = 0.25;
     spec.curlRate = 0.7;
     spec.color.set('#ffffff');
-    this.fx.emit(x + 0.35, 0.9, z - 0.5, 0.12, 0.42, -0.2);
+    this.fx.emit(x + 0.35 * big, 0.9 * big, z - 0.5 * big, 0.12, 0.42, -0.2);
   }
 
   // ---- Every frame ---------------------------------------------------------------------------------------------
@@ -657,10 +672,19 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
       if (slip >= 0 && slip < 0.85) {
         // It shakes its head: not quite.
         dweller.model.look(Math.sin(slip * 15) * 0.55, 0.05, t, 0.1);
+      } else if (!this.fun && !dweller.busy && this.sleepy > 0 && this.nods(t)) {
+        // Its head sinks, and comes up with a start.
+        dweller.model.look(0.1, 0.55, t, 0.1);
       } else if (!this.fun && !dweller.busy) {
         // Waiting, it looks over to where its meadow grows.
         const toPlot = this.at.wide ? 0.55 : 0.35;
         if (Math.sin(t * 0.6) > 0.2) dweller.model.look(toPlot, -0.12, t, 0.2);
+      }
+      // Beside its bare plot it falls asleep in the dark; a slip or the last tile wakes it.
+      if (!this.fun) dweller.curlGoal = this.sleepy === 1 && slip > 1.6 ? 1 : 0;
+      if (dweller.curlGoal && !this.fun && !this.calm && t > this.stepAt + 1.8) {
+        this.stepAt = t;
+        this.snore(dweller.spot, dweller.tall / 1.5);
       }
       this.play(t);
       dweller.update(t, dt, this.calm);
@@ -676,6 +700,14 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
       this.land.tint(this.share);
     }
     this.land.update(dt, this.calm);
+    this.scene.environmentIntensity = 0.38 - 0.16 * this.land.night;
+    this.evening.update(
+      dt,
+      t,
+      this.calm,
+      { sun: frame.sun, night: this.land.night, timed: !!frame.timed },
+      this.sun,
+    );
     this.fx.update(dt);
   }
 

@@ -39,6 +39,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
 import {
   affordable,
@@ -69,7 +70,6 @@ import {
   roundStars,
   Step,
   TOTAL_STAGES,
-  POINTS,
   turnPoints,
   withPlan,
 } from './market-levels';
@@ -213,6 +213,8 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
   },
 })
 export class Market {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly hero = inject(Hero).words;
   /** The player's avatar: the hero in the 3D shop. */
@@ -290,8 +292,6 @@ export class Market {
   /** How far the sun has gone down this round, 0 to 1. */
   protected readonly sunset = computed(() => (this.sun.total() ? 1 - this.sun.share() : 0));
   protected readonly sunSeconds = this.sun.secondsLeft;
-  /** What every turn before sunset earns on top. */
-  protected readonly sunPrize = `+${POINTS.sunset}`;
   /** The prize flies off after each turn in time, and is back for the next one. */
   protected readonly sunState = computed(() => {
     const { phase, badges } = this.round();
@@ -632,6 +632,7 @@ export class Market {
   private readonly questionHeading = viewChild<ElementRef<HTMLElement>>('questionHeading');
 
   protected play() {
+    this.chain.reset();
     this.startRound(this.stage().round(this.random));
   }
 
@@ -899,7 +900,9 @@ export class Market {
     const big = this.big();
     const sunset = this.timed() && this.sunset() < 1;
     const fewestBonus = !!this.stage().fewest && fewest;
-    const gain = turnPoints({ firstTry, fewest: fewestBonus, golden: round.golden, big, sunset });
+    const gain =
+      turnPoints({ firstTry, fewest: fewestBonus, golden: round.golden, big, sunset }) +
+      this.chain.add(sunset);
     const golden = round.golden || streak >= GOLDEN_STREAK;
     const badges: MarketMessageKey[] = [];
     if (firstTry) badges.push('badgeFirst');

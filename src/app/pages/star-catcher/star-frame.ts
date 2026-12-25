@@ -35,6 +35,8 @@ export interface StarFrame {
   readonly fall: number;
   /** The falling star hovers instead (No rush). */
   readonly hover: boolean;
+  /** The time track lies across the top: the scene leaves it free. */
+  readonly timed?: boolean;
   /** Stardust left on the star, from 0 to 1: the trail is this long and bright. */
   readonly stardust: number;
   /** Something is happening between stars: the star is flying in, bouncing or done. */

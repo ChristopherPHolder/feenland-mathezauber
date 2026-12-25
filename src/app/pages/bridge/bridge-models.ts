@@ -1104,7 +1104,13 @@ export function lanternPlace(index: number): Vector3 {
  * water's edge, lily pads, bushes, flowers, rocks, birches, pines and a wall of forest behind.
  * Stretches laid side by side make an endless bank.
  */
-export function makeBackdrop(kit: Kit, width: number): Mesh {
+export function makeBackdrop(
+  kit: Kit,
+  width: number,
+): { land: Mesh; reeds: readonly Mesh[]; lilies: Mesh } {
+  // The reeds bend in the wind and the lilies ride on the water, so they are meshes of their own.
+  const reeds = [new Group(), new Group()] as const;
+  const lilies = new Group();
   const tile = kit.bake(`backdrop${width}`, () => {
     const random = seeded(23);
     const group = new Group();
@@ -1138,11 +1144,11 @@ export function makeBackdrop(kit: Kit, width: number): Mesh {
         const z = cz + (random() - 0.5) * 0.3;
         const height = 0.7 + random() * 0.75;
         const tip = new Vector3(x + (random() - 0.5) * 0.3, height, z + (random() - 0.5) * 0.15);
-        group.add(
+        reeds[cluster % 2].add(
           kit.rod(blade % 2 ? reed : reedLight, new Vector3(x, -0.05, z), tip, 0.024, 0.008),
         );
         if (blade % 3 === 0)
-          group.add(kit.blob(cattail, 0.045, 0.13, 0.045, tip.x, tip.y - 0.1, tip.z));
+          reeds[cluster % 2].add(kit.blob(cattail, 0.045, 0.13, 0.045, tip.x, tip.y - 0.1, tip.z));
       }
     }
     // Lily pads, a few in flower.
@@ -1156,9 +1162,9 @@ export function makeBackdrop(kit: Kit, width: number): Mesh {
       leaf.rotation.x = -Math.PI / 2;
       leaf.scale.set(size, size * 0.9, 1);
       leaf.position.set(x, 0.02, z);
-      group.add(leaf);
+      lilies.add(leaf);
       if (index % 4 === 0) {
-        group.add(
+        lilies.add(
           kit.blob(kit.mat('#f6a5c0'), size * 0.42, size * 0.24, size * 0.42, x, 0.07, z),
           kit.blob(kit.mat('#ffe08a'), size * 0.16, size * 0.16, size * 0.16, x, 0.13, z),
         );
@@ -1265,9 +1271,16 @@ export function makeBackdrop(kit: Kit, width: number): Mesh {
       pine(x + random() * 1.2, -13.5 - random() * 4, 6 + random() * 2.5, dark);
     return group;
   });
-  tile.castShadow = true;
-  tile.receiveShadow = true;
-  return tile;
+  const parts = {
+    land: tile,
+    reeds: reeds.map((bunch, nr) => kit.bake(`reeds${nr}-${width}`, () => bunch)),
+    lilies: kit.bake(`lilies${width}`, () => lilies),
+  };
+  for (const mesh of [tile, parts.lilies, ...parts.reeds]) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+  return parts;
 }
 
 /** A rain cloud: one mesh of white puffs; tint its material to darken it. */

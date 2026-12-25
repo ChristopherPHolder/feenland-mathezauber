@@ -117,10 +117,13 @@ export class StarSounds extends SoundEffects {
         synth.slide(out, t + 0.38, 0.35, 500, 1100, 0.02);
         break;
       case 'drain':
-        // The stardust is spent: a falling shimmer, softly.
-        synth.whoosh(out, t, 0.6, 4200, 600, 0.05);
+        // The stardust is spent: the star drops past the net, thuds onto the bridge, and a dazed
+        // little shimmer trickles down after it.
+        synth.whoosh(out, t, 0.28, 3200, 500, 0.06);
+        synth.slide(out, t + 0.26, 0.24, 150, 52, 0.16);
+        synth.hiss(out, t + 0.26, 0.16, 420, 0.07, 'lowpass');
         [19, 16, 12].forEach((step, i) =>
-          synth.note('celesta', out, t + 0.1 + i * 0.14, tonic + step + 12, 0.3, 0.4 - i * 0.08),
+          synth.note('celesta', out, t + 0.42 + i * 0.14, tonic + step + 12, 0.3, 0.4 - i * 0.08),
         );
         break;
       case 'low':

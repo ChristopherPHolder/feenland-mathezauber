@@ -1,7 +1,11 @@
 :host {
   display: block;
   height: 100%;
-  background: #8fcb6a;
+  background: color-mix(in srgb, #8fcb6a, #4d6380 calc(var(--gloom, 0) * 62%));
+}
+:host(.is-timed) {
+  box-sizing: border-box;
+  padding-top: 48px;
 }
 :host(.is-plan) {
   background: none;
@@ -149,7 +153,66 @@ svg {
   stroke: #5b3f28;
   stroke-width: 3;
 }
+/* The rain: everything duller, but every field, house and pond stays easy to see. */
+:host(.is-wet) .ground {
+  fill: #5f9558;
+}
+:host(.is-wet) .tile {
+  fill: #86bb74;
+}
+:host(.is-wet) .tile.odd {
+  fill: #7bb06a;
+}
+.puddle {
+  fill: #a9d3ea;
+  stroke: #5a87a5;
+  stroke-width: 2;
+}
+.umbrella circle {
+  fill: var(--roof);
+  stroke: #43302b;
+  stroke-width: 2.5;
+}
+.umbrella path {
+  fill: none;
+  stroke: #fff8e6;
+  stroke-width: 4;
+}
+.hat ellipse {
+  fill: var(--gold);
+  stroke: #8a5a00;
+  stroke-width: 2.5;
+}
+.cloud {
+  fill: #7f8fae;
+  stroke: #56658a;
+  stroke-width: 4;
+  transform: translateX(calc((1 - var(--gloom)) * -260px));
+}
+.cloud.right {
+  transform: translateX(calc((1 - var(--gloom)) * 260px));
+}
+.rainfall {
+  fill: none;
+  stroke: #e3f3ff;
+  stroke-width: 3;
+  opacity: 0.55;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .rainfall {
+    animation: rainfall 0.7s linear infinite;
+  }
+  .umbrella circle,
+  .umbrella path,
+  .hat {
+    animation: open-up 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  :host(.is-late) .weather {
+    animation: gusts 0.5s ease-in-out infinite alternate;
+  }
+
   .dragon {
     transition: transform 0.6s cubic-bezier(0.45, 0.05, 0.4, 1);
   }
@@ -162,6 +225,24 @@ svg {
   .opened,
   .puff {
     animation: pop 0.35s ease-out both;
+  }
+}
+@keyframes rainfall {
+  to {
+    transform: translateY(260px);
+  }
+}
+@keyframes open-up {
+  from {
+    transform: scale(0.1);
+  }
+}
+@keyframes gusts {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(6px);
   }
 }
 @keyframes flap {
@@ -182,6 +263,12 @@ svg {
 :host-context(.calm-motion) .loose {
   transition: none;
 }
+:host(.is-still) .rainfall,
+:host-context(.calm-motion) .rainfall,
+:host-context(.calm-motion) .umbrella circle,
+:host-context(.calm-motion) .umbrella path,
+:host-context(.calm-motion) .hat,
+:host-context(.calm-motion) .weather,
 :host(.is-still) .wings,
 :host-context(.calm-motion) .wings,
 :host-context(.calm-motion) .opened,

@@ -24,6 +24,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { buildEnvelope, type DragonPose, PostDragon } from './post-dragon';
+import { HOUSE_LOOKS } from './post-art';
 import type { Flying, PostFrame } from './post-frame';
 import { buildHouse, type HouseModel } from './post-houses';
 import {
@@ -47,6 +48,7 @@ import {
   Rain,
   TILE,
 } from './post-scenery';
+import { buildUmbrella, openUmbrella, PostStorm } from './post-storm';
 import {
   type Field,
   type Heading,
@@ -87,6 +89,7 @@ const FRAME_POINTS: readonly Vector3[] = [
 interface Home {
   readonly who: Villager;
   readonly model: HouseModel;
+  readonly umbrella: Group;
   open: number;
 }
 interface Loose {
@@ -152,6 +155,14 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   private readonly clouds: { mesh: Mesh; home: Vector3; phase: number }[] = [];
   private readonly rainClouds: { mesh: Mesh; side: number; x: number; z: number }[] = [];
   private readonly rain = new Rain();
+  private readonly storm = new PostStorm();
+  private readonly heroUmbrella: Group;
+  /** How far the dragon's rain hat is on. */
+  private hat = 0;
+  /** The last quarter before the rain, 0 to 1. */
+  private restless = 0;
+  /** It has rained on this letter. */
+  private soaked = false;
   private readonly fx = new ParticleSystem({ capacity: 700 });
   private readonly dots: InstancedMesh;
 
@@ -178,8 +189,10 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   private readonly cheers = new EventCounter();
   private readonly slips = new EventCounter();
   private readonly day = new Color('#a8dcf5');
-  private readonly dull = new Color('#93a9c2');
+  private readonly dull = new Color('#6d87a8');
   private readonly sky = new Color('#a8dcf5');
+  private readonly warm = new Color('#fff3d9');
+  private readonly cold = new Color('#c3d4f0');
   private readonly probe = new Vector3();
   private readonly matrix = new Matrix4();
   private readonly still = new Quaternion();
@@ -214,7 +227,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     scene.environmentIntensity = 0.5;
     studio.dispose();
 
-    scene.add(buildGround(kit), this.town, this.signs, this.fx, this.rain.root);
+    scene.add(buildGround(kit), this.town, this.signs, this.fx, this.rain.root, this.storm.root);
     this.buildSigns();
     this.buildSky();
 
@@ -222,6 +235,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     this.dragon.root.scale.setScalar(0.96);
     this.hero = buildHero(kit, storedHeroLook(storage(host)));
     this.hero.root.scale.setScalar(0.66);
+    this.heroUmbrella = buildUmbrella(kit, '#3f7fd0');
     this.chevron = buildChevron(kit, '#2b4aa0', 'heading');
     this.dots = new InstancedMesh(kit.smallBall, kit.mat('#fff3b0', { roughness: 0.6 }), DOTS);
     this.dots.count = 0;
@@ -241,6 +255,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     scene.add(
       this.dragon.root,
       this.hero.root,
+      this.heroUmbrella,
       this.chevron,
       this.dots,
       this.gift,
@@ -325,7 +340,10 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       model.root.position.set(fieldX(at.x), 0, fieldZ(at.y) - 0.1);
       model.root.scale.setScalar(TOWN);
       town.add(model.root);
-      return { who, model, open: 0 };
+      const umbrella = buildUmbrella(kit, HOUSE_LOOKS[who].roof);
+      umbrella.position.set(0.1, 1.02, -0.04);
+      model.villager.add(umbrella);
+      return { who, model, umbrella, open: 0 };
     });
     const place = (mesh: Mesh | Group, { x, y }: Field, dx = 0, dz = 0, up = 0) => {
       mesh.position.set(fieldX(x) + dx, up, fieldZ(y) + dz);
@@ -395,11 +413,13 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   setState(frame: PostFrame) {
     const before = this.frame;
     this.frame = frame;
+    if (!!frame.timed !== !!before?.timed && this.height) this.layout(this.width / this.height);
     if (!before || before.village.seed !== frame.village.seed) this.build(frame.village);
     const newLetter = !before || before.letter !== frame.letter;
     if (newLetter) {
       this.scatter(frame);
       this.gift.visible = false;
+      this.soaked = false;
     }
     frame.loose.forEach(({ taken }, index) => {
       const loose = this.loose[index];
@@ -413,6 +433,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     const cheered = this.cheers.take(frame.cheers);
     if (cheered) this.cheer(frame);
     if (this.slips.take(frame.slips)) this.slipAt = this.t;
+    if (frame.rain) this.soaked = true;
   }
 
   private t = 0;
@@ -489,7 +510,9 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     this.camera.clearViewOffset();
     super.layout(aspect);
     const { width, height } = this;
-    const room = { x: width * 0.965, y: height * 0.955 };
+    // The time track lies across the top: the village keeps below it.
+    const track = !this.frame?.timed ? 0 : width < 440 || height < 330 ? 38 : 48;
+    const room = { x: width * 0.965, y: (height - track) * 0.955 };
     let distance = 14;
     let box = this.aim(distance);
     while ((box.right - box.left > room.x || box.bottom - box.top > room.y) && distance < 120) {
@@ -500,7 +523,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       width,
       height,
       (box.left + box.right) / 2 - width / 2,
-      (box.top + box.bottom) / 2 - height / 2,
+      (box.top + box.bottom - height - track) / 2,
       width,
       height,
     );
@@ -529,6 +552,8 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     const { frame } = this;
     if (!frame) return;
     const { calm } = this;
+    const late = frame.rain || frame.sky === null ? 0 : clamp01((0.25 - frame.sky) / 0.2);
+    this.restless = calm ? 0 : approach(this.restless, late, 3, dt);
     this.fly(dt, t, frame, calm);
     this.haunt(dt, t, frame, calm);
     this.moveHomes(dt, t, frame, calm);
@@ -622,7 +647,23 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       const glance = (t % 7) / 7;
       head.look = glance > 0.7 && glance < 0.88 ? 0.55 : glance > 0.2 && glance < 0.32 ? -0.4 : 0;
       head.tilt = glance > 0.45 && glance < 0.6 ? 0.18 : 0;
+      if (this.restless > 0.3) {
+        // The first drops: it looks up, one lands on its nose, and it ducks.
+        const drop = (t % 1.9) / 1.9;
+        head.nod = drop < 0.45 ? 0.5 : -0.35;
+        head.tilt = 0;
+        head.shut = drop > 0.45 && drop < 0.7;
+        if (drop > 0.45 && drop < 0.7) roll = Math.sin(t * 38) * 0.07;
+      } else if (frame.rain) {
+        // Under its hat it is fine: now and then it shakes the water off.
+        const shake = t % 4.6;
+        head.look *= 0.6;
+        if (shake < 0.6) roll = Math.sin(shake * 34) * 0.09 * (1 - shake / 0.6);
+      }
     }
+    const hat = frame.rain || (landing && this.soaked) ? 1 : 0;
+    this.hat = calm ? hat : approach(this.hat, hat, hat ? 7 : 12, dt);
+    dragon.wearHat(calm ? this.hat : easeOutBack(this.hat));
 
     const bob = calm ? 0 : inAir ? Math.sin(t * 5.2) * 0.035 : 0;
     const breath = calm || inAir ? 0 : Math.sin(t * 2.4) * 0.008;
@@ -770,9 +811,10 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   }
 
   private moveHomes(dt: number, t: number, frame: PostFrame, calm: boolean) {
-    const { door, landing } = frame;
+    const { door, landing, rain } = frame;
     for (const home of this.homes) {
-      const goal = home.who === door ? 1 : 0;
+      // In the rain everybody comes out to look, under an umbrella.
+      const goal = rain || home.who === door ? 1 : 0;
       home.open = calm ? goal : approach(home.open, goal, goal ? 6 : 9, dt);
       const { model, open } = home;
       model.door.rotation.y = -1.9 * smooth(open * 1.4);
@@ -781,8 +823,11 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       const step = easeOut((open - 0.12) / 0.88);
       const [ix, , iz] = model.inside;
       const [ox, , oz] = model.outside;
-      const happy = landing === 'home';
+      const called = home.who === door;
+      const happy = called && landing === 'home';
       const beat = calm ? 0 : t;
+      const { umbrella } = home;
+      openUmbrella(umbrella, this.storm.wet * step, t + ox * 9, calm);
       model.villager.position.set(
         ix + (ox - ix) * step,
         happy ? Math.abs(Math.sin(beat * 6)) * 0.14 : 0,
@@ -791,7 +836,12 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       model.villager.scale.setScalar(0.55 + 0.45 * step);
       // Glad and turned to the dragon, or shaking its head: this letter is for somebody else.
       model.villager.rotation.y =
-        -0.35 + (happy || calm ? 0 : Math.sin(beat * 8) * 0.38 * (landing === 'forgot' ? 0.3 : 1));
+        -0.35 +
+        (happy || calm
+          ? 0
+          : called
+            ? Math.sin(beat * 8) * 0.38 * (landing === 'forgot' ? 0.3 : 1)
+            : Math.sin(beat * 1.1 + ix * 7 + home.model.root.position.x) * 0.3);
     }
   }
 
@@ -867,7 +917,10 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   private readonly scaleOf = new Vector3();
 
   private moveVillage(dt: number, t: number, frame: PostFrame, calm: boolean) {
-    if (this.flag) this.flag.rotation.y = calm ? 0 : Math.sin(t * 2.6) * 0.3;
+    if (this.flag)
+      this.flag.rotation.y = calm
+        ? 0
+        : Math.sin(t * 2.6) * 0.3 + Math.sin(t * 17) * 0.3 * this.restless;
     for (const { cat, at, hissAt } of this.cats) {
       const since = t - hissAt;
       const hiss = since >= 0 && since < 1.6 ? 1 - since / 1.6 : 0;
@@ -895,7 +948,10 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       const wide = wet ? 0.62 : 0.4;
       mesh.position.set(
         x + Math.sin(turn) * wide,
-        0.05 + (calm ? 0 : Math.sin(t * 2.4 + phase) * 0.012),
+        0.05 +
+          (calm ? 0 : Math.sin(t * 2.4 + phase) * 0.012) +
+          // Lovely weather for ducks.
+          (calm ? 0 : Math.abs(Math.sin(t * 5 + phase)) * 0.13 * this.storm.wet),
         z + Math.cos(turn) * wide * 0.8,
       );
       mesh.rotation.y = turn + Math.PI / 2;
@@ -929,15 +985,32 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     const heavy = frame.rain ? 1 : frame.sky === null ? 0 : clamp01(1 - frame.sky) * 0.9;
     this.gloom = calm ? heavy : approach(this.gloom, heavy, 2, dt);
     const { gloom } = this;
+    const { storm, restless } = this;
+    storm.update(dt, t, calm, {
+      restless,
+      rain: frame.rain,
+      sunny: this.soaked && frame.landing === 'home',
+    });
+    const { wet } = storm;
     for (const { mesh, side, x, z } of this.rainClouds) {
-      mesh.position.set(x + side * (1 - gloom) * 11, 1.15 + (calm ? 0 : Math.sin(t + x) * 0.05), z);
+      const push = Math.sin(t * 9 + x) * 0.07 * restless;
+      mesh.position.set(
+        x + side * (1 - gloom) * 11 + push,
+        1.15 + (calm ? 0 : Math.sin(t + x) * 0.05),
+        z,
+      );
+      mesh.scale.setScalar(0.85 + 0.3 * gloom + 0.25 * wet);
       mesh.visible = gloom > 0.03;
     }
-    const dim = Math.max(0, gloom - 0.35) / 0.65;
-    this.sky.copy(this.day).lerp(this.dull, dim * 0.8);
+    const dim = clamp01(Math.max(0, gloom - 0.25) * 0.8 + wet * 0.5);
+    this.sky.copy(this.day).lerp(this.dull, dim);
     (this.scene.background as Color).copy(this.sky);
-    this.sun.intensity = 2.5 - dim * 0.9;
-    this.rain.animate(dt, t, frame.rain, calm);
+    this.sun.intensity = 2.5 - dim * 1.35;
+    this.sun.color.copy(this.warm).lerp(this.cold, dim);
+    this.fill.intensity = 0.7 - dim * 0.15;
+    this.scene.environmentIntensity = 0.5 - dim * 0.12;
+    this.rain.animate(dt, t, frame.rain ? 1 : restless * 0.4, calm);
+    if (restless > 0.2 && Math.random() < dt * 14 * restless) this.gust();
     if (frame.finished && !calm) {
       this.motes -= dt;
       if (this.motes <= 0) {
@@ -948,6 +1021,11 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   }
 
   private moveHero(t: number, frame: PostFrame, calm: boolean) {
+    const { heroUmbrella, hero } = this;
+    heroUmbrella.position.copy(hero.root.position);
+    heroUmbrella.position.x += 0.06;
+    heroUmbrella.position.y += 1.34;
+    openUmbrella(heroUmbrella, this.storm.wet, t, calm);
     const cheer = t - this.cheerAt;
     const slip = t - this.slipAt;
     const glad = cheer >= 0 && cheer < 2.4;
@@ -1048,6 +1126,29 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     }
   }
 
+  /** A breath of wind before the rain, with a leaf now and then. */
+  private gust() {
+    const spec = this.fx.spec.reset();
+    const leaf = Math.random() < 0.35;
+    spec.shape = leaf ? ParticleShape.Crumb : ParticleShape.Streak;
+    spec.life = 1.1;
+    spec.size = leaf ? 0.13 : 0.6;
+    spec.cover = leaf ? 1 : 0;
+    spec.alpha = leaf ? 1 : 0.16;
+    spec.curl = leaf ? 0.9 : 0;
+    spec.curlRate = 7;
+    spec.fadeIn = 0.15;
+    spec.color.set(leaf ? '#8fd46b' : '#ffffff');
+    this.fx.emit(
+      -HALF - 1 + Math.random() * 4,
+      0.6 + Math.random() * 1.2,
+      (Math.random() - 0.5) * HALF * 2,
+      8 + Math.random() * 3,
+      0.1,
+      0.4,
+    );
+  }
+
   private sparkle(x: number, y: number, z: number) {
     const spec = this.fx.spec.reset();
     spec.shape = ParticleShape.Sparkle;
@@ -1075,6 +1176,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     this.hero.dispose();
     this.ghost.dispose();
     this.rain.dispose();
+    this.storm.dispose();
     this.dots.dispose();
     super.dispose();
     this.kit.dispose();

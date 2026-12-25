@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { describe, expect, it } from 'vite-plus/test';
 import { type Box, layoutFor } from './calendar-layout';
 import type { Board, Page } from './calendar-tasks';
@@ -87,4 +88,14 @@ describe('the layout of the Calendar House', () => {
         }
       }
   });
+});
+
+it('keeps every door and the name of the month below the time track', () => {
+  for (const [w, h] of Object.values(SCREENS))
+    for (const [board, page] of cases) {
+      const { cells, title } = layoutFor(board, page, w, h, true);
+      const track = timeTrackRoom(true, w, h);
+      for (const box of [...cells.values(), ...(title ? [title] : [])])
+        expect(box.y).toBeGreaterThanOrEqual(track);
+    }
 });

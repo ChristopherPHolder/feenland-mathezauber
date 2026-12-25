@@ -21,6 +21,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { dragonById, type Dragon } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -36,6 +37,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { PastureAnswers } from './pasture-answers';
 import { PastureDemo } from './pasture-demo';
 import { castFor, dwellerOf } from './pasture-dragons';
@@ -156,6 +158,7 @@ const HURRY_SECONDS = 5;
     RewardBurst,
     RouterLink,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, PastureSounds],
   templateUrl: './pasture.html',
@@ -165,6 +168,8 @@ const HURRY_SECONDS = 5;
   },
 })
 export class Pasture {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(PastureSounds);
@@ -341,7 +346,7 @@ export class Pasture {
   /** The dragon and its order stand beside the plot; the reward card comes there too. */
   protected readonly wide = computed(() => {
     const { width, height } = this.size();
-    return layoutFor(width, height, this.task().grid).wide;
+    return layoutFor(width, height, this.task().grid, this.timed()).wide;
   });
 
   protected readonly frame = computed<PastureFrame>(() => {
@@ -359,6 +364,7 @@ export class Pasture {
             ? 0
             : this.sunShare()
           : null,
+      timed: this.timed(),
       misses: round.misses,
     };
   });
@@ -371,7 +377,7 @@ export class Pasture {
     const task = this.task();
     if (task.kind !== 'compare' || this.round().solved) return [];
     const { width, height } = this.size();
-    const at = layoutFor(width, height, task.grid);
+    const at = layoutFor(width, height, task.grid, this.timed());
     return (['left', 'right'] as const).map((side) => ({ side, ...cellsBox(at, task[side]) }));
   });
 
@@ -476,6 +482,7 @@ export class Pasture {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.nextAfterCoach = false;
     this.sun.stop();
@@ -594,7 +601,7 @@ export class Pasture {
     this.sun.release('miss');
     this.banner.set(null);
     const finale = this.finale();
-    const gain = pasturePoints({ firstTry, inTime, finale });
+    const gain = pasturePoints({ firstTry, inTime, finale }) + this.chain.add(inTime);
     const tags: PastureMessageKey[] = [];
     if (firstTry) tags.push(this.comeback() ? 'comebackTag' : 'firstTryTag');
     if (inTime) tags.push('sparkTag');

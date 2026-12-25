@@ -227,8 +227,88 @@
 .star.is-pair {
   top: 30%;
 }
-.star.is-pair.is-down {
+.star.is-pair.is-placed {
   top: calc(var(--bridge-y, 78%) - var(--star-size) * 0.6);
+}
+/* The end of the fall: it glows red on the way down, then sits dazed in front of Nova. */
+.star::before {
+  content: '';
+  position: absolute;
+  inset: -80%;
+  border-radius: 50%;
+  background: radial-gradient(#ff8a4ccc, #ff8a4c00 66%);
+  opacity: var(--heat, 0);
+}
+.star-shape {
+  position: relative;
+}
+.star.is-down:not(.is-landed, .is-pair) {
+  top: calc(var(--bridge-y, 78%) - var(--star-size) * 1.15);
+  z-index: 4;
+}
+.star.is-down .star-shape {
+  fill: #ffd257;
+  stroke: #6b3f1d;
+  stroke-width: 1.4;
+  filter: none;
+}
+.star.is-down:not(.is-landed, .is-pair) .star-shape,
+.star.is-down:not(.is-landed, .is-pair) .dazed {
+  scale: 1.35;
+}
+.star.is-down:not(.is-landed, .is-pair) .star-label {
+  top: calc(var(--star-size) * -2.6);
+}
+.dazed {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #4a2f63;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.circling {
+  position: absolute;
+  inset: -34% -20% auto;
+  height: 50%;
+}
+.circling i {
+  position: absolute;
+  left: calc(50% - 4px);
+  width: 9px;
+  height: 9px;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.circling i:nth-child(1) {
+  translate: -22px 4px;
+}
+.circling i:nth-child(2) {
+  translate: 0 -4px;
+}
+.circling i:nth-child(3) {
+  translate: 22px 4px;
+}
+.dust {
+  position: absolute;
+  bottom: -20%;
+  left: 50%;
+  width: 260%;
+  height: 40%;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(#cfc6f200 30%, #cfc6f266 60%, #cfc6f200 72%);
+}
+:host(.is-dark) .walkway {
+  background: linear-gradient(#7f9cc4, #4f6a9c);
+  box-shadow: 0 4px 0 #2d4474;
+}
+:host(.is-dark) .post {
+  background: #8a93b8;
+  box-shadow: none;
+}
+:host(.is-dark) .sky {
+  opacity: 0.6;
 }
 .star.is-golden .star-shape {
   fill: var(--gold);
@@ -265,8 +345,26 @@
   .star.is-caught {
     animation: into-net 0.6s ease-in forwards;
   }
+  .star.is-low .star-shape {
+    animation: tremble 0.1s linear infinite alternate;
+  }
+  .star.is-down:not(.is-landed, .is-pair) {
+    animation: thud 0.6s ease-in both;
+  }
   .star.is-bounced {
     animation: bounce-off 0.9s ease-in-out;
+  }
+  .circling i {
+    animation: circle 1.5s linear infinite;
+  }
+  .circling i:nth-child(2) {
+    animation-delay: -0.5s;
+  }
+  .circling i:nth-child(3) {
+    animation-delay: -1s;
+  }
+  .dust {
+    animation: spread 0.9s 0.25s ease-out both;
   }
   .gain {
     animation: rise 1.2s ease-out forwards;
@@ -279,6 +377,10 @@
     animation-delay: calc(var(--i) * -0.37s);
   }
 }
+:host-context(.calm-motion) .star.is-low .star-shape,
+:host-context(.calm-motion) .star.is-down:not(.is-landed, .is-pair),
+:host-context(.calm-motion) .circling i,
+:host-context(.calm-motion) .dust,
 :host-context(.calm-motion) .dot,
 :host-context(.calm-motion) .nova {
   animation: none;
@@ -292,6 +394,54 @@
   to {
     top: calc(var(--bridge-y, 78%) - 18%);
     scale: 0.35;
+    opacity: 0;
+  }
+}
+@keyframes tremble {
+  from {
+    translate: -1.5px 1px;
+  }
+  to {
+    translate: 1.5px -1px;
+  }
+}
+@keyframes thud {
+  from {
+    top: 50%;
+  }
+  40% {
+    top: calc(var(--bridge-y, 78%) - var(--star-size) * 1.15);
+    scale: 1.2 0.7;
+  }
+  65% {
+    top: calc(var(--bridge-y, 78%) - var(--star-size) * 1.75);
+    scale: 0.95 1.05;
+  }
+}
+@keyframes circle {
+  0%,
+  100% {
+    translate: -26px 3px;
+  }
+  25% {
+    translate: 0 9px;
+    scale: 1.2;
+  }
+  50% {
+    translate: 26px 3px;
+  }
+  75% {
+    translate: 0 -4px;
+    scale: 0.7;
+  }
+}
+@keyframes spread {
+  from {
+    scale: 0.2;
+    opacity: 1;
+  }
+  to {
+    scale: 1.6;
     opacity: 0;
   }
 }

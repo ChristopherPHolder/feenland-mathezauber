@@ -101,65 +101,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.sky-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #e6f1f7;
-  stroke: #c2d8e4;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #2a7fae;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.sky-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin: -4px -2px -4px 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-}
-.timer-off svg {
-  width: 32px;
-  height: 32px;
-  padding: 8px;
-  box-sizing: border-box;
-  border: 2px solid #c2d8e4;
-  border-radius: 50%;
-  background: var(--paper);
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
 
 .play-area {
   display: grid;
@@ -215,6 +156,15 @@
 .banner.gold {
   background: linear-gradient(#ffe680, #ffc21a);
   color: var(--ink);
+}
+/* Under the time track. */
+.timed .banner {
+  top: 56px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .banner {
+    top: 45px;
+  }
 }
 .controls {
   display: flex;
@@ -484,10 +434,6 @@
   }
   .chip-short {
     display: inline;
-  }
-  .hud:has(.golden-chip) .seconds,
-  .hud:has(.slot.comeback) .seconds {
-    display: none;
   }
 }
 /* On a phone the hint and the thank-you stand beside the picture, so the cards stay in reach. */

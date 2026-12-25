@@ -1,3 +1,5 @@
+import { timeTrackRoom } from '@feenland/ui';
+import type { GardenFrame } from './garden-frame';
 import { colOf, rowOf, SIDE } from './garden-math';
 
 /**
@@ -124,6 +126,7 @@ export function poseFor(
   stones: readonly number[],
   width: number = DEFAULT_SIZE.width,
   height: number = DEFAULT_SIZE.height,
+  timed = false,
 ): GardenPose {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
@@ -133,7 +136,7 @@ export function poseFor(
   const free = {
     left: w * pad.side,
     right: w * (1 - pad.side),
-    top: h * pad.top,
+    top: Math.max(h * pad.top, timeTrackRoom(timed, w, h)),
     bottom: h * (1 - pad.bottom),
   };
   const nearest = h / (2 * HALF_FOV * largestStone(w, h));
@@ -208,3 +211,36 @@ export function stoneBox(pose: GardenPose, stone: number, width: number, height:
 
 /** Every stone of the garden, for framing the whole board. */
 export const ALL_STONES: readonly number[] = Array.from({ length: SIDE * SIDE }, (_, i) => i + 1);
+
+/** Half the width of the lawn in view, at the middle of the picture. */
+export function halfWidth(pose: GardenPose, aspect: number): number {
+  return pose.distance * Math.tan(radians(CAMERA.fov / 2)) * aspect;
+}
+
+/**
+ * Where the crickets of the night sit: in front of a cut-out, or on the rim of the whole garden.
+ * Never on a number, and never past the edge of the picture.
+ */
+export function cricketSpots(
+  frame: Pick<GardenFrame, 'cells' | 'route' | 'task'>,
+  pose: GardenPose,
+  aspect: number,
+): readonly { readonly x: number; readonly z: number }[] {
+  const stones = frame.cells.length ? frame.cells : (frame.route ?? []);
+  if (frame.task === 'find' || !stones.length)
+    return [
+      { x: 5.25, z: 1.4 },
+      { x: -5.25, z: 3.4 },
+      { x: 5.25, z: -2.4 },
+    ];
+  const places = stones.map(stonePlace);
+  const left = Math.min(...places.map((place) => place.x));
+  const right = Math.max(...places.map((place) => place.x));
+  const front = Math.max(...places.map((place) => place.z)) + 0.95;
+  const edge = halfWidth(pose, aspect) * 0.74;
+  return [
+    { x: Math.min(pose.x + edge, right + 1.3), z: front },
+    { x: Math.max(pose.x - edge, left - 1.1), z: front + 0.2 },
+    { x: Math.min(pose.x + edge * 0.86, right + 0.7), z: front + 1 },
+  ];
+}

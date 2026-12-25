@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { TestBed } from '@angular/core/testing';
 import { DEMO_TASKS, demoFrame, demoSteps } from './weaver-demo';
-import { allThreaded, clothOf, slotsOf, stairsOf, type Progress } from './weaver-frame';
+import {
+  allThreaded,
+  clothOf,
+  slotsOf,
+  stairsOf,
+  type Progress,
+  type WeaverFrame,
+} from './weaver-frame';
 import { frameRects, loomFor, placeRibbon, placeStairs, tallestStep } from './weaver-layout';
 import { answersOf, type Task } from './weaver-tasks';
 import { drawing, WeaverScene } from './weaver-scene';
@@ -125,5 +132,25 @@ describe('the frame and the stairs on the loom', () => {
     expect(at(14)).toBeGreaterThanOrEqual(14);
     const { wide, rise } = placeStairs(loomFor(1156, 498), 4, at(8));
     expect(wide).toBeGreaterThan(rise);
+  });
+});
+
+describe('the yarn basket in the wind', () => {
+  const demo = demoFrame('next', demoSteps('next')[0]!);
+  const withWind = (more: Partial<WeaverFrame>): WeaverFrame => ({ ...demo, ...more });
+  const calm = drawing(withWind({}), loomFor(750, 380));
+  const windy = drawing(withWind({ timer: 0.5 }), loomFor(750, 380));
+  const spilled = drawing(withWind({ timer: 0, gone: true }), loomFor(750, 380));
+
+  it('stands by the loom only while the wind is on', () => {
+    expect(calm.yarn).toBeNull();
+    expect(windy.yarn).toMatchObject({ spilled: false });
+  });
+
+  it('is tipped by the gust and stands again once the ribbon is woven', () => {
+    expect(spilled.yarn).toMatchObject({ spilled: true });
+    expect(spilled.yarn!.balls).toHaveLength(5);
+    const done = drawing(withWind({ timer: 0, gone: true, solved: true }), loomFor(750, 380));
+    expect(done.yarn).toMatchObject({ spilled: false });
   });
 });

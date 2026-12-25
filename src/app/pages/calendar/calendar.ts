@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
@@ -34,6 +35,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { Sequence } from '../../shared/sequence';
+import { TimeChain } from '../../shared/time-chain';
 import { CALENDAR_MUSIC } from './calendar-music';
 import { GAGS } from './calendar-art';
 import { CalendarBoard, loadCalendarWorld } from './calendar-board';
@@ -154,6 +156,7 @@ const SEASON_THINGS: Readonly<Record<Season, Thing>> = {
     PlayBar,
     RewardBurst,
     RouterLink,
+    TimeTrack,
   ],
   providers: [GameMusic, CalendarSounds],
   templateUrl: './calendar.html',
@@ -165,6 +168,8 @@ const SEASON_THINGS: Readonly<Record<Season, Thing>> = {
   ],
 })
 export class Calendar {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(CalendarSounds);
@@ -260,6 +265,7 @@ export class Calendar {
       golden: this.golden(),
       feast: this.feast(),
       cheers: round.cheers,
+      timed: this.timed(),
     };
   });
   private readonly board = viewChild(CalendarBoard);
@@ -461,6 +467,7 @@ export class Calendar {
   // ---- The round ------------------------------------------------------------------------------------
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.sleepy.clear();
     this.round.set(this.fresh());
@@ -527,7 +534,7 @@ export class Calendar {
     this.sleepy.stop();
     const golden = this.golden() && firstTry;
     const feast = this.feast();
-    const gain = doorPoints({ firstTry, inTime, golden, feast });
+    const gain = doorPoints({ firstTry, inTime, golden, feast }) + this.chain.add(inTime);
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: CalendarMessageKey[] = [];
     if (firstTry && this.comeback()) tags.push('comebackTag');

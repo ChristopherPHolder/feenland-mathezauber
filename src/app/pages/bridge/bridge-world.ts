@@ -53,6 +53,7 @@ import {
   viewFor,
 } from './bridge-layout';
 import { Rain } from './bridge-fx';
+import { BridgeStorm } from './bridge-storm';
 import type { Verdict } from './bridge-levels';
 import {
   barkMaterial,
@@ -196,6 +197,9 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   // The water and the banks
   private readonly ripples: CanvasTexture[] = [];
   private readonly backdrop = new Group();
+  private readonly surface = new Group();
+  private readonly river: Mesh[] = [];
+  private readonly waterPaint = new MeshStandardMaterial({ color: TONES.water, roughness: 0.32 });
 
   // The bridge
   private readonly strip = new Group();
@@ -250,6 +254,9 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   // The weather
   private readonly cloud: Mesh<BufferGeometry, MeshStandardMaterial>;
   private readonly rain = new Rain();
+  /** What the rain does to the river: light, reeds, water level. */
+  private readonly storm: BridgeStorm;
+  private skyTop = 5;
   private cloudX = 40;
   private cloudY = 3.3;
   private cloudSize = 1;
@@ -302,12 +309,17 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     this.buildWater();
     scene.add(this.backdrop);
     const tile = makeBackdrop(kit, PITCH);
+    const reeds: Mesh[] = [];
     for (const at of [-1, 0, 1, 2, 3]) {
-      const stretch = at === 0 ? tile : new Mesh(tile.geometry, kit.painted);
-      stretch.position.x = at * PITCH;
-      stretch.castShadow = true;
-      stretch.receiveShadow = true;
-      this.backdrop.add(stretch);
+      for (const part of [tile.land, tile.lilies, ...tile.reeds]) {
+        const stretch = at === 0 ? part : new Mesh(part.geometry, kit.painted);
+        stretch.position.x = at * PITCH;
+        stretch.castShadow = true;
+        stretch.receiveShadow = true;
+        this.backdrop.add(stretch);
+        if (part === tile.lilies) this.river.push(stretch);
+        if (tile.reeds.includes(part)) reeds.push(stretch);
+      }
     }
     scene.add(makeBench(kit));
 
@@ -371,19 +383,28 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     this.cloud.visible = false;
     scene.add(this.cloud, this.rain);
     scene.add(this.fx);
+    this.storm = new BridgeStorm(
+      kit,
+      scene,
+      this.sun,
+      this.fill,
+      [this.surface, ...this.river],
+      this.waterPaint,
+      reeds,
+      this.benno.head,
+      this.fx,
+    );
   }
 
   // ---- Building ----------------------------------------------------------------------------
 
   private buildWater() {
-    const water = new Mesh(
-      new PlaneGeometry(170, 12.4),
-      new MeshStandardMaterial({ color: TONES.water, roughness: 0.32 }),
-    );
+    const water = new Mesh(new PlaneGeometry(170, 12.4), this.waterPaint);
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, 0, 1.8);
     water.receiveShadow = true;
-    this.scene.add(water);
+    this.surface.add(water);
+    this.scene.add(this.surface);
     const lines = rippleTexture();
     for (const [size, opacity, lift] of [
       [4.6, 0.42, 0.012],
@@ -400,7 +421,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       sheet.rotation.x = -Math.PI / 2;
       sheet.position.set(0, lift, 1.8);
       sheet.renderOrder = 1;
-      this.scene.add(sheet);
+      this.surface.add(sheet);
     }
     // The far bank: a meadow rising a little from the water, darker towards the forest.
     const meadow = new Mesh(new BoxGeometry(170, 0.6, 90), this.kit.mat(TONES.grass));
@@ -536,6 +557,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   setState(frame: BridgeFrame) {
     const before = this.frame;
     this.frame = frame;
+    if (!!frame.timed !== !!before?.timed && this.height) this.layout(this.width / this.height);
     this.invite(frame.friend);
     const now = this.elapsed;
     const key = siteKey(frame);
@@ -733,7 +755,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   protected override layout(aspect: number) {
     super.layout(aspect);
     // Exactly the camera the page's DOM rulers are laid out for.
-    const view = viewFor(this.width, this.height);
+    const view = viewFor(this.width, this.height, this.frame?.timed);
     const at = cameraPlace(view);
     this.camera.position.set(at.x, at.y, at.z);
     this.camera.lookAt(0, view.y, 0);
@@ -749,6 +771,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       (HALF_FOV * (view.distance - CLOUD_Z * COS) + CLOUD_Z * SIN) / (COS + HALF_FOV * SIN);
     const cloud = cloudFit(top, HEADS);
     this.cloudY = cloud.y;
+    this.skyTop = top + 0.6;
     this.cloudSize = cloud.scale;
   }
 
@@ -776,6 +799,12 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     this.moveFriends(dt, t, frame, calm);
     this.guest?.live(t, calm);
     this.weather(dt, t, frame, calm);
+    this.storm.update(dt, t, calm, {
+      timer: frame.timer,
+      raining: frame.raining && !frame.mended,
+      edge: this.edge,
+      top: this.skyTop,
+    });
     this.party(dt, t, frame);
     this.fx.update(dt);
   }
@@ -1177,7 +1206,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       } else {
         x = waitSpot(site.span.left, index);
         // Waiting: an impatient little hop now and then, and a jump at a splash.
-        if (!calm) hop = Math.max(0, Math.sin(t * 2.3 + index * 2.1)) ** 8 * 0.1;
+        if (!calm)
+          hop = Math.max(0, Math.sin(t * 2.3 + index * 2.1)) ** 8 * 0.1 * (1 + this.storm.gusts);
         const startled = t - this.startleAt - index * 0.06;
         if (startled > 0 && startled < 0.5) hop += Math.sin((startled / 0.5) * Math.PI) * 0.22;
       }
@@ -1217,7 +1247,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     this.dark = approach(this.dark, share === null ? 0 : 1 - clamp01(share), 3, dt);
     this.cloud.visible = this.cloudX < away + 1.2;
     const bob = calm ? 0 : Math.sin(t * 0.9) * 0.05;
-    this.cloud.position.set(this.cloudX, this.cloudY + bob, CLOUD_Z);
+    const shake = Math.sin(t * 23) * 0.05 * this.storm.gusts;
+    this.cloud.position.set(this.cloudX + shake, this.cloudY + bob, CLOUD_Z);
     this.cloud.scale.setScalar(this.cloudSize);
     this.cloud.material.color.copy(WHITE).lerp(STORM, this.dark * 0.9);
     const raining = frame.raining && !frame.mended && Math.abs(this.cloudX - queue) < 1.5;
@@ -1391,6 +1422,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     super.dispose();
     this.edgeRing.dispose();
     this.rain.release();
+    this.storm.dispose();
     this.kit.dispose();
   }
 }

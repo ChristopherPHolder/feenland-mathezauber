@@ -398,8 +398,9 @@ describe('the hundred garden', () => {
   it('plays without fireflies unless they are invited', () => {
     const fixture = setup('garden-1');
     start(fixture);
-    expect(element(fixture).querySelector('.fly-chip')).toBeNull();
+    expect(element(fixture).querySelector('ui-time-track')).toBeNull();
     expect(internals(fixture).frame().fireflies).toBe(-1);
+    expect(internals(fixture).frame()).toMatchObject({ evening: null, dark: false });
     solve(fixture);
     expect(internals(fixture).frame().jar).toBe(0);
   });
@@ -413,16 +414,18 @@ describe('the hundred garden', () => {
     const seconds = turnSeconds('fast', blanks(item(fixture)).length);
     expect(seconds).toBe(28);
     expect(internals(fixture).frame().fireflies).toBe(3);
-    expect(element(fixture).querySelectorAll('.fly-dot.is-here')).toHaveLength(3);
+    const prize = () => element(fixture).querySelector('ui-time-track .prize')!.textContent!.trim();
+    expect(prize()).toBe('+15');
     vi.advanceTimersByTime(seconds * 400);
     fixture.detectChanges();
     expect(internals(fixture).frame().fireflies).toBe(2);
-    expect(element(fixture).querySelectorAll('.fly-dot.is-here')).toHaveLength(2);
-    expect(element(fixture).querySelector('.fly-chip')!.textContent).toContain(
+    expect(prize()).toBe('+10');
+    expect(element(fixture).querySelector('ui-time-track')!.textContent).toContain(
       'Fireflies: 2 of 3 still here',
     );
     expect(hurry).not.toHaveBeenCalledWith(true);
     solve(fixture);
+    expect(element(fixture).querySelector('ui-time-track[data-state="won"]')).not.toBeNull();
     // 20 for the clean cross and 5 for each of the two fireflies.
     expect(points(fixture)).toBe('30');
     expect(status(fixture)).toContain('Fireflies caught: 2.');
@@ -442,14 +445,19 @@ describe('the hundred garden', () => {
     vi.advanceTimersByTime(28 * 800);
     fixture.detectChanges();
     expect(internals(fixture).frame().fireflies).toBe(1);
+    expect(internals(fixture).frame()).toMatchObject({ evening: 0.8, dark: false });
     expect(hurry).toHaveBeenLastCalledWith(true);
     vi.advanceTimersByTime(28 * 200 + 1000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.firefliesGone);
     expect(internals(fixture).frame().fireflies).toBe(0);
-    expect(element(fixture).querySelector('.fly-chip.is-gone')).not.toBeNull();
+    expect(element(fixture).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
+    expect(internals(fixture).frame().dark).toBe(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
     solve(fixture);
+    // The light comes back with the right answer.
+    expect(internals(fixture).frame()).toMatchObject({ evening: 0, dark: false });
+    expect(element(fixture).querySelector('ui-time-track')).toBeNull();
     expect(points(fixture)).toBe('20');
     expect(internals(fixture).frame().jar).toBe(0);
   });

@@ -48,6 +48,8 @@ export interface CalendarFrame {
   readonly happy: boolean;
   /** 0 is wide awake, 1 sound asleep. */
   readonly doze: number;
+  /** The time track lies across the top: the scene leaves it free. */
+  readonly timed?: boolean;
   readonly golden: boolean;
   readonly feast: boolean;
   /** The season of the page's month: what the weather is like outside. */

@@ -1,3 +1,5 @@
+import { timeTrackRoom } from '@feenland/ui';
+
 /**
  * Where the river scene's camera stands and where its parts land on screen. The 3D world sets
  * its camera from `viewFor`, the flat fallback draws with `project`, and the page lays its DOM
@@ -113,10 +115,15 @@ export function project(
 export function viewFor(
   width: number = DEFAULT_SIZE.width,
   height: number = DEFAULT_SIZE.height,
+  timed = false,
 ): BridgeView {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
-  const pad = { side: 4, top: signHeight(w) + 6, bottom: rulerHeight(w) + 8 };
+  const pad = {
+    side: 4,
+    top: signHeight(w) + 6 + timeTrackRoom(timed, w, h),
+    bottom: rulerHeight(w) + 8,
+  };
   const shown = (view: BridgeView) => ({
     right: project(view, HALF_WIDTH, LOG.y, LOG.z, w, h).x,
     top: project(view, 0, SIGN.y, SIGN.z, w, h).y,
@@ -188,10 +195,11 @@ export function overlayFor(
   place: GapPlace,
   width: number = DEFAULT_SIZE.width,
   height: number = DEFAULT_SIZE.height,
+  timed = false,
 ): Overlay {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
-  const view = viewFor(w, h);
+  const view = viewFor(w, h, timed);
   const at = (step: number, y: number, z: number) =>
     project(view, stepX(place.span, step), y, z, w, h);
   const logZero = at(0, LOG_RULER.y, LOG_RULER.z);

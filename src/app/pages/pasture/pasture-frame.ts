@@ -27,6 +27,8 @@ export interface PastureFrame {
   readonly mood: 'wait' | 'oops' | 'happy';
   /** How much of the evening sun is left, 1 to 0; null without it. */
   readonly sun: number | null;
+  /** The time track lies across the top: the scene leaves it free. */
+  readonly timed?: boolean;
   /** Counts up with every slip. */
   readonly misses: number;
 }

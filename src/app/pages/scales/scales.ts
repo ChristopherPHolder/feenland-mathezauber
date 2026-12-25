@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -32,6 +33,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { ScalesItem } from './scales-art';
 import { ScalesDemo, DemoKind } from './scales-demo';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
@@ -170,6 +172,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
     ScalesItem,
     PaceChooser,
     PlayBar,
+    TimeTrack,
   ],
   providers: [GameMusic, ScalesSounds],
   templateUrl: './scales.html',
@@ -179,6 +182,8 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
   },
 })
 export class Scales {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(ScalesSounds);
@@ -698,6 +703,7 @@ export class Scales {
   }
 
   protected play() {
+    this.chain.reset();
     clearTimeout(this.timer);
     this.soup.stop();
     this.round.set(this.fresh());
@@ -824,7 +830,7 @@ export class Scales {
     const inTime = this.timed() && this.soupTotal() > 0 && !round.bubbled;
     const hearty = round.streak >= HEARTY_STREAK && firstTry;
     const feast = this.feast();
-    const gain = cookPoints({ firstTry, fewest, inTime, hearty, feast });
+    const gain = cookPoints({ firstTry, fewest, inTime, hearty, feast }) + this.chain.add(inTime);
     const streak = firstTry ? round.streak + 1 : 0;
     // A line that went wrong, or bubbled over, comes back later with new numbers.
     const plan = !firstTry || round.bubbled ? bringBack(round, this.stage(), round.index) : round;

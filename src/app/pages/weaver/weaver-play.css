@@ -105,60 +105,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.wind-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #e6eef7;
-  stroke: #c3d3e6;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #2f7f8c;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.wind-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid #c3d3e6;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
 
 /* The loom and the controls */
 .play-area {
@@ -298,6 +244,15 @@
 .banner.gold {
   background: linear-gradient(#ffe680, #ffc21a);
   color: var(--ink);
+}
+/* Under the time track. */
+.timed .banner {
+  top: 56px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .banner {
+    top: 45px;
+  }
 }
 
 .controls {
@@ -445,8 +400,7 @@
   stroke-width: 4;
 }
 .nudge:focus-visible,
-.listen:focus-visible,
-.timer-off:focus-visible {
+.listen:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -585,6 +539,16 @@
     height: 30px;
   }
 }
+/* A small phone on its side: the words get the whole button. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .go {
+    padding-inline: 4px;
+    font-size: 16px;
+  }
+  .count {
+    display: none;
+  }
+}
 @media (max-width: 520px) {
   .controls {
     gap: 6px;
@@ -604,7 +568,7 @@
   .slots {
     gap: 3px;
   }
-  /* Room for the ribbons: the chip says ×2, and the wind's ring alone counts down beside it. */
+  /* Room for the ribbons: the chip says ×2. */
   .golden-chip {
     padding: 4px 9px;
     font-size: 15px;
@@ -619,9 +583,5 @@
   }
   .chip-short {
     display: inline;
-  }
-  .hud:has(.golden-chip) .seconds,
-  .hud:has(.slot.comeback) .seconds {
-    display: none;
   }
 }

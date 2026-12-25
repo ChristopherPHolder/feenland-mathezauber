@@ -38,7 +38,7 @@ export interface PicnicFrame {
   readonly sides: readonly (readonly FriendKind[])[] | null;
   /** How far the ant line has walked toward the blanket, 0 to 1; null without ants. */
   readonly ants: number | null;
-  /** The ants reached the blanket and carry off a crumb. */
+  /** The ants reached the blanket and parade off with the biscuit until the share is made. */
   readonly crumbGone: boolean;
   readonly golden: boolean;
   readonly cake: boolean;

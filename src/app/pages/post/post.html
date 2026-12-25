@@ -233,45 +233,27 @@
           ><span class="chip-short" aria-hidden="true">×2</span>
         </p>
       }
-      @if (timed() && skyTotal() && !ended()) {
-        <div
-          class="sky-chip"
-          [class.urgent]="!round().rain && secondsLeft() <= 6"
-          [class.over]="round().rain"
-        >
-          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
-            <circle class="ring-track" cx="18" cy="18" r="15" />
-            <circle
-              class="ring-fill"
-              cx="18"
-              cy="18"
-              r="15"
-              pathLength="100"
-              [attr.stroke-dasharray]="(round().rain ? 0 : skyShare() * 100) + ' 100'"
-            />
-          </svg>
-          <span class="sr-only">{{ t('sky') }}</span>
-          <span class="seconds" role="timer" aria-live="off">{{
-            round().rain ? '0' : t('secondsLeft', { n: secondsLeft() })
-          }}</span>
-          <button
-            type="button"
-            class="timer-off"
-            (click)="selectPace('off')"
-            [attr.aria-label]="t('timerOff')"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
-      }
     </ui-play-bar>
     <div class="play-area" [class.ended]="ended()" [attr.data-mode]="mode()">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
-        <div class="board" [class.golden]="tailwind()">
+        <div class="board" [class.timed]="timed()" [class.golden]="tailwind()">
           <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
             <app-post-map [frame]="frame()" />
           </app-three-stage>
           <p class="sr-only">{{ boardWords() }}</p>
+          @if (timed() && skyTotal() && (!ended() || !round().rain)) {
+            <ui-time-track
+              figure="cloud"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
+              [share]="skyShare()"
+              [state]="ended() ? 'won' : round().rain ? 'over' : 'running'"
+              [secondsText]="t('secondsLeft', { n: round().rain ? 0 : secondsLeft() })"
+              [label]="t('sky')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
+          }
           @if (reward(); as reward) {
             <ui-reward-burst
               [class.low]="home().at.y < 3"

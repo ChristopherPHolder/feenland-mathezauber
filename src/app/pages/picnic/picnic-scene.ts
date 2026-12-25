@@ -6,7 +6,7 @@ import type { PicnicFrame } from './picnic-frame';
 
 /**
  * The flat picnic: the meadow, the blanket with the guests behind it, the food in the middle,
- * the ant line marching in from the right and the friends who joined on a little back blanket.
+ * the ant line marching in from the right to a big biscuit and the friends who joined on a little back blanket.
  * It is what devices without WebGL (and the tests) see in place of the 3D picnic.
  */
 @Component({
@@ -65,17 +65,29 @@ import type { PicnicFrame } from './picnic-frame';
       </div>
     </div>
     @if (frame().ants !== null) {
-      <div class="ants" [style.--walk]="frame().ants">
-        @for (ant of antSlots; track ant) {
-          <svg class="ant" viewBox="0 0 20 12" [style.--i]="ant">
-            <circle cx="4" cy="7" r="3" />
-            <circle cx="10" cy="7" r="2.4" />
-            <circle cx="15.5" cy="6" r="3" />
-            @if (ant === 0 && frame().crumbGone) {
-              <rect class="crumb" x="12" y="-1" width="6" height="4" rx="1" />
-            }
-          </svg>
-        }
+      <div
+        class="ants"
+        [class.hurry]="(frame().ants ?? 0) > 0.75"
+        [class.parade]="frame().crumbGone && !frame().served"
+        [style.--walk]="frame().ants"
+      >
+        <svg class="biscuit" viewBox="0 0 48 30">
+          <ellipse class="biscuit-side" cx="24" cy="18" rx="22" ry="11" />
+          <ellipse class="biscuit-top" cx="24" cy="13" rx="22" ry="11" />
+          <path class="biscuit-drops" d="M13 11h.1M22 7h.1M33 10h.1M18 17h.1M29 17h.1M38 14h.1" />
+        </svg>
+        <div class="line">
+          @for (ant of antSlots; track ant) {
+            <svg class="ant" viewBox="0 0 34 24" [style.--i]="ant">
+              <path class="ant-legs" d="M12 15l-4 7M16 15v7M20 15l4 7M6 7l-4-5M9 6l-1-5" />
+              <circle cx="27" cy="13" r="6" />
+              <circle cx="17" cy="14" r="4" />
+              <circle cx="8" cy="11" r="6" />
+              <circle class="ant-white" cx="5.5" cy="9.5" r="2.4" />
+              <circle class="ant-eye" cx="4.8" cy="9.7" r="1.1" />
+            </svg>
+          }
+        </div>
       </div>
     }
     @if (frame().golden) {

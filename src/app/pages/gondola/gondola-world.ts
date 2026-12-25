@@ -44,6 +44,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { CABIN_COLORS, GondolaFrame, sceneLayout, SceneLayout } from './gondola-frame';
 import { Bunny, bunnyLook, Cabin, CABIN, disposeFigure, Goat, Kit } from './gondola-models';
 import { ConfettiPool } from './gondola-particles';
+import { GondolaStorm } from './gondola-storm';
 import { Birds, buildRanges, createWind, DriftingClouds, swayingMaterial } from './gondola-scenery';
 
 // ---------------------------------------------------------------------------------------------
@@ -285,17 +286,18 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
   private fireworks = 0;
   private glintAt = 0;
   private readonly rackFrame = new Group();
-  private readonly cloud = new Group();
-  private readonly cloudPuffs: Mesh[] = [];
-  private readonly cloudMaterial = new MeshStandardMaterial({
-    color: '#ffffff',
-    roughness: 1,
-    transparent: true,
-    opacity: 0.95,
+  /** The snowstorm that comes with the pace. */
+  private readonly storm: GondolaStorm;
+  private readonly skyMaterial = new MeshBasicMaterial({
+    vertexColors: true,
+    side: BackSide,
+    fog: false,
   });
-  private cloudShare = 0;
+  private readonly cables: Mesh[] = [];
   private readonly cocoa = new Group();
   private readonly mug: MeshStandardMaterial;
+  /** The block of ice round the mug once the storm is here. */
+  private ice!: Mesh;
   private readonly steam: Mesh[] = [];
   private readonly steamMaterial = new MeshStandardMaterial({
     color: '#ffffff',
@@ -330,8 +332,6 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
   /** Spots on the summit snow where the sun glints. */
   private readonly glintSpots: Float32Array;
   private readonly sparkColor = new Color();
-  private readonly cloudWhite = new Color('#ffffff');
-  private readonly cloudGrey = new Color('#7d889e');
   private readonly temp = new Vector3();
   private readonly temp2 = new Vector3();
   private readonly probe = new Vector3();
@@ -360,7 +360,15 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     this.buildLanterns();
     this.buildVillage();
     this.mug = this.buildCocoa();
-    this.buildCloud();
+    this.storm = new GondolaStorm(
+      this.kit,
+      this.scene,
+      this.sun,
+      this.fill,
+      this.skyMaterial,
+      this.sparks,
+    );
+    this.scene.add(this.storm.root);
     const { points, speeds } = this.buildSnow();
     this.snow = points;
     this.snowSpeed = speeds;
@@ -1454,7 +1462,11 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
       const bob =
         docked >= 0 && docked < 1.4 ? -Math.sin(docked * 12) * 0.07 * Math.exp(-docked * 3.6) : 0;
       const swing = entity.cabin.swing;
-      swing.rotation.z = entity.swingZ + sway + shake(t, entity.shakeAt, 0.6, 0.08);
+      swing.rotation.z =
+        entity.swingZ +
+        sway +
+        this.storm.lean(t, root.position.x) +
+        shake(t, entity.shakeAt, 0.6, 0.08);
       swing.rotation.x = entity.swingX;
       swing.position.y = bob;
       const pulse = entity.pulse ? 1 + Math.max(0, Math.sin(t * 5)) * 0.06 : 1;
@@ -1536,6 +1548,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     const wobbleAge = t - this.wobbleAt;
     const wobble =
       wobbleAge >= 0 && wobbleAge < 1.8 ? Math.exp(-wobbleAge * 1.7) * (1 - wobbleAge / 1.8) : 0;
+    const chill = this.storm.cold;
     const riders = [...this.riders];
     for (let index = 0; index < riders.length; index++) {
       const rider = riders[index];
@@ -1605,7 +1618,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
         : Math.sin(t * 2.2 + bunny.look.fur.length + rider.bunny.root.id) * 0.06;
       const happy = cheering ? Math.sin(cheer * 14) * 0.3 * fade : 0;
       const trail = cabin ? -cabin.spinZ * 0.12 : 0;
-      const droop = wobble * 1.0;
+      const droop = wobble + (cheering ? 0 : chill * 0.55);
       bunny.ears[0].rotation.x = -0.22 + ears + idle + happy - droop * 0.4;
       bunny.ears[1].rotation.x = -0.22 - ears * 0.8 + idle * 0.7 + happy - droop * 0.4;
       bunny.ears[0].rotation.z = 0.16 + droop + trail;
@@ -1620,6 +1633,9 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
         bunny.body.position.x = shiver >= 0 && shiver < 1.6 ? Math.sin(shiver * 70) * 0.012 : 0;
         // A dizzy wobble after a mistake, the head tipping the other way.
         const sway = wobble ? Math.sin(wobbleAge * 10 + index) * 0.3 * wobble : 0;
+        // In the storm everybody shivers, ears flat.
+        if (chill && !cheering && !calm)
+          bunny.body.position.x += Math.sin(t * 46 + index * 2) * 0.009 * chill;
         bunny.body.rotation.z = sway + (cabin ? cabin.swingZ * 0.8 : 0);
         bunny.body.rotation.x = cabin ? cabin.swingX * 0.8 : 0;
         bunny.head.rotation.z = wobble ? Math.sin(wobbleAge * 7 + index + 2) * 0.35 * wobble : 0;
@@ -1688,19 +1704,25 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
       leg.hip.rotation.z = calm ? 0 : Math.sin(wave * 12) * 0.35 * lift;
       leg.knee.rotation.x = -0.3 * lift;
     }
+    const { cold } = this.storm;
+    if (cold > 0.05 && !dancing) {
+      goat.head.rotation.x += 0.22 * cold;
+      if (!calm) goat.head.rotation.z += Math.sin(t * 42) * 0.035 * cold;
+      if (!calm) goat.body.position.x = Math.sin(t * 40) * 0.008 * cold;
+    }
   }
 
   private moveWeather(dt: number, t: number, calm: boolean, frame: GondolaFrame) {
-    // The snow cloud drifts in from the right, grows and darkens as the pace runs out.
-    this.cloudShare += (frame.cloud - this.cloudShare) * Math.min(1, dt * 3);
-    const share = this.cloudShare;
-    this.cloud.visible = frame.cocoa !== 'none' || frame.cloud > 0;
-    this.cloud.position.set(11 - share * 8.6, 7.6 - share * 2.0, -5 + share * 4.6);
-    this.cloud.scale.setScalar(0.75 + share * 0.65);
-    this.cloudMaterial.color.lerpColors(this.cloudWhite, this.cloudGrey, share * share);
-    this.cloudPuffs.forEach((puff, index) => {
-      puff.position.y = puff.userData['y'] + (calm ? 0 : Math.sin(t * 0.8 + index) * 0.06);
-    });
+    // The storm comes in with the pace, and clears after a right answer.
+    const { storm } = this;
+    storm.settleOn(this.view === 'station' ? this.station?.cabin : undefined);
+    const solved = frame.phase === 'solved' || frame.phase === 'complete';
+    const over = frame.cocoa === 'cold';
+    storm.update(dt, t, calm, { share: over ? 1 : frame.cloud, over, solved });
+    const jump = storm.jump(t);
+    for (const cable of this.cables) cable.position.y = jump;
+    this.ice.visible = storm.cold > 0.05;
+    this.ice.scale.setScalar(0.24 * easeOutBack(storm.cold));
     // Steam curls up from the warm cocoa; cold cocoa has none.
     const warm = frame.cocoa === 'warm';
     this.steam.forEach((puff, index) => {
@@ -1717,11 +1739,14 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     if (this.snow.visible) {
       const positions = this.snow.geometry.getAttribute('position');
       const array = positions.array as Float32Array;
-      const speed = calm ? 0.15 : 0.6 + (share >= 0.99 ? 0.6 : 0);
+      const { gusts, cold } = storm;
+      const speed = calm ? 0.15 : 0.6 + gusts * 1.2 + cold * 0.5;
+      const wind = gusts * 4.5 * dt;
       for (let index = 0; index < this.snowSpeed.length; index++) {
         const y = index * 3 + 1;
         array[y] -= this.snowSpeed[index] * speed * dt;
-        array[y - 1] += (calm ? 0 : Math.sin(t + index) * 0.15) * dt;
+        array[y - 1] += (calm ? 0 : Math.sin(t + index) * 0.15) * dt - wind;
+        if (array[y - 1] < -12) array[y - 1] += 26;
         if (array[y] < -0.2) array[y] += 12;
       }
       positions.needsUpdate = true;
@@ -1747,11 +1772,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
       colors.push(mixed.r, mixed.g, mixed.b);
     }
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    const sky = new Mesh(
-      geometry,
-      new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false }),
-    );
-    this.scene.add(sky);
+    this.scene.add(new Mesh(geometry, this.skyMaterial));
     // Ranges of peaks behind the summit, paler with every ridge, and clouds drifting past.
     this.scene.add(buildRanges());
   }
@@ -1899,7 +1920,9 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     const down = [STATION, ...Array.from({ length: 13 }, (_, step) => downSag(step / 12))];
     for (const points of [up, down]) {
       const curve = new CatmullRomCurve3(points, false, 'centripetal');
-      this.scene.add(new Mesh(new TubeGeometry(curve, points.length * 6, 0.025, 5), steel));
+      const cable = new Mesh(new TubeGeometry(curve, points.length * 6, 0.025, 5), steel);
+      this.cables.push(cable);
+      this.scene.add(cable);
     }
     // Pylons along the cable, each with a sheave the cable runs over.
     for (const u of [0.32, 0.62]) {
@@ -2220,7 +2243,13 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     handle.position.set(0.15, 0.72, 0);
     const drink = new Mesh(new CylinderGeometry(0.115, 0.115, 0.01, 16), kit.mat('#6b3d1f'));
     drink.position.y = 0.82;
-    this.cocoa.add(barrel, cup, handle, drink);
+    this.ice = new Mesh(
+      kit.sparkle,
+      kit.mat('#bfe6ff', { transparent: true, opacity: 0.62, roughness: 0.08 }),
+    );
+    this.ice.position.y = 0.74;
+    this.ice.visible = false;
+    this.cocoa.add(barrel, cup, handle, drink, this.ice);
     for (let index = 0; index < 4; index++) {
       const puff = new Mesh(this.kit.smallBall, this.steamMaterial.clone());
       this.cocoa.add(puff);
@@ -2229,27 +2258,6 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     this.cocoa.position.copy(COCOA_AT);
     this.scene.add(this.cocoa);
     return mug;
-  }
-
-  private buildCloud() {
-    for (const [x, y, z, s] of [
-      [0, 0, 0, 1.0],
-      [0.9, 0.2, 0.1, 0.85],
-      [-0.9, 0.1, -0.1, 0.8],
-      [0.4, 0.6, 0, 0.75],
-      [-0.4, 0.55, 0.15, 0.7],
-      [1.6, -0.1, 0, 0.6],
-      [-1.6, -0.1, 0.05, 0.6],
-    ]) {
-      const puff = new Mesh(this.kit.ball, this.cloudMaterial);
-      puff.scale.set(s, s * 0.8, s * 0.85);
-      puff.position.set(x, y, z);
-      puff.userData['y'] = y;
-      this.cloud.add(puff);
-      this.cloudPuffs.push(puff);
-    }
-    this.cloud.visible = false;
-    this.scene.add(this.cloud);
   }
 
   private buildSnow() {
@@ -2289,7 +2297,8 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     this.snow.removeFromParent();
     this.snow.geometry.dispose();
     (this.snow.material as PointsMaterial).dispose();
-    this.cloudMaterial.dispose();
+    this.storm.dispose();
+    this.skyMaterial.dispose();
     this.steamMaterial.dispose();
     for (const texture of [this.glow, this.flake] as Texture[]) texture.dispose();
     super.dispose();

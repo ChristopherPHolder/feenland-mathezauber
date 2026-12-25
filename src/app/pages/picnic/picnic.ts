@@ -23,6 +23,7 @@ import {
   RewardBurst,
   RewardBurstKind,
   StackedFraction,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -43,6 +44,7 @@ import { PicnicCutter } from './picnic-cutter';
 import { PicnicDeal } from './picnic-deal';
 import { DemoCard, PicnicDemo } from './picnic-demo';
 import { AnimalFace } from '../../shared/animals/animal-face';
+import { TimeChain } from '../../shared/time-chain';
 import { PicnicFood } from './picnic-food';
 import { PicnicMeasure } from './picnic-measure';
 import { FoodOnBlanket, PicnicFrame } from './picnic-frame';
@@ -212,6 +214,7 @@ export function segments(
     PicnicMeasure,
     PaceChooser,
     PlayBar,
+    TimeTrack,
   ],
   providers: [GameMusic, PicnicSounds],
   templateUrl: './picnic.html',
@@ -221,6 +224,8 @@ export function segments(
   },
 })
 export class Picnic {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly player = inject(Hero).words;
   private readonly p = inject(ProgressService);
@@ -785,6 +790,7 @@ export class Picnic {
   }
 
   protected play() {
+    this.chain.reset();
     clearTimeout(this.timer);
     this.ants.stop();
     this.round.set(this.fresh());
@@ -892,7 +898,7 @@ export class Picnic {
     const crumb = this.timed() && this.antTotal() > 0 && !round.antsCame;
     const golden = round.streak >= GOLDEN_STREAK && firstTry;
     const cake = this.cake();
-    const gain = sharePoints({ firstTry, crumb, golden, cake });
+    const gain = sharePoints({ firstTry, crumb, golden, cake }) + this.chain.add(crumb);
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: PicnicMessageKey[] = [];
     if (firstTry && (golden || cake)) tags.push('firstBonus');

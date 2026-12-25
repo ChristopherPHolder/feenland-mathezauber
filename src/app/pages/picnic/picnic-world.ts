@@ -46,8 +46,6 @@ const RING_PLATE = 1.08;
 const RING_ARC = 2;
 /** A round blanket under each pie of a comparison. */
 const MAT_RADIUS = 1.75;
-/** Where the ant line stops: on the blanket's free front corner, just right of the food. */
-const ANT_END = new Vector3(1.75, 0, 1.8);
 /** A plate's radius before a crowd shrinks it. */
 const PLATE_RADIUS = 0.4;
 /** A friend takes three bites of its piece, this long apart, and leaves crumbs on the plate. */
@@ -144,6 +142,10 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly antLine: AntLine;
   private readonly crumbs: InstancedMesh;
   private crumbAt = -10;
+  /** Which way each friend faces by itself, and how far it has turned after the biscuit. */
+  private lookers: readonly Critter[] = [];
+  private facing: number[] = [];
+  private turned: number[] = [];
   /** Bites shown as crumbs on the plates, so they are only laid out again when it changes. */
   private crumbBites = -1;
   private readonly spoon = new Group();
@@ -249,8 +251,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.basketBerries.castShadow = this.plateBerries.castShadow = true;
     this.scene.add(this.basketBerries, this.plateBerries);
 
-    // The ant line on its trail, and the crumb the leader carries off when it arrives.
-    this.antLine = new AntLine(ANT_END, BLANKET.width / 2, this.filling);
+    // The ant line on its trail, and the biscuit it carries off when it arrives.
+    this.antLine = new AntLine(BLANKET.width / 2);
     this.scene.add(this.antLine.root);
     // Crumbs the friends leave on their plates.
     this.crumbs = new InstancedMesh(new BoxGeometry(0.05, 0.035, 0.045), this.crust, MAX_CRUMBS);
@@ -765,6 +767,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       dancing: frame.finished && !calm,
     };
     this.critters.forEach((critter) => critter.update(t, mood));
+    this.lookAfter(dt, frame, calm);
     for (const critter of this.joinedCritters)
       critter.update(t, { calm, munchAt: -10, frownAt: -10, dancing: frame.finished && !calm });
     // Plates wobble at a slip.
@@ -774,7 +777,13 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         frown < 0.8 && !calm ? Math.sin(frown * 26 + index) * 0.12 * (1 - frown / 0.8) : 0;
     });
     // The ant line.
-    this.antLine.update(t, frame.ants, this.crumbAt >= 0 ? t - this.crumbAt : -1, calm);
+    this.antLine.update(
+      t,
+      frame.ants,
+      this.crumbAt >= 0 ? t - this.crumbAt : -1,
+      frame.served,
+      calm,
+    );
     // The golden spoon.
     this.spoonShow = approach(this.spoonShow, frame.golden ? 1 : 0, 6, dt);
     this.spoon.visible = this.spoonShow > 0.02;
@@ -796,6 +805,28 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         this.hearts.splice(i, 1);
       }
     }
+  }
+
+  /** The friends turn their heads after the biscuit while the ants parade it past them. */
+  private lookAfter(dt: number, frame: PicnicFrame, calm: boolean) {
+    if (this.lookers !== this.critters) {
+      this.lookers = this.critters;
+      this.facing = this.critters.map((critter) => critter.root.rotation.y);
+      this.turned = this.critters.map(() => 0);
+    }
+    const looking = frame.crumbGone && !frame.served && frame.ants !== null;
+    const { prize } = this.antLine;
+    this.critters.forEach((critter, index) => {
+      const { position, rotation } = critter.root;
+      const facing = this.facing[index]!;
+      let turn = 0;
+      if (looking) {
+        const at = Math.atan2(prize.x - position.x, prize.z - position.z) - facing;
+        turn = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(at), Math.cos(at))));
+      }
+      this.turned[index] = approach(this.turned[index]!, turn, calm ? 40 : 6, dt);
+      rotation.y = facing + this.turned[index]!;
+    });
   }
 
   /** How many bites each friend has taken of its piece: none until the share is served. */

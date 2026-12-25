@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   type Box,
@@ -90,7 +91,7 @@ describe('the packing room on every screen', () => {
       [1156, 548],
     ]) {
       const { cells, room, shelf } = suitcaseLayout(8, w, h, true);
-      const track = w < 500 || h < 330 ? 38 : 48;
+      const track = timeTrackRoom(true, w, h);
       expect(room.y).toBe(track);
       expect(shelf.y).toBeGreaterThanOrEqual(track);
       for (const cell of cells) expect(cell.y + cell.h).toBeLessThanOrEqual(h);

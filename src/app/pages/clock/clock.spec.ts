@@ -546,26 +546,32 @@ describe('the clock tower', () => {
     expect(resume).toHaveBeenCalled();
   });
 
+  it('has no time track without a candle', () => {
+    const fixture = setup('clock-1');
+    start(fixture);
+    expect(element(fixture).querySelector('ui-time-track')).toBeNull();
+  });
+
   it('lets the candle go out without stopping the game', () => {
     localStorage.setItem('feenland.clock-pace.v1', 'fast');
     const fixture = setup('clock-1');
     const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
-    expect(element(fixture).querySelector('.candle-chip')).not.toBeNull();
-    expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
+    expect(element(fixture).querySelector('ui-time-track')).not.toBeNull();
+    expect(element(fixture).querySelector('ui-time-track.is-hot')).toBeNull();
     expect(hurry).not.toHaveBeenCalledWith(true);
-    // The last quarter of the candle glows red, and the tune hurries. Setting the hands burns
+    // The last quarter of the candle: the track glows red, and the tune hurries. Setting the hands burns
     // a longer candle than picking.
     const seconds = turnCandleSeconds('fast', internals(fixture).round().items[0]);
     vi.advanceTimersByTime(seconds * 800);
     fixture.detectChanges();
-    expect(element(fixture).querySelector('.candle-chip.low')).not.toBeNull();
+    expect(element(fixture).querySelector('ui-time-track.is-hot')).not.toBeNull();
     expect(hurry).toHaveBeenLastCalledWith(true);
     vi.advanceTimersByTime(seconds * 200 + 1000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.candleGone);
-    expect(element(fixture).querySelector('.candle-chip.out')).not.toBeNull();
-    expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
+    expect(element(fixture).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
+    expect(element(fixture).querySelector('ui-time-track.is-hot')).toBeNull();
     expect(hurry).toHaveBeenLastCalledWith(false);
     expect(minuteOf(internals(fixture).round().items[0].time)).toBe(0);
   });

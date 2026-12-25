@@ -101,9 +101,9 @@ export class CalendarBoard {
 
   private readonly size = signal({ width: 0, height: 0 });
   protected readonly layout = computed(() => {
-    const { board, page } = this.frame();
+    const { board, page, timed } = this.frame();
     const { width, height } = this.size();
-    return layoutFor(board, page, width, height);
+    return layoutFor(board, page, width, height, timed);
   });
   /** The one place the Tab key stops at; the arrow keys go from place to place. */
   protected readonly current = linkedSignal<number, number>({

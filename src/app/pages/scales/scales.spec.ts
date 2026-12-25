@@ -434,6 +434,12 @@ describe('The Giant’s Scales', () => {
     expect(feast.kind === 'dial' && feast.dial).toEqual({ max: 2000, step: 200, label: 1000 });
   });
 
+  it('has no time track without a timer', () => {
+    const fixture = setup('scales-3');
+    start(fixture);
+    expect(el(fixture).querySelector('ui-time-track')).toBeNull();
+  });
+
   it('runs the soup timer and lets it bubble over without stopping the line', () => {
     localStorage.setItem('feenland.scales-pace.v1', 'fast');
     const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
@@ -441,10 +447,11 @@ describe('The Giant’s Scales', () => {
     const sounds = vi.spyOn(fixture.debugElement.injector.get(ScalesSounds), 'play');
     start(fixture);
     useTask(fixture, pumpkin);
-    expect(el(fixture).querySelector('.soup-chip')).not.toBeNull();
+    expect(el(fixture).querySelector('ui-time-track')).not.toBeNull();
     step(fixture, 40_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.bubbled);
+    expect(el(fixture).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
     expect(sounds).toHaveBeenCalledWith('bubble');

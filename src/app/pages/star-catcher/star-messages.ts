@@ -32,6 +32,8 @@ const en = {
   paceHelp:
     'Falling stars carry stardust. Catch a star before it reaches the bridge to keep its stardust: up to 15 extra points!',
   paceOff: 'No rush',
+  secondsLeft: '{n} s',
+  timerOff: 'Turn the timer off',
   paceRelaxed: 'Relaxed',
   paceNormal: 'Normal',
   paceFast: 'Fast',
@@ -184,6 +186,8 @@ const de: Messages = {
   paceHelp:
     'Fallende Sterne tragen Sternenstaub. Fang einen Stern, bevor er die Brücke erreicht, dann behältst du seinen Sternenstaub: bis zu 15 Extrapunkte!',
   paceOff: 'Keine Eile',
+  secondsLeft: '{n} s',
+  timerOff: 'Zeit ausschalten',
   paceRelaxed: 'Gemütlich',
   paceNormal: 'Normal',
   paceFast: 'Schnell',
@@ -340,6 +344,8 @@ const es: Messages = {
   paceHelp:
     'Las estrellas que caen llevan polvo de estrellas. Atrapa una estrella antes de que llegue al puente para quedarte su polvo: ¡hasta 15 puntos extra!',
   paceOff: 'Sin prisa',
+  secondsLeft: '{n} s',
+  timerOff: 'Quitar el tiempo',
   paceRelaxed: 'Tranquilo',
   paceNormal: 'Normal',
   paceFast: 'Rápido',
@@ -493,6 +499,8 @@ const fr: Messages = {
   paceHelp:
     'Les étoiles qui tombent portent de la poussière d’étoile. Attrape une étoile avant qu’elle touche le pont pour garder sa poussière : jusqu’à 15 points en plus !',
   paceOff: 'Sans se presser',
+  secondsLeft: '{n} s',
+  timerOff: 'Arrêter le temps',
   paceRelaxed: 'Tranquille',
   paceNormal: 'Normal',
   paceFast: 'Rapide',

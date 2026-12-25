@@ -1,9 +1,6 @@
 /* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
    keyframes, because Angular scopes keyframe names per stylesheet. */
 @media (prefers-reduced-motion: no-preference) {
-  .soup-chip.urgent .ring {
-    animation: urgent 0.5s ease-in-out infinite alternate;
-  }
   .banner {
     animation: banner 2.6s ease-in-out both;
   }
@@ -23,11 +20,6 @@
 @keyframes bump {
   40% {
     transform: scale(1.25);
-  }
-}
-@keyframes urgent {
-  to {
-    opacity: 0.55;
   }
 }
 @keyframes banner {
@@ -60,9 +52,13 @@
     transform: translateY(-3px);
   }
 }
-:host-context(.calm-motion) :is(.soup-chip.urgent .ring, .banner, .equation.solved),
-:host-context(.calm-motion)
-  [data-guide]
-  :is(.pick, .weight-button, .weigh, .jug-button, .pad-key, .button) {
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .equation.solved,
+:host-context(.calm-motion) [data-guide] .pick,
+:host-context(.calm-motion) [data-guide] .weight-button,
+:host-context(.calm-motion) [data-guide] .weigh,
+:host-context(.calm-motion) [data-guide] .jug-button,
+:host-context(.calm-motion) [data-guide] .pad-key,
+:host-context(.calm-motion) [data-guide] .button {
   animation: none;
 }

@@ -101,6 +101,8 @@ export class PostDragon {
   private readonly tilt = new Spring(0, { frequency: 2.2, damping: 0.45 });
   /** The letter it carries in its paws. */
   readonly letter = new Group();
+  /** A yellow rain hat over the postman's cap. */
+  private readonly hat = new Group();
   private phase = 0;
   private spread = 0;
   private pitch = 0;
@@ -176,6 +178,21 @@ export class PostDragon {
         }),
       ),
     );
+    this.hat.add(
+      shaded(
+        kit.bake('dragon-rain-hat', () => {
+          const p = new SoftParts(kit);
+          p.ball('#ffd23f', [0, 0.08, 0], [0.29, 0.21, 0.28]);
+          p.ball('#f0b400', [0, -0.035, 0], [0.31, 0.05, 0.3]);
+          p.ball('#ffd23f', [0, -0.06, -0.04], [0.44, 0.035, 0.45], [-0.12, 0, 0]);
+          return p.group;
+        }),
+      ),
+    );
+    this.hat.position.set(0, 0.44, 0.03);
+    this.hat.rotation.x = 0.1;
+    this.hat.visible = false;
+    head.add(this.hat);
     for (const side of [-1, 1]) {
       const lid = kit.blob(kit.mat(DEEP), 0.115, 0.135, 0.1, side * 0.185, 0.23, 0.275);
       lid.visible = false;
@@ -263,6 +280,13 @@ export class PostDragon {
     letter.position.set(0, -0.36, 0.3);
     letter.rotation.x = -1.1;
     body.add(letter);
+  }
+
+  /** Puts the rain hat on, 0 to 1: it drops onto the head. */
+  wearHat(on: number) {
+    this.hat.visible = on > 0.02;
+    this.hat.scale.setScalar(Math.max(0.01, 0.4 + 0.6 * on));
+    this.hat.position.y = 0.44 + (1 - on) * 0.7;
   }
 
   /** Turns this dragon into a see-through one: where the cards laid so far would take it. */

@@ -51,6 +51,7 @@ import {
   type SlotView,
   type WeaverFrame,
 } from './weaver-frame';
+import { Gust } from './weaver-gust';
 import {
   CAMERA,
   cameraPlace,
@@ -201,8 +202,8 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
   private readonly beams: Mesh[] = [];
   private readonly roll: Mesh;
   private readonly warp: InstancedMesh;
-  private forest?: Mesh;
-  private readonly garlands = new Group();
+  forest?: Mesh;
+  readonly garlands = new Group();
   private garlandFor = 0;
   private readonly lamps: { mesh: Mesh; material: MeshStandardMaterial; phase: number }[] = [];
 
@@ -271,6 +272,8 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
   private solvedAt = -100;
   private goneAt = -100;
   private wind = 0;
+  private readonly gust: Gust;
+  readonly sky = makeSky();
   private readonly thread: Mesh<BufferGeometry, MeshStandardMaterial>;
   private threadShown = 0;
   private leafDue = 0;
@@ -318,7 +321,8 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     scene.environmentIntensity = 0.5;
     studio.dispose();
 
-    scene.add(makeSky());
+    scene.add(this.sky);
+    this.gust = new Gust(kit, scene, this.sun);
     const meadow = new Mesh(new PlaneGeometry(150, 60), kit.mat(TONES.grass, { roughness: 1 }));
     meadow.rotation.x = -Math.PI / 2;
     meadow.position.z = -20;
@@ -569,8 +573,14 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     if (frame.cloth !== before?.cloth) this.clothDirty = true;
     if (frame.gone && !before?.gone && !fresh) {
       this.goneAt = t;
-      for (let n = 0; n < 26; n++) this.leaf(1.6);
+      for (let n = 0; n < 40; n++) this.leaf(1.6);
+      for (let n = 0; n < 12; n++) this.streak();
+      this.gust.spill(t);
     }
+    // A world built in the middle of a turn shows the basket as it lies.
+    if (frame.gone && !frame.solved && fresh) this.gust.spill(t - 10);
+    else if (fresh) this.gust.reset();
+    if (frame.solved && !before?.solved) this.gust.tidy(t);
     if (!frame.gone && before?.gone) this.goneAt = -100;
     this.aim(frame);
   }
@@ -843,6 +853,7 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     this.forest = makeForest(this.kit, half);
     this.scene.add(this.forest);
     this.buildGarlands(half, top + 0.25);
+    this.gust.layout(loom);
     this.cloth.position.set(0, loom.cloth.top + 0.05, 0);
     this.lay(true);
     if (this.frame) {
@@ -859,6 +870,8 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
+    this.gust.update(dt, t, calm, frame, this);
+    this.rattle();
     this.drawPegs(frame, dt, t, calm);
     this.drawLoose(t);
     this.drawStamp(frame, dt, t);
@@ -868,6 +881,18 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     this.drawShuttle(frame, t);
     this.drawWeather(frame, dt, t, calm);
     this.fx.update(dt);
+  }
+
+  /** The frame of the loom shudders in the wind; the ribbon and its beads stay where they are. */
+  private rattle() {
+    const { lean } = this.gust;
+    const half = this.loom.inner / 2 + POST;
+    this.posts.forEach((post, n) => {
+      const x = (n ? 1 : -1) * half;
+      post.rotation.z = -lean / this.loom.beam;
+      this.knobs[n].position.x = x + lean;
+    });
+    this.beams[0].position.x = this.roll.position.x = this.cloth.position.x = lean;
   }
 
   private drawPegs(frame: WeaverFrame, dt: number, t: number, calm: boolean) {
@@ -1211,6 +1236,15 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     const oops = t - this.oopsAt;
     const sorry = oops >= 0 && oops < 1.3 ? Math.sin(clamp01(oops / 1.3) * Math.PI) : 0;
     if (sorry) spread = Math.max(spread, 0.22 * sorry);
+    // The gust nearly takes her along: she flaps to keep her place on the beam.
+    const blown = frame.gone && !frame.solved ? t - this.goneAt : 100;
+    if (!calm && blown < 1.8) {
+      spread = 1;
+      beat = Math.sin(t * 30) * 0.4 * (1 - blown / 1.8);
+      y += Math.sin(clamp01(blown / 1.8) * Math.PI) * 0.4;
+      root.position.x += Math.sin(clamp01(blown / 1.8) * Math.PI) * 0.35;
+    }
+    root.position.x += this.gust.lean;
     root.position.y = y;
     root.position.z = -0.1;
     this.wings.step(dt, spread);
@@ -1373,6 +1407,26 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
       -0.8 + Math.random() * 2.2,
       (3.6 + Math.random() * 2.4) * speed * 1.4,
       (Math.random() - 0.4) * 0.9,
+      0,
+    );
+  }
+
+  /** A pale streak of air: the gust itself. */
+  private streak() {
+    const { loom } = this;
+    const spec = this.fx.spec.reset();
+    spec.shape = ParticleShape.Streak;
+    spec.life = 0.7;
+    spec.delay = Math.random() * 0.7;
+    spec.size = 1.8;
+    spec.alpha = 0.2;
+    spec.fadeIn = 0.1;
+    spec.color.set('#f4fbff');
+    this.fx.emit(
+      -loom.inner / 2 - 1,
+      0.4 + Math.random() * (loom.beam + 0.6),
+      0.5 + Math.random(),
+      loom.inner * 1.7,
       0,
     );
   }

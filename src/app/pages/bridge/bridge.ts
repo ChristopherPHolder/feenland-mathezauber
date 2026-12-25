@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -35,6 +36,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { BridgeBody } from './bridge-body';
 import { BridgeCut } from './bridge-cut';
 import { BridgeDemo } from './bridge-demo';
@@ -170,6 +172,7 @@ function rulerUnits(ruler: Ruler): readonly LengthUnit[] {
     AnimalFace,
     PaceChooser,
     PlayBar,
+    TimeTrack,
   ],
   providers: [GameMusic, BridgeSounds],
   templateUrl: './bridge.html',
@@ -179,6 +182,8 @@ function rulerUnits(ruler: Ruler): readonly LengthUnit[] {
   },
 })
 export class Bridge {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(BridgeSounds);
@@ -322,6 +327,7 @@ export class Bridge {
       },
       this.size().width,
       this.size().height,
+      this.timed(),
     );
   });
   protected readonly rulerPx = computed(() => rulerHeight(this.size().width || 800));
@@ -447,6 +453,7 @@ export class Bridge {
       mended: round.mended,
       golden: this.golden(),
       finale: this.finale(),
+      timed: this.timed(),
       timer: this.timed() && this.cloudTotal() && !round.mended ? this.cloudShare() : null,
       raining: round.raining && !round.mended,
       lanterns: this.scores.lit(),
@@ -658,6 +665,7 @@ export class Bridge {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.cloud.stop();
     this.cloud.release('cut');
@@ -746,7 +754,7 @@ export class Bridge {
     const inTime = this.inTime;
     const golden = round.streak >= GOLDEN_STREAK && firstTry;
     const finale = this.finale();
-    const gain = mendPoints({ firstTry, exact, inTime, golden, finale });
+    const gain = mendPoints({ firstTry, exact, inTime, golden, finale }) + this.chain.add(inTime);
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: BridgeMessageKey[] = [];
     if (firstTry && this.comeback()) tags.push('comebackTag');
