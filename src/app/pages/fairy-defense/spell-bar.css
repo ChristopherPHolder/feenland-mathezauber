@@ -1,200 +1,126 @@
+/* The spells: big gems with their number on them. The deck says how big a stone is (`--stone`). */
+:host {
+  display: block;
+}
 .spell-bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(8px, 3vw, 36px);
-  padding: 8px 24px 18px;
-  margin: 0;
-  border: 0;
-  background: var(--parchment-deep);
+  gap: 6px var(--stone-gap, clamp(4px, 2.2vw, 26px));
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-
 .spell {
   position: relative;
-  background: none;
+  flex: none;
+  width: var(--stone, 96px);
+  min-width: 48px;
+  padding: 0;
   border: 0;
-  flex: 0 1 100px;
-  min-width: 44px;
-  min-height: 98px;
-  padding: 0 0 4px;
-  border-radius: var(--radius-surface);
-  transition: transform 0.18s ease-out;
+  border-radius: 24px;
+  background: none;
+  cursor: pointer;
+  transition:
+    transform 0.16s ease-out,
+    opacity 0.2s,
+    filter 0.2s;
 }
 .spell:hover:enabled {
-  transform: translateY(-5px);
-}
-.spell:hover:enabled .gem-art,
-.spell:focus-visible:enabled .gem-art {
-  animation: wiggle 0.5s ease-in-out;
+  transform: translateY(-6px) scale(1.04);
 }
 .spell:active:enabled {
-  transform: translateY(2px) scale(0.95);
-}
-@keyframes wiggle {
-  25% {
-    transform: rotate(-8deg) scale(1.08);
-  }
-  75% {
-    transform: rotate(8deg) scale(1.08);
-  }
+  transform: translateY(3px) scale(0.93);
 }
 .spell:disabled {
   cursor: default;
 }
-.spell.selected {
-  background: var(--page-cream);
+.spell:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: -2px;
 }
-/* A missed spell goes grey with a red ring and shudders, so the tap clearly did not work. */
-.spell.fizzled {
-  background: #fde4e4;
-  box-shadow: inset 0 0 0 3px #c2263f;
-  animation: fizzle 0.45s ease-in-out;
-}
-.spell.fizzled .gem-art {
-  filter: grayscale(1) brightness(0.85);
-  opacity: 0.6;
-}
-@keyframes fizzle {
-  20%,
-  60% {
-    transform: translateX(-5px);
-  }
-  40%,
-  80% {
-    transform: translateX(5px);
-  }
-}
+/* One gem out of the row of five; the picture's empty top and bottom are cut off. */
 .gem-art {
   position: relative;
   display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 0.6;
-  width: 64%;
-  margin: auto;
+  aspect-ratio: 0.75;
   overflow: hidden;
+  filter: drop-shadow(0 6px 5px #0009);
 }
 .gem-art img {
-  left: 0;
-  top: 0;
   position: absolute;
+  top: -12.4%;
+  left: 0;
   width: 500%;
   height: auto;
   max-width: none;
-  object-fit: fill;
 }
 .spell-number {
-  display: block;
-  position: relative;
-  margin: -10px auto 0;
-  border-radius: var(--radius-button);
-  background: var(--cream);
-  color: var(--ink);
-  font-size: 25px;
-  font-weight: 600;
-  width: 42px;
-  line-height: 38px;
-  box-shadow: 0 3px 8px #624d2522;
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  min-width: 1.55em;
+  padding: 0 0.22em;
+  border: 2px solid #ffe3a1;
+  border-radius: 999px;
+  background: #101a3ae6;
+  color: #fff;
+  font-size: clamp(24px, calc(var(--stone, 96px) * 0.32), 40px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-align: center;
+  translate: -50% -50%;
 }
-/* The counting dots sit in rows of five, like a ten-frame, so 8, 9 and 10 stay under their
-   own gem on a narrow phone instead of spilling into the next one. */
+/* The counting dots sit in rows of five, like a ten-frame. */
 .spell-quantity {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
-  justify-content: flex-start;
   width: fit-content;
-  max-width: calc(5 * 5px + 4 * 3px);
-  margin: 8px auto 0;
+  max-width: calc(5 * 7px + 4 * 3px);
+  min-height: 17px;
+  margin: 2px auto 0;
 }
 .spell-quantity span {
-  width: 5px;
-  height: 5px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--earth);
+  background: #ffe3a1;
 }
-@container spells (min-width: 1000px) {
-  .spell-bar {
-    position: relative;
-    flex-wrap: wrap;
-  }
-
-  .spell-bar {
-    padding-top: 8px;
-  }
-  .spell {
-    flex-basis: 100px;
-  }
-}
-@container spells (max-width: 600px) {
-  .spell-bar {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 4px 10px 16px;
-  }
-
-  .spell {
-    flex: 1 1 44px;
-    max-width: 80px;
-    min-height: 95px;
-  }
-  .gem-art {
-    height: auto;
-  }
-  .spell-number {
-    font-size: 24px;
-    line-height: 36px;
-    width: 38px;
-  }
-}
-:host {
-  display: block;
-  /* The bar sits full width on a phone and in a side column on a phone held sideways, so it
-     lays its spells out by its own width, not the screen's. */
-  container: spells / inline-size;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-  .spell.fizzled {
-    animation: none;
-  }
-}
-
+/* More than five spells: smaller stones, in even rows. */
 .spell-bar.expanded {
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 12px;
+  gap: 4px var(--stone-gap, clamp(4px, 1.4vw, 16px));
 }
 .expanded .spell {
-  flex: 0 1 70px;
+  width: clamp(48px, calc(var(--stone, 96px) * 0.7), 84px);
 }
-
-.expanded .gem-art {
-  max-width: 46px;
+.expanded .spell-number {
+  font-size: clamp(20px, calc(var(--stone, 96px) * 0.25), 30px);
 }
-@container spells (max-width: 700px) {
-  .spell-bar.expanded {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    padding-top: 4px;
-  }
-
-  .expanded .spell {
-    min-height: 100px;
-  }
-  .expanded .gem-art {
-    width: 80%;
-    max-width: 38px;
-  }
-}
-
-.spell.zero .gem-art {
+.spell.zero .gem-art img {
   filter: grayscale(1);
 }
-
+/* The cast spell leaps up, the others step back. */
+.spell-bar[aria-busy='true'] .spell {
+  opacity: 0.45;
+}
+.spell-bar[aria-busy='true'] .spell.selected {
+  opacity: 1;
+  transform: translateY(-10px) scale(1.1);
+}
+/* A missed spell goes out and shudders, so the tap clearly did not work. */
+.spell-bar[aria-busy='true'] .spell.fizzled {
+  transform: none;
+}
+.spell.fizzled .gem-art {
+  filter: grayscale(1) brightness(0.8);
+}
+.spell.fizzled .spell-number {
+  border-color: #ff9aa8;
+  background: #8d1730;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -206,13 +132,46 @@
   white-space: nowrap;
   border: 0;
 }
-
-/* A short screen (a phone on its side) keeps every spell in reach without scrolling. */
-@media (max-height: 500px) {
-  .spell-bar .spell {
-    min-height: 82px;
+@media (prefers-reduced-motion: no-preference) {
+  .spell-bar:not([aria-busy='true']) .gem-art {
+    animation: hover 2.6s ease-in-out calc(var(--i) * -0.55s) infinite alternate;
   }
-  .spell-bar {
-    padding-bottom: 10px;
+  .spell.fizzled {
+    animation: fizzle 0.45s ease-in-out;
   }
+  .spell.selected:not(.fizzled) .gem-art {
+    animation: flare 0.5s ease-out;
+  }
+}
+@keyframes hover {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes flare {
+  30% {
+    filter: brightness(1.7) drop-shadow(0 0 18px #fff3b0);
+  }
+}
+@keyframes fizzle {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spell {
+    transition: none;
+  }
+}
+:host-context(.calm-motion) .gem-art,
+:host-context(.calm-motion) .spell {
+  animation: none;
 }

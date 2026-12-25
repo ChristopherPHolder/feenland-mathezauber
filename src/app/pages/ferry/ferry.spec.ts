@@ -330,7 +330,7 @@ describe('the Penguin Ferry', () => {
   it('keeps the bonus shell before the tide is out, and never takes a star for it', async () => {
     const ferry = setup('ferry-2', 'normal');
     ferry.begin();
-    expect(ferry.page.querySelector('.tide-chip')).toBeTruthy();
+    expect(ferry.page.querySelector('ui-time-track')).toBeTruthy();
     await ferry.solve();
     expect(ferry.game.round()).toMatchObject({ shells: 1, score: 35 });
     ferry.click('.after .primary');

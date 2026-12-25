@@ -218,37 +218,6 @@
           </li>
         }
       </ol>
-      @if (timed() && tideTotal() && !round().solved) {
-        <div
-          class="tide-chip"
-          [class.urgent]="!round().gone && secondsLeft() <= 5"
-          [class.gone]="round().gone"
-        >
-          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
-            <circle class="ring-track" cx="18" cy="18" r="15" />
-            <circle
-              class="ring-fill"
-              cx="18"
-              cy="18"
-              r="15"
-              pathLength="100"
-              [attr.stroke-dasharray]="(round().gone ? 0 : tideShare() * 100) + ' 100'"
-            />
-          </svg>
-          <span class="sr-only">{{ t('timer') }}</span>
-          <span class="seconds" role="timer" aria-live="off">{{
-            t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })
-          }}</span>
-          <button
-            type="button"
-            class="timer-off"
-            (click)="selectPace('off')"
-            [attr.aria-label]="t('timerOff')"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
-      }
     </ui-play-bar>
     <div class="play-area">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
@@ -259,6 +228,7 @@
           <app-ferry-labels
             [frame]="frame()"
             [sign]="sign()"
+            [timed]="timed()"
             [width]="size().width"
             [height]="size().height"
           />
@@ -276,6 +246,18 @@
               [style.height.px]="one.height"
               (click)="tapBerth(one.berth, one.seats)"
             ></button>
+          }
+          @if (timed() && tideTotal() && (!round().solved || inTime())) {
+            <ui-time-track
+              figure="wave"
+              prize="+15"
+              [share]="tideShare()"
+              [state]="round().solved ? 'won' : round().gone ? 'over' : 'running'"
+              [secondsText]="t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })"
+              [label]="t('timer')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
           }
           @if (sum(); as sum) {
             <p class="sum" [style.--wait]="rewardWait() + 's'">{{ sum }}</p>

@@ -13,6 +13,8 @@ export class SpellBar {
   readonly selected = input<number | null>(null);
   /** The selected spell just missed: it fizzles out instead of glowing. */
   readonly fizzled = input(false);
+  /** Counting dots under the numbers, for spells that fill up a ten. */
+  readonly counted = input(false);
   readonly castSpell = output<number>();
   readonly spells = input<readonly number[]>([1, 2, 3, 4, 5]);
   protected readonly quantities = Array.from({ length: 10 }, (_, index) => index);

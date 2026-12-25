@@ -1,0 +1,275 @@
+import { Component, input } from '@angular/core';
+
+/** What races along a time track: each game sends the thing its own time runs out on. */
+export type TimeFigureKind =
+  | 'ant'
+  | 'balloon'
+  | 'bubble'
+  | 'candle'
+  | 'cloud'
+  | 'comet'
+  | 'flame'
+  | 'monster'
+  | 'moon'
+  | 'sand'
+  | 'snow'
+  | 'steps'
+  | 'train'
+  | 'wave'
+  | 'wind'
+  | 'yawn';
+
+/** A figure of `ui-time-track`, 40 x 40, looking to the right. Decoration: the track speaks. */
+@Component({
+  selector: 'ui-time-figure',
+  template: `<svg viewBox="0 0 40 40" aria-hidden="true">
+    @switch (kind()) {
+      @case ('ant') {
+        <g class="legs">
+          <path d="M13 26l-4 8M20 27v8M26 26l4 8" />
+          <path d="M30 14q1-7 6-8M27 13q0-6 4-9" />
+        </g>
+        <ellipse cx="10" cy="22" rx="8" ry="6.5" fill="#4a3026" />
+        <ellipse cx="20" cy="22" rx="5.5" ry="4.8" fill="#6a4636" />
+        <circle cx="29" cy="18" r="7.5" fill="#4a3026" />
+        <circle cx="31.5" cy="16.5" r="2.6" fill="#fff" />
+        <circle cx="32.4" cy="16.6" r="1.3" fill="#1d1420" />
+        <path class="smile" d="M29 21.5q3 2 5-.5" />
+      }
+      @case ('balloon') {
+        <path
+          d="M20 3c9 0 13 6 13 13 0 8-7 12-9 16h-8C14 28 7 24 7 16 7 9 11 3 20 3z"
+          fill="#e2526e"
+        />
+        <path d="M20 3c4 0 6 6 6 13 0 8-3 12-4 16h-4c-1-4-4-8-4-16 0-7 2-13 6-13z" fill="#ffd86b" />
+        <path d="M16 32l1 3M24 32l-1 3" stroke="#7c5128" stroke-width="1.5" />
+        <path d="M15 34h10v3q0 2-2 2h-6q-2 0-2-2z" fill="#b57a3c" />
+      }
+      @case ('bubble') {
+        <path d="M6 22h28q0 14-9 15H15Q6 36 6 22z" fill="#3b3350" />
+        <path d="M3 21h34" stroke="#574c74" stroke-width="4" stroke-linecap="round" />
+        <circle cx="13" cy="15" r="5" fill="#9b7bd8" />
+        <circle cx="22" cy="11" r="6.5" fill="#b79cf0" />
+        <circle cx="29" cy="16" r="4" fill="#9b7bd8" />
+        <circle cx="20" cy="8.5" r="1.8" fill="#fff" />
+      }
+      @case ('candle') {
+        <path d="M13 20q7-3 14 0v14H13z" fill="#fff3d6" />
+        <path d="M13 20q7 5 14 0v5q-2 4-4 0-2 5-5 0-3 3-5-1z" fill="#ffd9a0" />
+        <path class="flick" d="M20 2q8 8 5 14-5 5-10 0Q12 9 20 2z" fill="#ff9b2e" />
+        <path class="flick" d="M20 9q4 4 2 7-2 2-4 0-2-3 2-7z" fill="#fff2a8" />
+        <path d="M8 34h24v3H8z" fill="#c98b2b" />
+      }
+      @case ('cloud') {
+        <g fill="#7d8fb0">
+          <circle cx="13" cy="19" r="8" />
+          <circle cx="23" cy="15" r="10" />
+          <circle cx="31" cy="21" r="7" />
+          <rect x="7" y="18" width="30" height="10" rx="5" />
+        </g>
+        <g class="drops" stroke="#4aa3e8" stroke-width="3" stroke-linecap="round">
+          <path d="M14 32l-1 4M22 31l-1 5M30 32l-1 4" />
+        </g>
+        <path
+          d="M17 19l3 1.5M29 19l-3 1.5"
+          stroke="#1d2a48"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <circle cx="19" cy="22" r="1.6" fill="#1d2a48" />
+        <circle cx="27" cy="22" r="1.6" fill="#1d2a48" />
+      }
+      @case ('comet') {
+        <path d="M2 14q12 3 20 6-9 3-20 8 7-7 0-14z" fill="#ffd86b" />
+        <path d="M27 6l3.6 8.4 9 .8-6.8 6 2 8.8-7.8-4.7-7.8 4.7 2-8.8-6.8-6 9-.8z" fill="#ffb52e" />
+        <circle cx="25" cy="18.5" r="1.5" fill="#5a3a00" />
+        <circle cx="30" cy="18.5" r="1.5" fill="#5a3a00" />
+      }
+      @case ('flame') {
+        <path
+          class="flick"
+          d="M20 1q3 8 9 13 6 7 2 16-4 8-11 8T9 30q-4-9 3-16 2 4 4 4-1-9 4-17z"
+          fill="#f2582c"
+        />
+        <path class="flick" d="M20 15q7 7 6 14-1 7-6 7t-6-6q-1-6 6-15z" fill="#ffb52e" />
+        <circle cx="17" cy="28" r="1.7" fill="#5a1d00" />
+        <circle cx="23" cy="28" r="1.7" fill="#5a1d00" />
+      }
+      @case ('monster') {
+        <path d="M9 12L5 3l9 5zM31 12l4-9-9 5z" fill="#ffd86b" />
+        <path d="M20 6c10 0 15 7 15 16S30 37 20 37 5 31 5 22 10 6 20 6z" fill="#e2433f" />
+        <ellipse cx="20" cy="29" rx="9" ry="6" fill="#f59a7d" />
+        <circle cx="14.5" cy="18" r="4.6" fill="#fff" />
+        <circle cx="26" cy="18" r="4.6" fill="#fff" />
+        <circle cx="16" cy="18.5" r="2.1" fill="#26121a" />
+        <circle cx="27.5" cy="18.5" r="2.1" fill="#26121a" />
+        <path d="M9 12l8 3M31 12l-8 3" stroke="#7c1420" stroke-width="2.6" stroke-linecap="round" />
+        <path class="flick" d="M12 26h16q-1 7-8 7t-8-7z" fill="#5a0f1c" />
+        <path d="M14 26l2 3 2-3M22 26l2 3 2-3" fill="#fff" />
+      }
+      @case ('moon') {
+        <path d="M25 3a17 17 0 1 0 12 25A15 15 0 0 1 25 3z" fill="#f6d878" />
+        <path
+          d="M13 22q3 3 6 0"
+          stroke="#7a5a10"
+          stroke-width="2"
+          fill="none"
+          stroke-linecap="round"
+        />
+        <path
+          d="M28 8h7l-7 8h7"
+          stroke="#fff"
+          stroke-width="2.6"
+          fill="none"
+          stroke-linejoin="round"
+        />
+      }
+      @case ('sand') {
+        <path d="M9 3h22M9 37h22" stroke="#a06a2c" stroke-width="4" stroke-linecap="round" />
+        <path d="M12 5h16q0 10-6 15 6 5 6 15H12q0-10 6-15-6-5-6-15z" fill="#e9f4fb" />
+        <path d="M14 12h12q-2 5-6 8-4-3-6-8zM13 35q1-6 7-8 6 2 7 8z" fill="#f2b544" />
+        <path d="M20 19v10" stroke="#f2b544" stroke-width="2" />
+      }
+      @case ('snow') {
+        <g fill="#d5e3f5">
+          <circle cx="13" cy="17" r="8" />
+          <circle cx="23" cy="13" r="10" />
+          <circle cx="31" cy="19" r="7" />
+          <rect x="7" y="16" width="30" height="10" rx="5" />
+        </g>
+        <g class="drops" fill="#fff" stroke="#8fb4dd">
+          <circle cx="12" cy="32" r="2.6" />
+          <circle cx="21" cy="34" r="2.6" />
+          <circle cx="30" cy="32" r="2.6" />
+        </g>
+        <circle cx="19" cy="19" r="1.6" fill="#31507c" />
+        <circle cx="27" cy="19" r="1.6" fill="#31507c" />
+      }
+      @case ('steps') {
+        <path d="M10 9h9l3 14 10 3q5 2 4 8H10z" fill="#c2552f" />
+        <path d="M8 34h29v4H8z" fill="#5b2c1a" />
+        <path d="M21 17l4-2M22 21l4-2" stroke="#ffe9c9" stroke-width="2" stroke-linecap="round" />
+        <path
+          class="gust"
+          d="M1 15h6M0 22h6M1 29h5"
+          stroke="#fff"
+          stroke-width="2.4"
+          stroke-linecap="round"
+        />
+      }
+      @case ('train') {
+        <path d="M3 15h13v17H3z" fill="#c33a4c" />
+        <path d="M6 18h7v6H6z" fill="#d8f0ff" />
+        <path d="M16 20h17q4 0 4 6v6H16z" fill="#2f8f63" />
+        <path d="M27 11h6v9h-6z" fill="#27455e" />
+        <path d="M2 12h16v4H2z" fill="#7c2130" />
+        <g fill="#27455e" stroke="#f6d878" stroke-width="2">
+          <circle cx="9" cy="33" r="4.4" />
+          <circle cx="20" cy="33" r="4.4" />
+          <circle cx="31" cy="33" r="4.4" />
+        </g>
+        <g class="gust" fill="#fff">
+          <circle cx="27" cy="6" r="3.4" />
+          <circle cx="20" cy="4" r="2.6" />
+        </g>
+      }
+      @case ('wave') {
+        <path d="M2 36Q2 12 21 7q14-3 16 9-7-5-11 0-4 6 5 9 3 6 8 11z" fill="#2f8fd0" />
+        <path d="M8 36q0-16 14-20-4 9 5 13 3 4 6 7z" fill="#7ccaf0" />
+        <g fill="#fff">
+          <circle cx="35" cy="17" r="3.4" />
+          <circle cx="29" cy="12" r="3" />
+          <circle cx="37" cy="23" r="2" />
+        </g>
+      }
+      @case ('wind') {
+        <g class="gust" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round">
+          <path d="M3 14h20q7 0 7-5t-5-5-5 4" />
+          <path d="M3 22h28q6 0 6 6t-6 5-5-4" />
+          <path d="M6 30h12" />
+        </g>
+      }
+      @case ('yawn') {
+        <circle cx="20" cy="21" r="16" fill="#f2b36b" />
+        <path
+          d="M9 17q3 3 7 0M24 17q3 3 7 0"
+          stroke="#5b2c1a"
+          stroke-width="2.4"
+          fill="none"
+          stroke-linecap="round"
+        />
+        <ellipse class="flick" cx="20" cy="28" rx="5.5" ry="6.5" fill="#6d1f2b" />
+        <path
+          d="M31 3h6l-6 7h6"
+          stroke="#fff"
+          stroke-width="2.4"
+          fill="none"
+          stroke-linejoin="round"
+        />
+      }
+    }
+  </svg>`,
+  styles: `
+    :host {
+      display: block;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .legs,
+    .smile {
+      fill: none;
+      stroke: #4a3026;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+    }
+    .smile {
+      stroke: #f1c9b2;
+      stroke-width: 1.6;
+    }
+    .flick {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .flick {
+        animation: figure-flick 0.45s ease-in-out infinite alternate;
+      }
+      .gust {
+        animation: figure-gust 0.6s ease-in-out infinite alternate;
+      }
+      .drops {
+        animation: figure-drops 0.5s linear infinite;
+      }
+    }
+    :host-context(.calm-motion) .flick,
+    :host-context(.calm-motion) .gust,
+    :host-context(.calm-motion) .drops {
+      animation: none;
+    }
+    @keyframes figure-flick {
+      to {
+        transform: scale(0.88, 1.1);
+      }
+    }
+    @keyframes figure-gust {
+      to {
+        transform: translateX(-3px);
+      }
+    }
+    @keyframes figure-drops {
+      from {
+        transform: translateY(-3px);
+      }
+      to {
+        transform: translateY(3px);
+      }
+    }
+  `,
+})
+export class TimeFigure {
+  readonly kind = input.required<TimeFigureKind>();
+}

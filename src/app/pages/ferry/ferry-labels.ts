@@ -12,9 +12,7 @@ const SMALL = 13;
 @Component({
   selector: 'app-ferry-labels',
   template: `
-    <span class="sign" [style.left.px]="at().sign.x" [style.top.px]="at().sign.y">{{
-      sign()
-    }}</span>
+    <span class="sign" [style.left.px]="at().sign.x" [style.top.px]="signTop()">{{ sign() }}</span>
     @for (one of seats(); track one.key) {
       <span
         class="seats"
@@ -80,6 +78,12 @@ const SMALL = 13;
 export class FerryLabels {
   readonly frame = input.required<FerryFrame>();
   readonly sign = input.required<string>();
+  /** The time track lies across the top: the sign stands below it. */
+  readonly timed = input(false);
+  protected readonly signTop = computed(() => {
+    const { sign, height } = this.at();
+    return this.timed() ? Math.max(sign.y, height < 320 ? 56 : 72) : sign.y;
+  });
   readonly width = input(0);
   readonly height = input(0);
 

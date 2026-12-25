@@ -17,7 +17,7 @@ import { Icon } from '@feenland/ui';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { Battle, gemsFor } from './battle';
-import { castleFrame, CastleFrame } from './castle-frame';
+import { castleFrame, CastleFrame, OPEN_ROOM, Room } from './castle-frame';
 import { GemPouch } from './gem-pouch';
 import { TOTAL_WAVES } from './waves';
 import { gameText, GameMessageKey } from './game-messages';
@@ -37,6 +37,8 @@ export class BattleScene {
   readonly stageLabel = input('');
   /** How close the thinking timer is to running out: 0 (no hurry) to 1 (time is up). */
   readonly pressure = input(0);
+  /** What the page lays over the scene: the battle stays clear of it. */
+  readonly room = input<Room>(OPEN_ROOM);
   protected readonly i = inject(LocaleService);
   /** The player's avatar defends the castle (issue #541). */
   protected readonly avatar = inject(Hero).avatar;
@@ -110,6 +112,7 @@ export class BattleScene {
       badge: this.encounter().question ? '?' : this.i.format(this.encounter().energy),
       pressure: this.pressure(),
       hero: this.avatar(),
+      room: this.room(),
     }),
   );
   protected t(key: GameMessageKey, values: Record<string, number> = {}) {

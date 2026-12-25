@@ -1,14 +1,17 @@
 import {
+  type BufferGeometry,
   CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
+  Float32BufferAttribute,
   Group,
   InstancedMesh,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
+  PlaneGeometry,
   Shape,
   SphereGeometry,
   SRGBColorSpace,
@@ -404,4 +407,65 @@ export function seaTexture(): CanvasTexture {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
+}
+
+/**
+ * The bottom of the harbour: a hilly sandbank of one by one, in the plane's own space, so that
+ * islands come up while the water falls. Hollows are darker, as wet sand is.
+ */
+export function sandGeometry(): BufferGeometry {
+  const sand = new PlaneGeometry(1, 1, 56, 56);
+  const at = sand.getAttribute('position');
+  const colors: number[] = [];
+  const dry = new Color('#f3dca6');
+  const wet = new Color('#d2ac6e');
+  const mix = new Color();
+  for (let n = 0; n < at.count; n++) {
+    const x = at.getX(n) * 26;
+    const y = at.getY(n) * 26;
+    const hill =
+      Math.sin(x * 0.9 + Math.sin(y * 0.6) * 1.3) * 0.5 +
+      Math.sin(y * 1.25 - x * 0.35) * 0.35 +
+      Math.sin((x + y) * 2.7) * 0.15;
+    at.setZ(n, hill * 0.13);
+    mix.lerpColors(wet, dry, Math.min(1, Math.max(0, hill * 0.6 + 0.55)));
+    colors.push(mix.r, mix.g, mix.b);
+  }
+  sand.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  sand.computeVertexNormals();
+  return sand;
+}
+
+/** A crab, about two wide: it comes out when the water is gone. */
+export function makeCrab(kit: Kit): Mesh {
+  return kit.bake('crab', () => {
+    const crab = new Group();
+    const shell = kit.mat('#e2553d');
+    const dark = kit.mat('#b53a28');
+    crab.add(kit.blob(shell, 0.8, 0.5, 0.58, 0, 0.55, 0));
+    for (const side of [-1, 1]) {
+      for (let n = 0; n < 3; n++)
+        crab.add(
+          kit.rod(
+            dark,
+            new Vector3(side * 0.55, 0.45, (n - 1) * 0.3),
+            new Vector3(side * 1.1, 0.02, (n - 1) * 0.42),
+            0.07,
+          ),
+        );
+      crab.add(
+        kit.rod(shell, new Vector3(side * 0.6, 0.6, 0.3), new Vector3(side * 1.1, 0.95, 0.5), 0.1),
+        kit.blob(shell, 0.3, 0.24, 0.18, side * 1.18, 1.15, 0.52),
+        kit.rod(
+          dark,
+          new Vector3(side * 0.24, 0.9, 0.35),
+          new Vector3(side * 0.26, 1.2, 0.42),
+          0.05,
+        ),
+        kit.blob(kit.mat('#fffaf0'), 0.17, 0.17, 0.17, side * 0.26, 1.28, 0.44),
+        kit.blob(kit.mat('#26202c'), 0.08, 0.08, 0.08, side * 0.26, 1.29, 0.59),
+      );
+    }
+    return crab;
+  });
 }

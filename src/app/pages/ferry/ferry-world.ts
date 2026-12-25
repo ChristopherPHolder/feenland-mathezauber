@@ -49,12 +49,14 @@ import {
 import {
   DECK,
   Flock,
+  makeCrab,
   makeDrift,
   makeFerry,
   makeFir,
   makeIce,
   makeIgloo,
   makePassenger,
+  sandGeometry,
   seaTexture,
 } from './ferry-models';
 import { scarfOf } from './ferry-penguin';
@@ -64,6 +66,11 @@ const MOST = 100;
 /** The sea lies this far below the ice. */
 const SEA = -0.16;
 const LAMPS = 24;
+/** How far the water falls until it is out, and how deep the sand lies (it is a little hilly). */
+const EBB = 0.5;
+const SAND = -0.46;
+/** The last part of the time, when the water sloshes about. */
+const RESTLESS = 0.75;
 
 interface Spot3 {
   readonly x: number;
@@ -113,6 +120,13 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
   private readonly sky = new HemisphereLight('#ffffff', '#a9d7ee', 1.15);
   private readonly seaMaterial = new MeshStandardMaterial({ map: seaTexture(), roughness: 0.55 });
   private readonly sea = new SolidMesh(new PlaneGeometry(1, 1), this.seaMaterial);
+  private readonly sandMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  private readonly sand = new SolidMesh(sandGeometry(), this.sandMaterial);
+  private readonly crabs: Mesh[] = [];
+  /** How far the tide has gone out: 0 full, 1 out. */
+  private ebb = 0;
+  private stranded = false;
+  private strandedAt = -10;
   private readonly birds: Bird[] = Array.from({ length: MOST }, () => ({
     key: '',
     x: 0,
@@ -127,6 +141,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
   private readonly dummy = new Object3D();
   private readonly white = new Color('#ffffff');
   private readonly lamp = new Color('#ffcf5a');
+  private readonly dust = new Color('#f4dca4');
   private readonly misses = new EventCounter();
   private readonly noon = new Color('#fff4dc');
   private readonly moon = new Color('#a9b8f5');
@@ -159,7 +174,15 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     this.sea.rotation.x = -Math.PI / 2;
     this.sea.position.y = SEA;
     this.sea.receiveShadow = true;
-    scene.add(this.sky, this.sea, this.land, this.fleet, this.fx);
+    this.sand.rotation.x = -Math.PI / 2;
+    this.sand.receiveShadow = true;
+    for (let n = 0; n < 3; n++) {
+      const crab = makeCrab(this.kit);
+      crab.castShadow = true;
+      crab.visible = false;
+      this.crabs.push(crab);
+    }
+    scene.add(this.sky, this.sand, this.sea, this.land, this.fleet, this.fx, ...this.crabs);
     scene.add(this.flock.birds, this.flock.scarves);
   }
 
@@ -427,6 +450,15 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     const deepBy = point(0, height).z - point(0, 0).z;
     this.sea.position.set(middle.x, SEA, middle.z);
     this.sea.scale.set(wideBy * 1.5, deepBy * 1.5, 1);
+    this.sand.position.set(middle.x, SAND, middle.z);
+    this.sand.scale.set(wideBy * 1.5, deepBy * 1.5, 1);
+    this.crabs.forEach((crab, n) => {
+      const { x, y } = at.lanes[Math.min(n, at.lanes.length - 1)]!;
+      const spot = ground(at, { x, y });
+      crab.position.set(spot.x, SAND, spot.z);
+      crab.scale.setScalar(Math.max(9, Math.min(width, height) * 0.032) * spot.unit);
+      crab.userData['home'] = spot.x;
+    });
     const reach = Math.max(wideBy, deepBy) * 0.75;
     const { camera } = this.sun.shadow;
     Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach });
@@ -441,6 +473,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     const { frame, at, calm } = this;
     if (!frame || !at) return;
     this.light(frame, dt);
+    this.tide(frame, dt, t);
     this.floatBerths(frame, t);
     this.boats.forEach((boat, n) => this.float(boat, n, t));
     const { birds, scarves } = this.flock;
@@ -465,6 +498,64 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     seaMaterial.color.lerpColors(this.seaDay, this.seaNight, dusk);
   }
 
+  /**
+   * The time as the tide: the water falls, sandbanks come up, and when it is out the ferries lie
+   * on the sand and the crabs come out. A right answer brings the water back in one big wave.
+   */
+  private tide(frame: FerryFrame, dt: number, t: number) {
+    const { calm, sea } = this;
+    const goal = frame.tide === null ? 0 : 1 - frame.tide;
+    const back = goal < this.ebb;
+    this.ebb = calm ? goal : approach(this.ebb, goal, back ? 5 : 3, dt);
+    const out = frame.tide === 0;
+    if (out !== this.stranded) {
+      this.stranded = out;
+      this.strandedAt = t;
+      if (out && !calm) for (const boat of [...this.boats, ...this.berths]) this.thud(boat);
+    }
+    const slosh =
+      calm || out || goal < RESTLESS
+        ? 0
+        : Math.sin(t * 6) * 0.035 * ((goal - RESTLESS) / (1 - RESTLESS));
+    sea.position.y = SEA - this.ebb * EBB + slosh;
+    sea.visible = this.ebb < 0.995;
+    this.crabs.forEach((crab, n) => {
+      const since = t - this.strandedAt - 0.3 - n * 0.35;
+      crab.visible = out && (calm || since > 0);
+      if (!crab.visible || calm) return;
+      const home = crab.userData['home'] as number;
+      const walk = since * (n % 2 ? -1.1 : 1.1);
+      crab.position.x = home + Math.sin(walk) * crab.scale.x * 5;
+      crab.position.y = SAND + 0.02 + Math.abs(Math.sin(since * 13)) * crab.scale.x * 0.25;
+      crab.rotation.z = Math.sin(since * 13) * 0.12;
+    });
+  }
+  /** The height a ferry floats at: on the water, or on the sand when there is none left. */
+  private afloat(): number {
+    return Math.max(SAND + 0.08, this.sea.position.y);
+  }
+  /** Aground, a ferry leans to one side. */
+  private lean(n: number, t: number): number {
+    if (!this.stranded) return 0;
+    const k = this.calm ? 1 : easeOutBack(clamp01((t - this.strandedAt) / 0.5));
+    return (n % 2 ? -1 : 1) * 0.13 * k;
+  }
+  private thud({ x, z, s, seats, root }: Boat) {
+    if (!root.visible) return;
+    const { width } = ferrySize(seats || 10);
+    const spec = this.fx.spec.reset();
+    spec.shape = ParticleShape.Puff;
+    spec.life = 0.7;
+    spec.size = 0.7 * s;
+    spec.grow = 1;
+    spec.cover = 0.9;
+    spec.color.copy(this.dust);
+    for (let n = 0; n < 8; n++) {
+      const side = (n / 7 - 0.5) * width * s;
+      this.fx.emit(x + side, SAND + 0.1, z + 0.8 * s, side * 0.8, 0.5 * s, 0.7 * s);
+    }
+  }
+
   private floatBerths(frame: FerryFrame, t: number) {
     const { calm } = this;
     // The place at the quay is taken by the ferry that fills up right now.
@@ -486,13 +577,18 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
       boat.root.visible = scale > 0.01;
       const called = frame.called === null || frame.called === n;
       const nudge = called && !calm ? shake(t, this.missAt, MISS_SECONDS, 0.12) * boat.to.s : 0;
-      boat.root.position.set(boat.to.x + nudge, SEA + this.swell(n + 3, t) * boat.to.s, boat.to.z);
+      boat.root.position.set(
+        boat.to.x + nudge,
+        this.afloat() + this.swell(n + 3, t) * boat.to.s,
+        boat.to.z,
+      );
       boat.root.scale.setScalar(Math.max(0.001, scale));
-      boat.root.rotation.z = calm ? 0 : Math.sin(t * 1.1 + n) * 0.012;
+      boat.root.rotation.z = this.lean(n, t) + (calm ? 0 : Math.sin(t * 1.1 + n) * 0.012);
     });
   }
   private swell(n: number, t: number): number {
-    return this.calm ? 0 : Math.sin(t * 1.5 + n * 1.3) * 0.035;
+    if (this.calm || this.stranded) return 0;
+    return Math.sin(t * (1.5 + this.ebb * 3) + n * 1.3) * (0.035 + this.ebb * 0.04);
   }
 
   private float(boat: Boat, n: number, t: number) {
@@ -501,10 +597,10 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     boat.x = from.x + (to.x - from.x) * k;
     boat.z = from.z + (to.z - from.z) * k;
     boat.s = from.s + (to.s - from.s) * k;
-    boat.y = SEA + this.swell(n, t) * boat.s;
+    boat.y = this.afloat() + this.swell(n, t) * boat.s;
     root.position.set(boat.x, boat.y, boat.z);
     root.scale.setScalar(boat.s);
-    root.rotation.z = this.calm ? 0 : Math.sin(t * 1.1 + n * 0.8) * 0.014;
+    root.rotation.z = this.lean(n, t) + (this.calm ? 0 : Math.sin(t * 1.1 + n * 0.8) * 0.014);
     if (k > 0.05 && k < 0.9 && !this.calm && Math.random() < 0.5) this.foam(boat);
   }
   private foam({ x, z, s, seats }: Boat) {
@@ -588,6 +684,9 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
         // Now and then somebody cannot wait any longer.
         const beat = (t * 0.45 + i * 0.373) % 7;
         if (waits && beat < 0.4) y += Math.sin((beat / 0.4) * Math.PI) * 0.16 * s;
+        // The ferries hit the sand: everybody jumps.
+        const bump = (t - this.strandedAt - (i % 5) * 0.05) / 0.45;
+        if (this.stranded && bump > 0 && bump < 1) y += Math.sin(bump * Math.PI) * 0.45 * s;
         const since = t - this.happyAt;
         if (this.happyAt > 0 && since > 0 && since < 2.6 && !waits)
           y += Math.abs(Math.sin(since * 7 + i * 0.6)) * 0.22 * s;
@@ -671,6 +770,8 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
 
   override dispose() {
     this.seaMaterial.map?.dispose();
+    this.sand.geometry.dispose();
+    this.sandMaterial.dispose();
     super.dispose();
     this.kit.dispose();
   }
