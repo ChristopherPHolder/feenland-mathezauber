@@ -918,14 +918,27 @@ const fr: Messages = {
 
 export const clockTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
+/**
+ * Spanish says the article with the hour, and one o'clock is singular. The sentences are written
+ * for the many hours ("a las {start}"), so a time in words ("las cinco") brings a second article
+ * and one o'clock needs "la": "a las cinco", "a la una y media", "ahora es la 1:05".
+ */
+function spanishHours(text: string): string {
+  return text
+    .replace(/\b(las) (?=(las?) )/gi, '')
+    .replace(/\b(l)as (?=1:)/gi, '$1a ')
+    .replace(/\bson (?=la (?:una|1:))/g, 'es ');
+}
+
 export function clockText(
   locale: Locale,
   key: ClockMessageKey,
   values: Record<string, string | number> = {},
 ): string {
-  return clockTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
+  const text = clockTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match,
   );
+  return locale === 'es' ? spanishHours(text) : text;
 }
 
 /** What the hands of `dial` (minutes after 12) show, as sentences for screen readers. */

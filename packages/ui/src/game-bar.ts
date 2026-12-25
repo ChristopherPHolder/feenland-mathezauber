@@ -87,6 +87,14 @@ import { Component, input } from '@angular/core';
         line-height: 1.2;
       }
     }
+    /* The smallest phones: the detail keeps to one line. */
+    @media (max-width: 540px) and (max-height: 640px) {
+      p {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
     @container game-bar (max-width: 420px) {
       :host {
         gap: 6px;

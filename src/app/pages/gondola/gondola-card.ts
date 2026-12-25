@@ -52,13 +52,9 @@ function seats(x: number, count: number, fresh = 0): Seat[] {
   styles: `
     :host {
       display: grid;
-      grid-template-columns: minmax(120px, 200px) 1fr;
+      grid-template-columns: minmax(110px, 5fr) 6fr;
       align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: var(--radius-surface);
-      background: var(--warm-ground);
-      border: 2px solid var(--sun);
+      gap: 12px;
     }
     svg {
       width: 100%;
@@ -66,7 +62,8 @@ function seats(x: number, count: number, fresh = 0): Seat[] {
     }
     p {
       margin: 0;
-      line-height: 1.4;
+      font-size: 15px;
+      line-height: 1.25;
     }
     .body {
       fill: #eef7ff;
@@ -102,14 +99,6 @@ function seats(x: number, count: number, fresh = 0): Seat[] {
       stroke-width: 4;
       stroke-linecap: round;
       stroke-linejoin: round;
-    }
-    @container (max-width: 380px) {
-      :host {
-        grid-template-columns: 1fr;
-      }
-      svg {
-        max-width: 220px;
-      }
     }
   `,
 })

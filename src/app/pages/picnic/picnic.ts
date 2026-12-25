@@ -218,7 +218,7 @@ export function segments(
   ],
   providers: [GameMusic, PicnicSounds],
   templateUrl: './picnic.html',
-  styleUrls: ['./picnic.css', './picnic-play.css', './picnic-work.css'],
+  styleUrls: ['./picnic.css', './picnic-play.css', './picnic-work.css', './picnic-low.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },

@@ -245,6 +245,7 @@
 .things li {
   position: absolute;
   z-index: 1;
+  container-type: inline-size;
 }
 .thing {
   position: absolute;
@@ -269,19 +270,25 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  /* A long name may reach a little into the gap beside its thing. */
-  max-width: calc(100% + 12px);
-  margin-inline: -6px;
+  max-width: 100%;
   padding: 0 5px;
   border-radius: 9px;
   background: #fffaf0f2;
-  font-size: clamp(12px, 1.9vw, 16px);
+  /* As big as its place on the shelf allows: two lines have to fit the label's height. */
+  font-size: clamp(11px, 13.3cqi, 16px);
   font-weight: 600;
   line-height: 1.05;
   text-align: center;
   text-wrap: balance;
   box-shadow: 0 1px 3px #4a342455;
   transition: opacity 0.2s ease;
+}
+/* Where a place is narrow a long name may reach a little into the gap beside its thing. */
+@container (max-width: 80px) {
+  .name {
+    max-width: calc(100% + 12px);
+    margin-inline: -6px;
+  }
 }
 .thing.is-away .name {
   opacity: 0;

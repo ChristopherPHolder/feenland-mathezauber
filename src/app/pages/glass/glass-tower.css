@@ -270,3 +270,25 @@
     grid-template-rows: minmax(0, 0.7fr) minmax(0, 1.3fr);
   }
 }
+/* A small phone upright: a hint takes the place of the task and the count, which screen readers
+   keep, so the plate stands clear of the buttons below it. */
+@media (max-width: 520px) and (max-height: 700px) {
+  .play-area[data-task='build'] {
+    grid-template-rows: minmax(0, 0.5fr) minmax(0, 1.5fr);
+  }
+  .play-area[data-task='build'] .hint {
+    padding: 5px 10px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .play-area[data-task='build'] .ask:has(~ .hint),
+  .play-area[data-task='build'] .status:has(~ .hint) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

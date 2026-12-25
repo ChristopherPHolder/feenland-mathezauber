@@ -264,7 +264,12 @@
             (off)="selectPace('off')"
           />
         }
-        @if (big() && round().phase === 'split') {
+        @if (round().card; as card) {
+          <div class="rule">
+            <p class="rule-lead">{{ t('hintLead') }}</p>
+            <app-gondola-card [card]="card" [caption]="cardCaption(card)" />
+          </div>
+        } @else if (big() && round().phase === 'split') {
           <p class="big-banner" aria-hidden="true">{{ t('bigBanner') }}</p>
         }
         @if (reward(); as reward) {
@@ -461,13 +466,6 @@
                 {{ t('next') }}<ui-icon kind="arrow" />
               </button>
             }
-          </div>
-        }
-
-        @if (round().card; as card) {
-          <div class="rule">
-            <p class="rule-lead">{{ t('hintLead') }}</p>
-            <app-gondola-card [card]="card" [caption]="cardCaption(card)" />
           </div>
         }
       </div>

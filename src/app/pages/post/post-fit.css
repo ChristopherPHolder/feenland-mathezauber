@@ -41,8 +41,18 @@
     --best: 45dvh;
   }
 }
+/* An iPhone in its browser: the plan on the desk is a little smaller, so the houses to choose from
+   are all in view. */
+@media (orientation: portrait) and (max-width: 599px) and (max-height: 780px) {
+  .plan-sheet {
+    width: min(100%, 31dvh);
+  }
+}
 /* The smallest phones: with a hint and two rows of cards the village gives up a little more. */
 @media (orientation: portrait) and (max-height: 640px) {
+  .work:has(.choices) .plan-sheet {
+    width: min(100%, 26dvh);
+  }
   .board-wrap {
     min-height: 18dvh;
   }
@@ -64,6 +74,20 @@
   .pile:has(> :nth-child(4)) .pile-card {
     width: 80px;
     height: 76px;
+  }
+}
+
+/* The smallest phone on its side: the whole plan is in view beside the village. */
+@media (orientation: landscape) and (max-height: 400px) {
+  [data-mode='plan'] .plan-sheet {
+    width: 222px;
+  }
+  .ended .plan-sheet.plan-sheet {
+    width: 140px;
+  }
+  .onwards .button {
+    min-height: 40px;
+    padding-block: 2px;
   }
 }
 
