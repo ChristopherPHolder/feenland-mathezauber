@@ -358,6 +358,32 @@ ui-number-pad.is-guided {
   font-size: 24px;
   box-shadow: 0 5px 0 #4a2e18;
 }
+.shelf-button {
+  position: relative;
+}
+/* Taken for the line: its place in the line stands on it. */
+.shelf-button.is-lined {
+  background: var(--success-ground);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--success);
+  cursor: default;
+}
+.line-at {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--success);
+  color: var(--paper);
+  font-size: 17px;
+}
+.sum.is-words {
+  font-size: clamp(22px, 6cqi, 32px);
+}
 .stepper:focus-visible,
 .regroup:focus-visible,
 .choice:focus-visible,
@@ -421,6 +447,10 @@ ui-number-pad.is-guided {
 }
 /* A phone on its side: everything compact, so the piles and the buttons stay in view. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* The sheet has the sum on it. */
+  .is-paper .scroll {
+    display: none;
+  }
   :host {
     padding-top: 6px;
     padding-bottom: 6px;
@@ -543,5 +573,42 @@ ui-number-pad.is-guided {
   }
   .written {
     --digit: 25px;
+  }
+}
+/* Numbers in a line need one row of buttons: the cave gets the rest. */
+@media (orientation: portrait) {
+  .is-line .zone {
+    --zone: 190px;
+  }
+}
+/* A small upright phone: the sheet has the sum on it, so the cave keeps its room. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .is-paper .scroll,
+  .is-paper .step {
+    display: none;
+  }
+  .is-line .zone {
+    --zone: 0;
+  }
+}
+/* The sentence keeps its two lines, so the first hint never moves the keys under a finger. */
+.is-paper .status.is-order,
+.is-line .status.is-order,
+.is-paper .status,
+.is-line .status {
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: 2.9em;
+  clip-path: none;
+  white-space: normal;
+}
+.is-paper .next {
+  padding-inline: 14px;
+}
+@media (min-width: 700px) and (min-height: 640px) {
+  .is-line .shelf-button {
+    min-height: 84px;
+    font-size: 30px;
   }
 }

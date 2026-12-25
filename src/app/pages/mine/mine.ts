@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { type Random } from '../../core/random';
 import {
   Component,
@@ -51,6 +52,7 @@ import {
   createRound,
   EMPTY,
   farShelf,
+  inLine,
   fuse,
   isMastered,
   LODE_STREAK,
@@ -84,8 +86,18 @@ import {
   writtenColumns,
 } from './mine-math';
 import { mineText, MineMessageKey } from './mine-messages';
+import {
+  checkCarry,
+  checkDigit,
+  checkPaperCrack,
+  paperColumn,
+  paperDone,
+  paperWidth,
+  type PaperWork,
+} from './mine-paper';
 import { MineScene } from './mine-scene';
 import { MineScores } from './mine-scores';
+import { MineSheet, type SheetWords } from './mine-sheet';
 import { MineSounds } from './mine-sounds';
 import { MineTreasure } from './mine-treasure';
 import { saved } from '../../core/saved';
@@ -117,6 +129,10 @@ interface Round {
   readonly choices: readonly number[];
   readonly help: MineHelp;
   readonly shelf: number | null;
+  /** On paper: the digits under the line, ones first. */
+  readonly written: readonly number[];
+  /** Numbers in a line: those tapped so far, in order. */
+  readonly lined: readonly number[];
   readonly lantern: 'none' | 'lit' | 'relit';
   readonly streak: number;
   readonly bestStreak: number;
@@ -158,6 +174,8 @@ const SEND_DELAY = 2600;
 const RELIGHT_DELAY = 1400;
 /** How long a child may wait before the next thing to tap glows again. */
 const IDLE_MS = 6000;
+/** On paper: how long the cloth stays up for a look at the gems. */
+const PEEK_MS = 4500;
 /** The lantern's last seconds: the mine tune hurries. */
 const HURRY_MS = 5000;
 const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
@@ -165,6 +183,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
 @Component({
   selector: 'app-mine',
   imports: [
+    NgTemplateOutlet,
     OutsideBook,
     CollectionRow,
     LevelRow,
@@ -182,6 +201,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
     MineDemo,
     MineTreasure,
     MineColumn,
+    MineSheet,
   ],
   providers: [GameMusic, MineSounds],
   templateUrl: './mine.html',
@@ -274,17 +294,39 @@ export class Mine {
   protected readonly working = computed(() => this.started() && this.round().phase === 'work');
   protected readonly answering = computed(() => this.started() && this.round().phase === 'answer');
   protected readonly orderLine = computed(() => orderText(this.order()));
-  protected readonly shelves = computed(() =>
-    this.kind() === 'round' ? shelvesFor(this.order()) : null,
-  );
+  protected readonly shelves = computed(() => {
+    const order = this.order();
+    return order.kind === 'round' ? shelvesFor(order) : (order.numbers ?? null);
+  });
+  /** The sum is worked out on paper, the carts under a cloth. */
+  protected readonly paper = computed(() => this.level().answer === 'paper');
+  /** The finished sheet or line stays to be looked at while its treasure rises. */
+  protected readonly showsWork = computed(() => {
+    const phase = this.round().phase;
+    return phase === 'work' || (phase === 'sent' && (this.paper() || this.kind() === 'line'));
+  });
+  /** On paper: the column the next digit goes in. */
+  protected readonly paperPlace = computed(() => paperColumn(this.work(this.round())));
+  /** On paper: the cloth is up for a look at the gems of this column. */
+  private readonly peekAt = signal<Place | null>(null);
+  protected readonly peeking = computed(() => this.peekAt() !== null);
+  protected readonly sheetWords = computed<SheetWords>(() => {
+    const name = (place: Place) => (place === 1 ? 'Bars' : 'Blocks');
+    return {
+      carry: (place) => this.t(`carry${name(place)}`),
+      crack: (place) => this.t(`paperCrack${name(place)}`),
+    };
+  });
   protected readonly pourPlace = computed(() =>
-    this.kind() === 'add' ? nextPour(this.round().other) : null,
+    this.kind() === 'add' && !this.paper() ? nextPour(this.round().other) : null,
   );
   protected readonly payPlace = computed(() =>
-    this.kind() === 'sub' ? nextPay(this.round().owe) : null,
+    this.kind() === 'sub' && !this.paper() ? nextPay(this.round().owe) : null,
   );
   /** Which film the level card and the ? show: the one for the order on the table. */
-  protected readonly demoKind = computed(() => filmFor(this.order(), this.level().places));
+  protected readonly demoKind = computed(() =>
+    filmFor(this.order(), this.level().places, this.paper()),
+  );
   /** The film's usual numbers are on screen right now: show the other ones. */
   protected readonly demoClash = computed(() => {
     const order = this.order();
@@ -301,6 +343,7 @@ export class Mine {
   protected readonly writtenAnswer = computed(() => {
     const round = this.round();
     if (round.phase === 'sent') return this.answerText();
+    if (this.paper()) return [...round.written].reverse().join('');
     return this.answering() ? round.typed : '';
   });
   protected readonly turns = computed(() => this.round().orders.length);
@@ -329,8 +372,11 @@ export class Mine {
       other: order.kind === 'add' ? round.other : null,
       column: this.pourPlace() ?? this.payPlace(),
       digits: !!this.level().digits,
+      covered: this.paper() && round.phase === 'work',
+      peek: round.phase === 'work' ? this.peekAt() : null,
       shelves: this.shelves(),
       shelf: round.shelf,
+      lined: round.lined,
       phase: this.started() ? round.phase : 'work',
       treasure: order.treasure,
       royal: order.royal,
@@ -387,6 +433,7 @@ export class Mine {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private relightTimer?: ReturnType<typeof setTimeout>;
+  private peekTimer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -456,6 +503,7 @@ export class Mine {
   }
   protected stepText() {
     const phase = this.round().phase;
+    if (this.paper()) return this.t('stepPaper');
     if (phase === 'answer') return this.t('stepAnswer');
     switch (this.kind()) {
       case 'build':
@@ -466,9 +514,16 @@ export class Mine {
         return this.t(this.pourPlace() === null ? 'stepCount' : 'stepPour');
       case 'sub':
         return this.t('stepPay');
+      // The scroll says which end comes first.
+      case 'line':
+        return '';
       default:
         return this.t('stepRound');
     }
+  }
+  /** Numbers in a line: which end comes first. */
+  protected lineText() {
+    return this.t(this.order().b > 0 ? 'lineUp' : 'lineDown');
   }
   protected mainLabel() {
     const pour = this.pourPlace();
@@ -531,9 +586,10 @@ export class Mine {
       add: 'orderAdd',
       sub: 'orderSub',
       round: order.b === 10 ? 'orderRoundTen' : 'orderRoundHundred',
+      line: order.b > 0 ? 'orderLineUp' : 'orderLineDown',
     };
     this.status.set({
-      key: keys[order.kind],
+      key: this.paper() ? 'orderPaper' : keys[order.kind],
       values,
       extras: order.comeback ? ['comebackLine'] : order.royal ? ['royalLine'] : [],
     });
@@ -669,9 +725,11 @@ export class Mine {
   protected crackPile(place: Place) {
     const round = this.round();
     if (!this.working()) return;
-    const paying = nextPay(round.owe);
+    const paying = this.paper() ? this.paperPlace() : nextPay(round.owe);
     if (paying === null) return;
-    const check = checkCrack(round.cart, round.owe, paying, place);
+    const check = this.paper()
+      ? checkPaperCrack(this.work(round), place)
+      : checkCrack(round.cart, round.owe, paying, place);
     if (check !== 'ok') {
       const keys = {
         empty: this.upKey(place, 'crackEmpty'),
@@ -700,6 +758,121 @@ export class Mine {
     });
     this.status.set({ key: this.pileKey(place, 'cracked') });
     this.sounds.play('crack');
+  }
+
+  // On paper
+
+  private work(round: Round): PaperWork {
+    return { ...round, kind: this.kind() === 'add' ? 'add' : 'sub' };
+  }
+
+  /** A digit under the lit column. */
+  protected writeDigit(digit: number) {
+    const round = this.round();
+    if (!this.working() || !this.paper()) return;
+    const work = this.work(round);
+    if (round.written.length >= paperWidth(this.order())) return;
+    const place = paperColumn(work);
+    const check = checkDigit(work, digit);
+    switch (check) {
+      case 'ok':
+        break;
+      case 'short':
+        return this.slip(
+          { kind: 'shimmer', place: Math.min(this.places() - 1, place + 1) as Place },
+          this.upKey(place, 'short'),
+        );
+      case 'carryFirst':
+        return this.slip(NO_HELP, 'carryFirst');
+      default:
+        return this.slip(NO_HELP, check === 'wrong' ? 'wrongDigit' : check);
+    }
+    this.touch();
+    const adding = work.kind === 'add';
+    const next: Round = {
+      ...round,
+      cart: this.withPile(
+        round.cart,
+        place,
+        round.cart[place] + (adding ? round.other[place] : -round.owe[place]),
+      ),
+      other: this.withPile(round.other, place, 0),
+      owe: this.withPile(round.owe, place, 0),
+      written: [...round.written, digit],
+      help: NO_HELP,
+      taps: round.taps + 1,
+      lastPlace: place,
+    };
+    this.round.set(next);
+    this.sounds.play('clink', place);
+    this.closePeek();
+    if (paperDone(this.work(next), this.order())) return this.send();
+    this.status.set({ key: 'wroteDigit' });
+  }
+
+  /** A small 1 over column `to`: the ten of the column to its right goes up. */
+  protected carryTo(to: Place) {
+    const round = this.round();
+    if (!this.working()) return;
+    const work = this.work(round);
+    const check = checkCarry(work, to);
+    if (check === 'done') return;
+    if (check !== 'ok') {
+      this.slip(NO_HELP, check === 'later' ? 'paperLater' : 'noTen');
+      return;
+    }
+    this.touch();
+    const from = (to - 1) as Place;
+    const poured = this.withPile(round.cart, from, round.cart[from] + round.other[from]);
+    this.round.set({
+      ...round,
+      cart: fuse(poured, from),
+      other: this.withPile(round.other, from, 0),
+      fusedAt: this.withPile(round.fusedAt, from, 1),
+      help: NO_HELP,
+      fuses: round.fuses + 1,
+      regroups: round.regroups + 1,
+      lastPlace: from,
+    });
+    this.status.set({ key: 'carried' });
+    this.sounds.play('fuse');
+  }
+
+  /** The cloth lifts from the column being worked on, for a moment. */
+  protected peek() {
+    if (!this.working()) return;
+    if (this.peeking()) return this.closePeek();
+    this.touch();
+    this.peekAt.set(this.paperPlace());
+    this.status.set({ key: 'peekOpen' });
+    this.sounds.play('tick');
+    this.peekTimer = setTimeout(() => this.peekAt.set(null), PEEK_MS);
+  }
+
+  private closePeek() {
+    clearTimeout(this.peekTimer);
+    this.peekAt.set(null);
+  }
+
+  // Numbers in a line
+
+  /** The next number for the line; the cart shows the piles of the number tapped. */
+  protected pickLine(n: number) {
+    const round = this.round();
+    if (!this.working() || round.lined.includes(n)) return;
+    const wanted = inLine(this.order());
+    const shown = { ...round, cart: pilesOf(n) };
+    if (n !== wanted[round.lined.length]) {
+      this.round.set(shown);
+      this.slip(NO_HELP, 'lineSlip', true);
+      return;
+    }
+    this.touch();
+    const lined = [...round.lined, n];
+    this.round.set({ ...shown, lined, help: NO_HELP, taps: round.taps + 1 });
+    this.sounds.play('clink', Math.min(2, round.lined.length));
+    if (lined.length === wanted.length) this.send();
+    else this.status.set({ key: 'lineNext' });
   }
 
   // Answering
@@ -792,6 +965,7 @@ export class Mine {
   private send() {
     const round = this.round();
     const order = this.order();
+    this.closePeek();
     this.lamp.stop();
     this.stopIdle();
     clearTimeout(this.relightTimer);
@@ -851,7 +1025,14 @@ export class Mine {
     if (comes) extras.push('comesBack');
     const kind = order.kind;
     this.status.set({
-      key: kind === 'build' ? 'rightBuild' : kind === 'round' ? 'rightRound' : 'rightSum',
+      key:
+        kind === 'build'
+          ? 'rightBuild'
+          : kind === 'round'
+            ? 'rightRound'
+            : kind === 'line'
+              ? 'rightLine'
+              : 'rightSum',
       values: {
         n: order.a,
         sum: orderText(order),
@@ -911,26 +1092,29 @@ export class Mine {
     this.stopIdle();
     clearTimeout(this.timer);
     clearTimeout(this.relightTimer);
+    this.closePeek();
     this.lamp.stop();
   }
 
-  /** Digits type the answer; Enter sends it. */
+  /** Digits type the answer, or go under the lit column on paper; Enter sends it. */
   protected onKey(event: KeyboardEvent) {
     if (
       event.repeat ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      !this.answering() ||
       this.coaching() ||
-      this.level().answer !== 'pad'
+      !(this.paper() ? this.working() : this.answering() && this.level().answer === 'pad')
     )
       return;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('textarea, select, input')) return;
     if (/^\d$/.test(event.key)) {
       event.preventDefault();
-      this.typeDigit(Number(event.key));
+      if (this.paper()) this.writeDigit(Number(event.key));
+      else this.typeDigit(Number(event.key));
+    } else if (this.paper()) {
+      return;
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       this.eraseDigit();
@@ -992,7 +1176,9 @@ export class Mine {
   private focusWork() {
     requestAnimationFrame(() =>
       this.host.nativeElement
-        .querySelector<HTMLElement>('.work-zone .main, .work-zone button:not([disabled])')
+        .querySelector<HTMLElement>(
+          '.work-zone .main, .work-zone .keys button, .work-zone button:not([disabled])',
+        )
         ?.focus({ preventScroll: true }),
     );
   }
@@ -1028,6 +1214,8 @@ export class Mine {
       choices: [],
       help: NO_HELP,
       shelf: null,
+      written: [],
+      lined: [],
       lantern: 'none',
       gain: 0,
       badges: [],
@@ -1050,6 +1238,8 @@ export class Mine {
       choices: [],
       help: NO_HELP,
       shelf: null,
+      written: [],
+      lined: [],
       lantern: 'none',
       streak: 0,
       bestStreak: 0,

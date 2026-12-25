@@ -4,6 +4,7 @@ import {
   CapsuleGeometry,
   ConeGeometry,
   CylinderGeometry,
+  DoubleSide,
   Group,
   IcosahedronGeometry,
   LatheGeometry,
@@ -13,6 +14,7 @@ import {
   MeshStandardMaterialParameters,
   Object3D,
   OctahedronGeometry,
+  PlaneGeometry,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -128,6 +130,35 @@ export class MineKit {
 }
 
 /**
+ * One flap of the cloth: lumpy over the pile, hanging over the front rim. Its origin is the
+ * middle of its back edge, so it is pulled back like a curtain. The hem is the strip along the front.
+ */
+function clothGeometry(place: number, hem: boolean): BufferGeometry {
+  const depth = CART.depth + 0.2;
+  const drop = 0.24;
+  const geometry = new PlaneGeometry(1, 1, 14, hem ? 2 : 18);
+  const at = geometry.attributes['position'];
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i);
+    // Along the cloth from the back rim (0) over the pile to the front rim (1) and down it.
+    const run = hem ? 1.14 + (at.getY(i) + 0.5) * 0.05 : (at.getY(i) + 0.5) * 1.14;
+    const over = Math.min(1, run);
+    const v = over * 2 - 1;
+    const dome = (1 - Math.abs(u * 2) ** 5) * (1 - Math.abs(v) ** 5);
+    const folds = Math.sin(u * 17 + place * 2) * 0.018 + Math.sin(v * 6 + u * 5 + place) * 0.03;
+    const hang = ((run - over) / 0.14) * drop;
+    at.setXYZ(
+      i,
+      u * CART.room,
+      dome * (0.52 + folds) - hang,
+      over * depth + (hang ? 0.03 + Math.sin(u * 19 + place) * 0.025 : 0),
+    );
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
  * A wooden mine cart with iron bands, open on top, with one compartment per pile: blocks on
  * the left, bars in the middle, gems on the right, like the digits of a number. `items` is
  * where pile items sit; its origin is the floor of the cart's middle.
@@ -140,6 +171,8 @@ export class Cart {
   readonly wheels: Mesh[] = [];
   /** Glowing frames on top of each compartment: the pile being poured or paid. */
   readonly frames: Mesh[] = [];
+  /** On paper: one flap of cloth over each compartment, ones first, hinged at the back rim. */
+  readonly cloths: Group[] = [];
   readonly width: number;
 
   constructor(
@@ -215,6 +248,27 @@ export class Cart {
         this.wheels.push(wheel as unknown as Mesh);
         this.root.add(wheel);
       }
+    }
+  }
+
+  /** Lays the cloth over the cart, made the first time it is needed. */
+  addCloth(kit: MineKit) {
+    if (this.cloths.length) return;
+    const material = kit.mat('#4aa39a', { roughness: 0.95, side: DoubleSide });
+    const hem = kit.mat('#ffe9b8', { roughness: 0.95, side: DoubleSide });
+    for (let place = 0; place < this.places; place++) {
+      const flap = new Group();
+      flap.position.set(this.columnX(place as Place), CART.height + 0.03, -CART.depth / 2 - 0.09);
+      for (const mesh of [
+        new Mesh(clothGeometry(place, false), material),
+        new Mesh(clothGeometry(place, true), hem),
+      ]) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        flap.add(mesh);
+      }
+      this.cloths.push(flap);
+      this.body.add(flap);
     }
   }
 

@@ -5,7 +5,11 @@ import { mineLevels, ORDERS, pilesOf } from './mine-math';
 
 const film = (stage: number, index = 0) => {
   const level = mineLevels.find((one) => one.stage === stage)!;
-  return filmFor(level.make(seeded(stage * 10 + index), index), level.places);
+  return filmFor(
+    level.make(seeded(stage * 10 + index), index),
+    level.places,
+    level.answer === 'paper',
+  );
 };
 
 describe('the film of an order', () => {
@@ -35,6 +39,7 @@ describe('the film of an order', () => {
       'round',
     ]);
     expect([0, 1].map((index) => film(13, index))).toEqual(['bigAdd', 'bigSub']);
+    expect([14, 15, 16].map((stage) => film(stage))).toEqual(['paperAdd', 'paperSub', 'line']);
   });
 
   it('ends with the right number in the cart, for both sets of numbers', () => {
@@ -48,6 +53,9 @@ describe('the film of an order', () => {
       sub: [27, 35],
       bigSub: [183, 275],
       round: [47, 63],
+      paperAdd: [383, 385],
+      paperSub: [324, 216],
+      line: [340, 540],
     };
     for (const kind of Object.keys(answers) as DemoKind[])
       expect([filmAnswer(kind, false), filmAnswer(kind, true)], kind).toEqual(answers[kind]);
@@ -60,5 +68,7 @@ describe('the film of an order', () => {
     expect(MineDemo.clashes('step', 243, -10)).toBe(false);
     expect(MineDemo.clashes('bigSub', 235, 52)).toBe(true);
     expect(MineDemo.clashes('bigSub', 235, 51)).toBe(false);
+    expect(MineDemo.clashes('line', 430, -1)).toBe(true);
+    expect(MineDemo.clashes('line', 523, 1)).toBe(false);
   });
 });

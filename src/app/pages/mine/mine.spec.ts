@@ -104,8 +104,8 @@ describe('The Gem Mine', () => {
   it('opens on the level card with the film, the lantern choice and the treasure room', () => {
     const fixture = setup('mine-5');
     const host = element(fixture);
-    expect(host.querySelectorAll('.ui-level')).toHaveLength(13);
-    expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('5');
+    expect(host.querySelectorAll('.ui-level')).toHaveLength(16);
+    expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('6');
     expect(host.querySelector('app-mine-demo')).not.toBeNull();
     expect(host.querySelectorAll('.ui-pace-card')).toHaveLength(4);
     expect(host.querySelectorAll('.room-slot')).toHaveLength(12);
@@ -314,6 +314,95 @@ describe('The Gem Mine', () => {
     for (const digit of ['9', '9', '9']) press(fixture, digit);
     press(fixture, en.ok);
     expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  const written = (fixture: ComponentFixture<Mine>) =>
+    [...element(fixture).querySelectorAll('app-mine-sheet .answer')]
+      .map((cell) => cell.textContent!.trim())
+      .join('');
+
+  it('adds on paper: each digit under its column, and the ten goes up by hand', () => {
+    const fixture = setup('mine-14');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 148, b: 235 });
+    expect(status(fixture)).toContain('148 + 235');
+    // The 1 of 13 belongs above the tens, and the other digit is written first or after it.
+    press(fixture, '1');
+    expect(status(fixture)).toBe(en.onesOnly);
+    press(fixture, '3');
+    expect(written(fixture)).toBe('3');
+    expect(status(fixture)).toBe(en.wroteDigit);
+    press(fixture, '7');
+    expect(status(fixture)).toBe(en.carryFirst);
+    // Asking for the ten never says which column it goes above.
+    expect(element(fixture).querySelector('app-mine-sheet .is-shimmer')).toBeNull();
+    press(fixture, en.carryBlocks);
+    expect(status(fixture)).toBe(en.noTen);
+    press(fixture, en.carryBars);
+    press(fixture, '7');
+    expect(status(fixture)).toBe(en.forgotCarry);
+    press(fixture, '8');
+    press(fixture, '3');
+    expect(written(fixture)).toBe('383');
+    expect(internals(fixture).round().phase).toBe('sent');
+    expect(status(fixture)).toContain('148 + 235 = 383');
+  });
+
+  it('takes away on paper, a digit to the left giving ten, also through a zero', () => {
+    const fixture = setup('mine-15');
+    start(fixture);
+    useOrder(fixture, { kind: 'sub', a: 403, b: 128 });
+    press(fixture, '5');
+    expect(status(fixture)).toBe(en.shortGems);
+    expect(written(fixture)).toBe('');
+    press(fixture, en.paperCrackBars);
+    expect(status(fixture)).toBe(en.crackEmptyBars);
+    press(fixture, en.paperCrackBlocks);
+    press(fixture, en.paperCrackBars);
+    expect(cart(fixture)).toEqual([13, 9, 3, 0]);
+    for (const digit of ['5', '7', '2']) press(fixture, digit);
+    expect(written(fixture)).toBe('275');
+    expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  it('lifts the cloth from the column being worked on for a moment only', () => {
+    const fixture = setup('mine-14');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 148, b: 235 });
+    const gems = () => element(fixture).querySelectorAll('app-mine-scene .gem').length;
+    expect(gems()).toBe(0);
+    press(fixture, en.peek);
+    expect(gems()).toBe(13);
+    expect(element(fixture).querySelectorAll('app-mine-scene .bar')).toHaveLength(0);
+    step(fixture, 6000);
+    expect(gems()).toBe(0);
+  });
+
+  it('takes the digits of the paper sum from the keyboard', () => {
+    const fixture = setup('mine-14');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 152, b: 236 });
+    for (const key of ['8', '8', '3']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      fixture.detectChanges();
+    }
+    expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  it('puts four numbers in line and never points at the next one', () => {
+    const fixture = setup('mine-16');
+    start(fixture);
+    useOrder(fixture, { kind: 'line', a: 463, b: -1, numbers: [406, 463, 436, 460] });
+    expect(status(fixture)).toContain('biggest first');
+    press(fixture, '460');
+    expect(status(fixture)).toBe(`${en.bumped} ${en.lineSlip}`);
+    // The cart shows the number just tapped, so its blocks and bars can be compared.
+    expect(cart(fixture)).toEqual([0, 6, 4, 0]);
+    expect(element(fixture).querySelectorAll('.shelf-button:not([disabled])')).toHaveLength(4);
+    for (const n of ['463', '460', '436', '406']) press(fixture, n);
+    expect(internals(fixture).round().phase).toBe('sent');
+    expect(status(fixture)).toContain('463 > 460 > 436 > 406');
   });
 
   it('brings a missed order back once before the royal order', () => {

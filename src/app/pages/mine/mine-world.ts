@@ -158,6 +158,10 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
    */
   private ride = { from: 0, to: 0, start: -1, duration: 1 };
   private otherRide = { from: 0, to: 0, start: -1, duration: 1 };
+  /** How far each flap of the cloth is lifted, 0 down to 1 up. */
+  private readonly lifts = [1, 1, 1, 1];
+  /** How far the whole cloth has flown off, once the sum is done. */
+  private clothAway = 1;
   private bumpAt = -10;
   private slipAt = -10;
   private cheerAt = -10;
@@ -235,11 +239,16 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       return;
     }
     const t = this.elapsed;
-    if (take.fuses) this.playFuse(frame.lastPlace);
+    // Under the cloth nothing flies: the piles are simply right when the child looks.
+    if (frame.covered || prev.covered) {
+      this.syncPiles(this.mainPiles, frame.cart, this.main, false);
+      if (frame.other) this.syncPiles(this.otherPiles, frame.other, this.other, false);
+    } else if (take.fuses) this.playFuse(frame.lastPlace);
     else if (take.cracks) this.playCrack(frame.lastPlace);
     else if (take.pours) this.playPour(frame.lastPlace);
     else if (take.pays) this.playPay(frame.lastPlace, frame.cart[frame.lastPlace]);
-    this.syncPiles(this.mainPiles, frame.cart, this.main, true);
+    // Numbers in a line: the cart shows the number tapped, all at once.
+    this.syncPiles(this.mainPiles, frame.cart, this.main, frame.kind !== 'line');
     if (frame.other) this.syncPiles(this.otherPiles, frame.other, this.other, false);
     if (take.sends) this.playSend(frame);
     if (take.bumps) this.bumpAt = t;
@@ -559,6 +568,9 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.syncPiles(this.mainPiles, frame.cart, this.main, false);
     if (frame.other) this.syncPiles(this.otherPiles, frame.other, this.other, false);
     this.other.root.visible = frame.kind === 'add';
+    if (frame.covered) for (const cart of [this.main, this.other]) cart.addCloth(this.kit);
+    this.lifts.fill(frame.covered ? 0 : 1);
+    this.clothAway = frame.covered ? 0 : 1;
     const t = this.elapsed;
     const roll = animate && !this.calm;
     this.ride = { from: roll ? -ROLL_OFF : 0, to: 0, start: t, duration: 1 };
@@ -584,6 +596,14 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.lantern.position.set(right - 0.1, 2.05, -1.0);
     this.bins.position.x = this.spots.main;
     this.roomShelf.position.set(this.spots.moss + 0.1, 1.9, -2.0);
+  }
+
+  /** Where a shelf belongs: in its place on the wall, or in its place in a finished line. */
+  private shelfSpot(frame: MineFrame, index: number) {
+    const shelves = frame.shelves!;
+    const done = frame.kind === 'line' && frame.phase !== 'work';
+    const at = done ? frame.lined.indexOf(shelves[index]) : index;
+    return this.spots.main + shelfX(at < 0 ? index : at, shelves.length);
   }
 
   /** Adds or removes pile items until each pile holds its count; new ones come from the bin. */
@@ -903,7 +923,12 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         plank.visible = index < count;
         if (index >= count) return;
         this.shelfLabels[index].update(String(frame.shelves![index]));
-        plank.position.set(this.spots.main + shelfX(index, count), 1.45, -1.5);
+        if (frame.kind !== 'line' || frame.phase === 'work')
+          plank.position.set(this.shelfSpot(frame, index), 1.45, -1.5);
+        // Taken for the line: its sign turns green.
+        const taken = frame.lined.includes(frame.shelves![index]);
+        const sign = plank.children.at(-1) as Mesh<PlaneGeometry, MeshBasicMaterial>;
+        sign.material.color.set(taken ? '#8fd6a0' : '#ffffff');
       });
     }
     const room = Math.min(24, frame.room);
@@ -945,21 +970,24 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const narrow = aspect < (this.main.places === 4 ? 2.3 : 1.6);
     this.placeSet(narrow);
     const kind = this.frame?.kind;
+    const shelved = kind === 'round' || kind === 'line';
     const beside = kind === 'add' && !narrow;
     const carts = beside
       ? this.spots.other - (this.main.width * this.spots.otherScale) / 2
       : this.spots.main - this.main.width / 2;
     // On a narrow board Moss and the lantern stand back, left and right of the carts, so the
     // close camera keeps them small and out of the piles' way (the cave wall starts at -2.2).
-    const mossBack = { x: carts - 0.35, z: -2.0 };
+    // With shelves on the wall behind him he stands beside the cart, so they never hide him.
+    const mossBack = shelved ? { x: carts - 0.85, z: 0.1 } : { x: carts - 0.35, z: -2.0 };
     if (narrow) {
       this.moss.root.position.set(mossBack.x, 0, mossBack.z);
       this.moss.root.rotation.y = 0.35;
-      this.sack.position.set(mossBack.x + 0.3, 0, mossBack.z + 0.75);
+      if (shelved) this.sack.position.set(mossBack.x + 0.1, 0, mossBack.z - 0.95);
+      else this.sack.position.set(mossBack.x + 0.3, 0, mossBack.z + 0.75);
       this.lantern.position.set(this.spots.main + this.main.width / 2 - 0.2, 1.8, -2.0);
     }
     // Rounding: the lantern hangs past the last shelf, so it never covers a shelf's number.
-    if (kind === 'round')
+    if (shelved)
       this.lantern.position.set(this.spots.main + shelfX(SHELVES - 1, SHELVES) + 0.8, 2.2, -1.5);
     if (!narrow) {
       this.moss.root.position.set(this.spots.moss, 0, 0.25);
@@ -968,7 +996,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     }
     const main = this.spots.main;
     const right = main + this.main.width / 2 + 0.15;
-    const left = narrow ? carts - 0.45 : this.spots.moss - 0.6;
+    const left = narrow ? carts - (shelved ? 1.3 : 0.45) : this.spots.moss - 0.6;
     const back = -CART.depth / 2 - 0.1;
     const points = [
       new Vector3(left, 0, CART.depth / 2 + 0.25),
@@ -995,7 +1023,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         new Vector3(main - this.main.width / 2, 1.25, -1.9),
         new Vector3(main + this.main.width / 2, 1.25, -1.9),
       );
-    if (kind === 'round')
+    if (shelved)
       points.push(
         new Vector3(main + shelfX(0, SHELVES) - 0.55, 2.05, -1.5),
         new Vector3(main + shelfX(SHELVES - 1, SHELVES) + 1.0, 2.5, -1.5),
@@ -1003,6 +1031,8 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const centre = (Math.min(left, ...points.map((p) => p.x)) + right) / 2;
     // 40° on a wide board, steeper as it gets taller: about 52° on a phone, 62° when square.
     const pitch = (40 + 22 * clamp01((1.8 - aspect) / 0.6)) * DEG;
+    // The shelves' signs lean back with a steep camera, so their numbers stay full height.
+    for (const plank of this.shelfPlanks) plank.children.at(-1)!.rotation.x = 25 * DEG - pitch;
     let distance = 6;
     const box = { left: 0, right: 0, top: 0, bottom: 0 };
     const fit = () => {
@@ -1076,6 +1106,42 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       bin.rotation.z =
         wobble && !calm ? Math.sin(t * 14) * 0.08 * Math.max(0, 1 - (t - this.slipAt) / 1.6) : 0;
     });
+    // The cloth: a flap is pulled back for a look, and all of it flies back once the sum is done.
+    if (frame?.covered) this.clothAway = 0;
+    else if (this.clothAway < 1 && this.lifts.every((lift) => lift > 0.8))
+      this.clothAway = calm ? 1 : Math.min(1, this.clothAway + dt * 1.6);
+    const away = this.clothAway;
+    this.lifts.forEach((lift, place) => {
+      const up = !frame?.covered || frame.peek === place ? 1 : 0;
+      const next = calm ? up : lift + clamp01(dt * 7) * (up - lift);
+      this.lifts[place] = Math.abs(next - up) < 0.004 ? up : next;
+      const open = this.lifts[place];
+      for (const [cart, piles] of [
+        [this.main, this.mainPiles],
+        [this.other, this.otherPiles],
+      ] as const) {
+        const flap = cart.cloths[place];
+        if (!flap) continue;
+        flap.visible = away < 1;
+        // Pulled back like a curtain, bunched at the back rim: a cart behind stays in view.
+        flap.rotation.x = -away * 0.9;
+        flap.position.y = CART.height + 0.03 + away * away * 3.5;
+        const size = 1 - 0.6 * away;
+        flap.scale.set(size, size * (1 - 0.35 * open), size * (1 - 0.84 * open));
+        for (const mesh of piles[place].meshes) mesh.visible = open > 0.03;
+      }
+    });
+    // A finished line: the shelves slide into the order the child gave them.
+    if (frame?.kind === 'line' && frame.shelves)
+      this.shelfPlanks.forEach((plank, index) => {
+        const to = this.shelfSpot(frame, index);
+        const dx = to - plank.position.x;
+        plank.position.x =
+          calm || Math.abs(dx) < 0.002 ? to : plank.position.x + dx * clamp01(dt * 5);
+        plank.position.z = calm
+          ? -1.5
+          : -1.5 + Math.min(0.3, Math.abs(dx) * 0.3) * (index % 2 ? 1 : -1);
+      });
     // Flights.
     for (let i = this.flights.length - 1; i >= 0; i--) {
       const flight = this.flights[i];
