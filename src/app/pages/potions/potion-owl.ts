@@ -9,11 +9,41 @@ import {
   SphereGeometry,
   Vector2,
 } from 'three';
-import { impactSquash, Spring, squashStretch } from '../../shared/three/motion';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  approach,
+  clamp01,
+  easeOutBack,
+  impactSquash,
+  Spring,
+  squashStretch,
+} from '../../shared/three/motion';
 import { mergeStatic } from './potion-merge';
 
 /** How long a cheer lasts: crouch, hop, land. */
 const CHEER = 0.95;
+/** The foam lands on Olli this long after the cauldron boiled over. */
+const SPLAT = 0.3;
+/** Blobs of foam on the head (a hat and a beard) and on the body: x, y, z and size. */
+const HAT = [
+  [0, 0.46, 0.05, 0.27],
+  [-0.26, 0.4, 0.08, 0.2],
+  [0.27, 0.38, 0.06, 0.21],
+  [0.08, 0.66, 0.02, 0.18],
+  [-0.12, 0.42, 0.3, 0.15],
+  [0.16, 0.41, 0.29, 0.13],
+  [-0.12, -0.2, 0.44, 0.12],
+  [0.1, -0.22, 0.45, 0.13],
+  [0, -0.32, 0.42, 0.11],
+] as const;
+const COAT = [
+  [-0.46, 0.92, 0.12, 0.17],
+  [0.48, 0.88, 0.14, 0.18],
+  [0.3, 0.5, 0.42, 0.13],
+  [-0.28, 0.32, 0.42, 0.14],
+  [0.5, 0.06, 0.16, 0.15],
+  [-0.46, 0.06, 0.2, 0.17],
+] as const;
 
 /**
  * Olli the owl on its stump: an egg-shaped body that is all one with the head, a heart-shaped
@@ -34,6 +64,10 @@ export class Owl {
   private readonly flap = new Spring(0, { frequency: 3.2, damping: 0.25 });
   private cheeredAt = -10;
   private comfortedAt = -10;
+  private splashedAt = -10;
+  private splashed = false;
+  private foamed = 0;
+  private readonly foam: Mesh[] = [];
 
   constructor() {
     const feathers = new MeshStandardMaterial({ color: '#a7774d', roughness: 0.85 });
@@ -166,6 +200,32 @@ export class Owl {
     mergeStatic(this.head);
     mergeStatic(this.body);
     mergeStatic(this.group);
+
+    // The foam that lands on Olli when the cauldron boils over.
+    const white = new MeshStandardMaterial({
+      color: '#e4fbbd',
+      emissive: '#4f9a1a',
+      emissiveIntensity: 0.3,
+      roughness: 0.4,
+    });
+    for (const [spots, home] of [
+      [HAT, this.head],
+      [COAT, this.body],
+    ] as const) {
+      const parts = spots.map(([x, y, z, r]) => new SphereGeometry(r, 14, 10).translate(x, y, z));
+      const foam = new Mesh(mergeGeometries(parts)!, white);
+      for (const part of parts) part.dispose();
+      foam.visible = false;
+      this.foam.push(foam);
+      home.add(foam);
+    }
+  }
+
+  /** The cauldron boils over, or the mess is gone: Olli jumps and wears the foam meanwhile. */
+  splash(over: boolean, t: number) {
+    if (over === this.splashed) return;
+    this.splashed = over;
+    this.splashedAt = t;
   }
 
   /** A right brew: a crouch, a hop with flapping wings, a soft landing. */
@@ -181,12 +241,13 @@ export class Owl {
 
   /**
    * `look` is where Olli watches, as a turn of the head (radians, + to its left), or null to
-   * glance about on its own.
+   * glance about on its own. `nerves` is how worried Olli is about the brew, 0 to 1.
    */
-  update(dt: number, t: number, calm: boolean, look: number | null) {
+  update(dt: number, t: number, calm: boolean, look: number | null, nerves = 0) {
     // Idle glances: now and then the head turns to a new spot and holds.
     const glance = calm ? 0 : [0, 0.5, -0.35, 0.2, -0.6, 0.1][Math.floor(t / 2.7) % 6]!;
-    this.head.rotation.y = this.yaw.step(dt, look ?? glance);
+    const shiver = calm ? 0 : Math.sin(t * 38) * 0.05 * nerves;
+    this.head.rotation.y = this.yaw.step(dt, look ?? glance) + shiver;
     const comfort = t - this.comfortedAt;
     this.head.rotation.z = this.tilt.step(dt, comfort < 1.6 ? 0.32 : 0);
 
@@ -205,6 +266,16 @@ export class Owl {
         stretch = impactSquash(cheer, 0.65, 0.18, 0.3);
       }
     }
+    // It boils over: Olli jumps with a start.
+    const fright = this.splashed && !calm ? t - this.splashedAt : -1;
+    if (fright >= 0 && fright < 0.6) {
+      lift = Math.sin((fright / 0.6) * Math.PI) * 0.5;
+      stretch = 1 + 0.14 * Math.cos((fright / 0.6) * Math.PI);
+    } else if (nerves > 0 && !calm && lift === 0) {
+      // Little hops from one foot to the other.
+      lift = Math.abs(Math.sin(t * 9)) * 0.07 * nerves;
+    }
+    this.wearFoam(dt, fright, calm);
     const breath = calm ? 1 : 1 + Math.sin(t * 1.9) * 0.012;
     squashStretch(stretch * breath, this.body.scale);
     this.body.position.y = lift;
@@ -213,11 +284,13 @@ export class Owl {
     const flapping = cheer >= 0.1 && cheer < 1.1;
     const target = flapping ? 0.9 + Math.sin(cheer * 28) * 0.7 : comfort < 1 ? 0.35 : 0;
     const ruffle = !calm && t % 9 < 0.3 ? 0.25 : 0;
-    const open = this.flap.step(dt, target + ruffle);
+    const worry = calm ? 0 : nerves * (0.3 + Math.sin(t * 17) * 0.22);
+    const scared = fright >= 0 && fright < 0.8 ? 1.2 + Math.sin(fright * 30) * 0.5 : 0;
+    const open = this.flap.step(dt, Math.max(target + ruffle, worry, scared));
     this.wings.forEach((wing, index) => {
       const side = index ? 1 : -1;
       // At a fizzle only one wing lifts: a little "never mind".
-      const share = !flapping && comfort < 1 ? (index ? 1 : 0.15) : 1;
+      const share = !flapping && !scared && comfort < 1 ? (index ? 1 : 0.15) : 1;
       wing.rotation.z = side * open * share;
     });
 
@@ -225,6 +298,17 @@ export class Owl {
     const beat = t % 3.6;
     const blink =
       !calm && (beat < 0.12 || (Math.floor(t / 3.6) % 3 === 1 && beat > 0.22 && beat < 0.32));
-    this.eyes.scale.y = blink ? 0.12 : 1;
+    // Under the foam Olli blinks and blinks, quite surprised.
+    const dazed = this.splashed && !calm && fright > SPLAT && (fright * 1.6) % 1 < 0.2;
+    this.eyes.scale.y = blink || dazed ? 0.12 : 1 + 0.18 * nerves;
+  }
+
+  private wearFoam(dt: number, fright: number, calm: boolean) {
+    if (!this.splashed) this.foamed = calm ? 0 : approach(this.foamed, 0, 9, dt);
+    else this.foamed = calm ? 1 : easeOutBack(clamp01((fright - SPLAT) / 0.3));
+    for (const foam of this.foam) {
+      foam.visible = this.foamed > 0.03;
+      foam.scale.setScalar(Math.max(0.001, this.foamed));
+    }
   }
 }

@@ -405,17 +405,33 @@ describe('the potion cauldron', () => {
     localStorage.setItem('feenland.potion-pace.v1', 'fast');
     const fixture = setup('potion-1');
     start(fixture);
-    expect(element(fixture).querySelector('.hourglass')).not.toBeNull();
-    expect(element(fixture).querySelector('.sparkle-lost')).toBeNull();
+    const track = () => element(fixture).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('running');
+    expect(element(fixture).querySelector('.boiled')).toBeNull();
     vi.advanceTimersByTime(60_000);
     fixture.detectChanges();
     expect(status(fixture)).toContain(en.sandOut);
-    // The child sees it too: the sand bar gives way to a crossed-out sparkle.
-    expect(element(fixture).querySelector('.sand')).toBeNull();
-    expect(element(fixture).querySelector('.sparkle-lost')!.textContent).toContain(en.sparkleLost);
+    // The child sees it too: the bubble has the prize, and the cauldron has boiled over.
+    expect(track()!.dataset['state']).toBe('over');
+    expect(element(fixture).querySelector('.boiled')).not.toBeNull();
     brew(fixture);
+    // Brewed late: the pot is calm again and the track is gone.
+    expect(track()).toBeNull();
+    expect(element(fixture).querySelector('.boiled')).toBeNull();
     expect(element(fixture).querySelector('.potion-actions .primary')).not.toBeNull();
     expect(element(fixture).querySelector('.points strong')!.textContent).toBe('40');
+  });
+
+  it('sends the bonus off when a potion brews in time, and has no track without an hourglass', () => {
+    localStorage.setItem('feenland.potion-pace.v1', 'fast');
+    const fixture = setup('potion-1');
+    start(fixture);
+    brew(fixture);
+    const track = () => element(fixture).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('won');
+    track()!.querySelector<HTMLButtonElement>('.off')!.click();
+    fixture.detectChanges();
+    expect(track()).toBeNull();
   });
 
   it('plays the brew tune, a chord and star pings per potion, and the fanfare at the end', () => {
