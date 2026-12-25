@@ -127,9 +127,32 @@ button.cell:focus-visible {
     calc((var(--board-h, calc(100cqh - var(--inset, 0px))) - 28px) * var(--ratio)),
     520px
   );
-  border-radius: 12px;
-  background: #fffdf5cc;
-  box-shadow: 0 10px 30px #3a315044;
+  /* The window itself: a lead frame round clear glass with the sky behind, on a sill. The frame
+     is drawn by a shadow, because the game reads places in the window from this box. */
+  position: relative;
+  border-radius: 4px;
+  background:
+    linear-gradient(
+      115deg,
+      transparent 20%,
+      #ffffff8c 20% 32%,
+      transparent 32% 38%,
+      #ffffff66 38% 42%,
+      transparent 42%
+    ),
+    linear-gradient(#cfe8fb, #f0f8ff);
+  box-shadow:
+    0 0 0 8px var(--lead),
+    0 14px 30px 4px #3a315055;
+}
+.outline-board::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 100% -22px auto;
+  height: 18px;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(#d9c7ad, #b9a184);
 }
 .choice-number {
   position: absolute;
@@ -225,6 +248,11 @@ button.cell:focus-visible {
   stroke: var(--lead);
   stroke-width: 2;
   stroke-linejoin: round;
+}
+/* Wide enough for "Parallelogram", so the names never run out of their buttons. */
+.shape-row {
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  gap: 12px;
 }
 .number-row {
   grid-template-columns: repeat(4, minmax(0, 1fr));

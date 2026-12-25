@@ -568,6 +568,7 @@ export class Glass {
       mode: this.mode(),
       task: round.index,
       art: this.art(),
+      framed: this.task().kind === 'pieces' || this.task().kind === 'spot',
       fired: round.phase === 'fired' || round.complete,
       rainbow: this.rainbow(),
       lineGlow: round.lineGlow,

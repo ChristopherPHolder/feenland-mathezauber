@@ -10,12 +10,16 @@
   justify-content: center;
   gap: 12px 20px;
   margin-top: auto;
+  /* Room for the halo that says "use one of these". */
+  padding-top: 6px;
 }
 .tray {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: 10px;
+  /* Four in a row, then a second row. */
+  max-width: calc(4 * var(--piece, 84px) + 30px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -24,9 +28,9 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--piece, 60px);
-  height: var(--piece, 60px);
-  padding: 4px;
+  width: var(--piece, 84px);
+  height: var(--piece, 84px);
+  padding: 2px;
   border: 2px solid #d3c6ea;
   border-radius: var(--radius-chip);
   background: var(--cream);
@@ -94,6 +98,62 @@
     'left place right'
     '. down .';
   gap: 6px;
+}
+/* Nothing in hand: the buttons make way for the little drag film, in a place of the same size. */
+.piece-actions.idle {
+  position: relative;
+}
+.piece-actions.idle :is(.tool, .place-button) {
+  visibility: hidden;
+}
+.drag-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.film-window {
+  fill: #dff1ff;
+  stroke: var(--lead);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.film-hole {
+  fill: #f7f1e3;
+  stroke: var(--lead);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.film-piece {
+  fill: #e0445f;
+  stroke: var(--lead);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.film-finger {
+  fill: #ffe0bd;
+  stroke: var(--lead);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-guide='tray'] .film-hand {
+    animation: drag-in 3s ease-in-out infinite;
+  }
+}
+:host-context(.calm-motion) .film-hand {
+  animation: none;
+}
+@keyframes drag-in {
+  0%,
+  15% {
+    transform: none;
+  }
+  60%,
+  85% {
+    transform: translateY(-46px);
+  }
 }
 .piece-actions .tool {
   width: var(--key);
@@ -179,10 +239,6 @@
     flex-direction: column;
     gap: 28px;
   }
-  .tray {
-    --piece: 76px;
-    gap: 10px;
-  }
   .piece-actions {
     --key: 60px;
     --mid: 132px;
@@ -211,7 +267,12 @@
     flex: 1;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
+    gap: 6px;
+    max-width: none;
+  }
+  /* Up to four pieces, and every tray on the narrowest phones: fewer in a row, so bigger. */
+  .tray:not(:has(> :nth-child(5))) {
+    grid-template-columns: repeat(2, 66px);
   }
   .tray-piece {
     width: 100%;
@@ -227,6 +288,15 @@
   .turner .tool {
     width: 44px;
     height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .tray:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tray:not(:has(> :nth-child(5))) {
+    grid-template-columns: repeat(2, minmax(0, 62px));
   }
 }
 
@@ -255,6 +325,7 @@
     --piece: 44px;
     flex: 1;
     display: grid;
+    max-width: none;
     grid-template-columns: repeat(auto-fill, var(--piece));
     justify-content: center;
     gap: 4px;
@@ -280,5 +351,25 @@
   .place-button svg {
     width: 26px;
     height: 26px;
+  }
+}
+
+/* The smallest windows: smaller keys, so all seven pieces show and the window keeps some room. */
+@media (max-height: 340px) and (orientation: landscape),
+  (max-width: 360px) and (max-height: 500px) {
+  .piece-bench {
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .piece-actions {
+    --key: 38px;
+    --mid: 40px;
+    gap: 3px;
+  }
+  .tray {
+    --piece: 38px;
+  }
+  .ask {
+    font-size: 15px;
   }
 }

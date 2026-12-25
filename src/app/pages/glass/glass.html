@@ -406,7 +406,17 @@
       <div class="controls stage-card">
         <p class="order-line">{{ orderLine() }}</p>
         <p class="ask">{{ phase() === 'name' ? t('askShape') : taskPrompt() }}</p>
-        <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
+        <!-- While pieces are laid the window shows what the note says; a line that comes and goes would
+             move the window under a child's finger. -->
+        <p
+          class="status"
+          [class.sr-only]="piecesTask() && phase() === 'work'"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {{ statusText() }}
+        </p>
         @if (round().help; as help) {
           <p class="hint" role="alert">
             <strong>{{ t('hintLead') }}</strong> {{ t(help.key, help.values) }}
@@ -529,13 +539,28 @@
                   </li>
                 }
               </ul>
-              <!-- A cross pad: the arrows round "Set it in", turn and flip in its top corners. -->
+              <!-- A cross pad: the arrows round "Set it in", turn and flip in its top corners. Until
+                   a piece is in hand its place shows how to drag one into the window. -->
               <div
                 class="piece-actions"
                 role="group"
                 [attr.aria-label]="t('moveLabel')"
                 [class.idle]="work().held === null"
               >
+                @if (work().held === null) {
+                  <svg class="drag-film" viewBox="0 0 120 100" aria-hidden="true">
+                    <path class="film-window" d="M30 4h60v40H30z" />
+                    <path class="film-hole" d="M44 38V12l32 26z" />
+                    <g class="film-hand">
+                      <path class="film-piece" d="M44 84V58l32 26z" />
+                      <path
+                        class="film-finger"
+                        transform="translate(43 74) scale(0.8)"
+                        d="M10 18V4a3.5 3.5 0 0 1 7 0v10l7 1.6a4 4 0 0 1 2.8 4.5L25.4 30a7 7 0 0 1-7 5.8H12a7 7 0 0 1-5.6-3L1 26a3 3 0 0 1 4.6-3.9L10 26z"
+                      />
+                    </g>
+                  </svg>
+                }
                 <button
                   type="button"
                   class="tool turn-button"

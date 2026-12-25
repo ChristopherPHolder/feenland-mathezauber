@@ -47,6 +47,8 @@ export interface GlassFrame {
   readonly task: number;
   /** The window as it stands now: what the child glazed or laid so far. */
   readonly art: GlassArt | null;
+  /** The game's own board draws the window frame, so the scene leaves the wall empty there. */
+  readonly framed: boolean;
   /** Sunlight shines through the finished window. */
   readonly fired: boolean;
   readonly rainbow: boolean;

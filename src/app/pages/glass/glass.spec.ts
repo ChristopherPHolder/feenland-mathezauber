@@ -231,10 +231,29 @@ describe('the glass workshop', () => {
       expect([...pad.querySelectorAll<HTMLButtonElement>('button')].every((b) => b.disabled)).toBe(
         true,
       );
+      // Until then its place shows how to drag a piece in.
+      expect(pad.classList).toContain('idle');
+      expect(pad.querySelector('.drag-film')).not.toBeNull();
       click(fixture, '.tray-piece');
       expect([...pad.querySelectorAll<HTMLButtonElement>('button')].some((b) => b.disabled)).toBe(
         false,
       );
+      expect(pad.classList).not.toContain('idle');
+      expect(pad.querySelector('.drag-film')).toBeNull();
+    });
+
+    it('draws one window, and says what the hand does without moving it', () => {
+      const fixture = setup('glass-5');
+      start(fixture);
+      useTasks(fixture, [fitted, fitted]);
+      const { frame } = fixture.componentInstance as unknown as {
+        frame: () => { framed: boolean };
+      };
+      expect(frame().framed).toBe(true);
+      click(fixture, '.tray-piece');
+      const note = el(fixture).querySelector('.status')!;
+      expect(note.textContent!.trim()).not.toBe('');
+      expect(note.classList).toContain('sr-only');
     });
 
     it('says try turning it when a piece only fits another way round, and never where', () => {
