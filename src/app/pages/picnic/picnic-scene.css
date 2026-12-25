@@ -92,21 +92,62 @@
 .basket circle {
   fill: #c4234a;
 }
+/* The ants march along the front of the blanket to the biscuit, and off with it at the end. */
 .ants {
   position: absolute;
-  right: calc(-60px + var(--walk) * (11% + 60px));
-  bottom: 10%;
+  inset: auto 0 3% 0;
+  height: 40px;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.biscuit {
+  position: absolute;
+  left: 28%;
+  bottom: 2px;
+  width: 52px;
+}
+.biscuit-side {
+  fill: #b87a30;
+}
+.biscuit-top {
+  fill: #eab565;
+}
+.biscuit-drops {
+  fill: none;
+  stroke: #5a2d16;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.line {
+  position: absolute;
+  bottom: 0;
+  left: calc(28% + 56px + (1 - var(--walk)) * 76%);
   display: flex;
-  gap: 2px;
-  transition: right 0.4s linear;
+  gap: 4px;
+  transition: left 0.4s linear;
 }
 .ant {
-  width: 20px;
-  height: 12px;
-  fill: #2b1d14;
+  width: 34px;
+  height: 24px;
+  fill: #4a2718;
 }
-.crumb {
-  fill: #f4c77d;
+.ant-legs {
+  fill: none;
+  stroke: #4a2718;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ant-white {
+  fill: var(--paper);
+}
+.ant-eye {
+  fill: #1c120c;
+}
+.parade .line {
+  left: calc(28% - 66px);
+}
+.parade .biscuit {
+  bottom: 18px;
 }
 .spoon {
   position: absolute;
@@ -138,6 +179,32 @@
     animation: munch 0.3s ease-in-out 4 alternate;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .ant {
+    animation: march 0.3s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.13s);
+  }
+  .hurry .ant {
+    animation-duration: 0.14s;
+  }
+  .parade .line,
+  .parade .biscuit {
+    animation: parade 6s ease-in-out infinite alternate;
+  }
+}
+@keyframes march {
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes parade {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 30cqw 0;
+  }
+}
 @keyframes float-up {
   from {
     transform: translateY(30px) scale(0.4);
@@ -156,6 +223,11 @@
     transform: translateY(-4px) scaleY(0.92);
   }
 }
-:host-context(.calm-motion) :is(.heart, .munch) {
+:host-context(.calm-motion) .ant,
+:host-context(.calm-motion) .hurry .ant,
+:host-context(.calm-motion) .parade .line,
+:host-context(.calm-motion) .parade .biscuit,
+:host-context(.calm-motion) .heart,
+:host-context(.calm-motion) .munch {
   animation: none;
 }
