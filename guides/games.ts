@@ -440,6 +440,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'wash-1',
+    'washChapter',
+    ['Waschtag', 'Washing Day', 'Jour de lessive', 'Día de colada'],
+    [
+      'Zahlenfolgen und gleiche Zahlen ordnen und umordnen',
+      'sorting and re-sorting number runs and matching numbers',
+      'classer et reclasser des suites et des nombres égaux',
+      'ordenar y reordenar series y números iguales',
+    ],
+  ),
+  game(
     'dragon-duel-1',
     'duelChapter',
     ['Drachenduelle', 'Dragon Duels', 'Duels de dragons', 'Duelos de dragones'],

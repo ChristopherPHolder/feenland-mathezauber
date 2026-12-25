@@ -63,6 +63,8 @@ import { turtleLevels } from './pages/turtle/turtle-levels';
 import { TurtleScores } from './pages/turtle/turtle-scores';
 import { jamLevels } from './pages/jam/jam-levels';
 import { JamScores } from './pages/jam/jam-scores';
+import { washLevels } from './pages/wash/wash-levels';
+import { WashScores } from './pages/wash/wash-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -135,6 +137,13 @@ export const worlds: readonly World[] = [
         description: 'diveChapterHelp',
         emblem: '🐙',
         levels: diveLevels,
+      },
+      {
+        id: 'washing-day',
+        title: 'washChapter',
+        description: 'washChapterHelp',
+        emblem: '🧦',
+        levels: washLevels,
       },
     ],
   },
@@ -436,6 +445,7 @@ export function provideLevelBests(): Provider {
       inject(DiveScores).best,
       inject(TurtleScores).best,
       inject(JamScores).best,
+      inject(WashScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

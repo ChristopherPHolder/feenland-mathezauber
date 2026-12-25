@@ -44,6 +44,7 @@ import { CarpetRoute } from './pages/carpet/carpet-route';
 import { DiveRoute } from './pages/dive/dive-route';
 import { TurtleRoute } from './pages/turtle/turtle-route';
 import { JamRoute } from './pages/jam/jam-route';
+import { WashRoute } from './pages/wash/wash-route';
 import { LakeRoute } from './pages/lake/lake-route';
 import { CalendarRoute } from './pages/calendar/calendar-route';
 import { TheatreRoute } from './pages/theatre/theatre-route';
@@ -502,6 +503,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: JamRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^wash-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: WashRoute,
   },
   {
     matcher: (segments) =>
