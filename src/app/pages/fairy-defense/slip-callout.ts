@@ -39,7 +39,7 @@ export type SlipKind =
       position: absolute;
       z-index: 6;
       inset-inline: 12px calc(12px + var(--deck-side, 0px));
-      bottom: calc(var(--deck, 0px) + clamp(8px, 2vmin, 20px));
+      bottom: max(12px, var(--deck, 0px) - 14px);
       display: flex;
       justify-content: center;
       pointer-events: none;
