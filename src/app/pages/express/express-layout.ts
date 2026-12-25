@@ -51,11 +51,16 @@ export interface Scenario {
   readonly size: number;
   readonly side: Side;
   readonly bags?: boolean;
+  /** Pixels at the top that the time track takes; the scene keeps clear of them. */
+  readonly inset?: number;
 }
 export interface Point {
   readonly x: number;
   readonly y: number;
 }
+
+/** What the time track takes off the top of a scene this high. */
+export const trackInset = (height: number): number => (height < 300 ? 42 : 52);
 
 /** A point at height `y` and depth `z` seen from `distance`, before the picture is moved. */
 function see(
@@ -84,7 +89,7 @@ export const cameraPlace = ({ distance }: Pick<View, 'distance'>) => ({
 export function viewFor(width: number, height: number, scenario: Scenario): View {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
-  const { mode, size, side, bags = false } = scenario;
+  const { mode, size, side, bags = false, inset = 0 } = scenario;
   const seat = mode === 'seat';
   const length = seat ? ENGINE + size * PITCH : ENGINE + WAGON.width;
   const high = seat ? (bags ? 2.55 : 2.32) : WAGON.bed + 2 * WAGON.crate + WAGON.sign + 0.12;
@@ -100,12 +105,12 @@ export function viewFor(width: number, height: number, scenario: Scenario): View
   for (let step = 0; step < 40; step++) {
     const distance = (near + far) / 2;
     const { top, bottom, across } = measure(distance);
-    if (bottom - top > h * 0.965 || across > w * 0.965) near = distance;
+    if (bottom - top > (h - inset) * 0.965 || across > w * 0.965) near = distance;
     else far = distance;
   }
   const { top, bottom } = measure(far);
   // Where there is room to spare, two thirds of it are sky.
-  const spare = h - (bottom - top);
+  const spare = h - inset - (bottom - top);
   const shift = h / 2 - (h - spare * 0.34 - bottom);
   return { mode, size, side, bags, width: w, height: h, length, distance: far, shift };
 }

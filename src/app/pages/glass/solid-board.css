@@ -83,7 +83,7 @@ button:disabled {
 }
 .counter {
   position: absolute;
-  top: 10px;
+  top: calc(10px + var(--inset, 0px));
   left: 10px;
   display: flex;
   align-items: center;
@@ -126,7 +126,7 @@ button:disabled {
 }
 .tip-button {
   /* Room to hop. */
-  top: 16px;
+  top: calc(16px + var(--inset, 0px));
   right: 10px;
 }
 .left-button {
@@ -152,7 +152,7 @@ button:disabled {
 /* Crates */
 .queue {
   position: absolute;
-  top: 12px;
+  top: calc(12px + var(--inset, 0px));
   left: 12px;
   display: flex;
   gap: 6px;

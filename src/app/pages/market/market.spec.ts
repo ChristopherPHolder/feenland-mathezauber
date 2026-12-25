@@ -394,12 +394,45 @@ describe('The Fairy Market', () => {
     const hurry = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'hurry');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(MarketSounds), 'play');
     start(fixture);
+    const track = () => element(fixture).querySelector('.board ui-time-track');
+    expect(track()?.getAttribute('data-state')).toBe('running');
+    expect(track()?.textContent).toContain('+5');
     step(fixture, 85_000);
     expect(hurry).toHaveBeenLastCalledWith(true);
     expect(sounds).not.toHaveBeenCalledWith('sunset');
     step(fixture, 15_000);
     expect(hurry).toHaveBeenLastCalledWith(false);
     expect(sounds).toHaveBeenCalledWith('sunset');
+    expect(track()?.getAttribute('data-state')).toBe('over');
+    // A late payment still counts; only the sunset bonus is gone, so nothing flies off the track.
+    payExactly(fixture);
+    expect(element(fixture).querySelector('ui-reward-burst')).not.toBeNull();
+    expect(element(fixture).querySelector('ui-reward-burst')!.textContent).not.toContain(
+      en.badgeSunset,
+    );
+    expect(track()?.getAttribute('data-state')).not.toBe('won');
+  });
+
+  it('lets the sunset bonus fly off the track, and can be told to go away', () => {
+    localStorage.setItem('feenland.market-pace.v1', 'fast');
+    const fixture = setup('market-1');
+    start(fixture);
+    const track = () => element(fixture).querySelector('.board ui-time-track');
+    payExactly(fixture);
+    expect(track()?.getAttribute('data-state')).toBe('won');
+    next(fixture);
+    expect(track()?.getAttribute('data-state')).toBe('running');
+    click(fixture, 'ui-time-track button');
+    expect(track()).toBeNull();
+    step(fixture, 200_000);
+    expect(status(fixture)).not.toBe(en.sunsetNow);
+  });
+
+  it('shows no time track without a timer', () => {
+    localStorage.setItem('feenland.market-pace.v1', 'off');
+    const fixture = setup('market-1');
+    start(fixture);
+    expect(element(fixture).querySelector('ui-time-track')).toBeNull();
   });
 
   it('opens the how-to film from ? and pauses the sun while it is open', () => {
@@ -410,14 +443,15 @@ describe('The Fairy Market', () => {
     fixture.detectChanges();
     click(fixture, '.help');
     expect(element(fixture).querySelector('ui-coach-dialog')).not.toBeNull();
-    const sun = element(fixture)
-      .querySelector<HTMLElement>('.sun-chip')!
-      .style.getPropertyValue('--sunset');
+    const gone = () =>
+      element(fixture)
+        .querySelector<HTMLElement>('ui-time-track')!
+        .style.getPropertyValue('--gone');
+    const sun = gone();
+    expect(sun).not.toBe('');
     vi.advanceTimersByTime(20000);
     fixture.detectChanges();
-    expect(
-      element(fixture).querySelector<HTMLElement>('.sun-chip')!.style.getPropertyValue('--sunset'),
-    ).toBe(sun);
+    expect(gone()).toBe(sun);
     click(fixture, 'ui-coach-dialog .button.primary');
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
   });

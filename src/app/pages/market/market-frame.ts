@@ -46,6 +46,10 @@ export interface MarketFrame {
   readonly shelf: number;
   /** How far the sun has gone down, 0 (midday) to 1 (set). Always 0 without a timer. */
   readonly sunset: number;
+  /** There is a timer: the time track lies over the top of the picture. */
+  readonly timed: boolean;
+  /** Shop Day: the customer's patience left, 1 to 0 (it left in a huff); null without a timer. */
+  readonly patience: number | null;
   /** Lucky Shopper is on: golden coins and lit lanterns. */
   readonly golden: boolean;
   /** The big buy that ends the round. */
@@ -80,6 +84,8 @@ export function stillFrame(partial: Partial<MarketFrame> = {}): MarketFrame {
     basket: [],
     shelf: 0,
     sunset: 0,
+    timed: false,
+    patience: null,
     golden: false,
     big: false,
     coins: 0,
@@ -90,6 +96,9 @@ export function stillFrame(partial: Partial<MarketFrame> = {}): MarketFrame {
     ...partial,
   };
 }
+
+/** What the time track takes off the top of a picture this high, in pixels. */
+export const trackInset = (height: number): number => (height < 300 ? 42 : 52);
 
 /** Coin and note colours shared by the 3D shop, the flat shop and the purse buttons. */
 export const MONEY_LOOK: Record<

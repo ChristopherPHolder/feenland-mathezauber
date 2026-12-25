@@ -12,7 +12,8 @@ import { MarketScores } from './market-scores';
 import { MarketSounds } from './market-sounds';
 import { MarketStall } from './market-stall';
 import { MarketVoice } from './market-voice';
-import { orderUnits, stallChange, StallDay, takings } from './market-stall-day';
+import { MarketPace } from './market-levels';
+import { orderUnits, patienceSeconds, stallChange, StallDay, takings } from './market-stall-day';
 import { stallTranslations } from './market-stall-messages';
 
 /** The test player, Mia, did not say girl or boy. */
@@ -43,12 +44,13 @@ function fakeVoice() {
   };
 }
 
-function setup(voice: unknown = null) {
+function setup(voice: unknown = null, pace: MarketPace = 'off') {
   TestBed.configureTestingModule({
     imports: [MarketStall],
     providers: [MarketSounds, voice ? { provide: MarketVoice, useValue: voice } : MarketVoice],
   });
   const fixture = TestBed.createComponent(MarketStall);
+  fixture.componentRef.setInput('pace', pace);
   fixture.detectChanges();
   const stall = fixture.componentInstance as unknown as Internals;
   stall.random = seeded(11);
@@ -178,6 +180,47 @@ describe('Shop Day', () => {
       .find((b) => b.textContent!.trim() === en.backLevels)!
       .click();
     expect(left).toBe(true);
+  });
+
+  it('shows the patience on the time track; a late customer only keeps the tip', () => {
+    const fixture = setup(null, 'fast');
+    const sounds = vi.spyOn(TestBed.inject(MarketSounds), 'play');
+    const track = () => element(fixture).querySelector('.board ui-time-track');
+    const state = () => track()?.getAttribute('data-state');
+    expect(state()).toBe('running');
+    expect(track()!.textContent).toContain('+€1');
+    serve(fixture);
+    expect(state()).toBe('won');
+    expect(internals(fixture).state().tips).toHaveLength(1);
+    const early = internals(fixture).state().score;
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    expect(state()).toBe('running');
+    for (let second = 0; second < patienceSeconds('fast') + 1; second++) {
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+    }
+    expect(state()).toBe('over');
+    expect(status(fixture)).toBe(en.stallWaiting);
+    expect(sounds).toHaveBeenCalledWith('huff');
+    serve(fixture);
+    expect(track()).toBeNull();
+    expect(internals(fixture).state().tips).toHaveLength(1);
+    // The sale itself is worth just as much.
+    expect(internals(fixture).state().score).toBe(2 * early);
+  });
+
+  it('has no time track without a timer, and lets the child put it away', () => {
+    const fixture = setup(null, 'relaxed');
+    let off = 0;
+    fixture.componentInstance.paceOff.subscribe(() => off++);
+    click(fixture, 'ui-time-track button');
+    expect(off).toBe(1);
+    fixture.componentRef.setInput('pace', 'off');
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('ui-time-track')).toBeNull();
+    serve(fixture);
+    expect(status(fixture)).toBe(en.stallTip);
   });
 
   it('has Olli read the order and the questions, never a total, the change or the takings', () => {

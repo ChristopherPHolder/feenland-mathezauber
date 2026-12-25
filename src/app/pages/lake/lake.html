@@ -255,33 +255,15 @@
           }
         </span>
       </div>
-      @if (timed()) {
-        <div class="candle" [class.is-out]="!candleTotal() || candleShare() === 0">
-          <svg viewBox="0 0 20 34" aria-hidden="true">
-            <g [style.translate]="'0 ' + (candleTotal() ? (1 - candleShare()) * 15 : 0) + 'px'">
-              <path class="flame" d="M10 1q5 5 0 9-5-4 0-9z" />
-              <path class="wax" d="M5 11h10v20H5z" />
-            </g>
-            <path class="dish" d="M1 29h18v4H1z" />
-          </svg>
-          <span class="sr-only">{{ t('timer') }}</span>
-          <span class="seconds" role="timer" aria-live="off">{{
-            t('secondsLeft', { n: candleSeconds() })
-          }}</span>
-          <button
-            type="button"
-            class="timer-off"
-            (click)="selectPace('off')"
-            [attr.aria-label]="t('timerOff')"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
-      }
     </ui-play-bar>
     <div class="play-area">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
-        <div class="board" [attr.data-guide]="nextTap()" [style.--number.px]="numberSize()">
+        <div
+          class="board"
+          [class.timed]="timed()"
+          [attr.data-guide]="nextTap()"
+          [style.--number.px]="numberSize()"
+        >
           <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
             <app-lake-scene [frame]="frame()" [width]="size().width" [height]="size().height" />
           </app-three-stage>
@@ -304,6 +286,18 @@
             >
               <span [style.left.px]="pad.labelX" [style.top.px]="pad.labelY">{{ pad.value }}</span>
             </button>
+          }
+          @if (track(); as track) {
+            <ui-time-track
+              figure="candle"
+              prize="+5"
+              [share]="track.share"
+              [state]="track.state"
+              [secondsText]="t('secondsLeft', { n: candleSeconds() })"
+              [label]="t('timer')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
           }
           @if (banner()) {
             <p class="banner" aria-hidden="true">

@@ -67,56 +67,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.kiln-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #ffe9c4;
-  stroke: #f3d2a2;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #e8601a;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.kiln-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.kiln-chip.cooled .ring-track {
-  fill: #dfe7f0;
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid #d3c6ea;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-}
-.timer-off svg,
 .tool svg {
   width: 20px;
   height: 20px;
@@ -126,11 +76,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.timer-off:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
-
 /* The workshop on top (or on the left), the controls underneath (or on the right) */
 .play-area {
   flex: 1;
@@ -148,6 +93,15 @@
   background: #efe2cf;
   box-shadow: var(--shadow-panel);
   container-type: size;
+}
+/* The time track lies over the top; everything else moves down under it. */
+.stage.timed {
+  --inset: 52px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .stage.timed {
+    --inset: 44px;
+  }
 }
 .scene {
   position: absolute;
@@ -169,7 +123,7 @@
 }
 .banner {
   position: absolute;
-  top: 10px;
+  top: calc(10px + var(--inset, 0px));
   left: 50%;
   z-index: 4;
   margin: 0;
@@ -312,6 +266,8 @@ ui-reward-burst {
   --burst-ground: #efe8ff;
   --burst-shadow: #4b3590;
   --burst-cheer: #4b3590;
+  /* Under the time track. */
+  top: var(--inset, 0px);
 }
 ui-reward-burst.is-rainbow {
   --burst-edge: #d0458f;

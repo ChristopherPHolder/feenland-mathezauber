@@ -30,11 +30,15 @@ import {
   shake,
   smooth,
 } from '../../shared/three/motion';
+import { ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
 import { LUMI_AVATAR } from '../../core/players/hero';
-import { MarketFrame, MONEY_LOOK } from './market-frame';
+import { duskOf } from './market-dusk';
+import { Evening, EVENING_PINS } from './market-evening';
+import { MarketFrame, MONEY_LOOK, trackInset } from './market-frame';
+import { Impatience } from './market-impatience';
 import { GOOD_IDS, GoodId } from './market-levels';
 import {
   buildCustomer,
@@ -51,6 +55,7 @@ import {
   Olli,
   PriceTag,
   roundedBox,
+  CUSTOMER_LOOKS,
 } from './market-models';
 import { Denomination, isNote } from './market-money';
 
@@ -273,6 +278,12 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   private readonly sky: CanvasTexture;
   private readonly lanterns: MeshStandardMaterial;
   private readonly lights: InstancedMesh;
+  private readonly evening = new Evening(this.kit);
+  private readonly fx = new ParticleSystem({ capacity: 110, pinned: EVENING_PINS + 1 });
+  private readonly impatience = new Impatience(this.kit, EVENING_PINS);
+  private readonly dayFill = new Color('#ffffff');
+  private readonly nightFill = new Color('#8f86e8');
+  private timed = false;
   private readonly warm = new PointLight('#ffcf85', 1.4, 9, 1.5);
   private readonly shelfSlots: Vector3[] = [];
   private readonly heroShelf = new Group();
@@ -492,7 +503,9 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     // Olli stands behind the counter.
     this.olli = buildOlli(kit);
     this.olli.root.position.copy(OLLI_AT);
-    this.scene.add(this.olli.root);
+    this.evening.dress(this.olli);
+    this.scene.add(this.olli.root, this.evening.root, this.impatience.cloud, this.fx);
+    this.dayFill.copy(this.fill.color);
 
     // The counter: a warm wooden front with panels and a lighter top.
     const counter = new Group();
@@ -680,8 +693,9 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.dressHero(frame.hero);
     const shopping = frame.phase === 'shop';
 
-    if (frame.role !== this.role || this.hero !== was) {
+    if (frame.role !== this.role || this.hero !== was || frame.timed !== this.timed) {
       this.role = frame.role;
+      this.timed = frame.timed;
       // The cast moves (or a longer hero came), so the camera reframes.
       if (this.width > 1) this.layout(this.width / this.height);
       else this.placeCast();
@@ -978,6 +992,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     customer.root.rotation.y = -0.4;
     this.scene.add(customer.root);
     this.customer = customer;
+    this.impatience.dress(customer, CUSTOMER_LOOKS[kind].paw);
     this.customerEnterAt = previous && previous.phase !== 'intro' ? now : -10;
   }
 
@@ -1127,6 +1142,16 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     c.beginPath();
     c.arc(150, sunY, 30, 0, Math.PI * 2);
     c.fill();
+    if (sunset > 0.8) {
+      // The moon comes up where the sun was at midday.
+      const rise = (sunset - 0.8) * 5;
+      c.globalAlpha = rise;
+      c.fillStyle = '#fff3c4';
+      c.beginPath();
+      c.arc(120, 128 - rise * 40, 30, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1;
+    }
     if (sunset > 0.75) {
       c.fillStyle = '#fff6d0';
       c.globalAlpha = (sunset - 0.75) * 4;
@@ -1151,7 +1176,10 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.sky.needsUpdate = true;
     // The room's light follows the sun outside.
     this.sun.color.set(skyAt(sunset).sun).lerp(new Color('#fff6e0'), 1 - sunset * 0.6);
-    this.sun.intensity = 2.3 - sunset * 0.9;
+    const dusk = duskOf(sunset);
+    this.sun.intensity = 2.3 - sunset * 0.9 - dusk * 0.75;
+    this.fill.intensity = 1.35 - dusk * 0.5;
+    this.fill.color.copy(this.dayFill).lerp(this.nightFill, dusk * 0.8);
   }
 
   protected override layout(aspect: number) {
@@ -1162,7 +1190,9 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     // shop can come closer.
     this.narrow = aspect < 1.45;
     this.placeCast();
-    const room = { x: width * 0.97, y: height * 0.92 };
+    // The time track takes the top of the picture.
+    const inset = this.timed ? trackInset(height) : 0;
+    const room = { x: width * 0.97, y: (height - inset) * 0.92 };
     let distance = 5;
     let box = this.aim(distance);
     while ((box.right - box.left > room.x || box.bottom - box.top > room.y) && distance < 60) {
@@ -1173,6 +1203,16 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     // Sit the counter near the bottom: spare room goes to the shelves and lanterns above.
     const dy = box.bottom - height * 0.97;
     this.camera.setViewOffset(width, height, dx, dy, width, height);
+    if (this.timed) this.evening.hang((z) => this.heightAt(inset, z));
+  }
+
+  /** How high a point `y` pixels under the top edge of the picture is, at the depth `z`. */
+  private heightAt(y: number, z: number) {
+    const { position } = this.camera;
+    this.camera.updateMatrixWorld();
+    const ray = this.probe.set(0, 1 - (2 * y) / this.height, 0.5).unproject(this.camera);
+    ray.sub(position);
+    return position.y + (ray.y * (z - position.z)) / ray.z;
   }
 
   private aim(distance: number) {
@@ -1275,6 +1315,15 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       customer.head.rotation.z = slipping ? 0.35 * slipping : calm ? 0 : Math.sin(t * 1.1) * 0.04;
       customer.tail.rotation.y = calm ? 0 : Math.sin(t * (3 + joy * 8)) * (0.15 + joy * 0.3);
     }
+    const frame = this.frame;
+    this.impatience.update(
+      customer,
+      { patience: frame?.patience ?? null, served: frame?.phase === 'solved', calm },
+      this.customerAt,
+      this.fx,
+      dt,
+      t,
+    );
     hero.animate(t, calm, cheering);
 
     // The tray: new coins drop in, pieces glide to their places, and wobble on a slip.
@@ -1377,7 +1426,15 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.lanterns.emissiveIntensity =
       0.6 + sunset * 0.7 + this.glow * 1.6 + (calm ? 0 : Math.sin(t * 5) * 0.08 * this.glow);
     this.lanterns.emissive.set(this.glow > 0.5 ? '#ffb300' : '#ffcf6a');
-    this.warm.intensity = 1.2 + sunset * 1.2 + this.glow * 1.4;
+    this.warm.intensity = 1.2 + sunset * 1.2 + this.glow * 1.4 + duskOf(sunset) * 2.2;
+    this.evening.update(sunset, this.timed && this.role === 'shopper', calm, this.fx, dt, t);
+    if (this.evening.yawn && !reachTill && !reachGood && !olliCheer) {
+      // A big stretch goes with the yawn.
+      olli.arms[0].rotation.z -= this.evening.yawn * 1.9;
+      olli.arms[1].rotation.z += this.evening.yawn * 1.9;
+      olli.head.rotation.x = -this.evening.yawn * 0.28;
+    } else olli.head.rotation.x = 0;
+    this.fx.update(dt);
 
     // Confetti falls for the cheer.
     if (this.confetti.visible) {
@@ -1400,6 +1457,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
 
   override dispose() {
     this.hero.dispose();
+    this.fx.dispose();
     super.dispose();
     this.kit.dispose();
   }

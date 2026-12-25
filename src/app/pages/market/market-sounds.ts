@@ -16,6 +16,7 @@ export type MarketSound =
   | 'basket'
   | 'basketOut'
   | 'sunset'
+  | 'huff'
   | 'think'
   | 'best'
   | 'piggy'
@@ -150,7 +151,19 @@ export class MarketSounds extends SoundEffects {
         synth.drum('conga', out, t, 0.4);
         synth.slide(out, t + 0.02, 0.18, 700, 420, 0.05, 'triangle');
         break;
+      case 'huff':
+        // Shop Day: the customer has had enough. A deep "hmpf!", a stamp and a few steps away.
+        synth.slide(out, t, 0.16, 190, 250, 0.09, 'sawtooth');
+        synth.slide(out, t + 0.16, 0.3, 240, 105, 0.12, 'sawtooth');
+        synth.hiss(out, t + 0.2, 0.35, 1500, 0.08, 'bandpass', 0.8);
+        synth.drum('conga', out, t + 0.42, 0.7);
+        for (let i = 0; i < 4; i++) synth.drum('tock', out, t + 0.7 + i * 0.24, 0.32 - i * 0.05);
+        break;
       case 'sunset': {
+        // The shutter rattles down and the bell swings, three times.
+        for (let i = 0; i < 6; i++) synth.drum('tock', out, t + i * 0.05, 0.28 - i * 0.03);
+        for (let i = 1; i < 4; i++)
+          synth.note('bell', out, t + i * 0.42, tonic - 12, 0.9, 0.4 - i * 0.08);
         // The evening bell, a falling flute and the first crickets. The shop stays open.
         synth.note('bell', out, t, tonic - 12, 1.2, 0.55);
         [19, 16, 14, 12].forEach((step, i) =>

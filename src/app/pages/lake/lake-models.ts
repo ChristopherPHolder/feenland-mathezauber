@@ -205,6 +205,73 @@ export function makeJetty(kit: Kit): Mesh {
   });
 }
 
+/** The candle the child plays by, on a raft of its own: the wax burns down, the flame sits on it. */
+export class Candle {
+  readonly root = new Group();
+  readonly flame = new Group();
+  private readonly wax: Mesh;
+
+  constructor(kit: Kit) {
+    const raft = kit.bake('raft', () => {
+      const group = new Group();
+      group.add(
+        kit.can(kit.mat('#7d5636'), 0.46, 0.1, 0, -0.02, 0),
+        kit.can(kit.mat('#b98a5e'), 0.42, 0.04, 0, 0.05, 0),
+        kit.can(kit.mat('#d9962a'), 0.3, 0.05, 0, 0.09, 0),
+        kit.can(kit.mat('#ffcf5a'), 0.33, 0.03, 0, 0.12, 0),
+      );
+      return group;
+    });
+    this.wax = kit.bake('wax', () => {
+      const group = new Group();
+      group.add(kit.can(kit.mat('#fff0cf'), 0.19, 1, 0, 0.5, 0));
+      group.add(kit.can(kit.mat('#ffdca0'), 0.2, 0.05, 0, 0.98, 0));
+      for (const [angle, low] of [
+        [0.6, 0.72],
+        [2.2, 0.6],
+        [4.4, 0.78],
+      ] as const)
+        group.add(
+          kit.blob(
+            kit.mat('#ffe6b8'),
+            0.055,
+            0.98 - low,
+            0.055,
+            Math.cos(angle) * 0.18,
+            low + 0.1,
+            Math.sin(angle) * 0.18,
+          ),
+        );
+      return group;
+    });
+    this.wax.position.y = 0.13;
+    const fire = (color: string, glow: string, wide: number, high: number, z: number) => {
+      const drop = kit.blob(
+        kit.mat(color, { emissive: glow, emissiveIntensity: 0.9 }),
+        wide,
+        high,
+        wide,
+        0,
+        high * 0.9,
+        z,
+      );
+      return drop;
+    };
+    this.flame.add(
+      fire('#ff9b2e', '#ff7a1a', 0.13, 0.24, 0),
+      fire('#fff0a0', '#ffd860', 0.08, 0.14, 0.07),
+    );
+    this.root.add(raft, this.wax, this.flame);
+  }
+
+  /** `left` is the share of the wax that has not burned yet. */
+  burn(left: number) {
+    const tall = 0.14 + 0.78 * left;
+    this.wax.scale.y = tall;
+    this.flame.position.y = 0.13 + tall;
+  }
+}
+
 /** A clump of reeds with their brown cigars. */
 export function makeReeds(kit: Kit, look: number): Mesh {
   return kit.bake(`reeds${look % 3}`, () => {

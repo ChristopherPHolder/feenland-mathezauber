@@ -151,6 +151,8 @@ export function demoFrame(step: DemoStep): LakeFrame {
     winner: step.won ? 0 : null,
     guest: 'frog',
     mood: 'wait',
+    timed: false,
+    candle: null,
   };
 }
 

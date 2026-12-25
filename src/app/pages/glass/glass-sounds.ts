@@ -139,12 +139,16 @@ const VOICES: Record<GlassSound, Voice> = {
     synth.note('bell', out, t, key + degree(root), 0.4, 0.35);
     if (streak >= 2) synth.drum('triangle', out, t + 0.2, Math.min(1, 0.3 + streak * 0.1));
   },
-  // The kiln goes cold: steam sighs out and the glass hums down. Nothing lost but the heat.
+  // The kiln goes out: a gust, a great hiss of smoke, and the glass ticks in the cold.
   cool: (s, at, key) => {
     const { synth, out } = s;
-    synth.whoosh(out, at, 0.9, 3200, 500, 0.07);
-    synth.note('glass', out, at + 0.15, key + 16, 0.25, 0.45);
-    synth.note('glass', out, at + 0.45, key + 12, 0.6, 0.45);
+    synth.whoosh(out, at, 1.1, 2600, 260, 0.13);
+    synth.hiss(out, at + 0.1, 1.2, 900, 0.09, 'lowpass', 0.7, 0.05);
+    synth.slide(out, at, 0.7, 150, 62, 0.06, 'triangle');
+    synth.note('glass', out, at + 0.5, key + 16, 0.25, 0.45);
+    synth.note('glass', out, at + 0.8, key + 12, 0.7, 0.45);
+    for (const [n, late] of [0.95, 1.2, 1.32, 1.7, 1.95].entries())
+      tink(s, at + late, key + 31 + ((n * 5) % 12), 0.35, 0.6);
   },
   // Rainbow glass: two octaves of wind chimes with twinkles over the top.
   rainbow: (s, at, key) => {

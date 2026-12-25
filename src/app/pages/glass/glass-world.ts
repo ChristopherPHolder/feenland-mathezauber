@@ -26,12 +26,14 @@ import {
   Vector3,
 } from 'three';
 import { approach, clamp01, easeOutBack, EventCounter, shake } from '../../shared/three/motion';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { Customer } from './glass-levels';
-import { GlassArt, GlassFrame, GLASS, paintArt, RAINBOW } from './glass-frame';
+import { GlassArt, GlassFrame, GLASS, paintArt, RAINBOW, trackInset } from './glass-frame';
 import { outlineBox, parseOutline, Tower } from './glass-shapes';
 
+import { Kiln } from './glass-kiln';
 import { buildIris } from './iris-model';
 import { SOLID_DISTANCE, SolidModels } from './solid-models';
 import { reachOf, type SolidId } from './solid-shapes';
@@ -48,6 +50,11 @@ const FLOOR_Z = 1.7;
 /** Where the window sits on the canvas: its middle, and how much of the canvas it may fill. */
 const WINDOW_AIM = { x: 0.5, y: 0.38, w: 0.92, h: 0.7 };
 const TOWER_AIM = { x: 0.5, y: 0.5, w: 0.78, h: 0.8 };
+/** How big the kiln stands in the room. */
+const KILN_SIZE = 0.62;
+/** The light of a warm room, and of one whose fire has gone out. */
+const WARM = new Color('#fff4e0');
+const COLD = new Color('#8fb4ff');
 const CUBE = 0.96;
 const ROOM_FOV = 30;
 /** The solids' own corner of the workshop, far above the room, so neither gets in the way. */
@@ -63,8 +70,8 @@ interface View {
 /**
  * The Glass Workshop in 3D, drawn from the game's plain frame and deciding nothing. A plaster
  * wall holds the window being glazed (the game's own board sits in front of it), the floor
- * catches coloured sunlight through each window once it is fired, the kiln glows with the
- * timer's heat, Iris the glass fairy hovers by the bench and the customer waits on the other
+ * catches coloured sunlight through each window once it is fired, the kiln's fire
+ * burns down with the time, Iris the glass fairy hovers by the bench and the customer waits on the other
  * side. Finished showpieces hang beside the window. For towers the camera swings down to the
  * turntable, where crystal cubes stack and the tower turns a quarter at a time. Glass solids
  * have a dim corner of their own, seen straight on, so they line up with the game's buttons.
@@ -82,8 +89,13 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly patchMaterial: MeshBasicMaterial;
   private readonly patchCanvas = document.createElement('canvas');
   private readonly patchTexture: CanvasTexture;
-  private readonly kilnMouth: MeshStandardMaterial;
-  private readonly kiln = new Group();
+  private readonly kiln = new Kiln();
+  /** Slot 0 is the light of the kiln's fire. */
+  private readonly fx = new ParticleSystem({ capacity: 130, pinned: 1 });
+  private readonly breath = new Color('#e8f3ff');
+  /** How cold it is: 0 with a fresh fire or no timer, 1 when it is out. */
+  private cold = 0;
+  private breathAt = 0;
   private readonly iris = buildIris();
   private readonly irisHome = new Vector3();
   private customerGroup = new Group();
@@ -239,25 +251,9 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.patch.rotation.x = -Math.PI / 2;
     this.scene.add(this.shaft, this.patch);
 
-    // The kiln, glowing with the heat that is left.
-    const brick = new MeshStandardMaterial({ color: '#b5523b', roughness: 0.9 });
-    const body = new Mesh(new CylinderGeometry(0.85, 0.95, 1.3, 20), brick);
-    body.position.y = 0.65;
-    const dome = new Mesh(new SphereGeometry(0.85, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), brick);
-    dome.position.y = 1.3;
-    const chimney = new Mesh(new CylinderGeometry(0.14, 0.16, 0.9, 10), brick);
-    chimney.position.set(0.25, 2.3, -0.2);
-    this.kilnMouth = new MeshStandardMaterial({
-      color: '#ffb347',
-      emissive: '#ff7a1a',
-      emissiveIntensity: 1,
-    });
-    const mouth = new Mesh(new CircleGeometry(0.42, 20, 0, Math.PI), this.kilnMouth);
-    mouth.position.set(0, 0.45, 0.93);
-    const mouthBase = new Mesh(new PlaneGeometry(0.84, 0.45), this.kilnMouth);
-    mouthBase.position.set(0, 0.23, 0.93);
-    this.kiln.add(body, dome, chimney, mouth, mouthBase);
-    this.scene.add(this.kiln);
+    // The kiln, its fire burning down with the time.
+    this.kiln.root.scale.setScalar(KILN_SIZE);
+    this.scene.add(this.kiln.root, this.fx);
 
     // Iris, the glass fairy.
     this.scene.add(this.iris.root);
@@ -341,6 +337,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     if (previous && (previous.mode === 'solid') !== (frame.mode === 'solid')) this.wanted = null;
     if (this.fires.take(frame.fires)) {
       this.firedAt = this.elapsed;
+      this.kiln.fire();
       if (frame.art && frame.mode === 'window')
         paintArt(this.patchContext(), frame.art, 256, 256, frame.rainbow, true);
       this.patchTexture.needsUpdate = true;
@@ -575,7 +572,10 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
           new Vector3(-w / 2 - 0.25, WINDOW_Y + h / 2 + 0.2 + Math.min(0.9, w / 2.6), 0),
           new Vector3(w / 2 + 0.25, WINDOW_Y + h / 2 + 0.2 + Math.min(0.9, w / 2.6), 0),
         ];
-    const aim = tower ? TOWER_AIM : WINDOW_AIM;
+    // The time track takes the top of the picture: everything moves into what is left under it.
+    const full = tower ? TOWER_AIM : WINDOW_AIM;
+    const top0 = frame.timed ? trackInset(this.height) / this.height : 0;
+    const aim = { ...full, y: top0 + full.y * (1 - top0), h: full.h * (1 - top0) };
     const camera = this.camera;
     camera.clearViewOffset();
     let distance = 4;
@@ -607,11 +607,11 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       const side = Math.hypot(tower.w, tower.d) / 2 + 0.9;
       this.irisHome.set(TABLE.x - side, TABLE_TOP + 0.75, TABLE.z + 0.2);
       this.customerGroup.position.set(TABLE.x + side + 0.5, 0, TABLE.z - 0.4);
-      this.kiln.position.set(TABLE.x + side + 2.4, 0, TABLE.z - 1.6);
+      this.kiln.root.position.set(TABLE.x + side * 0.72, TABLE_TOP, TABLE.z - 1.9);
     } else {
       this.irisHome.set(-reach, 1.15, FLOOR_Z);
       this.customerGroup.position.set(reach, 0, FLOOR_Z);
-      this.kiln.position.set(reach + 1.8, 0, 0.9);
+      this.kiln.root.position.set(reach * 0.42, 0.45, 0.8);
     }
     this.iris.root.position.copy(this.irisHome);
     this.iris.root.scale.setScalar(1);
@@ -679,8 +679,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     const px = (2 * SOLID_DISTANCE * Math.tan((SOLID_FOV / 2) * DEG)) / picture.height;
     const tall = Math.min(picture.width * 0.13, picture.height * 0.16);
     const [ix, iy] = picture.board
-      ? [picture.width * 0.92, picture.height * 0.17]
-      : [picture.width * 0.1, Math.max(picture.height * 0.31, 56 + tall * 0.7)];
+      ? [picture.width * 0.92, picture.height * 0.17 + picture.top * 0.8]
+      : [picture.width * 0.1, Math.max(picture.height * 0.31, 56 + tall * 0.7) + picture.top];
     this.irisHome.set(
       SOLIDS_AT.x + (ix - picture.lens.x) * px,
       SOLIDS_AT.y - (iy - picture.lens.y) * px,
@@ -742,9 +742,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.windowGroup.position.x = calm ? 0 : humming;
     this.windowGroup.rotation.z = calm ? 0 : shake(t, this.clinkAt, 0.3, 0.004);
 
-    // The kiln's heat.
-    const heat = frame.kiln === null ? 0.8 : 0.15 + frame.kiln * 0.95;
-    this.kilnMouth.emissiveIntensity = heat * (calm ? 1 : 0.9 + Math.sin(t * 7) * 0.1);
+    this.burn(frame, dt, t);
 
     const fired = t - this.firedAt;
     this.iris.root.position.y = this.irisHome.y + (calm ? 0 : Math.sin(t * 2.1) * 0.06);
@@ -783,6 +781,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       cube.scale.setScalar(Math.max(0.001, 1 - age * age));
     }
 
+    this.fx.update(dt);
+
     // Sparkles fly out and fade.
     for (const sparkle of this.sparkles) {
       const age = t - sparkle.born;
@@ -792,6 +792,49 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       sparkle.dir.y -= dt * 1.6;
       sparkle.mesh.rotation.y += dt * 6;
       (sparkle.mesh.material as Material).opacity = 1 - age / 1.1;
+    }
+  }
+
+  /** The child's time as the kiln's fire: it burns down, and with it the room gets cold. */
+  private burn(frame: GlassFrame, dt: number, t: number) {
+    const { calm, fx } = this;
+    const goal = frame.kiln === null ? 0 : 1 - frame.kiln;
+    this.cold = calm ? goal : approach(this.cold, goal, goal < this.cold ? 6 : 3, dt);
+    const cold = this.cold ** 1.4;
+    this.sun.color.copy(WARM).lerp(COLD, cold * 0.85);
+    this.sun.intensity = 2 - cold * 0.7;
+    this.fill.intensity = 1.5 - cold * 0.45;
+    const out = frame.kiln === 0;
+    this.kiln.update({ heat: 1 - goal, out, calm }, fx, dt, t);
+    if (frame.mode === 'solid') fx.hide(0, 1);
+    // Iris and her customer shiver; when the fire is out, their breath shows.
+    const shiver = calm
+      ? 0
+      : clamp01((this.cold - 0.65) / 0.3) * (out ? 0.6 + Math.sin(t * 1.9) * 0.4 : 1);
+    this.iris.root.position.x = this.irisHome.x + Math.sin(t * 47) * 0.018 * shiver;
+    this.iris.root.rotation.z = Math.sin(t * 41) * 0.035 * shiver;
+    const customer = this.customerGroup;
+    customer.rotation.y = Math.sin(t * 43) * 0.07 * shiver;
+    this.breathAt -= dt;
+    if (!out || calm || this.breathAt > 0) return;
+    this.breathAt = 0.95;
+    for (const [from, lift] of [
+      [this.iris.root.position, 0.35 * this.iris.root.scale.y],
+      [customer.position, 0.9],
+    ] as const) {
+      // Nobody breathes on a glass solid who is not in its picture.
+      const there = from === customer.position ? frame.mode !== 'solid' : this.iris.root.visible;
+      if (!there) continue;
+      const inward = from.x > (frame.mode === 'solid' ? SOLIDS_AT.x : 0) ? -1 : 1;
+      const spec = fx.spec.reset();
+      spec.shape = ParticleShape.Smoke;
+      spec.life = 1.1;
+      spec.size = 0.2;
+      spec.grow = 2.6;
+      spec.alpha = 0.85;
+      spec.cover = 1;
+      spec.color.copy(this.breath);
+      fx.emit(from.x + inward * 0.2, from.y + lift, from.z + 0.35, inward * 0.5, 0.18, 0.1);
     }
   }
 
@@ -819,6 +862,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   }
 
   override dispose() {
+    this.fx.dispose();
     this.solids?.dispose();
     this.patchTexture.dispose();
     this.cubeGeometry.dispose();

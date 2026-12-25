@@ -138,9 +138,13 @@ const VOICES: Record<TheatreSound, Voice> = {
   tick: (s, at, _key, level) => {
     s.synth.drum(level <= 1 ? 'woodblock' : 'tock', s.out, at, 0.3 + Math.max(0, 3 - level) * 0.1);
   },
-  // A murmur in the seats and somebody's little cough. Not a bad sound.
+  // The curtain slips with a bump, popcorn patters on the boards, a murmur in the seats and
+  // somebody's little cough. Not a bad sound.
   restless: (s, at) => {
     const { synth, out } = s;
+    synth.drum('timpani', out, at, 0.35);
+    for (let n = 0; n < 14; n++)
+      synth.drum(n % 3 ? 'tock' : 'woodblock', out, at + 0.55 + n * 0.05 + (n % 4) * 0.013, 0.1);
     synth.hiss(out, at, 1.1, 420, 0.05, 'bandpass', 0.8, 0.3);
     for (let n = 0; n < 5; n++)
       synth.slide(

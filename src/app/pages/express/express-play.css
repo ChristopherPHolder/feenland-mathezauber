@@ -85,66 +85,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.clock-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #fff6e6;
-  stroke: #e2cfb2;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #c26a1c;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.clock-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin: -4px -2px -4px 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-}
-.timer-off svg {
-  width: 32px;
-  height: 32px;
-  padding: 8px;
-  box-sizing: border-box;
-  border: 2px solid #e2cfb2;
-  border-radius: 50%;
-  background: var(--paper);
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
 /* Upright, the page is as high as the screen and the train gives way when there is much to read. */
 .game.playing {
   height: calc(100dvh - var(--safe-y) - 32px);
@@ -204,6 +144,10 @@
   font-weight: 600;
   text-align: center;
   box-shadow: 0 6px 18px #0004;
+}
+/* Below the time track. */
+.board.timed .banner {
+  top: 56px;
 }
 .banner.gold {
   background: linear-gradient(#ffe680, #ffc21a);
@@ -275,6 +219,10 @@
   justify-content: center;
   pointer-events: none;
 }
+.board.timed .bubble {
+  top: 54px;
+}
+.board.timed .bubble.low,
 .bubble.low {
   inset: auto 8px 8px;
 }
@@ -556,10 +504,6 @@
   }
   .chip-short {
     display: inline;
-  }
-  .hud:has(.golden-chip) .seconds,
-  .hud:has(.stop.comeback) .seconds {
-    display: none;
   }
   .before {
     grid-template-columns: repeat(4, 32px);

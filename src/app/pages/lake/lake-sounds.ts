@@ -116,10 +116,14 @@ const VOICES: Record<LakeSound, Voice> = {
   tick: (s, at, _key, level) => {
     s.synth.drum(level <= 1 ? 'woodblock' : 'tock', s.out, at, 0.3 + Math.max(0, 3 - level) * 0.1);
   },
-  // A breath, and the candle is out.
+  // A gust over the water, the candle is out, and the rival giggles.
   out: (s, at, key) => {
-    s.synth.hiss(s.out, at, 0.25, 1400, 0.05, 'lowpass', 1, 0.02);
-    s.synth.note('flute', s.out, at + 0.15, key, 0.5, 0.25);
+    s.synth.whoosh(s.out, at, 0.9, 300, 1500, 0.12);
+    s.synth.hiss(s.out, at + 0.2, 0.7, 900, 0.07, 'lowpass', 1, 0.15);
+    s.synth.note('flute', s.out, at + 0.45, key, 0.5, 0.25);
+    [0, 0.12, 0.24].forEach((t, n) =>
+      s.synth.note('clarinet', s.out, at + 0.95 + t, key + 12 + (n % 2) * 3, 0.07, 0.25),
+    );
   },
   light: (s, at, key) => {
     [0, 2, 4, 5, 7].forEach((n, i) =>
