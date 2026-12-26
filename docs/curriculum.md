@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 804 selectable levels across fifty-seven games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 824 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -75,6 +75,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
 | The Wandering Library | 4–5 books with 1–2 pushes each, or a match of 18–23 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
 | The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–11 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
+| Agent Chameleon       | 5 messages of 3–7 letters, or 4 where the key has to be found out                                    | 5 × 15–40 s or 4 × 30–70 s ≈ 1.5–4 min (rules checked by `agent-game.spec.ts`, seconds are an estimate)                       |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -970,6 +971,40 @@ A game about investing (issue #904): giving something up today so that there is 
 - **No help shows the answer.** The lamp shows numbers for the next five mornings, never which animal is better.
 
 With the optional sun the evening comes when time is up. Only the bonus is gone; against the fox the day ends.
+
+### Agent Chameleon: 20 levels (`pages/agent/agent-stages.ts`)
+
+| Level | Topic               | What is new                                                             |
+| ----- | ------------------- | ----------------------------------------------------------------------- |
+| 1     | Secret signs        | A picture sign for every letter, with the letter below it on the button |
+| 2     | Secret signs        | Longer words, nine signs to choose from                                 |
+| 3     | Secret signs        | The other way round: letters into signs                                 |
+| 4     | Secret signs        | Reading and writing in turns                                            |
+| 5     | Secret signs        | The corner code: the lines round a letter are its sign                  |
+| 6     | Secret signs        | Corner messages of five to seven letters                                |
+| 7     | Numbers and letters | A is 1, B is 2                                                          |
+| 8     | Numbers and letters | A sum gives the number                                                  |
+| 9     | Numbers and letters | Jumps on and back from the letter found last                            |
+| 10    | Numbers and letters | Numbers, sums and jumps in turns                                        |
+| 11    | The letter wheel    | Outside the secret letter, inside the real one                          |
+| 12    | The letter wheel    | Longer words                                                            |
+| 13    | The letter wheel    | The child sets the wheel: one pair of letters is known                  |
+| 14    | The letter wheel    | Only the first letter of the word is known                              |
+| 15    | The letter wheel    | Nothing is known: turn until a real word stands there                   |
+| 16    | The letter wheel    | Every message another clue, or none                                     |
+| 17    | Code crackers       | No key: one known word gives the signs of the new one                   |
+| 18    | Code crackers       | Two known words, and both are needed                                    |
+| 19    | Code crackers       | Words of six to nine letters                                            |
+| 20    | Code crackers       | Five messages, five codes                                               |
+
+A game about codes (issue #907): one thing stands for another, always the same one, and a rule can be used forwards and backwards. Books and boxes of secret writing for children start at six with exactly these: signs for letters, the pigpen code, numbers for letters, and the letter wheel ([Melissa & Doug](https://melissaanddoug.com/blogs/living-playfully/6-secret-codes-for-kids), [MomJunction](https://momjunction.com/articles/secret-ciphers-codes-for-kids_00736353)). The attic, the machine, the chameleon, the signs and the levels are our own.
+
+- **The words are names of things with a picture**, 3 to 9 letters, in the child's own language (`shared/toys/toy-words.ts`, as in the Pop-up Book). Codes that need the alphabet from A to Z leave out words with Ä, Ñ and the like.
+- **Every message can be read.** `agent-game.spec.ts` reads each kind of message in each language as a child would, with only what is on the screen. The known words of level 17 onwards hold every letter of the new one; from level 18 on neither of them does so alone.
+- **Guessing the word is part of it.** Three letters of five often give the rest away, and that is reading, too. A guess that does not fit falls out and counts as a slip.
+- **No help shows the answer.** The lamp leaves half of the buttons, six letters of the alphabet, one of the four drawings or the signs that matter.
+
+With the optional torch the attic goes dark when time is up and the key glows on. Only the bonus is gone.
 
 ### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
 

@@ -23,6 +23,7 @@ export type TimeFigureKind =
   | 'steps'
   | 'storm'
   | 'sun'
+  | 'torch'
   | 'train'
   | 'wave'
   | 'wind'
@@ -304,6 +305,17 @@ export type TimeFigureKind =
         <circle cx="17.500" cy="18.500" r="1.900" fill="#5a3a10" />
         <circle cx="25.500" cy="18.500" r="1.900" fill="#5a3a10" />
         <path class="mouth" d="M17.500 23.500q4 3.500 8 0" />
+      }
+      @case ('torch') {
+        @if (!out()) {
+          <path class="flick" d="M27 12l12-8v32l-12-8z" fill="#ffe27a" opacity="0.8" />
+        }
+        <path d="M3 15h13v10H3z" fill="#4a5072" />
+        <path d="M15 14l8-4h4v20h-4l-8-4z" fill="#ff9331" />
+        <path d="M25 9h3v22h-3z" [attr.fill]="out() ? '#8b91a8' : '#fff3bd'" />
+        <circle cx="11" cy="17.500" r="1.700" fill="#fff" />
+        <circle cx="19.500" cy="18" r="1.800" fill="#2a2140" />
+        <path class="smile" d="M17 23.500q2.500 2 5 0" />
       }
       @case ('train') {
         <path d="M3 15h13v17H3z" fill="#c33a4c" />

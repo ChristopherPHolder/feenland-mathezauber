@@ -600,6 +600,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3a5fa8',
     plants: ['lamp', 'bush', 'flowers', 'oak', 'lamp', 'flowers'],
   },
+  /** A back yard at dusk: teal grass, plum-coloured earth and brass paths. */
+  'agent-chameleon': {
+    grass: '#5fb3a1',
+    lip: '#438f80',
+    earth: '#6a4a7c',
+    sand: '#f0dcb8',
+    path: '#e8b96a',
+    shallow: '#a6b4f2',
+    deep: '#4a4fa8',
+    plants: ['lamp', 'pine', 'flowers', 'lamp', 'bush', 'pine'],
+  },
   /** Fields before the harvest: ripe green and gold, brown earth and a clear pond. */
   'growing-farm': {
     grass: '#b9cf4a',

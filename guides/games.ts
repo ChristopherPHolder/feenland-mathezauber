@@ -656,6 +656,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'agent-1',
+    'agentChapter',
+    ['Agent Chamäleon', 'Agent Chameleon', 'Agent Caméléon', 'Agente Camaleón'],
+    [
+      'Geheimschriften lesen, schreiben und knacken: Zeichen den Buchstaben zuordnen, im Alphabet vor- und zurückgehen und aus bekannten Wörtern auf neue schließen',
+      'reading, writing and cracking secret codes: matching signs to letters, going on and back in the alphabet, and using known words to work out new ones',
+      'lire, écrire et déchiffrer des messages secrets : associer des signes aux lettres, avancer et reculer dans l’alphabet et déduire un mot à partir de mots connus',
+      'leer, escribir y descifrar mensajes secretos: unir signos y letras, avanzar y retroceder en el abecedario y deducir palabras nuevas a partir de otras conocidas',
+    ],
+  ),
+  game(
     'farm-1',
     'farmChapter',
     ['Der wachsende Bauernhof', 'The Growing Farm', 'La ferme qui grandit', 'La granja que crece'],

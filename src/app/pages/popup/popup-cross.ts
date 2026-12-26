@@ -1,6 +1,6 @@
 import type { Random } from '../../core/random';
 import { pick, shuffle } from '../../core/random';
-import type { Word } from './popup-words';
+import type { Word } from '../../shared/toys/toy-words';
 
 /** A word at its place: its first square, and whether it goes down or across. */
 export interface Slot extends Word {

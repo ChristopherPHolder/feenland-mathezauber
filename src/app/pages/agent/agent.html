@@ -1,0 +1,291 @@
+<section
+  class="game"
+  [class.playing]="started() && !round().complete"
+  [attr.data-phase]="round().phase"
+  aria-labelledby="game-title"
+>
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-agent-demo [kind]="stage()" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(position())) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="agent-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            <path class="pace-torch" d="M3 13h9l5-4v14l-5-4H3z" />
+            @if (option.id === 'off') {
+              <path class="pace-none" d="M22 9l6 14M28 9l-6 14" />
+            } @else {
+              <path class="pace-ray" d="M21 16h9" />
+              @if (option.id !== 'fast') {
+                <path class="pace-ray" d="M21 11l7-5M21 21l7 5" />
+              }
+              @if (option.id === 'relaxed') {
+                <path class="pace-ray" d="M21 13.500l8-2.500M21 18.500l8 2.500" />
+              }
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="album-strip"
+        [heading]="t('albumRow')"
+        [count]="t('albumProgress', { n: scores.found().length, total: total })"
+      >
+        <ul class="album">
+          @for (one of album(); track one.stage) {
+            <li class="prize" [class.mine]="one.mine">
+              @if (one.mine) {
+                <app-agent-gadget [kind]="one.stage" />
+              } @else {
+                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+              }
+              <span class="sr-only">{{ one.label }}</span>
+            </li>
+          }
+        </ul>
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    @let done = result();
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="won-card">
+        <h2>{{ t(done.title) }}</h2>
+        <app-agent-gadget class="won-picture" [kind]="position()" />
+        <p class="won-name">
+          {{ newPrize() ? t('newPrize', { name: prizeName(position()) }) : prizeName(position()) }}
+        </p>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          @for (tile of done.tiles; track tile[1]) {
+            <li [style.--i]="$index + 1">
+              <strong>{{ tile[0] }}</strong
+              ><span>{{ t(tile[1]) }}</span>
+            </li>
+          }
+          @if (round().quick) {
+            <li [style.--i]="3">
+              <strong>{{ round().quick }}</strong
+              ><span>{{ t('tileLight') }}</span>
+            </li>
+          }
+        </ul>
+        <p class="outcome-help">{{ t(done.help) }}</p>
+        @if (saveFailed() || scores.saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().phase === 'open'"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <div uiPlayBarProgress class="beads" role="img" [attr.aria-label]="beadsText()">
+        @for (bead of beads(); track $index) {
+          <span class="bead" [class.clean]="bead.clean" [class.now]="bead.now">
+            @if (bead.toy; as toy) {
+              <app-toy-picture [toy]="toy" />
+            } @else {
+              <span class="secret">?</span>
+            }
+          </span>
+        }
+      </div>
+    </ui-play-bar>
+    <div
+      class="play-area stage-area stage-fill"
+      [class.wheel-desk]="turns()"
+      [class.sign-desk]="shape().paper === 'none'"
+    >
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
+        <div class="board stage-box" [class.timed]="timed()" [style.--n]="round().count">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
+            <app-agent-scene
+              [frame]="frame()"
+              [shape]="shape()"
+              [timed]="timed()"
+              [width]="size().width"
+              [height]="size().height"
+            />
+          </app-three-stage>
+          @if (round().phase !== 'party') {
+            <app-agent-strip
+              [places]="places()"
+              [at]="layout()"
+              [free]="free()"
+              [writes]="writes()"
+              [attr.aria-label]="t('strip')"
+              (selects)="select($event)"
+            />
+            <app-agent-key
+              [task]="task()"
+              [at]="layout()"
+              [turn]="round().turn"
+              [place]="round().active"
+              [lamp]="round().lamp"
+              [class.late]="round().late"
+              (turned)="turnBy($event)"
+            />
+          }
+          @if (showsTrack()) {
+            <ui-time-track
+              figure="torch"
+              [prize]="chain.prize(lightBase)"
+              [chain]="chain.lit()"
+              [share]="lightShare()"
+              [state]="trackState()"
+              [secondsText]="t('secondsLeft', { n: round().late ? 0 : secondsLeft() })"
+              [label]="t('timer')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
+          }
+          @if (banner(); as banner) {
+            <p class="banner" aria-hidden="true">
+              {{ t(banner) }}
+            </p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [style.top.px]="layout().machine.y"
+              [style.height.px]="layout().machine.h"
+              [style.left.px]="layout().machine.x"
+              [style.width.px]="layout().machine.w"
+              [kind]="reward.big ? 'big' : 'plain'"
+              [cheer]="reward.cheer"
+              [badges]="[]"
+              [points]="reward.points"
+              [wait]="0.9"
+            />
+          }
+        </div>
+      </section>
+      <div class="controls stage-card">
+        <div class="says">
+          <p class="status" role="status" aria-live="polite" aria-atomic="true">
+            {{ statusText() }}
+          </p>
+          <p class="sr-only">{{ sceneText() }}</p>
+        </div>
+        @if (round().phase === 'party') {
+          <div class="after tools">
+            <button type="button" class="button primary" (click)="finish()">
+              {{ t('seeEnd') }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else {
+          <app-agent-desk
+            class="tools"
+            [picks]="picks()"
+            [turns]="turns()"
+            [writes]="writes()"
+            [lamp]="round().lamp"
+            [disabled]="locked()"
+            [guide]="nextTap()"
+            (picked)="pick($event)"
+            (turned)="turnBy($event)"
+            (help)="shine()"
+            (reads)="read()"
+          />
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-agent-demo [kind]="stage()" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

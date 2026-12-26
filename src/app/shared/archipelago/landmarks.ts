@@ -29,6 +29,7 @@ import { WILD_LANDS } from './scenes/wild-lands';
 import { HOTEL_LANDS } from './scenes/hotel-lands';
 import { PAINT_LANDS } from './scenes/paint-lands';
 import { MAZE_LANDS } from './scenes/maze-lands';
+import { AGENT_LANDS } from './scenes/agent-lands';
 import { FARM_LANDS } from './scenes/farm-lands';
 import { COG_LANDS } from './scenes/cog-lands';
 import { TUB_LANDS } from './scenes/tub-lands';
@@ -92,6 +93,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...PAINT_LANDS,
   ...MAZE_LANDS,
   ...FARM_LANDS,
+  ...AGENT_LANDS,
   ...COG_LANDS,
   ...TUB_LANDS,
   ...RAY_LANDS,

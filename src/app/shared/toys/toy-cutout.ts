@@ -1,5 +1,5 @@
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
-import { SHEET_COLUMNS, sheetPlace, SHEET_URL, type ToyId } from '../../shared/toys/toy-list';
+import { SHEET_COLUMNS, sheetPlace, SHEET_URL, type ToyId } from './toy-list';
 
 const SIZE = 256;
 /** The white paper left round a picture that was cut out with scissors. */
@@ -19,7 +19,7 @@ export const loadSheet = (): Promise<HTMLImageElement> =>
     image.src = `/${SHEET_URL}`;
   }));
 
-/** One thing, cut out of paper; as a pencil drawing while the book has not its word yet. */
+/** One thing, cut out of paper; or as a pencil drawing, for something that is still to be found. */
 export function cutout(image: HTMLImageElement, toy: ToyId, pencil: boolean): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE;

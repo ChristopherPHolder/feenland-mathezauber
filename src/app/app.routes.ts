@@ -61,6 +61,7 @@ import { HotelRoute } from './pages/hotel/hotel-route';
 import { MuseumRoute } from './pages/museum/museum-route';
 import { PaintRoute } from './pages/paint/paint-route';
 import { MazeRoute } from './pages/maze/maze-route';
+import { AgentRoute } from './pages/agent/agent-route';
 import { FarmRoute } from './pages/farm/farm-route';
 import { CogRoute } from './pages/cogs/cog-route';
 import { TubRoute } from './pages/tub/tub-route';
@@ -704,6 +705,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: FarmRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^agent-(?:[1-9]|1[0-9]|20)$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: AgentRoute,
   },
   {
     matcher: (segments) =>

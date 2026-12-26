@@ -734,7 +734,7 @@ describe('grown-up pages', () => {
     expect(text(map)).toContain('Weighing and pouring: Only just started');
     expect(text(map)).toContain('Telling the time: Tricky right now');
     expect(text(map)).toContain('Money: Not tried yet');
-    expect(text(map)).toContain('2 of 10 tried');
+    expect(text(map)).toContain('2 of 11 tried');
     expect(map?.querySelectorAll('.next[href^="/adventure/"]')).toHaveLength(6);
     expect(calls(sent).filter((call) => call !== 'GET /api/auth/get-session')).toEqual([]);
   });

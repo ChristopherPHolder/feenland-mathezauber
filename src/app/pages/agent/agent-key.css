@@ -1,0 +1,183 @@
+/* The key: paper pinned beside the machine, or the wheel without any paper. */
+:host {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  border-radius: 10px;
+  background: #fff8e4;
+  box-shadow: 0 4px 12px #0006;
+  color: #2a2140;
+  font-weight: 700;
+  line-height: 1;
+}
+:host(.is-none) {
+  display: none;
+}
+:host(.is-wheel) {
+  background: none;
+  box-shadow: none;
+}
+b,
+i {
+  font-style: normal;
+}
+.dim {
+  opacity: 0.2;
+}
+
+/* The four drawings of the corner code */
+.drawings {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 6px 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 7px 9px;
+}
+.drawings svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  fill: currentColor;
+}
+.drawings path {
+  fill: none;
+  stroke: #2f8f8a;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.drawings text {
+  font-size: 22px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* The alphabet with its numbers */
+.alphabet {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  align-content: center;
+  gap: 3px 0;
+  width: calc(100% - 12px);
+}
+.one {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.one b {
+  font-size: clamp(14px, calc(var(--size) * 0.62), 34px);
+}
+.one i {
+  font-size: clamp(12.5px, calc(var(--size) * 0.46), 25px);
+  color: #14605c;
+}
+.start {
+  background: #ffd23e;
+}
+
+/* What is known about the wheel, in its middle */
+.note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+  font-size: calc(min(var(--w), var(--h)) * 0.085);
+}
+:host(.is-wheel) {
+  container-type: size;
+}
+:host(.is-wheel) .note {
+  font-size: clamp(17px, 8.5cqmin, 34px);
+}
+.note[small] {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 22px;
+}
+.secret,
+.real {
+  display: grid;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  border-radius: 0.3em;
+}
+.secret {
+  background: #1d2446;
+  color: #ffe9a8;
+}
+.real {
+  background: #fff8e4;
+  color: #2a2140;
+}
+.ask {
+  font-size: 1.8em;
+}
+.dots {
+  white-space: nowrap;
+}
+
+/* The words that are known */
+:host(.is-known) {
+  grid-template-rows: none;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px 8px;
+  place-items: stretch;
+}
+.known {
+  container-type: size;
+  display: grid;
+  grid-template-columns: min(26cqw, 96cqh) minmax(0, 1fr);
+  align-items: center;
+  gap: 2cqw;
+}
+.known + .known {
+  border-top: 2px dashed #d8c9a4;
+}
+.what {
+  display: grid;
+  justify-items: center;
+}
+.what app-toy-picture {
+  width: min(96cqh, 24cqw);
+}
+.apart .what app-toy-picture {
+  width: min(68cqh, 22cqw);
+}
+.what strong {
+  font-size: min(26cqh, 5.4cqw, 26px);
+  letter-spacing: 0.04em;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, min(92cqh, 78px)));
+  justify-content: center;
+  gap: 1cqw;
+}
+.cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.cell app-agent-mark {
+  width: 100%;
+  height: min(72cqh, 10cqw, 66px);
+}
+.apart .cell app-agent-mark {
+  height: min(86cqh, 11cqw, 70px);
+}
+.cell b {
+  font-size: min(34cqh, 7cqw, 32px);
+}
+.cell:has(b) app-agent-mark {
+  height: min(54cqh, 10cqw, 58px);
+}

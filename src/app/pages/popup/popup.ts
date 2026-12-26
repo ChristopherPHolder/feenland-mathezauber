@@ -77,7 +77,7 @@ import { PopupScene } from './popup-scene';
 import { PopupScores } from './popup-scores';
 import { PopupSounds } from './popup-sounds';
 import { openBook, type PopupPage, popupStage, popupStages } from './popup-stages';
-import { spell } from './popup-words';
+import { spell } from '../../shared/toys/toy-words';
 import type { PopupState } from './popup-world';
 
 interface Said {

@@ -55,6 +55,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'wet-paint': 'paintPlay',
   'wandering-library': 'mazePlay',
   'growing-farm': 'farmPlay',
+  'agent-chameleon': 'agentPlay',
   'sunbeam-palace': 'rayPlay',
   'music-box': 'cogPlay',
   bathtub: 'tubPlay',
