@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { drumSong, SONG_BARS, STEPS } from './drum-songs';
 
-const LEVELS = Array.from({ length: 12 }, (_, index) => index + 1);
+const LEVELS = Array.from({ length: 20 }, (_, index) => index + 1);
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 
 describe('the drum songs', () => {
   it('gives every level a song of its own', () => {
     const tunes = LEVELS.map((level) => JSON.stringify([...drumSong(level).tune]));
-    expect(new Set(tunes).size).toBe(12);
+    expect(new Set(tunes).size).toBe(20);
   });
 
   it.each(LEVELS)('song %i fits its bars, its key and its chords, and comes home', (level) => {

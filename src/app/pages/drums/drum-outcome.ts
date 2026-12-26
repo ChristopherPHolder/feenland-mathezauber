@@ -17,6 +17,7 @@ import { DrumChart } from './drum-chart';
 import { patternName } from './drum-intro';
 import { drumText, DrumMessageKey } from './drum-messages';
 import { PatternPicture } from './drum-scores';
+import { chartRows, DrumStage } from './drum-stages';
 
 export interface DrumResult {
   readonly stars: 1 | 2 | 3;
@@ -54,13 +55,14 @@ export class DrumOutcome {
   readonly result = input.required<DrumResult>();
   /** The level just played, for the winnings shown over the card. */
   readonly levelId = input.required<string>();
-  readonly rows = input(10);
+  readonly stage = input.required<DrumStage>();
+  protected readonly rows = computed(() => chartRows(this.stage()));
   readonly next = input<readonly string[] | null>(null);
   readonly again = output();
   protected readonly i = inject(LocaleService);
   protected readonly slots = [1, 2, 3];
   protected readonly pattern = computed(() =>
-    patternName(this.i.locale(), this.result().picture, (n) => this.i.format(n)),
+    patternName(this.i, this.stage(), this.result().picture),
   );
 
   constructor() {

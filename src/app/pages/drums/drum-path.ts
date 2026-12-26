@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { capColor, DrumFrame, stepLabel } from './drum-frame';
+import { capColor, DrumFrame, stepFrom, stepLabel } from './drum-frame';
 
 /** Slots on the flat path: one mushroom behind Pom, his own, and three ahead. */
 const BEHIND = 1;
@@ -15,6 +15,8 @@ interface Slot {
   readonly text: string;
   readonly ask: boolean;
   readonly solo: boolean;
+  readonly turn: boolean;
+  readonly small: boolean;
 }
 
 /**
@@ -37,7 +39,7 @@ interface Slot {
     @for (spore of spores; track $index) {
       <circle class="spore" [attr.cx]="spore[0]" [attr.cy]="spore[1]" [attr.r]="spore[2]" />
     }
-    @if (arc(); as arc) {
+    @for (arc of arcs(); track $index) {
       <path class="arc" [class.hint]="arc.hint" [attr.d]="arc.d" />
       <text class="arc-label" [attr.x]="arc.x" [attr.y]="arc.y">{{ arc.label }}</text>
     }
@@ -48,8 +50,17 @@ interface Slot {
         [attr.transform]="'translate(' + slot.x + ' ' + slot.y + ')'"
       >
         <path class="stem" d="M-12 0 Q-16 40 -10 70 H10 Q16 40 12 0 Z" />
-        <path class="cap" [attr.fill]="slot.color" d="M-40 4 Q-40 -30 0 -32 Q40 -30 40 4 Z" />
-        <ellipse class="skin" cx="0" cy="-30" rx="30" ry="9" />
+        @if (slot.turn) {
+          <!-- It hangs on the stem, clear of the jumps' labels. -->
+          <g class="sign" transform="translate(0 28)">
+            <rect x="-19" y="-18" width="38" height="32" rx="7" />
+            <path class="sign-arrow" d="M-11 -5H4a6.5 6.5 0 0 1 0 13H-3M-5 -11l-6 6 6 6" />
+          </g>
+        }
+        <g [attr.transform]="slot.small ? 'scale(0.74 1)' : null">
+          <path class="cap" [attr.fill]="slot.color" d="M-40 4 Q-40 -30 0 -32 Q40 -30 40 4 Z" />
+          <ellipse class="skin" cx="0" cy="-30" rx="30" ry="9" />
+        </g>
         @if (slot.ask) {
           @for (ring of rings(); track ring.key) {
             <circle
@@ -152,6 +163,18 @@ interface Slot {
       stroke: #ffd23f;
       stroke-width: 4;
     }
+    .sign rect {
+      fill: #7b4fc4;
+      stroke: #fff8e8;
+      stroke-width: 3;
+    }
+    .sign-arrow {
+      fill: none;
+      stroke: #fff8e8;
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .arc-label {
       font: 600 20px var(--font-sans);
       fill: #fff6bf;
@@ -229,9 +252,11 @@ export class DrumPath {
         x: SLOT_X(slot),
         y: SLOT_Y(slot),
         color: capColor(index, mushroom),
-        text: ask ? '?' : mushroom.given || answered ? String(mushroom.value) : '',
+        text: ask ? '?' : mushroom.given || answered ? mushroom.text : '',
         ask,
         solo: mushroom.solo,
+        turn: !!mushroom.turn,
+        small: !!mushroom.small,
       });
     }
     return slots;
@@ -262,17 +287,28 @@ export class DrumPath {
     };
   });
 
-  /** The step arc: after a miss towards the "?", during a jump over it, else over the last jump. */
-  protected readonly arc = computed(() => {
+  /**
+   * The step arcs: after a miss towards the "?", during a jump over it, else over the last jump.
+   * Where the jumps themselves are the pattern, every jump in view keeps its arc.
+   */
+  protected readonly arcs = computed(() => {
     const frame = this.frame();
     const slot = (index: number) => index - frame.at + BEHIND;
-    if (frame.stepHint && frame.ask !== null) {
-      return this.arcBetween(slot(frame.ask - 1), slot(frame.ask), frame.stepHint, true);
-    }
+    const hint = frame.stepHint !== null && frame.ask !== null;
     const to = frame.hop ? frame.hop.to : frame.at;
-    const mushroom = frame.mushrooms[to];
-    if (!mushroom || mushroom.fresh || to === 0) return null;
-    return this.arcBetween(slot(to - 1), slot(to), stepLabel(mushroom.step), false);
+    const arcs = [];
+    for (let index = frame.trail ? frame.at - BEHIND : hint ? to + 1 : to; index <= to; index++) {
+      const mushroom = frame.mushrooms[index];
+      if (!mushroom || mushroom.fresh || mushroom.step === 0 || index === 0) continue;
+      const from = slot(stepFrom(index, mushroom));
+      if (from < -1) continue;
+      arcs.push(this.arcBetween(from, slot(index), stepLabel(mushroom.step), false));
+    }
+    if (frame.stepHint !== null && frame.ask !== null) {
+      const from = stepFrom(frame.ask, frame.mushrooms[frame.ask]);
+      arcs.push(this.arcBetween(slot(from), slot(frame.ask), frame.stepHint, true));
+    }
+    return arcs;
   });
 
   private arcBetween(a: number, b: number, label: string, hint: boolean) {
@@ -281,7 +317,8 @@ export class DrumPath {
     const y1 = SLOT_Y(a) - 48;
     const y2 = SLOT_Y(b) - 48;
     const mid = (x1 + x2) / 2;
-    const top = Math.min(y1, y2) - 46;
+    // A jump over a drum in between, and over Pom's spines, goes higher.
+    const top = Math.min(y1, y2) - 46 * (b - a);
     return { d: `M${x1} ${y1} Q${mid} ${top} ${x2} ${y2}`, x: mid, y: top + 14, label, hint };
   }
 }

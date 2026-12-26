@@ -2,10 +2,11 @@ import { Component, computed, inject, input, Signal } from '@angular/core';
 import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
-import { DrumFrame } from './drum-frame';
-import { drumText, DrumMessageKey } from './drum-messages';
+import { DrumFrame, frameMushroom, leavesTrail } from './drum-frame';
+import { drumText, DrumMessageKey, TWIST_WORDS } from './drum-messages';
 import { DrumPath } from './drum-path';
-import { buildVerse, choicesFor, DrumStage, seeded } from './drum-patterns';
+import { buildVerse, choicesFor, seeded } from './drum-patterns';
+import { DrumStage } from './drum-stages';
 
 /** Rest, two hops by Pom, the "?" asks, the finger taps, Pom lands. */
 type DemoStep = 0 | 1 | 2 | 3 | 4 | 5;
@@ -18,8 +19,6 @@ const CAPTIONS: Record<DemoStep, DrumMessageKey> = {
   4: 'demoTap',
   5: 'demoLand',
 };
-/** The question in the film is the fourth mushroom. */
-const ASK = 3;
 const now = () => Date.now() / 1000;
 
 /**
@@ -67,7 +66,7 @@ const now = () => Date.now() / 1000;
         </svg>
       </button>
     </div>
-    <p class="sr-only">{{ t('demoSummary') }}</p>
+    <p class="sr-only">{{ t('demoSummary') }} {{ t(words()[1]) }}</p>
   `,
   styles: `
     :host {
@@ -220,34 +219,52 @@ export class DrumDemo {
   private readonly film = demoFilm(() => STEP_MS);
   protected readonly step = this.film.step as Signal<DemoStep>;
   protected readonly playing = this.film.playing;
+  /** The two hops Pom shows say what is special about the level, if something is. */
+  protected readonly words = computed(() => {
+    const { twist } = this.stage().verses[0];
+    return twist ? { ...CAPTIONS, 1: TWIST_WORDS[twist], 2: TWIST_WORDS[twist] } : CAPTIONS;
+  });
   /** Every caption, so the box can hold the tallest one and the page never moves. */
-  protected readonly captions = computed(() => Object.values(CAPTIONS).map((key) => this.t(key)));
-  protected readonly caption = computed(() => CAPTIONS[this.step()]);
-  /** A fixed run of the level's own pattern: same step, made-up numbers. */
-  private readonly run = computed(() => buildVerse(this.stage(), 0, seeded(4242)).slice(0, 5));
-  protected readonly answer = computed(() => this.run()[ASK].value);
+  protected readonly captions = computed(() =>
+    Object.values(this.words()).map((key) => this.t(key)),
+  );
+  protected readonly caption = computed(() => this.words()[this.step()]);
+  /** A fixed run of the level's own pattern: same steps, made-up numbers. */
+  private readonly run = computed(() => {
+    const stage = this.stage();
+    const verse = buildVerse(stage, 0, seeded(4242));
+    // The picture holds four drums, so the run starts just before what is new in it: the arrow
+    // sign, or a drum behind the gap.
+    const turn = verse.findIndex((mushroom) => mushroom.turn);
+    const from = turn > 0 ? turn - 2 : stage.verses[0].twist === 'gaps' ? 1 : 0;
+    return verse.slice(from, from + 4);
+  });
+  /** The question in the film: the last of the four, or the gap before it. */
+  private readonly asked = computed(() => (this.stage().verses[0].twist === 'gaps' ? 2 : 3));
+  protected readonly answer = computed(() => this.run()[this.asked()].value);
   protected readonly choices = computed(() => {
     const run = this.run();
-    return choicesFor(run[ASK], run[ASK - 1].value, 3, this.i.locale());
+    const mushroom = run[this.asked()];
+    const from = run[this.asked() - (mushroom.from ?? 1)];
+    return choicesFor(mushroom, from.value, 3, this.i.locale());
   });
   protected readonly target = computed(() => this.choices().indexOf(this.answer()));
   /** Pom stays anchored on the first mushroom; each step is a jump from there along the path. */
   protected readonly frame = computed<DrumFrame>(() => {
     const step = this.step();
-    const to = step === 0 ? 0 : step <= 2 ? step : step === 5 ? ASK : 2;
+    const ask = this.asked();
+    const to = step === 5 ? ask : Math.min(step, ask - 1);
     const t = now();
     return {
       round: 0,
-      mushrooms: this.run().map((m, index) => ({
-        value: m.value,
-        given: index !== ASK,
+      mushrooms: this.run().map((mushroom, index) => ({
+        ...frameMushroom(mushroom, (n) => this.i.format(n)),
+        given: index !== ask,
         fresh: index === 0,
-        step: index === 0 ? 0 : m.step,
-        solo: false,
       })),
       at: 0,
       hop: to === 0 ? null : { from: to - 1, to, start: t, end: t + 0.4 },
-      ask: step === 3 || step === 4 ? ASK : null,
+      ask: step === 3 || step === 4 ? ask : null,
       ring: step === 3 || step === 4 ? { start: t, end: t + 2.5 } : null,
       beat: null,
       groove: null,
@@ -256,6 +273,7 @@ export class DrumDemo {
       waiting: false,
       held: false,
       stepHint: null,
+      trail: leavesTrail(this.run()[0]),
       layers: 1,
       extras: 0,
       hits: 0,

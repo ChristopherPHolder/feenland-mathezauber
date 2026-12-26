@@ -23,7 +23,15 @@ import { approach, clamp01, EventCounter, squashStretch } from '../../shared/thr
 import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { CAP_COLORS, capColor, DrumFrame, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
+import {
+  CAP_COLORS,
+  capColor,
+  DrumFrame,
+  HitGrade,
+  MAX_LAYERS,
+  stepFrom,
+  stepLabel,
+} from './drum-frame';
 import { bandStage } from './drum-band';
 import { BandExtras, buildExtras } from './drum-extras';
 import { DrumForest } from './drum-forest';
@@ -142,6 +150,8 @@ interface View {
   hitStrength: number;
   /** Its height right now as a share of its resting height, so Pom rides its bounce. */
   stretch: number;
+  /** How wide its cap is: a little jump lands on a smaller one. */
+  readonly size: number;
 }
 
 interface Ring {
@@ -159,6 +169,7 @@ interface Arc {
   readonly label: TextLabel;
   readonly born: number;
   readonly key: string;
+  readonly to: number;
 }
 
 /**
@@ -410,6 +421,9 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       squashStretch(stretch, mushroom.group.scale);
       // The cap and skin give a little more than the stem, then tip after the body.
       squashStretch(1 + (hit + miss) * 0.6, mushroom.head.scale);
+      mushroom.head.scale.x *= view.size;
+      mushroom.head.scale.z *= view.size;
+      mushroom.stem.scale.x = mushroom.stem.scale.z = view.size;
       mushroom.head.rotation.z = wobble;
       const glow = ask ? 0.85 + pulse * 0.7 : 0.5 + pulse * 0.3;
       const flash = hitAge >= 0 && hitAge < 0.5 ? (1 - hitAge / 0.5) * view.hitStrength * 3 : 0;
@@ -517,8 +531,10 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     // Arcs: landing flashes fade, the hint arc glows steadily.
     for (let index = this.arcs.length - 1; index >= 0; index--) {
       const arc = this.arcs[index]!;
-      const age = t - arc.born;
-      if (age > 1.2) {
+      // Where the jumps are the pattern, the last few keep their arcs.
+      const stays = frame.trail && arc.to > standing - 3;
+      const age = stays ? Math.min(0.6, t - arc.born) : t - arc.born;
+      if (age > 1.2 || (frame.trail && !stays)) {
         this.disposeArc(arc);
         this.arcs.splice(index, 1);
         continue;
@@ -637,7 +653,16 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
         const built = this.kit.build(capColor(index, mushroom), p.height, mushroom.fresh, p.lean);
         built.group.position.set(p.x, 0, p.z);
         this.scene.add(built.group);
-        view = { mushroom: built, index, squishAt: -10, hitAt: -10, hitStrength: 0, stretch: 1 };
+        if (mushroom.turn) built.group.add(this.kit.sign(p.height));
+        view = {
+          mushroom: built,
+          index,
+          squishAt: -10,
+          hitAt: -10,
+          hitStrength: 0,
+          stretch: 1,
+          size: mushroom.small ? 0.76 : 1,
+        };
         this.views.set(index, view);
       }
       view.mushroom.label.update(this.text(frame, index));
@@ -656,7 +681,7 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       index <= frame.at ||
       (frame.hop !== null && index === frame.hop.to) ||
       (frame.ask !== null && index < frame.ask);
-    return mushroom.given || reached ? String(mushroom.value) : '';
+    return mushroom.given || reached ? mushroom.text : '';
   }
 
   private release(view: View) {
@@ -710,7 +735,8 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     }
     const mushroom = frame.mushrooms[index];
     if (mushroom && !mushroom.fresh && mushroom.step !== 0 && before >= 0 && before !== index) {
-      const arc = this.arc(before, index, stepLabel(mushroom.step), '#ffd23f', `flash-${index}`);
+      const from = stepFrom(index, mushroom);
+      const arc = this.arc(from, index, stepLabel(mushroom.step), '#ffd23f', `flash-${index}`);
       this.arcs.push(arc);
     }
   }
@@ -790,7 +816,13 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     if (this.hintArc) this.disposeArc(this.hintArc);
     this.hintArc =
       key && frame.stepHint !== null && frame.ask !== null
-        ? this.arc(frame.at, frame.ask, frame.stepHint, '#7ff0ff', key)
+        ? this.arc(
+            stepFrom(frame.ask, frame.mushrooms[frame.ask]),
+            frame.ask,
+            frame.stepHint,
+            '#7ff0ff',
+            key,
+          )
         : null;
   }
 
@@ -826,7 +858,7 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     const group = new Group();
     group.add(tube, sprite);
     this.scene.add(group);
-    return { group, tube, sprite, label, born: this.elapsed, key };
+    return { group, tube, sprite, label, born: this.elapsed, key, to };
   }
 
   private disposeArc(arc: Arc) {

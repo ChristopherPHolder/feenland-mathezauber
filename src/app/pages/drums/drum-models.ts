@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  CanvasTexture,
   CircleGeometry,
   Color,
   ConeGeometry,
@@ -19,6 +20,7 @@ import {
   Quaternion,
   RingGeometry,
   SphereGeometry,
+  SRGBColorSpace,
   TorusGeometry,
   Vector2,
   Vector3,
@@ -230,6 +232,7 @@ export const CAP_RADIUS = 1.2;
 export interface MushroomView {
   /** Stands at the stem's foot. */
   readonly group: Group;
+  readonly stem: Mesh;
   /** The cap and its drum skin, pivoting at the top of the stem: squish and pulse it. */
   readonly head: Group;
   readonly cap: MeshStandardMaterial;
@@ -240,6 +243,34 @@ export interface MushroomView {
   readonly lantern: Mesh | null;
   /** The drum skin carrying the number; its shape is swapped for a rippling one after a hit. */
   readonly skin: Mesh<BufferGeometry, MeshBasicMaterial>;
+}
+
+/** A wooden board with a big arrow that turns round and comes back. */
+function signTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d');
+  if (c) {
+    c.fillStyle = '#7b4fc4';
+    c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = '#fff3d6';
+    c.lineWidth = 8;
+    c.strokeRect(6, 6, 116, 116);
+    c.lineWidth = 14;
+    c.lineCap = c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(30, 48);
+    c.lineTo(76, 48);
+    c.arc(76, 69, 21, -Math.PI / 2, Math.PI / 2);
+    c.lineTo(54, 90);
+    c.moveTo(50, 28);
+    c.lineTo(30, 48);
+    c.lineTo(50, 68);
+    c.stroke();
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
 }
 
 /**
@@ -290,6 +321,9 @@ export class MushroomKit {
     return merged;
   })();
   private readonly lanternShape = new OctahedronGeometry(0.15);
+  private readonly signShape = new BoxGeometry(1.05, 0.95, 0.1);
+  /** The sign's six sides, made when the first one is needed: the front has the arrow. */
+  private signSides?: Material[];
   private readonly stemMaterial = new MeshStandardMaterial({ color: '#efe3cf', roughness: 0.85 });
   private readonly gillMaterial = new MeshStandardMaterial({
     color: '#cdb9a6',
@@ -360,7 +394,26 @@ export class MushroomKit {
       lantern.position.set(CAP_RADIUS - 0.1, SKIN_Y + 0.55, -0.2);
       head.add(lantern);
     }
-    return { group, head, cap, label, top: height + SKIN_Y, lantern, skin };
+    return { group, stem, head, cap, label, top: height + SKIN_Y, lantern, skin };
+  }
+
+  /**
+   * The arrow sign where the numbers turn round: it stands beside the mushroom, a head taller
+   * than its cap and tipped towards the camera, so it shows from a few drums away.
+   */
+  sign(height: number): Group {
+    this.signSides ??= [0, 1, 2, 3, 4, 5].map((side) =>
+      side === 4 ? new MeshBasicMaterial({ map: signTexture() }) : this.hoopMaterial,
+    );
+    const group = new Group();
+    const post = new Mesh(this.stem, this.hoopMaterial);
+    post.scale.set(0.2, height + 1.5, 0.2);
+    const board = new Mesh(this.signShape, this.signSides);
+    board.position.set(0, height + 1.75, 0.04);
+    board.rotation.x = -0.65;
+    group.add(post, board);
+    group.position.set(1.42, 0, -0.35);
+    return group;
   }
 
   /** The skin's resting shape, to put back after a ripple. */
@@ -389,6 +442,7 @@ export class MushroomKit {
       this.hoopShape,
       this.spotShape,
       this.lanternShape,
+      this.signShape,
     ])
       geometry.dispose();
     for (const material of [
@@ -399,6 +453,9 @@ export class MushroomKit {
       this.lanternMaterial,
     ])
       material.dispose();
+    const front = this.signSides?.[4] as MeshBasicMaterial | undefined;
+    front?.map?.dispose();
+    front?.dispose();
   }
 }
 

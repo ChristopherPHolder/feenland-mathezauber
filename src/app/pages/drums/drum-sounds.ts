@@ -3,6 +3,7 @@ import { DestroyRef, inject, Injectable } from '@angular/core';
 import { createMixer, type Mixer } from '../../core/audio/mixer';
 import { EFFECT_PLAYERS } from '../../core/audio/synth';
 import { PlaytestStore } from '../../core/playtest-store';
+import { EXTRA_IDS } from './drum-band';
 import { BAND_PLAYERS, DrumPlayers } from './drum-players';
 import { drumSong, STEPS, type DrumSong } from './drum-songs';
 
@@ -202,7 +203,7 @@ export class DrumSounds {
   }
 
   setExtras(extras: number) {
-    this.extras = Math.max(0, Math.min(6, Math.round(extras)));
+    this.extras = Math.max(0, Math.min(EXTRA_IDS.length, Math.round(extras)));
   }
 
   hold(on: boolean) {

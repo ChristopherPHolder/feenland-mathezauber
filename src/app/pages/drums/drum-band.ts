@@ -1,4 +1,4 @@
-import { drumStages } from './drum-patterns';
+import { DRUM_ORDER } from './drum-levels';
 
 /**
  * The forest band's extras: friends who join the band for good as the child finishes levels,
@@ -11,7 +11,9 @@ export const BAND_EXTRAS = [
   { id: 'woodpecker', levels: 5 },
   { id: 'squirrel', levels: 7 },
   { id: 'fireflies', levels: 9 },
-  { id: 'owl', levels: drumStages.length },
+  { id: 'owl', levels: 12 },
+  { id: 'hare', levels: 16 },
+  { id: 'mole', levels: DRUM_ORDER.length },
 ] as const;
 
 export type BandExtra = (typeof BAND_EXTRAS)[number]['id'];
@@ -21,11 +23,10 @@ const LEVEL = /^drums-([1-9]\d*)$/;
 
 /** How many different drums levels appear in a list of completed level ids. */
 export function finishedLevels(completed: readonly string[] | undefined): number {
-  const stages = new Set(drumStages.map((stage) => stage.stage));
   const finished = new Set<number>();
   for (const id of completed ?? []) {
     const match = LEVEL.exec(id);
-    if (match && stages.has(Number(match[1]))) finished.add(Number(match[1]));
+    if (match && DRUM_ORDER.includes(Number(match[1]))) finished.add(Number(match[1]));
   }
   return finished.size;
 }

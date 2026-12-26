@@ -11,7 +11,8 @@ import { DrumCalibration } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { drumText, DrumMessageKey } from './drum-messages';
 import { DrumDemo } from './drum-demo';
-import { barSeconds, DrumStage, drumStages } from './drum-patterns';
+import { barSeconds } from './drum-patterns';
+import { chartRows, DrumStage, drumStages } from './drum-stages';
 import { DRUM_TEMPOS, DrumTempo } from './drum-levels';
 import { DrumScores, PatternPicture } from './drum-scores';
 
@@ -22,17 +23,14 @@ const TEMPO_LABELS: Readonly<Record<DrumTempo, DrumMessageKey>> = {
   quick: 'tempoQuick',
 };
 
-/** The words for a saved pattern, like "Tens from 7". */
-export function patternName(
-  locale: Parameters<typeof drumText>[0],
-  picture: PatternPicture,
-  format: (n: number) => string,
-) {
-  const size = Math.abs(picture.step);
-  const step = drumText(locale, `short${size}` as DrumMessageKey);
+/** The words for a saved pattern, like "Tens from 7"; a pattern with a twist has its level's name. */
+export function patternName(i: LocaleService, stage: DrumStage, picture: PatternPicture) {
+  const { twist } = stage.verses[0];
+  if (twist && twist !== 'gaps') return i.t(`drums${stage.stage}` as MessageKey);
+  const locale = i.locale();
   return drumText(locale, picture.step < 0 ? 'patternBackFrom' : 'patternFrom', {
-    step,
-    start: format(picture.start),
+    step: drumText(locale, `short${Math.abs(picture.step)}` as DrumMessageKey),
+    start: i.format(picture.start),
   });
 }
 
@@ -86,9 +84,11 @@ export class DrumIntro {
         const picture = pictures[`drums-${stage.stage}`];
         return {
           id: `drums-${stage.stage}`,
-          rows: Math.ceil(Math.max(100, stage.max) / 10),
+          rows: chartRows(stage),
+          first: stage.first ?? 1,
+          unit: stage.unit ?? 1,
           picture,
-          name: patternName(this.i.locale(), picture, (n) => this.i.format(n)),
+          name: patternName(this.i, stage, picture),
         };
       });
   });

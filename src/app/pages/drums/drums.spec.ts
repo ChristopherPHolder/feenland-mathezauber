@@ -63,7 +63,7 @@ function buttons(fixture: ComponentFixture<Drums>) {
 
 function press(fixture: ComponentFixture<Drums>, value: number) {
   const button = buttons(fixture).find(
-    (b) => b.textContent!.replace(/^\d/, '').trim() === `${value}`,
+    (b) => b.textContent!.replace(/^\d/, '').trim() === value.toLocaleString('en'),
   );
   if (!button) throw new Error(`no button ${value}`);
   button.click();
@@ -85,11 +85,11 @@ describe('the mushroom drums', () => {
     vi.restoreAllMocks();
   });
 
-  it('offers twelve levels and free play first, then plays a whole song to three stars', () => {
+  it('offers twenty levels and free play first, then plays a whole song to three stars', () => {
     const rounds = recordedRounds();
     const fixture = setup('drums-4');
-    expect(element(fixture).textContent).toContain('Level 4 of 12');
-    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(12);
+    expect(element(fixture).textContent).toContain('Level 6 of 20');
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(20);
     expect(element(fixture).querySelector('app-drum-demo')!.textContent).toContain('How to play');
     const free = element(fixture).querySelector<HTMLInputElement>('input[value="free"]')!;
     expect(free.checked).toBe(true);
@@ -229,6 +229,62 @@ describe('the mushroom drums', () => {
     expect(sound).toHaveBeenCalledWith('start');
     expect(dialog.open).toBe(false);
     untilAsked(fixture);
+  });
+
+  /** Plays the round to its end; `see` looks at every question first. */
+  function playAll(fixture: ComponentFixture<Drums>, see: (index: number) => void = () => {}) {
+    const done = () => internals(fixture).play()!.phase === 'done';
+    for (let guard = 0; guard < 60 && !done(); guard++) {
+      for (let step = 0; step < 200 && internals(fixture).ask() === null && !done(); step++)
+        wait(fixture, 50);
+      const index = internals(fixture).ask();
+      if (index === null) break;
+      see(index);
+      press(fixture, internals(fixture).play()!.mushrooms[index].value);
+      wait(fixture, 500);
+    }
+    expect(done()).toBe(true);
+  }
+  const sequence = (fixture: ComponentFixture<Drums>) =>
+    [...element(fixture).querySelectorAll('.sequence span')].map((span) =>
+      span.textContent!.trim(),
+    );
+
+  it('plays the levels with a twist to the end, and saves their picture', () => {
+    for (const id of ['drums-13', 'drums-14', 'drums-16', 'drums-18', 'drums-19', 'drums-20']) {
+      const fixture = setup(id);
+      start(fixture);
+      const rows: string[] = [];
+      playAll(fixture, () => {
+        const row = sequence(fixture);
+        expect(row.filter((text) => text === '?')).toHaveLength(1);
+        rows.push(row.join(' '));
+      });
+      if (id === 'drums-13') expect(rows).toContain('30 40 50 ?');
+      // Two gaps in a row: the drum after the next shows its number already.
+      if (id === 'drums-14') expect(rows[0]).toBe('0 5 10 ? 20');
+      if (id === 'drums-20') expect(rows[0]).toBe('10 1 20 2 ?');
+      wait(fixture, 3600);
+      const card = element(fixture).querySelector('app-drum-outcome')!;
+      expect(card.querySelectorAll('.star.earned').length).toBe(3);
+      expect(card.querySelectorAll('.cell.lit').length).toBeGreaterThan(5);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('shows the arrow sign where the numbers turn, and says so', () => {
+    const fixture = setup('drums-13');
+    start(fixture);
+    let turns = 0;
+    playAll(fixture, (index) => {
+      const { turn } = internals(fixture).play()!.mushrooms[index - 1];
+      if (!turn) return;
+      turns++;
+      expect(element(fixture).querySelector('.turn-sign + .unknown')).not.toBeNull();
+      expect(status(fixture)).toContain('Turn round!');
+      expect(element(fixture).querySelectorAll('app-drum-path .sign').length).toBeGreaterThan(0);
+    });
+    expect(turns).toBeGreaterThan(2);
   });
 
   it('writes German traps into the buttons', () => {

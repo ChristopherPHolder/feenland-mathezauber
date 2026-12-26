@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   CylinderGeometry,
   ConeGeometry,
   CircleGeometry,
@@ -31,7 +32,14 @@ export interface BandExtras {
 /** The extras stand on the moss in front of the log, between the lanterns. */
 const FRONT = 0.55;
 const FRONT_SCALE = 1.35;
-const SLOTS = { cricket: -1.26, snail: -0.42, squirrel: 0.42, woodpecker: 1.26 } as const;
+const SLOTS = {
+  hare: -1.72,
+  cricket: -1.06,
+  snail: -0.4,
+  squirrel: 0.4,
+  woodpecker: 1.06,
+  mole: 1.72,
+} as const;
 /** The owl's post and the fireflies' twig stand behind the log at its two ends. */
 const BACK = -0.34;
 const OWL_X = 1.86;
@@ -405,23 +413,185 @@ function owl(): Extra {
   };
 }
 
+/** A hare on its hind legs, one long ear flopping over, tapping a tambourine between the beats. */
+function hare(): Extra {
+  const group = new Group();
+  const fur = mat('#b9a18a');
+  const pale = mat('#f1e6d6');
+  const pink = mat('#e9a7a0');
+  const body = pivot(group, 0, 0, 0);
+  const torso = sphere(0.1, fur);
+  torso.scale.set(0.9, 1.35, 0.9);
+  torso.position.y = 0.15;
+  const belly = sphere(0.075, pale);
+  belly.scale.set(0.8, 1.3, 0.6);
+  belly.position.set(0, 0.14, 0.05);
+  const scut = sphere(0.04, pale, 8);
+  scut.position.set(0, 0.07, -0.1);
+  body.add(torso, belly, scut);
+  for (const side of [-1, 1]) {
+    const foot = sphere(0.035, fur, 8);
+    foot.scale.set(0.9, 0.5, 2);
+    foot.position.set(side * 0.055, 0.016, 0.06);
+    body.add(foot);
+  }
+  const head = pivot(body, 0, 0.29, 0.02);
+  const skull = sphere(0.075, fur, 14);
+  skull.scale.set(0.95, 1, 1.05);
+  skull.position.y = 0.04;
+  const muzzle = sphere(0.04, pale, 10);
+  muzzle.position.set(0, 0.015, 0.06);
+  const nose = sphere(0.012, pink, 8);
+  nose.position.set(0, 0.03, 0.1);
+  head.add(skull, muzzle, nose);
+  eyes(head, 0.045, 0.055, 0.055, 0.013);
+  const ears: Group[] = [];
+  for (const side of [-1, 1]) {
+    const ear = pivot(head, side * 0.03, 0.1, 0);
+    const outer = sphere(0.03, fur, 10);
+    outer.scale.set(0.8, 3, 0.4);
+    outer.position.y = 0.085;
+    const inner = sphere(0.02, pink, 8);
+    inner.scale.set(0.7, 3.2, 0.4);
+    inner.position.set(0, 0.08, 0.008);
+    ear.add(outer, inner);
+    ears.push(ear);
+  }
+  const hand = pivot(body, 0.1, 0.19, 0.06);
+  const hoop = new Mesh(new TorusGeometry(0.065, 0.012, 6, 20), mat('#c4743a'));
+  hoop.position.set(0.05, 0.07, 0.02);
+  const skin = new Mesh(new CircleGeometry(0.06, 18), mat('#fff3d6'));
+  skin.position.copy(hoop.position);
+  hand.add(hoop, skin);
+  const gold = mat('#ffd23f', { r: 0.25, emissive: '#7a5200', e: 0.4 });
+  for (let index = 0; index < 5; index++) {
+    const angle = (index / 5) * Math.PI * 2;
+    const jingle = sphere(0.014, gold, 6);
+    jingle.position.set(0.05 + Math.cos(angle) * 0.066, 0.07 + Math.sin(angle) * 0.066, 0.02);
+    hand.add(jingle);
+  }
+  const paw = pivot(body, -0.08, 0.2, 0.06);
+  const arm = sphere(0.028, fur, 8);
+  arm.scale.set(2.4, 0.8, 0.9);
+  arm.position.set(0.055, 0.02, 0.06);
+  paw.add(arm);
+  mergeStatic(body, [head, hand, paw]);
+  mergeStatic(head, ears);
+  const flop = new Spring(0, { frequency: 2.4, damping: 0.35 });
+  return {
+    group,
+    update(g) {
+      groove(body, head, g, true, 0.08);
+      // The tambourine rings on two and four, and shakes a little in between.
+      const beat = ((g.count % 4) + 4) % 4;
+      const tap = (beat % 2 ? stickLift(g.phase) : 0.3) * g.level;
+      hand.rotation.z = -0.2 + tap * 0.5;
+      paw.rotation.y = 0.5 - tap * 0.9;
+      const swing = flop.step(g.dt, Math.sin(Math.PI * (g.count + g.phase)) * 0.18 * g.level);
+      ears[0]!.rotation.z = 0.15 + swing * 0.5;
+      ears[1]!.rotation.set(0.25, 0, -0.75 + swing);
+      group.position.y = partyHop(g, 4);
+    },
+  };
+}
+
+/** A round velvet mole with a pink nose, squeezing a little red accordion in and out. */
+function mole(): Extra {
+  const group = new Group();
+  const velvet = mat('#4a4458');
+  const pink = mat('#f0a3a0');
+  const red = mat('#d8443f', { r: 0.4 });
+  const body = pivot(group, 0, 0, 0);
+  const torso = sphere(0.13, velvet);
+  torso.scale.set(1, 1.15, 0.9);
+  torso.position.y = 0.14;
+  body.add(torso);
+  const head = pivot(body, 0, 0.27, 0.03);
+  const skull = sphere(0.085, velvet, 14);
+  skull.position.y = 0.02;
+  const snout = new Mesh(new ConeGeometry(0.045, 0.12, 10), velvet);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, 0.01, 0.09);
+  const nose = sphere(0.024, pink, 10);
+  nose.position.set(0, 0.012, 0.15);
+  head.add(skull, snout, nose);
+  // Small round glasses: a mole sees little, and hears everything.
+  const rim = new TorusGeometry(0.026, 0.005, 5, 16);
+  const gold = mat('#ffd23f', { r: 0.3 });
+  for (const side of [-1, 1]) {
+    const glass = new Mesh(rim, gold);
+    glass.position.set(side * 0.036, 0.05, 0.078);
+    head.add(glass);
+  }
+  eyes(head, 0.036, 0.05, 0.07, 0.012);
+  const bellows = new Group();
+  const folds = new Mesh(new BoxGeometry(0.12, 0.12, 0.07), mat('#f7e3c4'));
+  bellows.add(folds);
+  for (let index = -1; index <= 1; index++) {
+    const fold = new Mesh(new BoxGeometry(0.012, 0.128, 0.078), red);
+    fold.position.x = index * 0.035;
+    bellows.add(fold);
+  }
+  bellows.position.set(0, 0.16, 0.14);
+  body.add(bellows);
+  const sides: Group[] = [];
+  for (const side of [-1, 1]) {
+    const end = pivot(body, side * 0.08, 0.16, 0.14);
+    const box = new Mesh(new BoxGeometry(0.04, 0.15, 0.09), red);
+    const paw = sphere(0.036, pink, 8);
+    paw.scale.set(0.7, 1, 1);
+    paw.position.set(side * 0.03, 0, 0.01);
+    end.add(box, paw);
+    sides.push(end);
+  }
+  mergeStatic(body, [head, bellows, ...sides]);
+  mergeStatic(head);
+  return {
+    group,
+    update(g) {
+      groove(body, head, g, true, 0.06);
+      // Out over two beats and in over two: a long breath to every bar.
+      const pull = 0.5 - Math.cos((Math.PI * (g.count + g.phase)) / 2) * 0.5 * g.level;
+      const wide = 0.75 + pull * 0.75;
+      bellows.scale.x = wide;
+      sides.forEach((end, index) => {
+        const side = index ? 1 : -1;
+        end.position.x = side * (0.06 * wide + 0.02);
+        end.rotation.z = -side * pull * 0.2;
+      });
+      group.position.y = partyHop(g, 2);
+    },
+  };
+}
+
 /**
  * The forest band's extras, built once and shown as they join: the cricket, snail, squirrel and
- * woodpecker on the moss in front of the log, the firefly lanterns strung behind it, and the owl
- * conducting from its post. They play whenever the song grooves, in every level.
+ * woodpecker on the moss in front of the log, the firefly lanterns strung behind it, the owl
+ * conducting from its post, and the hare and the mole at the two ends. They play whenever the song grooves, in every level.
  */
 export function buildExtras(): BandExtras {
   const group = new Group();
-  const members = [cricket(), snail(), woodpecker(), squirrel(), fireflies(), owl()];
-  const [cricketExtra, snailExtra, woodpeckerExtra, squirrelExtra, , owlExtra] = members;
+  const members = [
+    cricket(),
+    snail(),
+    woodpecker(),
+    squirrel(),
+    fireflies(),
+    owl(),
+    hare(),
+    mole(),
+  ];
+  const [cricketExtra, snailExtra, woodpeckerExtra, squirrelExtra, , owlExtra, ...ends] = members;
   // The small ones stand a size up, so they read next to the musicians on the log.
-  for (const small of [cricketExtra, snailExtra, woodpeckerExtra, squirrelExtra])
+  for (const small of [cricketExtra, snailExtra, woodpeckerExtra, squirrelExtra, ...ends])
     small!.group.scale.setScalar(FRONT_SCALE);
   cricketExtra!.group.position.set(SLOTS.cricket, 0, FRONT);
   snailExtra!.group.position.set(SLOTS.snail, 0, FRONT);
   squirrelExtra!.group.position.set(SLOTS.squirrel, 0, FRONT);
   woodpeckerExtra!.group.position.set(SLOTS.woodpecker, 0, FRONT - 0.05);
   owlExtra!.group.position.set(OWL_X, 0, BACK);
+  ends[0]!.group.position.set(SLOTS.hare, 0, FRONT);
+  ends[1]!.group.position.set(SLOTS.mole, 0, FRONT);
   for (const member of members) {
     member.group.visible = false;
     group.add(member.group);

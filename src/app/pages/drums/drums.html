@@ -31,7 +31,7 @@
   } @else if (result(); as result) {
     <app-drum-outcome
       [result]="result"
-      [rows]="rows()"
+      [stage]="stage()"
       [levelId]="levelId()"
       [next]="nextLink()"
       (again)="begin()"
@@ -95,6 +95,8 @@
           aria-hidden="true"
           [class.grown]="!!banner()"
           [rows]="rows()"
+          [first]="stage().first ?? 1"
+          [unit]="stage().unit ?? 1"
           [lit]="chart().lit"
           [faded]="chart().faded"
           [mark]="chart().mark"
@@ -128,11 +130,26 @@
         <div class="prompt">
           @if (prompt(); as prompt) {
             <p class="step-name">{{ prompt.step }}</p>
-            <p class="sequence" aria-hidden="true">
+            <p
+              class="sequence"
+              [class.is-linked]="prompt.linked"
+              [class.is-long]="prompt.parts.length > 4"
+              aria-hidden="true"
+            >
               @for (part of prompt.parts; track $index) {
-                <span [class.unknown]="part === '?'">{{
-                  part === '?' ? '?' : i.format(+part)
-                }}</span>
+                @if (part.turn) {
+                  <svg class="turn-sign" viewBox="0 0 24 24">
+                    <path d="M4.5 9.5H15a4.5 4.5 0 0 1 0 9H9M8.5 5l-4.5 4.5L8.5 14" />
+                  </svg>
+                } @else if (part.jump) {
+                  <i class="jump">{{ part.jump }}</i>
+                }
+                <span
+                  [class.unknown]="part.kind === 'ask'"
+                  [class.later]="part.kind === 'later'"
+                  [attr.data-tone]="part.tone"
+                  >{{ part.text }}</span
+                >
               }
             </p>
           }
@@ -176,6 +193,8 @@
         <app-drum-chart
           class="chart-side"
           [rows]="rows()"
+          [first]="stage().first ?? 1"
+          [unit]="stage().unit ?? 1"
           [lit]="chart().lit"
           [faded]="chart().faded"
           [mark]="chart().mark"

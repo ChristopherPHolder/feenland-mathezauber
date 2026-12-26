@@ -1,6 +1,8 @@
 <div class="picture">
   <app-drum-chart
     [rows]="rows()"
+    [first]="stage().first ?? 1"
+    [unit]="stage().unit ?? 1"
     [lit]="result().picture.cells"
     [label]="t('tilePattern') + ': ' + pattern()"
   />

@@ -11,7 +11,7 @@ import {
 describe('the forest band extras', () => {
   it('counts each finished drums level once and ignores other games', () => {
     expect(finishedLevels(undefined)).toBe(0);
-    expect(finishedLevels(['drums-1', 'drums-1', 'drums-12', 'potions-3', 'drums-13'])).toBe(2);
+    expect(finishedLevels(['drums-1', 'drums-1', 'drums-12', 'potions-3', 'drums-21'])).toBe(2);
   });
 
   it('lets extras join in order as levels are finished, the last after every level', () => {
@@ -19,14 +19,18 @@ describe('the forest band extras', () => {
     expect(extrasJoined(1)).toBe(1);
     expect(extrasJoined(2)).toBe(1);
     expect(extrasJoined(3)).toBe(2);
-    expect(extrasJoined(12)).toBe(BAND_EXTRAS.length);
-    expect(BAND_EXTRAS.at(-1)?.levels).toBe(12);
+    // The owl still comes with twelve, as when there were twelve levels.
+    expect(extrasJoined(12)).toBe(6);
+    expect(extrasJoined(16)).toBe(7);
+    expect(extrasJoined(20)).toBe(BAND_EXTRAS.length);
+    expect(BAND_EXTRAS.at(-1)?.levels).toBe(20);
   });
 
   it('says who joins next and how many more levels that needs', () => {
     expect(nextExtra(0)).toEqual({ id: 'cricket', more: 1 });
     expect(nextExtra(3)).toEqual({ id: 'woodpecker', more: 2 });
-    expect(nextExtra(12)).toBeNull();
+    expect(nextExtra(12)).toEqual({ id: 'hare', more: 4 });
+    expect(nextExtra(20)).toBeNull();
   });
 
   it('names who joined with a finish', () => {
