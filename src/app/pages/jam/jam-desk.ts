@@ -141,14 +141,16 @@ import { jamText, type JamMessageKey } from './jam-messages';
     .lamp.on:not([disabled]) {
       background: #fff3b8;
     }
-    /* A phone on its side: the buttons in two rows beside the leaf. */
-    @media (max-height: 520px) and (orientation: landscape) {
+    /* Beside the leaf the count has a line of its own over the buttons. */
+    @media (orientation: landscape) {
       :host {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
       .count {
         grid-column: 1 / -1;
       }
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
       button {
         min-height: 58px;
         font-size: 13px;

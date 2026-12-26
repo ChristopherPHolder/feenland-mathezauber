@@ -77,9 +77,9 @@ import type { Goal, Landmark } from './globe-places';
         line-height: 1.14;
       }
     }
-    /* A phone on its side: a narrow, high card, so the words go below the picture. Not in the
+    /* Beside the globe: a narrow, high card, so the words go below the picture. Not in the
        film, which keeps its own shape. */
-    @media (orientation: landscape) and (max-height: 520px) {
+    @media (orientation: landscape) {
       :host(.cards) {
         flex-direction: column;
         justify-content: center;
@@ -88,7 +88,7 @@ import type { Goal, Landmark } from './globe-places';
         text-align: center;
       }
       :host(.cards) .picture {
-        flex: 0 1 120px;
+        flex: 0 1 max(120px, 22dvh);
         min-height: 0;
         height: auto;
       }
@@ -275,8 +275,11 @@ export class GlobeOrder {
       outline: 4px solid var(--focus);
       outline-offset: 2px;
     }
-    /* A wide window: the words beside the picture. Not in the film, which keeps its own shape. */
+    /* A wide window: one under the other, the words beside the picture. Not in the film, which keeps its own shape. */
     @media (orientation: landscape) and (min-height: 521px) {
+      :host(.cards) ul {
+        grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr);
+      }
       :host(.cards) button {
         grid-template: 'picture name' 1fr 'picture km' 1fr / 84px minmax(0, 1fr);
         align-items: end;
@@ -295,6 +298,17 @@ export class GlobeOrder {
         grid-area: km;
         align-self: start;
         font-size: 17px;
+      }
+    }
+    @media (orientation: landscape) and (min-height: 521px) and (max-height: 640px) {
+      :host(.cards) button {
+        padding-block: 3px;
+      }
+      :host(.cards) .name {
+        font-size: 15px;
+      }
+      :host(.cards) .km {
+        font-size: 14px;
       }
     }
     @media (max-width: 520px), (max-height: 520px) {

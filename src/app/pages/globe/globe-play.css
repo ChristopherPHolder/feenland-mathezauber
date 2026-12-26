@@ -437,19 +437,19 @@
   min-height: min(76px, var(--cards));
   font-size: 23px;
 }
-/* Wide and tall: the globe fills the room over one low desk. */
+/* Wide and tall: the globe has the whole height, and the desk stands beside it. */
 @media (orientation: landscape) and (min-height: 521px) {
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 32px);
   }
   .play-area {
-    --cards: 84px;
-    --says: 50px;
+    --cards: clamp(180px, 34dvh, 250px);
     flex: 1 1 auto;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 31vw, 380px);
+    grid-template-rows: minmax(0, 1fr);
   }
   .tours {
-    --cards: 118px;
+    --cards: clamp(252px, 44dvh, 320px);
   }
   .board-wrap {
     display: grid;
@@ -459,8 +459,21 @@
     min-height: 220px;
   }
   .controls {
-    gap: 6px;
-    padding-block: 8px 12px;
+    gap: 12px;
+  }
+  /* The guide has a line of its own under the words. */
+  .says {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    height: auto;
+    min-height: 72px;
+  }
+  .status {
+    flex: none;
+  }
+  .guide {
+    justify-content: center;
   }
 }
 /* A phone on its side: the globe on the left, the desk beside it, everything compact. */
