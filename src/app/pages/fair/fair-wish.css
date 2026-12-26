@@ -77,6 +77,11 @@
   background: #ffdf8a;
   font-size: calc(var(--s) * 0.62);
 }
+.tile.wide {
+  width: calc(var(--s) * 1.44);
+  font-size: calc(var(--s) * 0.5);
+  white-space: nowrap;
+}
 .size {
   position: absolute;
   top: calc(var(--s) * -0.3);

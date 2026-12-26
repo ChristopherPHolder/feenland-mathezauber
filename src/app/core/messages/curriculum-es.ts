@@ -915,6 +915,25 @@ export const curriculumEs: CurriculumMessages = {
   fair12: '¿Cuántos hay?',
   fair12Help:
     'Di de cuántas maneras se puede sin construirlas todas. Tres estrellas para dominarlo.',
+  fair13: '¿Qué bolsa era?',
+  fair13Help:
+    'Estas bolas salieron de una de las dos bolsas. ¿Era la izquierda, la derecha o pueden ser las dos?',
+  fair14: 'Dos bolas a la vez',
+  fair14Help: 'Sacas dos juntas: ¿es seguro, posible o imposible que valgan?',
+  fair15: '¿Cuántas para estar seguro?',
+  fair15Help: 'Piensa en la peor suerte: ¿después de cuántas bolas tiene que estar la buena?',
+  fair16: 'La misma probabilidad',
+  fair16Help: 'Llena una bolsa más grande o más pequeña sin que cambie la probabilidad.',
+  fair17: 'Campos anchos y estrechos',
+  fair17Help:
+    'Esta rueda está cortada en partes desiguales. No cuenta cuántos campos hay, sino cuánto ocupan.',
+  fair18: '¿Par, impar o más de 4?',
+  fair18Help: 'Un dado, y varios números valen a la vez. ¿Qué sale más veces?',
+  fair19: 'El helado prohibido',
+  fair19Help: 'Encuentra todos los helados menos el que nadie puede tener.',
+  fair20: 'De dos en dos en el cisne',
+  fair20Help:
+    'Cada invitado va con cada uno de los demás. Zorro y conejo son la misma pareja que conejo y zorro.',
   suitcaseChapter: 'Hago mi maleta',
   suitcaseChapterHelp:
     'Haz la maleta con el pequeño dragón y recuérdalo todo en el orden correcto. ¡Achís! Cada vez se suma una cosa más.',

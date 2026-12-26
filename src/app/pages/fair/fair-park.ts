@@ -9,8 +9,8 @@ import { FairArt } from './fair-art-view';
 import { fairText, type FairMessageKey } from './fair-messages';
 import { FairPanorama } from './fair-panorama';
 import type { ParkState } from './fair-park-world';
-import { FairScores } from './fair-scores';
-import { FAIR_PARTS } from './fair-things';
+import { FairScores, PARK_ORDER } from './fair-scores';
+import { fairStages } from './fair-stages';
 
 /**
  * The child's own fair by night: every finished level has switched one part on, and its rides
@@ -41,7 +41,7 @@ import { FAIR_PARTS } from './fair-things';
             (click)="part.stage === current() && back.emit()"
           >
             <app-fair-art [art]="part.art" />
-            <span class="number" aria-hidden="true">{{ part.stage }}</span>
+            <span class="number" aria-hidden="true">{{ part.position }}</span>
             <span class="sr-only">{{ part.label }}</span>
           </a>
         </li>
@@ -64,21 +64,23 @@ export class FairPark {
   protected readonly note = computed(() => {
     const n = this.scores.lit().length;
     if (!n) return this.t('parkNone');
-    return n === FAIR_PARTS.length
+    return n === PARK_ORDER.length
       ? this.t('parkAll')
-      : this.t('parkProgress', { n, total: FAIR_PARTS.length });
+      : this.t('parkProgress', { n, total: PARK_ORDER.length });
   });
   protected readonly parts = computed(() =>
-    FAIR_PARTS.map((id, index) => {
+    PARK_ORDER.map((id, index) => {
+      const { stage } = fairStages[index];
       const lit = this.scores.lit().includes(id);
       const name = this.t(lit ? 'partLit' : 'partDark', { part: this.t(id) });
       return {
         id,
         lit,
-        stage: index + 1,
-        route: ['/adventure', `fair-${index + 1}`],
+        stage,
+        position: index + 1,
+        route: ['/adventure', `fair-${stage}`],
         art: PARK_ART[id],
-        label: `${name} · ${this.i.t(`fair${index + 1}` as MessageKey)}`,
+        label: `${name} · ${this.i.t(`fair${stage}` as MessageKey)}`,
       };
     }),
   );

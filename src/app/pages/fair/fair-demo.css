@@ -57,6 +57,10 @@ app-fair-scene {
   width: 46px;
   font-size: 24px;
 }
+.tool.long {
+  font-size: 15px;
+  white-space: nowrap;
+}
 .tool app-fair-art {
   width: 36px;
   height: 36px;

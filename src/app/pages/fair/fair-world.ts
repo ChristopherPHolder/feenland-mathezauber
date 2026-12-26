@@ -28,7 +28,7 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { BALLOON_COLORS } from './fair-art';
-import { mixedOrder, SHELVE_SECONDS, type FairFrame, type GuestView } from './fair-frame';
+import { isRest, mixedOrder, SHELVE_SECONDS, type FairFrame, type GuestView } from './fair-frame';
 import { StringLights, type Bulb } from './fair-lights';
 import {
   AWNING_BULBS,
@@ -37,6 +37,7 @@ import {
   cameraPlace,
   chartBoard,
   FIELD_AT,
+  fieldShare,
   guestSpot,
   packBalls,
   placeBags,
@@ -86,6 +87,8 @@ import {
   makeString,
 } from './fair-park-models';
 import { PARK_SPOTS } from './fair-scene';
+import { isRow } from './fair-tasks';
+import { WHEEL_STEPS } from './fair-twists';
 import { ballsOf, FAIR_PARTS, LOOKS, type Bag, type Kind } from './fair-things';
 
 const TILT = (CAMERA.tilt * Math.PI) / 180;
@@ -549,12 +552,15 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     if (frame.wheel) {
       const { x, y, r } = placeWheel(stall);
       const z = stall.narrow ? 0 : Z.wheel;
+      const { widths } = frame.wheel;
       const count = frame.wheel.fields.length;
       const root = new Group();
       const spin = new Group();
-      const body = makeWheelBody(kit, count);
+      const body = makeWheelBody(kit, widths ? WHEEL_STEPS : count, !!widths);
       body.castShadow = body.receiveShadow = true;
-      const fields = frame.wheel.fields.map((_, n) => new WheelField(kit, n, count, FIELD_AT));
+      const fields = frame.wheel.fields.map(
+        (_, n) => new WheelField(kit, n, count, FIELD_AT, widths),
+      );
       spin.add(body, ...fields.map((field) => field.root));
       const pointer = makePointer(kit);
       pointer.position.set(0, 1.09, 0.2);
@@ -665,8 +671,12 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
       bar.chips.count = bar.births.length;
     });
     if (tally.field >= 0 && this.wheel) {
-      const count = this.wheel.fields.length;
-      const rest = TAU - ((tally.field + 0.5) / count) * TAU;
+      const { from: edge, wide } = fieldShare(
+        tally.field,
+        this.wheel.fields.length,
+        frame.wheel?.widths,
+      );
+      const rest = TAU - (edge + wide / 2) * TAU;
       if (!fresh) {
         if (calm || !tally.total) Object.assign(this.wheel, { from: rest, to: rest, start: -9 });
       } else {
@@ -686,14 +696,16 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     });
     if (fresh && tally.kinds.length)
       tally.kinds.forEach((ball, n) => {
-        const bag = this.bags[n];
+        // Two balls at once come out of the one bag.
+        const bag = this.bags[n] ?? this.bags[0];
         if (!bag) return;
         const target = kind === 'bags' ? (tally.grew.includes(n) ? n : -1) : (tally.grew[0] ?? -1);
         bag.tug = now;
         const mesh = new Mesh(ballGeometry(this.kit), this.skins.balls[ball]);
         mesh.castShadow = true;
         this.desk.add(mesh);
-        const from = bag.at.clone().add(this.spot.set(0, bag.size * 1.15, 0));
+        const beside = !this.bags[n] ? 0.55 : tally.kinds.length > this.bags.length ? -0.25 : 0;
+        const from = bag.at.clone().add(this.spot.set(beside * bag.size, bag.size * 1.15, 0));
         const to =
           target < 0
             ? from.clone().add(this.spot.set(0, 0.1, 0.4))
@@ -718,13 +730,14 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     const chip = kit.shape('chip', () => new CylinderGeometry(0.5, 0.5, 0.9, 26));
     const chart: NonNullable<FairWorld['chart']> = {
       root,
-      bars: bars.map(({ kind }, n) => {
+      bars: bars.map((bar, n) => {
+        const { kind } = bar;
         const x = tubes.xs[n];
         const tube = new Mesh(kit.plane, this.tubeGlass);
         tube.position.copy(this.at(x, tubes.floor + tubes.high / 2, -0.3));
         tube.scale.set(tubes.width * 1.04, tubes.high + 0.04, 1);
         root.add(tube);
-        const color = kind ? LOOKS[kind].color : n === 2 ? '#a99fc4' : '#ffb340';
+        const color = kind ? LOOKS[kind].color : isRest(bar) ? '#a99fc4' : '#ffb340';
         const chips = new InstancedMesh(chip, kit.mat(color, { roughness: 0.4 }), CHIPS);
         chips.frustumCulled = false;
         chips.count = 0;
@@ -788,7 +801,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
         }),
       );
     } else {
-      const shelf = placeShelf(stall, ways.shelf.length, ways.kit.what === 'lanterns');
+      const shelf = placeShelf(stall, ways.shelf.length, isRow(ways.kit));
       boards = shelf.boards;
       hand = shelf.hand;
       ways.shelf.forEach((combo, n) => {

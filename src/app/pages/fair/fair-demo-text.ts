@@ -33,6 +33,25 @@ const en = {
   capOne: 'One flavour: 2 ice creams.',
   capAll: '2 flavours: 2 and 2.',
   capProof: 'See? 4 ice creams.',
+  capCame: 'These came out.',
+  capWhere: 'Where is a green one?',
+  capOnly: 'Only in the left bag!',
+  capTwice: 'Both red: two at once?',
+  capAlone: 'Only one red is there.',
+  capNever: 'So it is impossible.',
+  capOutside: 'What comes out stays out.',
+  capWorst: 'Bad luck: blue, blue first!',
+  capThen: 'Then yellow must come.',
+  capModel: 'One red, two blue.',
+  capDouble: 'Now twice as many.',
+  capMany: 'Blue has more fields.',
+  capRoom: 'But red has more room!',
+  capEven: 'Even: 2, 4 and 6.',
+  capSingle: 'Six: only one side.',
+  capThree: 'Three sides beat one.',
+  capBan: 'Never mint with cherry!',
+  capSeat: 'Tap two guests.',
+  capRound: 'Swapped seats: the same pair.',
   summaryWord:
     'A short film: a glass bag holds four green balls and one yellow ball. The guest wishes for a green one. A yellow one could come out too, so a finger taps “possible, but not certain”. Then balls are drawn, and each goes back in.',
   summaryMore:
@@ -51,6 +70,22 @@ const en = {
     'A short film: three lanterns and a rail with three hooks. A finger taps one lantern after another, they hang in a new row, and the row goes onto the shelf.',
   summaryCount:
     'A short film: two flavours and two toppings. One flavour gives 2 ice creams, the other flavour 2 more. A finger taps 4, and all four appear.',
+  summaryWhich:
+    'A short film: a red and a green ball came out of one of two bags. Only the left bag holds a green ball, so a finger taps the left bag.',
+  summaryPair:
+    'A short film: two balls are drawn at once, and both are to be red. The bag holds only one red ball, so a finger taps “impossible”.',
+  summarySure:
+    'A short film: a bag holds two blue and two yellow balls. How many must come out to be certain of a yellow one? With the worst luck both blue ones come first, then a yellow one. A finger taps 3.',
+  summaryTwin:
+    'A short film: the left bag holds one red and two blue balls. The right one gets twice as many of each: two red and four blue. Then red is just as likely.',
+  summarySpin:
+    'A short film: on a wheel blue has three narrow fields and red one very wide field. Red has more room, so a finger taps red.',
+  summaryFaces:
+    'A short film: one die, and the question is whether an even number or a 6 comes more often. Three sides are even, only one is a 6. A finger taps the even number.',
+  summaryBan:
+    'A short film: two flavours and two toppings, but nobody may have mint with a cherry. Mint with a wafer stands on the shelf. A finger makes chocolate with a cherry and chocolate with a wafer. More there cannot be.',
+  summaryBoats:
+    'A short film: fox, bunny and bear want to ride in swan boats, two in each. Fox and bunny have a boat already. A finger taps bear and fox, and the new pair rides off. Who sits on the left does not matter.',
 };
 
 export type FairDemoKey = keyof typeof en;
@@ -84,6 +119,25 @@ const de: Text = {
   capOne: 'Eine Sorte: 2 Eis.',
   capAll: '2 Sorten: 2 und 2.',
   capProof: 'Siehst du? 4 Eis.',
+  capCame: 'Diese kamen heraus.',
+  capWhere: 'Wo ist eine grüne?',
+  capOnly: 'Nur im linken Beutel!',
+  capTwice: 'Beide rot: zwei auf einmal?',
+  capAlone: 'Es gibt nur eine rote.',
+  capNever: 'Also ist es unmöglich.',
+  capOutside: 'Was herauskommt, bleibt draußen.',
+  capWorst: 'So ein Pech: zweimal Blau!',
+  capThen: 'Dann muss Gelb kommen.',
+  capModel: 'Eine rote, zwei blaue.',
+  capDouble: 'Jetzt doppelt so viele.',
+  capMany: 'Blau hat mehr Felder.',
+  capRoom: 'Aber Rot hat mehr Platz!',
+  capEven: 'Gerade: 2, 4 und 6.',
+  capSingle: 'Sechs: nur eine Seite.',
+  capThree: 'Drei Seiten sind mehr.',
+  capBan: 'Nie Minze mit Kirsche!',
+  capSeat: 'Tippe zwei Gäste an.',
+  capRound: 'Plätze getauscht: dasselbe Paar.',
   summaryWord:
     'Ein kurzer Film: In einem gläsernen Beutel liegen vier grüne Kugeln und eine gelbe. Der Gast wünscht sich eine grüne. Es könnte auch die gelbe kommen, darum tippt ein Finger auf „möglich, aber nicht sicher“. Dann werden Kugeln gezogen, und jede kommt zurück.',
   summaryMore:
@@ -102,6 +156,22 @@ const de: Text = {
     'Ein kurzer Film: drei Laternen und eine Stange mit drei Haken. Ein Finger tippt eine Laterne nach der anderen an, sie hängen in einer neuen Reihe, und die Reihe kommt ins Regal.',
   summaryCount:
     'Ein kurzer Film: zwei Sorten und zwei Verzierungen. Eine Sorte ergibt 2 Eis, die andere noch einmal 2. Ein Finger tippt auf 4, und alle vier erscheinen.',
+  summaryWhich:
+    'Ein kurzer Film: Eine rote und eine grüne Kugel kamen aus einem von zwei Beuteln. Nur im linken liegt eine grüne, darum tippt ein Finger auf den linken Beutel.',
+  summaryPair:
+    'Ein kurzer Film: Zwei Kugeln werden auf einmal gezogen, und beide sollen rot sein. Im Beutel liegt nur eine rote, darum tippt ein Finger auf „unmöglich“.',
+  summarySure:
+    'Ein kurzer Film: In einem Beutel liegen zwei blaue und zwei gelbe Kugeln. Wie viele müssen heraus, damit sicher eine gelbe dabei ist? Beim größten Pech kommen erst beide blauen, dann eine gelbe. Ein Finger tippt auf 3.',
+  summaryTwin:
+    'Ein kurzer Film: Im linken Beutel liegen eine rote und zwei blaue Kugeln. In den rechten kommen von jeder doppelt so viele: zwei rote und vier blaue. Dann ist Rot genauso wahrscheinlich.',
+  summarySpin:
+    'Ein kurzer Film: Auf einem Rad hat Blau drei schmale Felder und Rot ein sehr breites. Rot hat mehr Platz, darum tippt ein Finger auf Rot.',
+  summaryFaces:
+    'Ein kurzer Film: ein Würfel und die Frage, ob eine gerade Zahl oder eine 6 öfter kommt. Drei Seiten sind gerade, nur eine ist die 6. Ein Finger tippt auf die gerade Zahl.',
+  summaryBan:
+    'Ein kurzer Film: zwei Sorten und zwei Verzierungen, aber Minze mit Kirsche darf niemand haben. Minze mit Waffel steht im Regal. Ein Finger macht Schokolade mit Kirsche und Schokolade mit Waffel. Mehr gibt es nicht.',
+  summaryBoats:
+    'Ein kurzer Film: Fuchs, Hase und Bär wollen Schwanenboot fahren, immer zu zweit. Fuchs und Hase haben schon ein Boot. Ein Finger tippt auf Bär und Fuchs, und das neue Paar fährt los. Wer links sitzt, ist egal.',
 };
 const es: Text = {
   demoReplay: 'Ver la película otra vez',
@@ -131,6 +201,25 @@ const es: Text = {
   capOne: 'Un sabor: 2 helados.',
   capAll: '2 sabores: 2 y 2.',
   capProof: '¿Ves? 4 helados.',
+  capCame: 'Estas salieron.',
+  capWhere: '¿Dónde hay una verde?',
+  capOnly: '¡Solo en la izquierda!',
+  capTwice: '¿Las dos rojas a la vez?',
+  capAlone: 'Solo hay una roja.',
+  capNever: 'Entonces es imposible.',
+  capOutside: 'Lo que sale queda fuera.',
+  capWorst: 'Mala suerte: ¡azul, azul primero!',
+  capThen: 'Luego sale amarillo seguro.',
+  capModel: 'Una roja, dos azules.',
+  capDouble: 'Ahora el doble.',
+  capMany: 'El azul tiene más campos.',
+  capRoom: '¡Pero el rojo ocupa más!',
+  capEven: 'Pares: 2, 4 y 6.',
+  capSingle: 'Seis: solo una cara.',
+  capThree: 'Tres caras son más.',
+  capBan: '¡Nunca menta con cereza!',
+  capSeat: 'Toca dos invitados.',
+  capRound: 'Al revés: la misma pareja.',
   summaryWord:
     'Una película corta: en una bolsa de cristal hay cuatro bolas verdes y una amarilla. El invitado desea una verde. También podría salir la amarilla, así que un dedo toca «posible, pero no seguro». Luego se sacan bolas y cada una vuelve a la bolsa.',
   summaryMore:
@@ -149,6 +238,22 @@ const es: Text = {
     'Una película corta: tres farolillos y una barra con tres ganchos. Un dedo toca un farolillo tras otro, cuelgan en una fila nueva y la fila va al estante.',
   summaryCount:
     'Una película corta: dos sabores y dos adornos. Un sabor da 2 helados y el otro 2 más. Un dedo toca el 4 y aparecen los cuatro.',
+  summaryWhich:
+    'Una película corta: de una de las dos bolsas salieron una bola roja y una verde. Solo en la izquierda hay una verde, así que un dedo toca la bolsa izquierda.',
+  summaryPair:
+    'Una película corta: se sacan dos bolas a la vez y las dos tienen que ser rojas. En la bolsa solo hay una roja, así que un dedo toca «imposible».',
+  summarySure:
+    'Una película corta: en una bolsa hay dos bolas azules y dos amarillas. ¿Cuántas hay que sacar para tener seguro una amarilla? Con la peor suerte salen primero las dos azules y luego una amarilla. Un dedo toca el 3.',
+  summaryTwin:
+    'Una película corta: en la bolsa izquierda hay una bola roja y dos azules. En la derecha se pone el doble de cada una: dos rojas y cuatro azules. Así el rojo es igual de probable.',
+  summarySpin:
+    'Una película corta: en una rueda el azul tiene tres campos estrechos y el rojo uno muy ancho. El rojo ocupa más, así que un dedo toca el rojo.',
+  summaryFaces:
+    'Una película corta: un dado y la pregunta de si sale más veces un número par o un 6. Tres caras son pares y solo una es el 6. Un dedo toca el número par.',
+  summaryBan:
+    'Una película corta: dos sabores y dos adornos, pero nadie puede tener menta con cereza. La menta con barquillo está en el estante. Un dedo hace chocolate con cereza y chocolate con barquillo. No puede haber más.',
+  summaryBoats:
+    'Una película corta: el zorro, el conejo y el oso quieren ir en barca de cisne, siempre de dos en dos. El zorro y el conejo ya tienen barca. Un dedo toca al oso y al zorro, y la nueva pareja se va. No importa quién va a la izquierda.',
 };
 const fr: Text = {
   demoReplay: 'Revoir le film',
@@ -178,6 +283,25 @@ const fr: Text = {
   capOne: 'Un parfum : 2 glaces.',
   capAll: '2 parfums : 2 et 2.',
   capProof: 'Tu vois ? 4 glaces.',
+  capCame: 'Celles-ci sont sorties.',
+  capWhere: 'Où y a-t-il du vert ?',
+  capOnly: 'Seulement à gauche !',
+  capTwice: 'Deux rouges à la fois ?',
+  capAlone: 'Il n’y a qu’une rouge.',
+  capNever: 'Alors c’est impossible.',
+  capOutside: 'Ce qui sort reste dehors.',
+  capWorst: 'Pas de chance : deux bleues !',
+  capThen: 'Après, le jaune sort forcément.',
+  capModel: 'Une rouge, deux bleues.',
+  capDouble: 'Maintenant, le double.',
+  capMany: 'Le bleu a plus de cases.',
+  capRoom: 'Le rouge a plus de place !',
+  capEven: 'Pairs : 2, 4 et 6.',
+  capSingle: 'Six : une seule face.',
+  capThree: 'Trois faces, c’est plus.',
+  capBan: 'Jamais menthe avec cerise !',
+  capSeat: 'Touche deux visiteurs.',
+  capRound: 'À l’envers : la même paire.',
   summaryWord:
     'Un petit film : un sac en verre contient quatre boules vertes et une jaune. Le visiteur voudrait une verte. La jaune pourrait sortir aussi, alors un doigt touche « possible, mais pas certain ». Puis on tire des boules, et chacune retourne dans le sac.',
   summaryMore:
@@ -196,6 +320,22 @@ const fr: Text = {
     'Un petit film : trois lampions et une barre avec trois crochets. Un doigt touche les lampions un par un, ils forment un nouveau rang, et le rang va sur l’étagère.',
   summaryCount:
     'Un petit film : deux parfums et deux décorations. Un parfum donne 2 glaces, l’autre 2 de plus. Un doigt touche 4, et les quatre apparaissent.',
+  summaryWhich:
+    'Un petit film : une boule rouge et une verte sont sorties d’un des deux sacs. Seul le sac de gauche contient une verte, alors un doigt touche le sac de gauche.',
+  summaryPair:
+    'Un petit film : on tire deux boules à la fois, et les deux doivent être rouges. Le sac n’a qu’une rouge, alors un doigt touche « impossible ».',
+  summarySure:
+    'Un petit film : un sac contient deux boules bleues et deux jaunes. Combien faut-il en sortir pour être certain d’avoir une jaune ? Avec la pire malchance, les deux bleues sortent d’abord, puis une jaune. Un doigt touche 3.',
+  summaryTwin:
+    'Un petit film : le sac de gauche contient une boule rouge et deux bleues. Celui de droite en reçoit deux fois plus : deux rouges et quatre bleues. Le rouge est alors aussi probable.',
+  summarySpin:
+    'Un petit film : sur une roue, le bleu a trois cases étroites et le rouge une case très large. Le rouge a plus de place, alors un doigt touche le rouge.',
+  summaryFaces:
+    'Un petit film : un dé, et la question est de savoir si un nombre pair ou un 6 sort le plus souvent. Trois faces sont paires, une seule est le 6. Un doigt touche le nombre pair.',
+  summaryBan:
+    'Un petit film : deux parfums et deux décorations, mais personne ne peut avoir menthe et cerise. Menthe et gaufrette est sur l’étagère. Un doigt fait chocolat et cerise, puis chocolat et gaufrette. Il ne peut pas y en avoir plus.',
+  summaryBoats:
+    'Un petit film : le renard, le lapin et l’ours veulent monter dans les barques-cygnes, deux par deux. Le renard et le lapin ont déjà une barque. Un doigt touche l’ours et le renard, et la nouvelle paire part. Peu importe qui est à gauche.',
 };
 
 export const fairDemoTranslations: Readonly<Record<Locale, Text>> = { en, de, es, fr: french(fr) };

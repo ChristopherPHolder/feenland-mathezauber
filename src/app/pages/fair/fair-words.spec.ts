@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { fairStages } from './fair-levels';
+import { fairStages } from './fair-stages';
 import { fairTranslations, type FairMessageKey } from './fair-messages';
 import {
   allCombos,
@@ -59,7 +59,7 @@ describe.each(LOCALES)('the sentences of the fair in %s', (locale) => {
         answersOf(task).length,
       );
     }
-    expect(asked.size).toBe(8);
+    expect(asked.size).toBe(13);
   });
 
   it('gives every combination a name of its own', () => {
@@ -97,7 +97,8 @@ describe.each(LOCALES)('the sentences of the fair in %s', (locale) => {
 
   it('proves the dice and the shelf', () => {
     for (const task of TASKS) {
-      if (task.kind === 'dice' && task.dice === 2) clean(words.diceProof(task), 'dice');
+      if (['dice', 'faces', 'spin', 'which', 'sure'].includes(task.kind))
+        if (task.kind !== 'dice' || task.dice === 2) clean(words.proof(task), task.kind);
       if (task.kind === 'count') clean(words.waysProof(answerOf(task) as number), 'ways');
     }
   });
@@ -131,6 +132,18 @@ describe.each(LOCALES)('the sentences of the fair in %s', (locale) => {
       'helpWheel',
       'helpTwin',
       'helpTwinRow',
+      'helpTwinBoat',
+      'helpBan',
+      'helpMissingBoat',
+      'helpWhich',
+      'helpPairSure',
+      'helpPairSome',
+      'helpPairNever',
+      'helpWorst',
+      'helpTwinColour',
+      'helpLike',
+      'helpWidth',
+      'helpFaces',
       'helpMissing',
       'helpSum',
       'helpCount',

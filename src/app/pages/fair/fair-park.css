@@ -36,7 +36,7 @@ h2 {
 }
 .parts {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -89,7 +89,7 @@ h2 {
     font-size: 16px;
   }
   .parts {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {

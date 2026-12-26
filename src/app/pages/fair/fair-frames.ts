@@ -1,4 +1,5 @@
-import type { FairFrame, TallyView, WaysView } from './fair-frame';
+import type { FairFrame, TallyView, WaysView, WheelView } from './fair-frame';
+import { worstLuck } from './fair-twists';
 import {
   allCombos,
   barsOf,
@@ -99,7 +100,7 @@ export function tallyFor(task: Task, work: Work): TallyView | null {
   const heights = tallyOf(bars.length, seen);
   const last = seen[seen.length - 1];
   return {
-    bars: bars.map((bar, n) => ({ kind: bar.kind, number: bar.number, count: heights[n] })),
+    bars: bars.map(({ kind, number, mark }, n) => ({ kind, number, mark, count: heights[n] })),
     total: seen.length,
     kinds: last?.kinds ?? [],
     field: last?.field ?? -1,
@@ -111,6 +112,54 @@ export function tallyFor(task: Task, work: Work): TallyView | null {
 /** The dice lie like this until they are rolled; it says nothing about the question. */
 const REST_DICE = [1, 4] as const;
 
+/** What stands on the counter: turns of different kinds use the same things. */
+export function stallKind(task: Task): FairFrame['kind'] {
+  switch (task.kind) {
+    case 'pair':
+    case 'sure':
+      return 'word';
+    case 'which':
+      return 'bags';
+    case 'spin':
+      return 'wheel';
+    case 'faces':
+      return 'dice';
+    case 'fill':
+      return task.order.is === 'like' ? 'bags' : 'fill';
+    default:
+      return task.kind;
+  }
+}
+
+function bagsOf(task: Task, work: Work): readonly Bag[] {
+  switch (task.kind) {
+    case 'word':
+    case 'more':
+    case 'pair':
+      return [task.bag];
+    case 'sure': {
+      // What has been taken out stays out.
+      const left = { ...task.bag };
+      if (work.solved) for (const kind of worstLuck(task).slice(0, work.shown)) left[kind]--;
+      return [left];
+    }
+    case 'bags':
+    case 'which':
+      return task.bags;
+    case 'fill':
+      return task.order.is === 'like' ? [task.order.model, work.bag] : [work.bag];
+    default:
+      return [];
+  }
+}
+
+function wheelOf(task: Task, work: Work): WheelView | null {
+  if (task.kind === 'wheel') return { fields: work.fields, fixed: task.fixed };
+  if (task.kind !== 'spin') return null;
+  const { fields, widths } = task;
+  return { fields, widths, fixed: fields.map(() => false) };
+}
+
 /** The part of the frame a turn decides. */
 export function stallView(
   task: Task,
@@ -118,19 +167,16 @@ export function stallView(
 ): Pick<FairFrame, 'kind' | 'bags' | 'sorted' | 'wheel' | 'dice' | 'ways' | 'tally' | 'solved'> {
   const tally = tallyFor(task, work);
   return {
-    kind: task.kind,
-    bags:
-      task.kind === 'word' || task.kind === 'more'
-        ? [task.bag]
-        : task.kind === 'bags'
-          ? task.bags
-          : task.kind === 'fill'
-            ? [work.bag]
-            : [],
+    kind: stallKind(task),
+    bags: bagsOf(task, work),
     sorted: work.sorted,
-    wheel: task.kind === 'wheel' ? { fields: work.fields, fixed: task.fixed } : null,
+    wheel: wheelOf(task, work),
     dice:
-      task.kind !== 'dice' ? null : tally?.dice.length ? tally.dice : REST_DICE.slice(0, task.dice),
+      task.kind !== 'dice' && task.kind !== 'faces'
+        ? null
+        : tally?.dice.length
+          ? tally.dice
+          : REST_DICE.slice(0, task.kind === 'dice' ? task.dice : 1),
     ways: waysOf(task, work),
     tally,
     solved: work.solved,

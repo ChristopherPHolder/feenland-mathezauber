@@ -10,7 +10,7 @@ import { Fair } from './fair';
 import { DEMO_TASKS } from './fair-demo';
 import { MISS_SECONDS, type FairFrame } from './fair-frame';
 import { shelfOf, workFor, type Work } from './fair-frames';
-import { fairStages, type DemoKind } from './fair-levels';
+import { fairStage, fairStages, type DemoKind } from './fair-stages';
 import { fairTranslations } from './fair-messages';
 import { FairScores } from './fair-scores';
 import { FairSounds } from './fair-sounds';
@@ -20,6 +20,7 @@ import {
   answersOf,
   bagsOfSize,
   countFields,
+  isRow,
   lanternSeconds,
   meets,
   sameCombo,
@@ -137,11 +138,10 @@ function shelve(fixture: Page, combo: readonly number[]) {
   const now = task(fixture);
   if (now.kind !== 'ways') throw new Error('No shelf');
   // Lanterns of a row that was there already still hang on their hooks: take them down first.
-  while (now.what === 'lanterns' && el(fixture).querySelector('app-fair-parts .held'))
+  while (isRow(now) && el(fixture).querySelector('app-fair-parts .held'))
     click(fixture, 'app-fair-parts .held');
   combo.forEach((choice, row) => {
-    const parts =
-      el(fixture).querySelectorAll('app-fair-parts .row')[now.what === 'lanterns' ? 0 : row];
+    const parts = el(fixture).querySelectorAll('app-fair-parts .row')[isRow(now) ? 0 : row];
     parts.querySelectorAll<HTMLElement>('button')[choice].click();
     fixture.detectChanges();
   });
@@ -214,7 +214,7 @@ describe('the Wishing Fair', () => {
     (stage) => {
       const fixture = setup(`fair-${stage}`);
       start(fixture);
-      const { length } = fairStages[stage - 1].turns;
+      const { length } = fairStage(`fair-${stage}`)!.turns;
       for (let turn = 0; turn < length; turn++) {
         expect(round(fixture).index).toBe(turn);
         solve(fixture);
@@ -274,7 +274,9 @@ describe('the Wishing Fair', () => {
       expect(round(fixture).solved).toBe(false);
       // From the second slip on the balls lie in order; no answer looks different from before.
       slip(fixture);
-      expect(inside(fixture).frame().sorted || known.kind === 'dice').toBe(true);
+      expect(
+        inside(fixture).frame().sorted || known.kind === 'dice' || known.kind === 'faces',
+      ).toBe(true);
       expect(looks()).toEqual(plain);
       solve(fixture);
     },

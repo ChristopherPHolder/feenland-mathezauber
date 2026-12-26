@@ -17,6 +17,14 @@ const SPOTS: Readonly<Record<FairPart, readonly [number, number, number]>> = {
   icecream: [482, 214, 0.78],
   train: [560, 226, 0.78],
   gate: [184, 220, 0.85],
+  pirate: [312, 128, 0.9],
+  swings: [22, 176, 0.95],
+  crystal: [214, 176, 0.68],
+  teacups: [330, 214, 0.72],
+  popcorn: [254, 224, 0.6],
+  cans: [36, 230, 0.66],
+  pretzels: [448, 196, 0.62],
+  swans: [430, 240, 0.62],
 };
 const ORDER = Object.keys(SPOTS) as FairPart[];
 

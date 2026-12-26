@@ -69,7 +69,8 @@ export type Topping = (typeof TOPPINGS)[number];
 export type Hat = (typeof HATS)[number];
 export type Glasses = (typeof GLASSES)[number];
 export type Neck = (typeof NECKS)[number];
-export type PartId = Flavor | Topping | Hat | Glasses | Neck | Kind;
+/** Guests are parts too: two of them share a boat. */
+export type PartId = Flavor | Topping | Hat | Glasses | Neck | Kind | Guest;
 
 /** Colours of a scoop: the ice, its darker swirl, and its specks. */
 export const ICE: Readonly<
@@ -204,7 +205,10 @@ export const GUEST_LOOKS: Readonly<Record<Guest, GuestLook>> = {
   },
 };
 
-/** The twelve parts of the fair, one per level, in level order. */
+/**
+ * The parts of the fair, one per level: the first belongs to `fair-1`, the second to `fair-2`. In the
+ * order the levels are played they are `PARK_ORDER` in `fair-scores.ts`.
+ */
 export const FAIR_PARTS = [
   'gate',
   'balloons',
@@ -218,5 +222,13 @@ export const FAIR_PARTS = [
   'theatre',
   'lanterns',
   'fireworks',
+  'crystal',
+  'swings',
+  'popcorn',
+  'pirate',
+  'teacups',
+  'cans',
+  'pretzels',
+  'swans',
 ] as const;
 export type FairPart = (typeof FAIR_PARTS)[number];

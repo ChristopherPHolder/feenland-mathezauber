@@ -1,12 +1,13 @@
 /**
  * The flat pictures of the fair as plain path data: balls, ice creams, disguises, lanterns, the
- * guests, Rosa and the twelve parts of the fair. Each fits a box from -50 to 50 (y down). The
+ * guests, Rosa and the twenty parts of the fair. Each fits a box from -50 to 50 (y down). The
  * buttons, the flat scene and the film all draw the same pieces (`fair-art-view.ts`).
  */
 import type { Kit, Word } from './fair-tasks';
 import { partOf } from './fair-tasks';
 import {
   GUEST_LOOKS,
+  GUESTS,
   ICE,
   KINDS,
   LOOKS,
@@ -69,6 +70,26 @@ export function ballArt(kind: Kind): Art {
     fill(oval(-19, -29, 10, 5), '#ffffff', { o: 0.75, t: 'rotate(-34 -19 -29)' }),
   ];
 }
+/** Any ball at all: a quarter of each colour. */
+export const ANY_BALL: Art = [
+  ...KINDS.map((kind, n) =>
+    fill('M0 0V-46A46 46 0 0 1 46 0Z', LOOKS[kind].color, { t: `rotate(${n * 90})` }),
+  ),
+  line(oval(0, 0, 46), '#3a2350', 5),
+  fill(oval(-19, -29, 10, 5), '#ffffff', { o: 0.75, t: 'rotate(-34 -19 -29)' }),
+];
+/** A glass bag with one ball in it, for "just as likely as from the other bag". */
+export const pouchArt = (kind: Kind): Art => [
+  outlined(
+    'M-15 -28Q-46 -16 -47 12Q-45 47 0 48Q45 47 47 12Q46 -16 15 -28Z',
+    '#dff0ff',
+    '#7d9cc6',
+    4,
+  ),
+  line('M-18 -31H18', '#d9417f', 7),
+  outlined('M0 -33L-15 -47L-17 -35ZM0 -33L15 -47L17 -35Z', '#d9417f', '#8f2452', 2),
+  ...at(ballArt(kind), 0, 13, 0.62),
+];
 export function symbolArt(kind: Kind): Art {
   const { ink, symbol } = LOOKS[kind];
   return [fill(symbol, ink)];
@@ -261,12 +282,31 @@ export function lanternArt(kind: Kind): Art {
 export const ROW_WIDE = 1.5;
 
 const isKind = (part: PartId): part is Kind => KINDS.includes(part as Kind);
+const isGuest = (part: PartId): part is Guest => GUESTS.includes(part as Guest);
 const isFlavor = (part: PartId): part is Flavor => part in ICE;
 const isTopping = (part: PartId): part is keyof typeof TOPPING_ART => part in TOPPING_ART;
+
+/** Two seats in a swan boat. */
+export const SEATS = [-15, 35] as const;
+const boatArt = (guests: readonly (PartId | null)[]): Art => [
+  line('M-55 24Q-72 6 -64 -14Q-58 -30 -46 -20', '#ffffff', 13),
+  fill(oval(-52, -22, 9, 8), '#ffffff'),
+  fill('M-46 -26L-29 -19L-46 -15Z', '#ff9a4a'),
+  fill(oval(-51, -24, 2), '#241a30'),
+  ...SEATS.flatMap((x, n) => {
+    const guest = guests[n];
+    return guest && isGuest(guest)
+      ? at(guestArt(guest), x, -7, 0.62)
+      : [line(oval(x, -8, 19), '#8a7bb8', 3)];
+  }),
+  outlined('M-66 16H62Q60 47 26 48H-34Q-62 46 -66 16Z', '#ffffff', '#c3aee6', 3),
+  fill('M-34 23Q-8 15 26 25Q4 44 -20 38Q-32 34 -34 23Z', '#ffd3e4'),
+];
 
 /** One part on its own, for the buttons and the menu. */
 export function partArt(part: PartId): Art {
   if (isKind(part)) return lanternArt(part);
+  if (isGuest(part)) return guestArt(part);
   if (isFlavor(part)) return at(scoop(part), 0, 10, 1.6);
   if (isTopping(part)) return at(TOPPING_ART[part], 0, 4, 2);
   const wear = WEAR[part];
@@ -293,6 +333,7 @@ export function comboArt(kit: Kit, combo: readonly (number | null)[]): Art {
   }
   if (kit.what === 'clothes')
     return [...FACE, ...parts.flatMap((part) => (part && part in WEAR ? wear(part) : []))];
+  if (kit.what === 'boats') return boatArt(parts);
   const step = (100 * ROW_WIDE - 16) / kit.places;
   return [
     line(`M${-50 * ROW_WIDE} -34H${50 * ROW_WIDE}`, '#c98a4a', 6),
@@ -424,7 +465,7 @@ export { box, fill, line, outlined, oval };
 const bulbs = (points: readonly (readonly [number, number])[], r = 2.4): Piece =>
   fill(points.map(([x, y]) => oval(x, y, r)).join(''), '#fff2a8');
 
-/** The twelve parts of the fair with their lamps on. Dark ones get dimmed by the page. */
+/** The parts of the fair with their lamps on. Dark ones get dimmed by the page. */
 export const PARK_ART: Readonly<Record<FairPart, Art>> = {
   gate: [
     ...[-38, 26].flatMap((x) => [
@@ -645,5 +686,170 @@ export const PARK_ART: Readonly<Record<FairPart, Art>> = {
       fill(oval(x, y, 3), '#ffffff'),
     ]),
     line('M-19 48Q-23 30 -19 14M12 48V38', '#ffe9b0', 2),
+  ],
+  crystal: [
+    ...Array.from({ length: 6 }, (_, n) =>
+      fill(
+        `M0 -44L${-40 + n * 13.4} 48L${-40 + (n + 1) * 13.4} 48Z`,
+        n % 2 ? '#3f7fc4' : '#6b4fc0',
+      ),
+    ),
+    fill('M-20 48Q-16 6 0 -6Q16 6 20 48Z', '#22163f'),
+    fill('M-10 48L-7 34H7L10 48Z', '#c98a4a'),
+    outlined(oval(0, 21, 14), '#a8f0ff', '#ffffff', 2),
+    fill(LOOKS.red.symbol, '#ffffff', { t: 'translate(0 21) scale(0.15)' }),
+    fill('M9 -46A9 9 0 1 1 -3 -57A7.4 7.4 0 0 0 9 -46Z', '#ffd765', { t: 'translate(-3 7)' }),
+    bulbs([
+      [-20, 6],
+      [-10, -16],
+      [10, -16],
+      [20, 6],
+    ]),
+  ],
+  swings: [
+    fill(box(-22, 40, 44, 8, 3), '#b8558f'),
+    ...stripes(-6, -26, 12, 66, 3, '#ffc83d', '#fff3ea'),
+    line('M-34 -20L-44 14M-16 -18L-20 20M16 -18L20 20M34 -20L44 14', '#e9defb', 1.8),
+    ...[
+      [-44, 14],
+      [-20, 20],
+      [20, 20],
+      [44, 14],
+    ].flatMap(([x, y], n) => [
+      fill(box(x - 5, y, 10, 4, 2), '#7f5fd0'),
+      fill(oval(x, y - 5, 5), BALLOON_COLORS[n]),
+    ]),
+    fill('M-42 -20Q0 -52 42 -20Q0 -8 -42 -20Z', '#e8588a'),
+    fill('M-14 -34Q0 -40 14 -34L20 -14Q0 -11 -20 -14Z', '#fff3ea'),
+    fill(oval(0, -40, 5), '#ffd765'),
+    bulbs([
+      [-34, -20],
+      [-20, -16],
+      [0, -14],
+      [20, -16],
+      [34, -20],
+    ]),
+  ],
+  popcorn: [
+    fill(box(-26, 26, 52, 10, 3), '#e2404e'),
+    outlined(`${oval(-14, 40, 8)}`, '#ffd765', '#8a5a2b', 3),
+    outlined(`${oval(14, 40, 8)}`, '#ffd765', '#8a5a2b', 3),
+    fill(box(-24, -18, 48, 44, 2), '#e6f6ff'),
+    ...[-16, -6, 4, 14].flatMap((x, n) =>
+      [18, 8, n % 2 ? -1 : 3].map((y) =>
+        fill(oval(x + (y % 5), y, 6), y > 10 ? '#fff0b0' : '#fffaf0'),
+      ),
+    ),
+    line('M-24 -18V26M24 -18V26', '#c92f44', 4),
+    ...stripes(-30, -32, 60, 14, 6, '#e2404e', '#fff3ea'),
+    fill('M-16 -32Q0 -50 16 -32Z', '#e2404e'),
+    bulbs([
+      [-24, -18],
+      [-8, -18],
+      [8, -18],
+      [24, -18],
+    ]),
+  ],
+  pirate: [
+    line('M0 -40L-26 48M0 -40L26 48', '#8a7be0', 5),
+    line('M-3 -38L-20 14M3 -38L30 -2', '#ffd765', 2.6),
+    fill('M-44 6Q-24 26 40 -14Q42 16 8 30Q-28 40 -44 6Z', '#a8602c'),
+    line('M-36 14Q-10 26 36 -2', '#ffd765', 3),
+    ...[-20, -4, 12].map((x, n) => fill(oval(x, 14 - n * 5, 6), BALLOON_COLORS[n + 1])),
+    fill(oval(0, -40, 6), '#ffd765'),
+    bulbs([
+      [-7, -14],
+      [-15, 12],
+      [7, -14],
+      [15, 40],
+      [-24, 41],
+    ]),
+  ],
+  teacups: [
+    fill(oval(0, 38, 46, 10), '#7f5fd0'),
+    fill(oval(0, 35, 42, 8), '#a98fe6'),
+    ...(
+      [
+        [-25, 10, '#ff8fb8'],
+        [24, 12, '#7fd6bd'],
+        [0, 19, '#ffc83d'],
+      ] as const
+    ).flatMap(([x, y, color]) => [
+      fill(oval(x, y + 17, 17, 4), '#fff3ea'),
+      line(`M${x + 13} ${y + 3}q11 0 5 9`, color, 4),
+      fill(
+        `M${x - 15} ${y - 2}H${x + 15}Q${x + 13} ${y + 16} ${x} ${y + 16}Q${x - 13} ${y + 16} ${x - 15} ${y - 2}Z`,
+        color,
+      ),
+      fill(oval(x, y + 6, 3.4), '#ffffff'),
+    ]),
+    fill('M-6 -2H6L4 -26H-4Z', '#fff3ea'),
+    fill('M-14 -26Q-14 -44 0 -44Q14 -44 14 -26Q0 -20 -14 -26Z', '#e8588a'),
+    line('M13 -36Q26 -36 24 -24', '#e8588a', 5),
+    bulbs([
+      [-34, 41],
+      [-12, 44],
+      [12, 44],
+      [34, 41],
+    ]),
+  ],
+  cans: [
+    fill(box(-36, 18, 72, 30, 3), '#2f9f86'),
+    fill(box(-32, -24, 64, 42), '#22163f'),
+    ...(
+      [
+        [-14, 6, '#e2404e'],
+        [0, 6, '#ffc83d'],
+        [14, 6, '#58b6f0'],
+        [-7, -8, '#7fd06a'],
+        [7, -8, '#ff8fb8'],
+        [0, -22, '#ffffff'],
+      ] as const
+    ).flatMap(([x, y, color]) => [
+      fill(box(x - 6, y, 12, 13, 2), color),
+      fill(box(x - 6, y + 4, 12, 3), '#00000030'),
+    ]),
+    ...stripes(-40, -40, 80, 16, 8, '#2f9f86', '#fff3ea'),
+    fill(`${oval(-20, 14, 5)}${oval(24, 14, 5)}`, '#ff9a4a'),
+    bulbs([
+      [-34, -23],
+      [-17, -23],
+      [17, -23],
+      [34, -23],
+    ]),
+  ],
+  pretzels: [
+    fill(box(-32, 14, 64, 34, 4), '#c9743a'),
+    fill(box(-27, 20, 54, 10, 2), '#ffe3b0'),
+    line('M-28 14V-20M28 14V-20', '#fff3ea', 4),
+    ...stripes(-38, -28, 76, 13, 8, '#ffc83d', '#c9743a'),
+    line(
+      'M0 -1Q-8 -12 -17 -5Q-23 3 -10 10Q2 14 9 1M0 -1Q8 -12 17 -5Q23 3 10 10Q-2 14 -9 1',
+      '#8a4a1c',
+      5.6,
+    ),
+    fill([-15, -8, 8, 15].map((x) => oval(x, x % 2 ? 6 : 10, 1.3)).join(''), '#ffffff'),
+    line('M0 -46Q-9 -53 -14 -44Q-13 -36 0 -33Q13 -36 14 -44Q9 -53 0 -46', '#d98a3f', 5),
+    bulbs([
+      [-30, -15],
+      [-10, -15],
+      [10, -15],
+      [30, -15],
+    ]),
+  ],
+  swans: [
+    fill(oval(0, 26, 48, 20), '#2d6fb5'),
+    fill(oval(0, 24, 43, 16), '#58b6f0'),
+    line('M-30 34q6 -4 12 0M10 38q6 -4 12 0M-6 14q6 -4 12 0', '#dff4ff', 2),
+    ...at(boatArt(['bunny', 'fox']), -16, 6, 0.42),
+    ...at(boatArt(['bear', 'frog']), 20, 20, 0.42),
+    bulbs([
+      [-46, 28],
+      [-32, 40],
+      [-12, 45],
+      [12, 45],
+      [32, 40],
+      [46, 28],
+    ]),
   ],
 };

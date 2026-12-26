@@ -17,7 +17,7 @@ import {
 } from './fair-art';
 import { FairPieces } from './fair-art-view';
 import { bagArt, diceArt, wheelArt } from './fair-pictures';
-import type { FairFrame } from './fair-frame';
+import { isRest, type FairFrame } from './fair-frame';
 import {
   AWNING_BULBS,
   barRoom,
@@ -40,6 +40,7 @@ import {
   type Round,
   type Stall,
 } from './fair-layout';
+import { isRow } from './fair-tasks';
 import { FAIR_PARTS, LOOKS, type FairPart } from './fair-things';
 
 /** One picture on the stage: pieces drawn in a box of 100 units, `scale` pixels to the unit. */
@@ -66,6 +67,14 @@ export const PARK_SPOTS: Readonly<Record<FairPart, readonly [number, number, 0 |
   theatre: [-0.24, 1.6, 0],
   lanterns: [0.36, 2, 0],
   fireworks: [0.06, 2.1, 0],
+  crystal: [-0.44, 1.25, 0],
+  swings: [0.5, 1.7, 0],
+  popcorn: [0.18, 1.05, 1],
+  pirate: [0.9, 2, 0],
+  teacups: [-0.5, 1.25, 1],
+  cans: [-0.17, 1.1, 1],
+  pretzels: [0.45, 1.1, 1],
+  swans: [0.76, 1.25, 1],
 };
 
 /** Everything the flat stall draws, in pixels of a scene of this size. */
@@ -148,7 +157,7 @@ export function drawing(frame: FairFrame, stall: Stall) {
     ]);
     tally.bars.forEach((bar, n) => {
       const x = tubes.xs[n];
-      const color = bar.kind ? LOOKS[bar.kind].color : n === 2 ? '#a99fc4' : '#ffb340';
+      const color = bar.kind ? LOOKS[bar.kind].color : isRest(bar) ? '#a99fc4' : '#ffb340';
       wood.push([
         outlined(rect(x, tubes.floor, tubes.width, tubes.high, 5), '#e6f4ff30', '#cfe6ff', 2),
         ...Array.from({ length: bar.count }, (_, c) =>
@@ -198,7 +207,7 @@ export function drawing(frame: FairFrame, stall: Stall) {
           index++;
         }
     } else {
-      const shelf = placeShelf(stall, ways.shelf.length, ways.kit.what === 'lanterns');
+      const shelf = placeShelf(stall, ways.shelf.length, isRow(ways.kit));
       wood.push(
         shelf.boards.map(({ x, y, width }) => fill(rect(x, y - 0.1, width, 0.1, 2), '#c98a4a')),
       );

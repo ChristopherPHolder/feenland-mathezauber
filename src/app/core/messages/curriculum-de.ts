@@ -917,6 +917,25 @@ export const curriculumDe: CurriculumMessages = {
   fair11Help: 'Rot, Blau, Grün ist nicht dieselbe Reihe wie Grün, Blau, Rot. Finde jede Reihe.',
   fair12: 'Wie viele gibt es?',
   fair12Help: 'Sag, wie viele Möglichkeiten es gibt, ohne alle zu bauen. Drei Sterne zum Meistern.',
+  fair13: 'Welcher Beutel war es?',
+  fair13Help:
+    'Diese Kugeln kamen aus einem von zwei Beuteln. War es der linke, der rechte, oder sind beide möglich?',
+  fair14: 'Zwei Kugeln auf einmal',
+  fair14Help: 'Du ziehst zwei zusammen: Ist es sicher, möglich oder unmöglich, dass sie passen?',
+  fair15: 'Wie viele, damit es sicher ist?',
+  fair15Help: 'Denk an das größte Pech: Nach wie vielen Kugeln muss die richtige dabei sein?',
+  fair16: 'Die gleiche Chance',
+  fair16Help: 'Fülle einen größeren oder kleineren Beutel so, dass die Chance genau gleich bleibt.',
+  fair17: 'Breite und schmale Felder',
+  fair17Help:
+    'Dieses Rad ist ungleich geteilt. Es zählt nicht, wie viele Felder es sind, sondern wie viel Platz sie haben.',
+  fair18: 'Gerade, ungerade oder mehr als 4?',
+  fair18Help: 'Ein Würfel, und viele Zahlen zählen zugleich. Was kommt öfter?',
+  fair19: 'Das verbotene Eis',
+  fair19Help: 'Finde jedes Eis, nur nicht das, das niemand haben darf.',
+  fair20: 'Zu zweit im Schwanenboot',
+  fair20Help:
+    'Jeder Gast fährt mit jedem anderen. Fuchs und Hase sind dasselbe Paar wie Hase und Fuchs.',
   suitcaseChapter: 'Ich packe meinen Koffer',
   suitcaseChapterHelp:
     'Packe mit dem kleinen Drachen für eine Reise und merk dir alles in der richtigen Reihenfolge. Hatschi! Jedes Mal kommt noch etwas dazu.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { fairStages, type Recipe } from './fair-levels';
+import { fairStage, fairStages, type Recipe } from './fair-stages';
 import {
   allCombos,
   answerOf,
@@ -19,6 +19,7 @@ import {
   helpFor,
   helpForOrder,
   inOrder,
+  isRow,
   lanternSeconds,
   makeTask,
   MAX_COMEBACKS,
@@ -66,6 +67,56 @@ function slowAnswer(task: Task) {
           ? 'certain'
           : 'possible';
     }
+    // Whether every ball that came out lies in the bag at all.
+    case 'which': {
+      const [left, right] = task.bags.map((one) =>
+        task.drawn.every((ball) => ballsOf(one).includes(ball)),
+      );
+      if (!left && !right) return 'neither bag';
+      return left && right ? 'same' : left ? 'left' : 'right';
+    }
+    case 'pair': {
+      const balls = ballsOf(task.bag);
+      const [a, b] = task.pair;
+      const good: boolean[] = [];
+      for (let x = 0; x < balls.length; x++)
+        for (let y = 0; y < x; y++) {
+          const two = [balls[x], balls[y]];
+          const reds = two.filter((ball) => ball === a).length;
+          good.push(b === null ? reds > 0 : a === b ? reds === 2 : reds === 1 && two.includes(b));
+        }
+      return !good.includes(true) ? 'impossible' : good.includes(false) ? 'possible' : 'certain';
+    }
+    // The fewest balls with which no handful at all goes wrong.
+    case 'sure': {
+      const enough = (hand: Bag) =>
+        task.want ? hand[task.want] >= task.need : KINDS.some((kind) => hand[kind] >= 2);
+      for (let n = 1; n <= bagSize(task.bag); n++) {
+        const hands = bagsOfSize(kindsIn(task.bag), n).filter((hand) =>
+          KINDS.every((kind) => hand[kind] <= task.bag[kind]),
+        );
+        if (hands.every(enough)) return n;
+      }
+      return 'never';
+    }
+    case 'spin': {
+      const pegs = task.fields.flatMap((kind, n) =>
+        Array.from({ length: task.widths[n] }, () => kind),
+      );
+      const room = (want: string) => pegs.filter((kind) => kind === want).length;
+      return side(room(task.left), room(task.right));
+    }
+    case 'faces': {
+      const count = (set: typeof task.left) =>
+        [1, 2, 3, 4, 5, 6].filter((n) => {
+          if (set.is === 'even') return [2, 4, 6].includes(n);
+          if (set.is === 'odd') return [1, 3, 5].includes(n);
+          if (set.is === 'over') return n > set.n;
+          if (set.is === 'under') return n < set.n;
+          return set.is === 'one' && n === set.n;
+        }).length;
+      return side(count(task.left), count(task.right));
+    }
     case 'more':
       return side(task.bag[task.left], task.bag[task.right]);
     case 'bags': {
@@ -80,7 +131,9 @@ function slowAnswer(task: Task) {
     }
     case 'count': {
       const { what, parts, places } = task;
-      if (what !== 'lanterns') return parts.reduce((product, row) => product * row.length, 1);
+      if (what === 'boats') return (parts[0].length * (parts[0].length - 1)) / 2;
+      if (what !== 'lanterns')
+        return parts.reduce((product, row) => product * row.length, 1) - (task.bans?.length ?? 0);
       let ways = 1;
       for (let hook = 0; hook < places; hook++) ways *= parts[0].length - hook;
       return ways;
@@ -112,7 +165,14 @@ describe('thousands of turns at the fair', () => {
 
   it('fills no bag with more balls than can be seen, and none is empty', () => {
     for (const { task } of everyTask()) {
-      const bags = task.kind === 'bags' ? task.bags : 'bag' in task ? [task.bag] : [];
+      const bags =
+        task.kind === 'bags' || task.kind === 'which'
+          ? task.bags
+          : task.kind === 'fill' && task.order.is === 'like'
+            ? [task.order.model]
+            : 'bag' in task
+              ? [task.bag]
+              : [];
       for (const one of bags) {
         expect(bagSize(one)).toBeGreaterThan(0);
         expect(bagSize(one), taskKey(task)).toBeLessThanOrEqual(MOST_BALLS);
@@ -162,8 +222,8 @@ describe('thousands of turns at the fair', () => {
       expect(combos.length, about).toBe(slowAnswer({ ...task, kind: 'count', options: [] }));
       for (const combo of combos) {
         expect(combo).toHaveLength(task.places);
-        // Every lantern hangs on one hook only.
-        if (task.what === 'lanterns') expect(new Set(combo).size).toBe(combo.length);
+        // Every lantern hangs on one hook only, and nobody sits in a boat twice.
+        if (isRow(task)) expect(new Set(combo).size).toBe(combo.length);
       }
       if (task.kind === 'ways') {
         expect(new Set(task.given.map(comboKey)).size, about).toBe(task.given.length);
@@ -371,13 +431,16 @@ describe('draws', () => {
       expect(draws).toHaveLength(count);
       const heights = tallyOf(barsOf(task, built).length, draws);
       const all = heights.reduce((sum, n) => sum + n, 0);
-      if (task.kind !== 'bags') expect(all).toBe(count);
+      // From two bags, or with a number that counts for both, a draw may grow two bars or none.
+      if (task.kind === 'faces') expect(all).toBeGreaterThanOrEqual(count);
+      else if (task.kind !== 'bags' && !(task.kind === 'fill' && task.order.is === 'like'))
+        expect(all).toBe(count);
       const news = newsOf(task, draws, built);
-      if (!count) {
+      if (!count || task.kind === 'sure') {
         expect(news).toBeNull();
         continue;
       }
-      if (task.kind === 'word') {
+      if (task.kind === 'word' || task.kind === 'pair') {
         const right = answerOf(task);
         if (right === 'certain') expect(news).toEqual({ line: 'drawAlways', a: count, b: count });
         else if (right === 'impossible')
@@ -416,7 +479,7 @@ describe('draws', () => {
 
 describe('a round', () => {
   it('brings a missed kind of turn back once, before the big wish', () => {
-    const plan = createRound(fairStages[3], seeded(1));
+    const plan = createRound(fairStage('fair-4')!, seeded(1));
     const again = withComeback(plan, 2, seeded(2));
     expect(again.tasks).toHaveLength(8);
     expect(again.tasks[7]).toBe(plan.tasks[6]);

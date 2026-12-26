@@ -904,6 +904,25 @@ export const curriculumEn = {
   fair11Help: 'Red, blue, green is not the same row as green, blue, red. Find every row.',
   fair12: 'How many are there?',
   fair12Help: 'Say how many ways there are without building them all. Three stars to master it.',
+  fair13: 'Which bag was it?',
+  fair13Help:
+    'These balls came out of one of two bags. Was it the left one, the right one, or could it be both?',
+  fair14: 'Two balls at once',
+  fair14Help: 'You draw two together: is it certain, possible or impossible that they fit?',
+  fair15: 'How many to be certain?',
+  fair15Help: 'Think of the worst luck: after how many balls must the right one be there?',
+  fair16: 'The same chance',
+  fair16Help: 'Fill a bigger or a smaller bag so that the chance stays just the same.',
+  fair17: 'Wide and narrow fields',
+  fair17Help:
+    'This wheel is cut unevenly. The number of fields doesn’t count, but their room does.',
+  fair18: 'Even, odd or more than 4?',
+  fair18Help: 'One die, and many numbers win at once. What comes more often?',
+  fair19: 'The forbidden ice cream',
+  fair19Help: 'Find every ice cream but the one nobody may have.',
+  fair20: 'Two in a swan boat',
+  fair20Help:
+    'Every guest rides with every other one. Fox and bunny are the same pair as bunny and fox.',
   suitcaseChapter: 'Pack My Suitcase',
   suitcaseChapterHelp:
     'Pack for a trip with the little dragon and remember everything in the right order. Ah-choo! One more thing comes along every time.',

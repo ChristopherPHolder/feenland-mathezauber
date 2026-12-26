@@ -153,9 +153,22 @@ export function placeWheel(stall: Stall): Round {
 }
 /** Where a field's symbol and its button are: a share of the radius. */
 export const FIELD_AT = 0.73;
-/** Field 0 starts at the top and the fields go clockwise; `turn` is in radians. */
-export function fieldSpot(wheel: Round, index: number, count: number, turn = 0): Point {
-  const angle = ((index + 0.5) / count) * Math.PI * 2 + turn;
+/** Where a field begins and how wide it is, as shares of the whole wheel. */
+export function fieldShare(index: number, count: number, widths?: readonly number[]) {
+  if (!widths) return { from: index / count, wide: 1 / count };
+  const all = widths.reduce((sum, width) => sum + width, 0);
+  const before = widths.slice(0, index).reduce((sum, width) => sum + width, 0);
+  return { from: before / all, wide: widths[index] / all };
+}
+/** Field 0 starts at the top and the fields go clockwise. */
+export function fieldSpot(
+  wheel: Round,
+  index: number,
+  count: number,
+  widths?: readonly number[],
+): Point {
+  const { from, wide } = fieldShare(index, count, widths);
+  const angle = (from + wide / 2) * Math.PI * 2;
   return {
     x: wheel.x + Math.sin(angle) * wheel.r * FIELD_AT,
     y: wheel.y + Math.cos(angle) * wheel.r * FIELD_AT,

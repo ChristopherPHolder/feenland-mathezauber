@@ -1,6 +1,7 @@
 import { at, ballArt, box, fill, line, outlined, oval, symbolArt, type Art } from './fair-art';
 import { mixedOrder, type FairFrame } from './fair-frame';
-import { fieldSpot, packBalls } from './fair-layout';
+import { fieldShare, fieldSpot, packBalls } from './fair-layout';
+import { WHEEL_STEPS } from './fair-twists';
 import { ballsOf, LOOKS, type Bag } from './fair-things';
 
 const PIPS: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
@@ -66,22 +67,33 @@ export function bagArt(bag: Bag, sorted: boolean, turn: number): Art {
   ];
 }
 
+const pegAt = (share: number): [number, number] => [
+  Math.sin(share * Math.PI * 2) * 48.5,
+  -Math.cos(share * Math.PI * 2) * 48.5,
+];
+
 /** The wheel: one slice per field, each with its colour's symbol; fields that stay are riveted. */
 export function wheelArt(
-  { fields, fixed }: NonNullable<FairFrame['wheel']>,
+  { fields, fixed, widths }: NonNullable<FairFrame['wheel']>,
   stopped: number | null = null,
 ): Art {
   const round = { x: 0, y: 0, r: 50 };
   const point = (share: number, radius: number) =>
     `${Math.sin(share * Math.PI * 2) * radius} ${-Math.cos(share * Math.PI * 2) * radius}`;
   const n = fields.length;
-  const slice = (index: number, radius: number) =>
-    `M0 0L${point(index / n, radius)}A${radius} ${radius} 0 0 1 ${point((index + 1) / n, radius)}Z`;
+  const slice = (index: number, radius: number) => {
+    const { from, wide } = fieldShare(index, n, widths);
+    return `M0 0L${point(from, radius)}A${radius} ${radius} 0 ${wide > 0.5 ? 1 : 0} 1 ${point(from + wide, radius)}Z`;
+  };
+  const size = (index: number) => {
+    const { wide } = fieldShare(index, n, widths);
+    return !widths ? (n > 8 ? 0.17 : 0.2) : wide < 0.1 ? 0.13 : wide < 0.2 ? 0.19 : 0.26;
+  };
   return [
     outlined(oval(0, 0, 50), '#8a5a2b', '#4a2d14', 1.6),
     ...fields.flatMap((kind, index) => {
       const look = LOOKS[kind];
-      const spot = fieldSpot(round, index, n);
+      const spot = fieldSpot(round, index, n, widths);
       return [
         outlined(slice(index, 46), look.color, '#fff4dc', 1.4),
         ...(fixed[index]
@@ -93,9 +105,19 @@ export function wheelArt(
               ),
             ]
           : []),
-        ...at(symbolArt(kind), spot.x, -spot.y, n > 8 ? 0.17 : 0.2),
+        ...at(symbolArt(kind), spot.x, -spot.y, size(index)),
       ];
     }),
+    // A wheel with wide and narrow fields shows its steps, so the room can be counted.
+    ...(widths
+      ? Array.from({ length: WHEEL_STEPS }, (_, step) => {
+          const share = step / WHEEL_STEPS;
+          return [
+            line(`M${point(share, 39)}L${point(share, 46)}`, '#fff4dc', 1.6),
+            outlined(oval(...pegAt(share), 2.3), '#fff3c4', '#4a2d14', 0.8),
+          ];
+        }).flat()
+      : []),
     ...(stopped !== null && stopped >= 0 ? [line(slice(stopped, 46), '#fff3a8', 3.4)] : []),
     outlined(oval(0, 0, 7), '#ffc83d', '#8a5a00', 1.6),
   ];

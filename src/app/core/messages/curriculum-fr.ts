@@ -938,6 +938,28 @@ export const curriculumFr: CurriculumMessages = {
   fair12: 'Combien y en a-t-il ?',
   fair12Help:
     'Dis combien il y a de façons sans toutes les construire. Trois étoiles pour le maîtriser.',
+  fair13: 'Quel sac était-ce ?',
+  fair13Help:
+    'Ces boules sont sorties d’un des deux sacs. Était-ce celui de gauche, celui de droite, ou les deux sont-ils possibles ?',
+  fair14: 'Deux boules à la fois',
+  fair14Help:
+    'Tu en tires deux ensemble : est-ce certain, possible ou impossible qu’elles aillent ?',
+  fair15: 'Combien pour être certain ?',
+  fair15Help:
+    'Imagine la pire malchance : après combien de boules la bonne est-elle forcément là ?',
+  fair16: 'La même chance',
+  fair16Help: 'Remplis un sac plus grand ou plus petit sans que la chance change.',
+  fair17: 'Cases larges, cases étroites',
+  fair17Help:
+    'Cette roue est coupée en parts inégales. Ce n’est pas le nombre de cases qui compte, mais leur place.',
+  fair18: 'Pair, impair ou plus de 4 ?',
+  fair18Help:
+    'Un dé, et plusieurs nombres comptent à la fois. Qu’est-ce qui sort le plus souvent ?',
+  fair19: 'La glace interdite',
+  fair19Help: 'Trouve toutes les glaces, sauf celle que personne ne peut avoir.',
+  fair20: 'À deux dans le cygne',
+  fair20Help:
+    'Chaque visiteur monte avec chacun des autres. Renard et lapin, c’est la même paire que lapin et renard.',
   suitcaseChapter: 'Dans ma valise',
   suitcaseChapterHelp:
     'Fais ta valise avec le petit dragon et retiens tout dans le bon ordre. Atchoum ! À chaque fois, une chose de plus.',

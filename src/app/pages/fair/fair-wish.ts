@@ -1,9 +1,11 @@
 import { Component, computed, input } from '@angular/core';
-import { ballArt, comboArt, partArt, wordArt, type Art } from './fair-art';
+import { ANY_BALL, ballArt, comboArt, partArt, pouchArt, wordArt, type Art } from './fair-art';
 import { FairArt } from './fair-art-view';
+import { stallKind } from './fair-frames';
 import { placeWish, project, stallFor } from './fair-layout';
-import type { Kit, Order, Task } from './fair-tasks';
+import { isRow, type Kit, type Order, type Task } from './fair-tasks';
 import type { Kind } from './fair-things';
+import { faceSign } from './fair-twists';
 
 /** One sign in the bubble: a picture, or a number or mark. */
 export interface Sign {
@@ -13,14 +15,15 @@ export interface Sign {
   readonly not?: boolean;
   readonly small?: boolean;
   readonly tile?: boolean;
+  /** A tile with more than one number on it. */
+  readonly wide?: boolean;
 }
 
 const ball = (kind: Kind, more: Partial<Sign> = {}): Sign => ({ art: ballArt(kind), ...more });
 const mark = (text: string): Sign => ({ text });
 const ASK = mark('?');
 
-const isRow = (kit: Kit) => kit.what === 'lanterns';
-const lanterns = ({ parts }: Kit) => parts[0].map((part) => ({ art: partArt(part), small: true }));
+const choices = ({ parts }: Kit) => parts[0].map((part) => ({ art: partArt(part), small: true }));
 
 function orderSigns(order: Order): readonly Sign[] {
   switch (order.is) {
@@ -34,6 +37,9 @@ function orderSigns(order: Order): readonly Sign[] {
       return order.kinds.flatMap((kind, n) => (n ? [mark('='), ball(kind)] : [ball(kind)]));
     case 'most':
       return [ball(order.a), mark('>'), ...order.others.map((kind) => ball(kind, { small: true }))];
+    // The same ball in a small bag and in a big one: the same chance.
+    case 'like':
+      return [{ art: pouchArt(order.a) }, mark('='), { art: pouchArt(order.a) }];
   }
 }
 
@@ -42,7 +48,26 @@ export function wishSigns(task: Task): readonly Sign[] {
   switch (task.kind) {
     case 'word':
       return [...task.wish.kinds.map((kind) => ball(kind, { not: task.wish.not })), ASK];
+    case 'which':
+      return [...task.drawn.map((kind) => ball(kind, { small: true })), ASK];
+    case 'pair':
+      return [...task.pair.map((kind) => (kind ? ball(kind) : { art: ANY_BALL })), ASK];
+    case 'sure':
+      return [
+        { ...ASK, tile: true },
+        mark('→'),
+        ...(task.want
+          ? Array.from({ length: task.need }, () => ball(task.want!))
+          : [{ art: ANY_BALL }, mark('='), { art: ANY_BALL }]),
+      ];
+    case 'faces':
+      return [
+        { text: faceSign(task.left), tile: true, wide: true },
+        ASK,
+        { text: faceSign(task.right), tile: true, wide: true },
+      ];
     case 'more':
+    case 'spin':
       return [ball(task.left), ASK, ball(task.right)];
     case 'bags':
       return [ball(task.want), ASK];
@@ -52,7 +77,7 @@ export function wishSigns(task: Task): readonly Sign[] {
     case 'wheel':
       return orderSigns(task.order);
     case 'count':
-      if (isRow(task)) return [...lanterns(task), mark('×'), ASK];
+      if (isRow(task)) return [...choices(task), mark('×'), ASK];
       return [
         {
           art: comboArt(
@@ -65,12 +90,17 @@ export function wishSigns(task: Task): readonly Sign[] {
       ];
     case 'ways':
       // What belongs together: every lantern in some order, or one of each kind of part.
-      if (isRow(task)) return [...lanterns(task), ASK];
+      if (isRow(task)) return [...choices(task), ASK];
+      // What nobody may have, crossed out: the rest is for the child to find.
+      if (task.bans?.length)
+        return [ASK, ...task.bans.map((ban) => ({ art: comboArt(task, ban), not: true }))];
       // Shown with one that is on the shelf already, so the bubble never names a missing one.
-      return task.parts.flatMap((parts, n) => [
-        ...(n ? [mark('+')] : []),
-        { art: partArt(parts[task.given[0]?.[n] ?? 0]) },
-      ]);
+      return [
+        ...task.parts.flatMap((parts, n) => [
+          ...(n ? [mark('+')] : []),
+          { art: partArt(parts[task.given[0]?.[n] ?? 0]) },
+        ]),
+      ];
   }
 }
 
@@ -92,7 +122,7 @@ export function wishSigns(task: Task): readonly Sign[] {
           <app-fair-art [art]="art" />
         </span>
       } @else {
-        <span [class]="sign.tile ? 'tile' : 'mark'">{{ sign.text }}</span>
+        <span [class]="sign.wide ? 'tile wide' : sign.tile ? 'tile' : 'mark'">{{ sign.text }}</span>
       }
     }
     @if (size(); as size) {
@@ -116,13 +146,14 @@ export class FairWish {
   });
   protected readonly box = computed(() => {
     const stall = stallFor(this.width(), this.height(), this.timed());
-    const place = placeWish(stall, this.task().kind);
+    const place = placeWish(stall, stallKind(this.task()));
     const height = place.height * stall.scale;
     const most = place.width * stall.scale;
     const signs = this.signs();
     // Marks are half as wide as pictures; the bubble is only as wide as it has to be.
     const units = signs.reduce(
-      (sum, sign) => sum + (sign.art || sign.tile ? (sign.small ? 0.76 : 1) : 0.62),
+      (sum, sign) =>
+        sum + (sign.wide ? 1.5 : sign.art || sign.tile ? (sign.small ? 0.76 : 1) : 0.62),
       0,
     );
     const sign = Math.min(height * 0.74, (most * 0.9) / (units + 0.2));

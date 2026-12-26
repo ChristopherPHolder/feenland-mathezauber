@@ -24,9 +24,12 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit } from '../../shared/three/toy-kit';
+import { SEATS } from './fair-art';
+import { fieldShare } from './fair-layout';
 import { partOf, type Kit as Parts } from './fair-tasks';
 import {
   GUEST_LOOKS,
+  GUESTS,
   ICE,
   KINDS,
   LOOKS,
@@ -330,7 +333,7 @@ export function makeDie(kit: Kit): Mesh {
 
 // ---- The wheel ------------------------------------------------------------------------------------------
 
-/** One field of a wheel with `count` fields, radius 1, its symbol in the middle of it. */
+/** One field of a wheel, radius 1, its symbol in the middle of it. */
 export class WheelField {
   readonly root = new Group();
   private readonly slice: Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -344,13 +347,15 @@ export class WheelField {
     index: number,
     count: number,
     at: number,
+    widths?: readonly number[],
   ) {
-    const step = (Math.PI * 2) / count;
-    const middle = Math.PI / 2 - (index + 0.5) * step;
+    const { from, wide } = fieldShare(index, count, widths);
+    const step = Math.PI * 2 * wide;
+    const middle = Math.PI / 2 - (from + wide / 2) * Math.PI * 2;
     this.slice = new Mesh(
       kit.shape(
-        `slice-${count}`,
-        () => new CircleGeometry(0.93, Math.ceil(48 / count), -step / 2 + 0.012, step - 0.024),
+        `slice-${wide.toFixed(4)}`,
+        () => new CircleGeometry(0.93, Math.ceil(48 * wide), -step / 2 + 0.012, step - 0.024),
       ),
       kit.mat('#ffffff'),
     );
@@ -359,7 +364,9 @@ export class WheelField {
     this.slice.receiveShadow = true;
     this.symbol = new Mesh(kit.disc, kit.mat('#ffffff'));
     this.symbol.position.set(Math.cos(middle) * at, Math.sin(middle) * at, 0.1);
-    this.symbol.scale.setScalar(Math.min(0.42, 1.5 / count));
+    this.symbol.scale.setScalar(
+      widths ? Math.min(0.42, 0.15 + wide * 0.7) : Math.min(0.42, 1.5 / count),
+    );
     this.rivets = kit.bake('rivets', () => {
       const group = new Group();
       for (const share of [0.36, 0.87])
@@ -388,8 +395,9 @@ const symbolGeometry = (kit: Kit, kind: Kind, path: string) =>
   kit.shape(`symbol-${kind}`, () => new ShapeGeometry(shapeOf(path), 8));
 
 /** What holds the fields: the wooden disc, the rim with its bulbs and pegs, and the hub. */
-export function makeWheelBody(kit: Kit, count: number): Mesh {
-  return kit.bake(`wheel-${count}`, () => {
+/** With `steps` the pegs count the room of wide and narrow fields: a mark leads to each. */
+export function makeWheelBody(kit: Kit, count: number, steps = false): Mesh {
+  return kit.bake(`wheel-${count}${steps ? '-steps' : ''}`, () => {
     const group = new Group();
     const disc = new Mesh(new CylinderGeometry(1, 1, 0.14, 56), kit.mat('#fff1cf'));
     disc.rotation.x = Math.PI / 2;
@@ -400,7 +408,17 @@ export function makeWheelBody(kit: Kit, count: number): Mesh {
     group.add(disc, rim, lip, kit.blob(kit.mat('#ffc83d'), 0.14, 0.14, 0.11, 0, 0, 0.1));
     for (let n = 0; n < count; n++) {
       const a = Math.PI / 2 - (n / count) * Math.PI * 2;
-      group.add(kit.blob(kit.mat('#fff3c4'), 0.045, 0.045, 0.06, Math.cos(a), Math.sin(a), 0.14));
+      const [x, y] = [Math.cos(a), Math.sin(a)];
+      group.add(kit.blob(kit.mat('#fff3c4'), 0.045, 0.045, 0.06, x, y, 0.14));
+      if (steps)
+        group.add(
+          kit.rod(
+            kit.mat('#fff4dc'),
+            v(x * 0.79, y * 0.79, 0.1),
+            v(x * 0.92, y * 0.92, 0.1),
+            0.014,
+          ),
+        );
     }
     return group;
   });
@@ -781,6 +799,54 @@ const waffle = (kit: Kit): Group => {
   return group;
 };
 
+const isGuest = (part: PartId | null): part is Guest => GUESTS.includes(part as Guest);
+
+/** Two guests in a swan boat, as wide as the flat one; an empty seat is a ring. */
+function makeBoat(kit: Kit, guests: readonly (PartId | null)[]): Group {
+  const boat = new Group();
+  const hull = kit.bake('swan-boat', () => {
+    const group = new Group();
+    const white = kit.mat('#ffffff', { roughness: 0.4 });
+    const deck = kit.blob(white, 0.66, 0.25, 0.3, -0.02, -0.29, 0.1);
+    group.add(deck, kit.blob(kit.mat('#ffd3e4'), 0.3, 0.13, 0.06, 0.02, -0.29, 0.38));
+    const neck: [number, number][] = [
+      [-0.54, -0.26],
+      [-0.64, -0.08],
+      [-0.66, 0.08],
+      [-0.6, 0.2],
+      [-0.52, 0.22],
+    ];
+    for (let n = 1; n < neck.length; n++)
+      group.add(kit.rod(white, v(...neck[n - 1], 0.16), v(...neck[n], 0.16), 0.07));
+    group.add(kit.blob(white, 0.1, 0.09, 0.09, -0.51, 0.22, 0.17));
+    const beak = new Mesh(new ConeGeometry(0.05, 0.16, 12), kit.mat('#ff9a4a'));
+    beak.position.set(-0.37, 0.2, 0.17);
+    beak.rotation.z = -Math.PI / 2;
+    group.add(beak);
+    group.add(kit.blob(kit.mat('#241a30'), 0.02, 0.02, 0.015, -0.49, 0.25, 0.255));
+    return group;
+  });
+  hull.castShadow = true;
+  boat.add(hull);
+  guests.forEach((guest, n) => {
+    const x = SEATS[n] / 100;
+    if (isGuest(guest)) {
+      const figure = makeGuest(kit, guest);
+      figure.scale.setScalar(0.62);
+      figure.position.set(x, 0.07, 0);
+      boat.add(figure);
+      return;
+    }
+    const seat = new Mesh(
+      kit.shape('seat', () => new TorusGeometry(0.17, 0.016, 8, 30)),
+      kit.mat('#b9a8e6'),
+    );
+    seat.position.set(x, 0.09, 0.05);
+    boat.add(seat);
+  });
+  return boat;
+}
+
 /** A thing put together from parts, or one that still misses some (null). One mesh per look. */
 export function makeCombo(
   kit: Kit,
@@ -789,6 +855,7 @@ export function makeCombo(
   combo: readonly (number | null)[],
 ): Object3D {
   const ids = combo.map((choice, place) => (choice === null ? null : partOf(parts, place, choice)));
+  if (parts.what === 'boats') return makeBoat(kit, ids);
   if (parts.what === 'lanterns') {
     // The same pole and spacing as the flat row (`ROW_WIDE`).
     const group = new Group();
@@ -847,6 +914,7 @@ export function makeCombo(
 /** One part on its own, for the menu of "how many ways?". */
 export function makePart(kit: Kit, skins: Skins, part: PartId): Object3D {
   if (isKind(part)) return makeLantern(kit, skins, part);
+  if (isGuest(part)) return makeGuest(kit, part);
   const mesh = kit.bake(`part-${part}`, () => {
     const group = new Group();
     let inner: Group;
