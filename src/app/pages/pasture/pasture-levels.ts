@@ -9,6 +9,9 @@ export { pastureLevels, TOTAL_STAGES } from './pasture-cards';
 /** What a dragon likes, besides its tiles and its fence. */
 export type Wish = 'run' | 'nest' | 'nook';
 
+/** Which way the brook runs: up the hill, or across it. */
+export type Line = 'up' | 'across';
+
 /** How one order of a level is made. A pair is a range, both ends included. */
 export type Recipe =
   /** Put grass on every patch of earth, then say how many tiles it took. */
@@ -75,6 +78,36 @@ export type Recipe =
     }
   /** Every tile used, and the shortest (or the longest) fence there can be. */
   | { readonly kind: 'best'; readonly tiles: number; readonly fence: 'least' | 'most' }
+  /** Lay the other half: the brook down the middle is a mirror. */
+  | { readonly kind: 'mirror'; readonly half: readonly [number, number]; readonly line: Line }
+  /** The other half is under the clouds, and just the same. How many tiles in all? */
+  | { readonly kind: 'double'; readonly half: readonly [number, number]; readonly line: Line }
+  /** Slanted corners: two half tiles make a whole one. */
+  | {
+      readonly kind: 'halves';
+      readonly shape: 'roof' | 'peak' | 'free';
+      readonly tiles: readonly [number, number];
+      readonly halves: 2 | 4;
+    }
+  /** At a stone wall: how many pieces of fence for the other sides? */
+  | {
+      readonly kind: 'wall';
+      readonly shape: 'rect' | 'corner';
+      readonly tiles: readonly [number, number];
+    }
+  /** So many tiles and so little fence that the meadow has to lean on the wall. */
+  | { readonly kind: 'lean'; readonly tiles: readonly [number, number] }
+  /** The small meadow again, with every side twice as long. */
+  | { readonly kind: 'giant'; readonly small: number }
+  /** Only the first row shows. How many rows, when all the tiles or all the fence is known? */
+  | {
+      readonly kind: 'hidden';
+      readonly know: 'tiles' | 'fence';
+      readonly wide: readonly [number, number];
+      readonly rows: readonly [number, number];
+    }
+  /** So much fence, and as much grass inside as there can be. */
+  | { readonly kind: 'biggest'; readonly fence: number; readonly wall?: boolean }
   /** Tiles, fence and wishes at once. */
   | {
       readonly kind: 'grand';
@@ -96,7 +129,13 @@ export type DemoKind =
   | 'compare'
   | 'signs'
   | 'best'
-  | 'grand';
+  | 'grand'
+  | 'mirror'
+  | 'halves'
+  | 'wall'
+  | 'giant'
+  | 'hidden'
+  | 'biggest';
 
 export interface PastureStage {
   readonly stage: number;
@@ -171,6 +210,29 @@ const grand = (tiles: Span, things: 0 | 1 | 2, ...wishes: Wish[]): Recipe => ({
   tiles,
   things,
   wishes,
+});
+
+const mirror = (line: Line, ...half: Span): Recipe => ({ kind: 'mirror', line, half });
+const double = (line: Line, ...half: Span): Recipe => ({ kind: 'double', line, half });
+const halves = (shape: 'roof' | 'peak' | 'free', cut: 2 | 4, ...tiles: Span): Recipe => ({
+  kind: 'halves',
+  shape,
+  halves: cut,
+  tiles,
+});
+const wall = (shape: 'rect' | 'corner', ...tiles: Span): Recipe => ({ kind: 'wall', shape, tiles });
+const lean = (...tiles: Span): Recipe => ({ kind: 'lean', tiles });
+const giant = (small: number): Recipe => ({ kind: 'giant', small });
+const hidden = (know: 'tiles' | 'fence', wide: Span, high: Span): Recipe => ({
+  kind: 'hidden',
+  know,
+  wide,
+  rows: high,
+});
+const biggest = (fence: number, atWall = false): Recipe => ({
+  kind: 'biggest',
+  fence,
+  wall: atWall,
 });
 
 export const pastureStages = stagesFrom<PastureStage>(pastureLevels, [
@@ -338,6 +400,79 @@ export const pastureStages = stagesFrom<PastureStage>(pastureLevels, [
     ],
     demo: 'grand',
     masteryStars: 3,
+  },
+  {
+    stage: 15,
+    turns: [
+      mirror('up', 3, 3),
+      double('up', 3, 4),
+      mirror('up', 4, 5),
+      mirror('across', 4, 5),
+      double('across', 5, 6),
+      mirror('up', 6, 7),
+    ],
+    demo: 'mirror',
+    masteryStars: 2,
+  },
+  {
+    stage: 16,
+    turns: [
+      halves('roof', 2, 5, 9),
+      halves('peak', 4, 4, 8),
+      halves('roof', 4, 7, 13),
+      halves('free', 2, 5, 8),
+      halves('peak', 4, 8, 12),
+      halves('free', 4, 8, 11),
+    ],
+    demo: 'halves',
+    masteryStars: 2,
+  },
+  {
+    stage: 17,
+    turns: [
+      wall('rect', 4, 8),
+      wall('rect', 9, 15),
+      lean(6, 6),
+      wall('corner', 6, 10),
+      lean(8, 8),
+      wall('corner', 11, 17),
+      lean(10, 12),
+    ],
+    demo: 'wall',
+    masteryStars: 2,
+  },
+  {
+    stage: 18,
+    turns: [giant(2), giant(3), giant(4), giant(4), giant(5)],
+    demo: 'giant',
+    masteryStars: 2,
+  },
+  {
+    stage: 19,
+    turns: [
+      hidden('tiles', [3, 5], [2, 3]),
+      hidden('tiles', [4, 6], [3, 4]),
+      hidden('fence', [3, 4], [2, 3]),
+      hidden('tiles', [5, 6], [4, 5]),
+      hidden('fence', [4, 6], [2, 4]),
+      hidden('tiles', [3, 6], [4, 5]),
+      hidden('fence', [5, 6], [3, 5]),
+    ],
+    demo: 'hidden',
+    masteryStars: 2,
+  },
+  {
+    stage: 20,
+    turns: [
+      biggest(10),
+      biggest(12),
+      biggest(14),
+      biggest(10, true),
+      biggest(16),
+      biggest(12, true),
+    ],
+    demo: 'biggest',
+    masteryStars: 2,
   },
 ]);
 

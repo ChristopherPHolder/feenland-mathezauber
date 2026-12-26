@@ -1016,6 +1016,20 @@ export const curriculumFr: CurriculumMessages = {
   pasture14: 'La grande commande',
   pasture14Help:
     'De l’herbe, une barrière et un souhait, tout à la fois. Trois étoiles pour la maîtriser.',
+  pasture15: 'Le ruisseau miroir',
+  pasture15Help: 'Pose l’autre moitié de l’enclos, comme dans un miroir.',
+  pasture16: 'Des coins en biais',
+  pasture16Help: 'Certains carrés sont coupés en deux. Deux moitiés font un carré entier.',
+  pasture17: 'Contre le mur de pierre',
+  pasture17Help: 'Le mur ferme un côté. Combien de barrière faut-il encore ?',
+  pasture18: 'Le dragon a grandi',
+  pasture18Help:
+    'Le même enclos, mais avec chaque côté deux fois plus long. Combien d’herbe cela fait-il ?',
+  pasture19: 'Des rangées sous les nuages',
+  pasture19Help:
+    'Tu vois une rangée, et tu sais combien il y a d’herbe ou de barrière. Combien de rangées y a-t-il ?',
+  pasture20: 'De la place pour l’herbe',
+  pasture20Help: '12 morceaux de barrière, et dedans le plus d’herbe possible.',
   // The Wishing Fair
   fairChapter: 'La fête des vœux',
   fairChapterHelp:

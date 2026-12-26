@@ -3,11 +3,13 @@ import { pick, seeded, type Random } from '../../core/random';
 import { pastureStages, type Recipe } from './pasture-levels';
 import {
   allCells,
+  cutSides,
   fenceLength,
   fenceOf,
   hasHole,
   isOne,
   isRectangle,
+  mirrored,
   partsOf,
   rectCells,
   shapeKey,
@@ -18,6 +20,7 @@ import {
   answersOf,
   blockedBy,
   createRound,
+  fenceIn,
   finished,
   funIn,
   grants,
@@ -29,6 +32,7 @@ import {
   makeTask,
   MAX_COMEBACKS,
   mostFence,
+  mostTiles,
   parsePasturePace,
   pasturePoints,
   rectangles,
@@ -55,7 +59,7 @@ const counts = tasks.filter((task): task is CountTask => task.kind === 'count');
 /** How far a meadow is from an order: 0 when it fits. */
 function distance(task: LayTask, cells: Cells): number {
   const { grid, order } = task;
-  const fence = fenceLength(grid, cells);
+  const fence = fenceIn(task, cells).length;
   const goal =
     order.fence === 'least'
       ? leastFence(cells.length)
@@ -76,6 +80,42 @@ function distance(task: LayTask, cells: Cells): number {
 function build(task: LayTask, random: Random): { cells: Cells; moves: number } | null {
   const { grid, order, plot } = task;
   if (order.shape === 'plot') return { cells: plot, moves: plot.length };
+  if (order.shape === 'mirror')
+    // Every tile with a partner just as far from the line in the middle.
+    return {
+      cells: plot.filter((cell) => {
+        const [col, row] = [cell % grid.cols, Math.floor(cell / grid.cols)];
+        const partner =
+          task.brook === 'up'
+            ? row * grid.cols + grid.cols - 1 - col
+            : (grid.rows - 1 - row) * grid.cols + col;
+        return task.given!.includes(partner);
+      }),
+      moves: order.tiles!,
+    };
+  if (order.small) {
+    const { small } = order;
+    const cells = allCells(grid).filter((cell) => {
+      const [col, row] = [cell % grid.cols, Math.floor(cell / grid.cols)].map((n) => n >> 1);
+      return col < small.grid.cols && small.cells.includes(row * small.grid.cols + col);
+    });
+    return { cells, moves: cells.length };
+  }
+  if (order.full) {
+    // Every rectangle with this fence, against the wall where there is one: the best of them.
+    const boxes = allCells(grid)
+      .map((cell) =>
+        rectCells(grid, {
+          col: 0,
+          row: 0,
+          wide: (cell % grid.cols) + 1,
+          high: Math.floor(cell / grid.cols) + 1,
+        }),
+      )
+      .filter((cells) => fenceIn(task, cells).length === order.fence)
+      .sort((a, b) => b.length - a.length);
+    return { cells: boxes[0], moves: boxes[0].length };
+  }
   if (order.shape === 'rect' || task.brush === 'row') {
     for (const [wide, high] of rectangles(grid, order.tiles!)) {
       const cells = rectCells(grid, { col: 0, row: 0, wide, high });
@@ -103,6 +143,8 @@ function build(task: LayTask, random: Random): { cells: Cells; moves: number } |
     return null;
   }
   let cells: Cells = task.start;
+  // It leans on the wall from the start, as the order says.
+  if (task.wall && !cells.length) cells = [2];
   while (cells.length > tiles) cells = cells.slice(1);
   if (cells.length < tiles) cells = grow(grid, blocked, tiles, 0, random, cells) ?? cells;
   if (cells.length !== tiles) return null;
@@ -149,6 +191,8 @@ describe('the orders of every level', () => {
       if (task.from === 'sameTiles') expect(task.start).toHaveLength(task.order.tiles!);
       if (task.from === 'sameFence')
         expect(fenceLength(task.grid, task.start)).toBe(task.order.fence);
+      if (task.from === 'biggest')
+        expect(fenceIn(task, task.start)).toHaveLength(Number(task.order.fence));
     }
   });
 
@@ -175,12 +219,16 @@ describe('the orders of every level', () => {
       if (task.kind === 'compare' || !task.ask) continue;
       const cells = task.kind === 'lay' ? task.plot : task.cells;
       const fence = fenceLength(task.grid, cells);
-      const truth =
-        task.ask.what === 'tiles' || task.ask.what === 'needed'
-          ? cells.length
-          : task.ask.what === 'fence'
-            ? fence
-            : fence - (task as CountTask).standing.length;
+      const { halves = [], wall } = task as CountTask;
+      const cols = task.grid.cols;
+      const truth = {
+        // A half counts half; there is always an even number of them.
+        tiles: cells.length - halves.length / 2,
+        needed: cells.length,
+        fence: wall ? fence - cells.filter((cell) => cell < cols).length : fence,
+        missing: fence - ((task as CountTask).standing?.length ?? 0),
+        rows: cells.length / cols,
+      }[task.ask.what];
       expect(answerOf(task)).toBe(truth);
       const values = task.ask.options.map(({ value }) => value);
       expect(values.filter((value) => value === truth)).toHaveLength(1);
@@ -193,12 +241,14 @@ describe('the orders of every level', () => {
   });
 
   it('put the right number in every place', () => {
-    for (const stage of [6, 7]) {
+    for (const stage of [6, 7, 16, 17, 19]) {
       const places = new Set(
         rounds
           .filter((round) => round.stage.stage === stage)
           .flatMap(({ plan }) =>
-            plan.tasks.map((task) => answersOf(task).indexOf(answerOf(task)!)),
+            plan.tasks
+              .filter((task) => task.kind === 'count')
+              .map((task) => answersOf(task).indexOf(answerOf(task)!)),
           ),
       );
       expect(places.size).toBe(4);
@@ -206,7 +256,7 @@ describe('the orders of every level', () => {
   });
 
   it('keep the rim of a rectangle free of clouds', () => {
-    const cloudy = counts.filter(({ cloud }) => cloud.length);
+    const cloudy = counts.filter(({ cloud, seen }) => cloud.length && !seen);
     expect(cloudy.length).toBeGreaterThan(200);
     for (const { grid, cells, cloud } of cloudy) {
       expect(isRectangle(grid, cells)).toBe(true);
@@ -216,6 +266,67 @@ describe('the orders of every level', () => {
         expect(new Set(list.map((cell) => cell % cols)).size).toBe(
           new Set(cells.map((cell) => cell % cols)).size,
         );
+    }
+  });
+
+  it('show one half at the brook, and the clouds lie on nothing but the other', () => {
+    const halves = tasks.filter(({ brook }) => brook);
+    expect(halves.length).toBeGreaterThan(500);
+    for (const task of halves) {
+      const { grid, brook } = task;
+      const [here, whole] =
+        task.kind === 'count' ? [task.seen!, task.cells] : [(task as LayTask).given!, null];
+      const other = mirrored(grid, here, brook!);
+      expect(isOne(grid, [...here, ...other])).toBe(true);
+      expect(hasHole(grid, [...here, ...other])).toBe(false);
+      expect(here.some((cell) => other.includes(cell))).toBe(false);
+      if (task.kind === 'count') {
+        expect([...here, ...other].sort((a, b) => a - b)).toEqual(whole);
+        expect(task.cloud).toHaveLength((grid.cols * grid.rows) / 2);
+        expect(task.cloud.some((cell) => here.includes(cell))).toBe(false);
+      } else {
+        const { plot } = task as LayTask;
+        expect(plot).toHaveLength((grid.cols * grid.rows) / 2);
+        expect(other.every((cell) => plot.includes(cell))).toBe(true);
+      }
+    }
+  });
+
+  it('cut tiles in halves only where nothing lies beside them', () => {
+    const cut = counts.filter(({ halves }) => halves);
+    expect(cut.length).toBeGreaterThan(500);
+    for (const { grid, cells, halves } of cut) {
+      expect(halves!.length % 2).toBe(0);
+      expect(new Set(halves!.map((half) => half >> 2)).size).toBe(halves!.length);
+      const rim = fenceOf(grid, cells);
+      for (const half of halves!) {
+        expect(cells).toContain(half >> 2);
+        for (const side of cutSides(grid, half)) expect(rim).toContain(side);
+      }
+      // At least two whole tiles: "1 whole tiles" is said nowhere.
+      expect(cells.length - halves!.length).toBeGreaterThan(1);
+    }
+  });
+
+  it('need the wall where there is one', () => {
+    for (const task of tasks) {
+      if (!task.wall) continue;
+      if (task.kind === 'lay' && task.from === 'lean')
+        expect(task.order.fence).toBeLessThan(leastFence(task.order.tiles!));
+      if (task.kind === 'count')
+        expect(task.cells.some((cell) => cell < task.grid.cols)).toBe(true);
+    }
+  });
+
+  it('hide the rows, and nobody can see from the ground how many there are', () => {
+    const hidden = counts.filter(({ from }) => from === 'hidden');
+    expect(new Set(hidden.map(({ grid }) => grid.rows)).size).toBe(1);
+    for (const { grid, seen, cloud, standing, cells } of hidden) {
+      expect(seen).toHaveLength(grid.cols);
+      expect(cloud).toHaveLength(grid.cols * (grid.rows - 1));
+      // The back of the first row, and one piece at each end of it.
+      if (standing.length) expect(standing).toHaveLength(grid.cols + 2);
+      expect(cells.length).toBeGreaterThan(grid.cols);
     }
   });
 
@@ -313,6 +424,57 @@ describe('judging a meadow', () => {
       true,
     );
     expect(isUnfinished('helpTiles')).toBe(false);
+  });
+
+  it('takes the mirror picture and nothing else', () => {
+    const task = make({ kind: 'mirror', half: [4, 4], line: 'up' });
+    const right = mirrored(task.grid, task.given!, 'up');
+    expect(judge(task, right)).toBeNull();
+    expect(judge(task, right.slice(1))).toBe('helpPartner');
+    expect(isUnfinished('helpPartner')).toBe(true);
+    // Pushed across the water instead of mirrored.
+    const pushed = task.given!.map((cell) => (cell % 6 < 3 ? cell + 3 : cell - 3));
+    expect(judge(task, pushed)).toBe('helpMirror');
+  });
+
+  it('takes the grown meadow however it is turned', () => {
+    const task = make({ kind: 'giant', small: 3 });
+    const small = { grid: { cols: 2, rows: 2 }, cells: [0, 2, 3] };
+    const el = { ...task, order: { ...task.order, small } };
+    expect(judge(el, cells(el, '##', '##', '####', '####'))).toBeNull();
+    expect(judge(el, cells(el, '  ####', '  ####', '    ##', '    ##'))).toBeNull();
+    expect(judge(el, cells(el, '#', '##'))).toBe('helpTwice');
+    expect(judge(el, cells(el, '#', '#', '#', '####'))).toBe('helpSameShape');
+  });
+
+  it('wants all the grass a fence can hold, and any shape that has it', () => {
+    const task = make({ kind: 'biggest', fence: 14 });
+    expect(judge(task, cells(task, '####', '####', '####'))).toBeNull();
+    expect(judge(task, cells(task, '###', '###', '###', '###'))).toBeNull();
+    expect(judge(task, cells(task, '#####', '#####'))).toBe('helpRoom');
+    expect(judge(task, cells(task, '####', '####', '###'))).toBe('helpRoom');
+    expect(judge(task, cells(task, '###', '###'))).toBe('helpFenceShort');
+    const wall = make({ kind: 'biggest', fence: 10, wall: true });
+    // Two answers, and the same meadow away from the wall is not one.
+    expect(judge(wall, cells(wall, '######', '######'))).toBeNull();
+    expect(judge(wall, cells(wall, '####', '####', '####'))).toBeNull();
+    expect(judge(wall, cells(wall, '', '######', '######'))).toBe('helpLean');
+  });
+
+  it('knows the biggest meadow for a fence, at a wall too', () => {
+    // Every meadow of any size on a small ground.
+    const grid = { cols: 4, rows: 4 };
+    for (const wall of [false, true]) {
+      const most = new Map<number, number>();
+      for (let bits = 1; bits < 1 << 16; bits++) {
+        const shape = allCells(grid).filter((cell) => bits & (1 << cell));
+        if (!isOne(grid, shape)) continue;
+        const fence = fenceIn({ grid, wall }, shape).length;
+        most.set(fence, Math.max(most.get(fence) ?? 0, shape.length));
+      }
+      for (const fence of wall ? [6, 7, 8, 9, 10] : [8, 10, 12, 14])
+        expect(mostTiles(grid, fence, wall), `${fence} ${wall}`).toBe(most.get(fence));
+    }
   });
 
   it('knows the shortest and the longest fence', () => {

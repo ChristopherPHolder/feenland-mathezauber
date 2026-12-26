@@ -997,6 +997,19 @@ export const curriculumDe: CurriculumMessages = {
   pasture13Help: '9 Rasenstücke und so wenig Zaun wie möglich. Welche Weide ist das?',
   pasture14: 'Der ganz große Wunsch',
   pasture14Help: 'Gras, Zaun und ein Wunsch, alles auf einmal. Drei Sterne zum Meistern.',
+  pasture15: 'Der Spiegelbach',
+  pasture15Help: 'Leg die andere Hälfte der Weide, genau wie im Spiegel.',
+  pasture16: 'Schräge Ecken',
+  pasture16Help: 'Manche Rasenstücke sind halb. Zwei Hälften sind ein ganzes.',
+  pasture17: 'An der Steinmauer',
+  pasture17Help: 'Eine Seite macht die Mauer zu. Wie viel Zaun brauchst du noch?',
+  pasture18: 'Der Drache ist gewachsen',
+  pasture18Help: 'Die gleiche Weide, aber jede Seite doppelt so lang. Wie viel Gras ist das?',
+  pasture19: 'Reihen unter Wolken',
+  pasture19Help:
+    'Du siehst eine Reihe und weißt, wie viel Gras oder Zaun es ist. Wie viele Reihen sind da?',
+  pasture20: 'Platz für ganz viel Gras',
+  pasture20Help: '12 Zaunstücke, und innen so viel Gras, wie nur hineinpasst.',
   // The Wishing Fair
   fairChapter: 'Der Jahrmarkt der Wünsche',
   fairChapterHelp:

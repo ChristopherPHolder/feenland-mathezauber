@@ -30,7 +30,9 @@ import { lightHill } from './pasture-light';
 import {
   growPanel,
   Kit,
+  makeBrook,
   makeBush,
+  makeHalfSod,
   LAWN_LOOKS,
   makeLawn,
   makePanel,
@@ -43,7 +45,10 @@ import {
   noise,
   makeSoil,
   makeTree,
+  makeWall,
   placePanel,
+  placeSlant,
+  placeWall,
   ringGeometry,
   SOD_LOOKS,
   SOD_TOP,
@@ -51,6 +56,8 @@ import {
 import {
   boxOf,
   colOf,
+  halfCell,
+  halfCorner,
   placeOfEdge,
   rowOf,
   walkOrder,
@@ -176,7 +183,7 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
 
   private sync(frame: PastureFrame, still: boolean) {
     const now = this.elapsed;
-    const key = `${frame.turn}|${frame.grid.cols}x${frame.grid.rows}|${frame.plot.join()}|${frame.things.map(({ what, cell }) => what + cell).join()}`;
+    const key = `${frame.turn}|${frame.grid.cols}x${frame.grid.rows}|${frame.plot.join()}|${frame.things.map(({ what, cell }) => what + cell).join()}|${frame.wall}|${frame.brook}|${frame.halves?.join()}`;
     const fresh = key !== this.groundKey;
     if (fresh) {
       this.evening.settle();
@@ -235,6 +242,15 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
       thing.castShadow = thing.receiveShadow = true;
       props.add(thing);
     }
+    if (frame.wall)
+      for (let col = 0; col < grid.cols; col++) {
+        const stones = makeWall(kit, col);
+        placeWall(stones, worldX(grid, col + 0.5), worldZ(grid, 0) - 0.04);
+        stones.castShadow = stones.receiveShadow = true;
+        props.add(stones);
+      }
+    if (frame.brook)
+      props.add(makeBrook(kit, frame.brook === 'up' ? grid.rows : grid.cols, frame.brook));
     const marked = frame.cells.length && frame.pegs ? frame.cells : [];
     for (const { x, z } of pegsOf(grid, marked)) {
       const peg = makePeg(kit);
@@ -269,12 +285,16 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
         this.crumbs(tile.mesh.position.x, tile.mesh.position.z, 5);
       }
     }
+    const halves = new Map(frame.halves?.map((half) => [halfCell(half), halfCorner(half)]));
     for (const cell of frame.cells) {
       if (this.tiles.has(cell)) continue;
+      const corner = halves.get(cell);
       const shade = ((colOf(frame.grid, cell) + rowOf(frame.grid, cell)) % 2) as 0 | 1;
       const mesh = frame.mown
         ? makeLawn(this.kit, Math.floor(noise(cell * 3 + 1) * LAWN_LOOKS))
-        : makeSod(this.kit, shade, cell % SOD_LOOKS);
+        : corner === undefined
+          ? makeSod(this.kit, shade, cell % SOD_LOOKS)
+          : makeHalfSod(this.kit, shade, corner);
       this.put(mesh, frame.grid, cell);
       mesh.castShadow = !frame.mown;
       mesh.receiveShadow = true;
@@ -285,21 +305,29 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
 
   private syncFence(frame: PastureFrame, still: boolean) {
     const now = this.elapsed;
-    const want = new Set(frame.fence);
+    // A slanted corner has its own piece from corner to corner, under a number below zero.
+    const slants = frame.fun ? (frame.halves ?? []).map((half) => -1 - half) : [];
+    const want = new Set([...frame.fence, ...slants]);
     for (const [edge, piece] of this.pieces)
       if (!want.has(edge)) {
         piece.mesh.removeFromParent();
         this.pieces.delete(edge);
       }
     const fresh = frame.fence.filter((edge) => !this.pieces.has(edge));
-    if (!fresh.length) return;
+    const corners = slants.filter((slant) => !this.pieces.has(slant));
+    if (!fresh.length && !corners.length) return;
     // One piece the child has just put up; or a whole fence, which builds itself once round.
     const inOrder: Edges = fresh.length > 2 ? walkOrder(frame.grid, fresh) : fresh;
     const slow = frame.fun !== null && !this.calm && !still;
-    inOrder.forEach((edge, n) => {
-      const { x, z, across } = placeOfEdge(frame.grid, edge);
+    [...inOrder, ...corners].forEach((edge, n) => {
       const mesh = makePanel(this.kit);
-      placePanel(mesh, worldX(frame.grid, x), 0.05, worldZ(frame.grid, z), across);
+      if (edge < 0) {
+        const { x, z } = cellMiddle(frame.grid, halfCell(-1 - edge));
+        placeSlant(mesh, x, 0.05, z, halfCorner(-1 - edge));
+      } else {
+        const { x, z, across } = placeOfEdge(frame.grid, edge);
+        placePanel(mesh, worldX(frame.grid, x), 0.05, worldZ(frame.grid, z), across);
+      }
       mesh.castShadow = mesh.receiveShadow = true;
       this.fenceRoot.add(mesh);
       this.pieces.set(edge, {

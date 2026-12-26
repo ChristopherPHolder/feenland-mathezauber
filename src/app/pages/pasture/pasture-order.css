@@ -69,6 +69,27 @@ app-pasture-icon,
   stroke-width: 0.55;
   stroke-linecap: round;
 }
+.twice {
+  width: calc(var(--s) * 2.7);
+  height: var(--s);
+}
+.twice path {
+  fill: #6cc458;
+  stroke: #2f7a35;
+  stroke-width: 0.3;
+}
+/* One lawn without its tiles: how many it takes is what there is to find out. */
+.twice .big {
+  fill: #a8d99b;
+  stroke: #a8d99b;
+}
+.twice .arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .number {
   font-size: calc(var(--s) * 0.86);
   font-weight: 700;

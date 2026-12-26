@@ -330,3 +330,21 @@ function room(x: number, y: number, width: number, height: number, taken: readon
   }
   return size;
 }
+
+/** The banks of a brook `long` tiles long, all the way round: how far to the side, how far along. */
+export function brookBank(
+  long: number,
+  half: number,
+  more: number,
+): readonly (readonly [side: number, along: number])[] {
+  const steps = long * 6;
+  const reach = long / 2 + more;
+  const middle = Array.from({ length: steps + 1 }, (_, step) => {
+    const along = -reach + (2 * reach * step) / steps;
+    return [0.045 * Math.sin(along * Math.PI), along] as const;
+  });
+  return [
+    ...middle.map(([side, along]) => [side + half, along] as const),
+    ...middle.map(([side, along]) => [side - half, along] as const).reverse(),
+  ];
+}

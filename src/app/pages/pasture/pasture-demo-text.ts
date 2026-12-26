@@ -39,6 +39,32 @@ const en = {
   capShort: 'Make the fence short.',
   capSnug: 'Snuggled up: a short fence!',
   capWish: 'It wants to run: 5!',
+  capBrook: 'The brook is a mirror.',
+  capPartner: 'Every tile gets a partner.',
+  capWhole: '2 tiles are whole.',
+  capPair: 'And two halves make one!',
+  capPairs: '2 and 1 and 1: 4!',
+  capWall: 'The wall closes this side.',
+  capOthers: 'Fence only the other sides.',
+  capTwice: 'Twice as long …',
+  capDeep: '… and twice as deep!',
+  capAll: '12 tiles in all.',
+  capFits: '4, 8, 12: 3 rows!',
+  capRoom: 'The fence is 10 long.',
+  capFill: 'Look, there is still room!',
+  capStill: 'More grass, and still 10!',
+  summaryMirror:
+    'A short film: a brook runs through the middle, with three tiles on one side. A finger lays a partner for each on the other side, just as far from the water.',
+  summaryHalves:
+    'A short film: a meadow has two whole tiles and four slanted halves. Two halves make one tile each time, so the finger taps 4.',
+  summaryWall:
+    'A short film: a meadow of 3 by 2 tiles leans on a stone wall. Only the other three sides need a fence, so the finger taps 7.',
+  summaryGiant:
+    'A short film: a small meadow is 2 tiles long and 1 deep. The finger lays it again, 4 long and 2 deep.',
+  summaryHidden:
+    'A short film: one row of 4 tiles shows, clouds hide the rest. There are 12 tiles in all, and 4 fits three times, so the finger taps 3.',
+  summaryBiggest:
+    'A short film: a meadow has 10 pieces of fence. A finger fills its notch with two more tiles, and the fence is still 10 pieces long.',
   summaryCover:
     'A short film: a finger taps four patches of bare earth, and each gets a tile of grass. Then the tiles are counted, and the finger taps 4.',
   summaryRows:
@@ -103,6 +129,32 @@ const de: Messages = {
   capShort: 'Der Zaun soll kurz sein.',
   capSnug: 'Eng gekuschelt: ein kurzer Zaun!',
   capWish: 'Er will rennen: 5!',
+  capBrook: 'Der Bach ist ein Spiegel.',
+  capPartner: 'Jedes Stück bekommt einen Partner.',
+  capWhole: '2 Stücke sind ganz.',
+  capPair: 'Und zwei halbe sind eins!',
+  capPairs: '2 und 1 und 1: 4!',
+  capWall: 'Hier steht schon die Mauer.',
+  capOthers: 'Zaun nur an den anderen Seiten.',
+  capTwice: 'Doppelt so lang …',
+  capDeep: '… und doppelt so tief!',
+  capAll: 'Zusammen sind es 12.',
+  capFits: '4, 8, 12: 3 Reihen!',
+  capRoom: 'Der Zaun ist 10 lang.',
+  capFill: 'Schau, da ist noch Platz!',
+  capStill: 'Mehr Gras, und immer noch 10!',
+  summaryMirror:
+    'Ein kurzer Film: In der Mitte fließt ein Bach, auf einer Seite liegen drei Rasenstücke. Ein Finger legt für jedes einen Partner auf die andere Seite, genauso weit weg vom Wasser.',
+  summaryHalves:
+    'Ein kurzer Film: Eine Weide hat zwei ganze Rasenstücke und vier schräge Hälften. Zwei Hälften sind immer ein Stück, also tippt der Finger auf die 4.',
+  summaryWall:
+    'Ein kurzer Film: Eine Weide aus 3 mal 2 Stücken liegt an einer Steinmauer. Nur die drei anderen Seiten brauchen Zaun, also tippt der Finger auf die 7.',
+  summaryGiant:
+    'Ein kurzer Film: Eine kleine Weide ist 2 Stücke lang und 1 tief. Der Finger legt sie noch einmal, 4 lang und 2 tief.',
+  summaryHidden:
+    'Ein kurzer Film: Man sieht eine Reihe aus 4 Stücken, Wolken verdecken den Rest. Zusammen sind es 12 Stücke, und die 4 passt dreimal hinein, also tippt der Finger auf die 3.',
+  summaryBiggest:
+    'Ein kurzer Film: Eine Weide hat 10 Zaunstücke. Ein Finger füllt ihre Lücke mit zwei Rasenstücken, und der Zaun ist immer noch 10 Stücke lang.',
   summaryCover:
     'Ein kurzer Film: Ein Finger tippt auf vier Stellen ohne Gras, und auf jede kommt ein Rasenstück. Dann wird gezählt, und der Finger tippt auf die 4.',
   summaryRows:
@@ -165,6 +217,32 @@ const es: Messages = {
   capShort: 'Haz una valla corta.',
   capSnug: 'Bien juntas: ¡una valla corta!',
   capWish: 'Quiere correr: ¡5!',
+  capBrook: 'El arroyo es un espejo.',
+  capPartner: 'Cada loseta tiene su pareja.',
+  capWhole: '2 losetas están enteras.',
+  capPair: '¡Y dos mitades hacen una!',
+  capPairs: '¡2 y 1 y 1: 4!',
+  capWall: 'Aquí ya está el muro.',
+  capOthers: 'Valla solo en los otros lados.',
+  capTwice: 'El doble de largo…',
+  capDeep: '… ¡y el doble de fondo!',
+  capAll: '12 losetas en total.',
+  capFits: '4, 8, 12: ¡3 filas!',
+  capRoom: 'La valla mide 10.',
+  capFill: '¡Mira, todavía hay sitio!',
+  capStill: 'Más hierba, ¡y sigue en 10!',
+  summaryMirror:
+    'Una película corta: un arroyo corre por el medio y a un lado hay tres losetas. Un dedo pone una pareja para cada una al otro lado, igual de lejos del agua.',
+  summaryHalves:
+    'Una película corta: un prado tiene dos losetas enteras y cuatro mitades inclinadas. Cada dos mitades hacen una loseta, así que el dedo toca el 4.',
+  summaryWall:
+    'Una película corta: un prado de 3 por 2 losetas está junto a un muro de piedra. Solo los otros tres lados necesitan valla, así que el dedo toca el 7.',
+  summaryGiant:
+    'Una película corta: un prado pequeño mide 2 losetas de largo y 1 de fondo. El dedo lo pone otra vez, con 4 de largo y 2 de fondo.',
+  summaryHidden:
+    'Una película corta: se ve una fila de 4 losetas y las nubes tapan el resto. Hay 12 losetas en total y el 4 cabe tres veces, así que el dedo toca el 3.',
+  summaryBiggest:
+    'Una película corta: un prado tiene 10 tramos de valla. Un dedo rellena el hueco con dos losetas más, y la valla sigue teniendo 10 tramos.',
   summaryCover:
     'Una película corta: un dedo toca cuatro trozos de tierra y en cada uno aparece una loseta de hierba. Después se cuentan y el dedo toca el 4.',
   summaryRows:
@@ -227,6 +305,32 @@ const fr: Messages = {
   capShort: 'Fais une barrière courte.',
   capSnug: 'Bien serrés : barrière courte !',
   capWish: 'Il veut courir : 5 !',
+  capBrook: 'Le ruisseau est un miroir.',
+  capPartner: 'Chaque carré a son partenaire.',
+  capWhole: '2 carrés sont entiers.',
+  capPair: 'Et deux moitiés en font un !',
+  capPairs: '2 et 1 et 1 : 4 !',
+  capWall: 'Ici, il y a le mur.',
+  capOthers: 'Une barrière sur les autres côtés.',
+  capTwice: 'Deux fois plus long…',
+  capDeep: '… et deux fois plus profond !',
+  capAll: '12 carrés en tout.',
+  capFits: '4, 8, 12 : 3 rangées !',
+  capRoom: 'La barrière mesure 10.',
+  capFill: 'Regarde, il reste de la place !',
+  capStill: 'Plus d’herbe, et toujours 10 !',
+  summaryMirror:
+    'Un petit film : un ruisseau coule au milieu, avec trois carrés d’un côté. Un doigt pose un partenaire pour chacun de l’autre côté, aussi loin de l’eau.',
+  summaryHalves:
+    'Un petit film : un enclos a deux carrés entiers et quatre moitiés en biais. Deux moitiés font chaque fois un carré, alors le doigt touche le 4.',
+  summaryWall:
+    'Un petit film : un enclos de 3 carrés sur 2 est contre un mur de pierre. Seuls les trois autres côtés ont besoin d’une barrière, alors le doigt touche le 7.',
+  summaryGiant:
+    'Un petit film : un petit enclos fait 2 carrés de long et 1 de profondeur. Le doigt le pose encore, avec 4 de long et 2 de profondeur.',
+  summaryHidden:
+    'Un petit film : on voit une rangée de 4 carrés, des nuages cachent le reste. Il y a 12 carrés en tout, et 4 tient trois fois dedans, alors le doigt touche le 3.',
+  summaryBiggest:
+    'Un petit film : un enclos a 10 morceaux de barrière. Un doigt remplit son creux avec deux carrés de plus, et la barrière garde ses 10 morceaux.',
   summaryCover:
     'Un petit film : un doigt touche quatre bouts de terre, et chacun reçoit un carré d’herbe. Puis on compte, et le doigt touche le 4.',
   summaryRows:

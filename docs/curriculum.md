@@ -539,23 +539,32 @@ A visitor who needed more than one try comes back with another question of the s
 
 A child may put in their birthday and up to three family days, without a year. Levels 8 and 9 then ask about one of them. These days are kept under `feenland.this-device.`, a prefix that is never sent to an account (see [Players](architecture/players.md)).
 
-### Dragon Meadows: 14 levels (`pages/pasture/pasture-levels.ts`)
+### Dragon Meadows: 20 levels (`pages/pasture/pasture-levels.ts`)
 
-| Topic                              | Levels, easiest first                                                                                                                                                        |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Laying grass (area)                | cover a plot and count · whole rows, also under a cloud · a rectangle of 6 to 20 tiles, and another one · round the pond, the rock and the tree                              |
-| Once all the way round (perimeter) | build the fence piece by piece · how many pieces are missing? · say it before the fence stands                                                                               |
-| Inside and around                  | the same tiles, another fence · the same fence, more or fewer tiles · which is bigger, which fence is longer?                                                                |
-| Big orders                         | meadows with a corner missing · a lawn with numbers instead of tiles, cut in two · the shortest (and once the longest) fence · tiles, fence and a wish at once (three stars) |
+| Topic                              | Levels, easiest first                                                                                                                                                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laying grass (area)                | cover a plot and count · whole rows, also under a cloud · a rectangle of 6 to 20 tiles, and another one · the other half across a brook (15) · round the pond, the rock and the tree · slanted corners, two halves make one (16)                               |
+| Once all the way round (perimeter) | build the fence piece by piece · how many pieces are missing? · say it before the fence stands · at a stone wall, where one side needs no fence (17)                                                                                                           |
+| Inside and around                  | the same tiles, another fence · the same fence, more or fewer tiles · which is bigger, which fence is longer? · the same meadow with every side twice as long (18)                                                                                             |
+| Big orders                         | meadows with a corner missing · a lawn with numbers instead of tiles, cut in two · how many rows are under the clouds? (19) · the shortest (and once the longest) fence · the most grass a fence can hold (20) · tiles, fence and a wish at once (three stars) |
 
 The game about area and perimeter (issue #651). The child lays square tiles on a hillside and the fence goes round, so the space inside and the way around are two things to look at, one after the other and then together. A tile is moved with one or two taps and nothing starts over.
 
 `pasture-shapes.ts` holds the geometry: tiles, sides, parts, holes, the walk along a fence. `pasture-tasks.ts` makes the orders from a level's recipes and judges what was laid (`judge`); every shape that fits is right. Its spec solves thousands of generated rounds: every order can be built on its ground with the tiles in the cart, wrong numbers are wrong, and no order comes twice in a round.
 
 - **What counts as fence:** one piece on every side where the grass ends. Sides at the pond stay open, because the dragon drinks there, and no order with a pond says anything about fence. Shapes that are shown never have a hole.
-- **Running numbers** of tiles and fence stand under the order only in the riddles (levels 8, 9, 13 and 14), where trying a shape and seeing both numbers move is the point. In levels 1 to 7 and 10 to 12 the child counts.
+- **Running numbers** of tiles and fence stand under the order only in the riddles (levels 8, 9, 13, 14 and 20, and the meadows to lay at the wall in 17), where trying a shape and seeing both numbers move is the point. In the other levels the child counts.
 - **Wrong numbers are real slips:** tiles instead of fence, corners counted twice or left out, only two sides added, a row too few, the part of the fence that stands instead of the missing one. Each has its own rule as a hint (`Help`), which never names a number, a side or a tile.
 - An empty cart, bare earth that is left or grass still in the cart is "not finished yet" and no slip.
+
+The numbers 15 to 20 came later (issue #908) and stand where they fit in difficulty, so the place in the game is not the number of the level:
+
+- **The mirror brook (15)** shows one half of the meadow; every tile gets a partner just as far from the water. Only the mirrored tiles are right. A partner that is still missing is "not finished yet" and no slip.
+- **Slanted corners (16)** are tiles cut from corner to corner, always an even number of them, so the answer is always a whole number of tiles. Nothing is ever asked about the length of a slanted fence.
+- **The stone wall (17)** stands along the back of the plot. `fenceIn` leaves out the sides at the wall, for counting and for laying alike.
+- **The dragon has grown (18)** takes the doubled meadow anywhere on the plot, turned or flipped too. The four times as much grass is only named afterwards.
+- **Rows under clouds (19)** gives all the tiles or the whole fence. The clouds always cover the same number of rows, so they do not give the answer away.
+- **Room for the most grass (20)** takes every meadow with the most tiles its fence can hold; at the wall that can be two different rectangles. The spec compares `mostTiles` with every meadow there is on a small plot.
 
 An order that needed more than one try brings another of its kind back before the big order (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The evening sun (`PASTURE_PACES`: 60, 36 or 22 s for a middling order) only ends the bonus of 15 points. The meadow of the big order stays on the child's hillside, one plot per level, with the dragon that lives there; free building has no order, no points and no stars.
 

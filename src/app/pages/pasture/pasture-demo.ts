@@ -19,17 +19,16 @@ import { pastureDemoText, type PastureDemoKey } from './pasture-demo-text';
 import { WILD } from './pasture-dragons';
 import type { PastureFrame } from './pasture-frame';
 import { hillView, workFor, type Work } from './pasture-frames';
-import { PastureIcon } from './pasture-icon';
+import { answerIcon, PastureIcon } from './pasture-icon';
 import { PastureLabels } from './pasture-labels';
 import { cellMiddle, edgeSpot, layoutFor, project } from './pasture-layout';
 import type { DemoKind } from './pasture-levels';
 import { pastureText } from './pasture-messages';
 import { PastureOrder } from './pasture-order';
 import { PastureScene } from './pasture-scene';
-import { allCells, fenceOf, walkOrder, type Cells, type Grid } from './pasture-shapes';
+import { allCells, edgesOf, fenceOf, walkOrder, type Cells, type Grid } from './pasture-shapes';
 import {
   answersOf,
-  askOf,
   type Ask,
   type CountTask,
   type LayTask,
@@ -110,6 +109,7 @@ const count = (
   ...more,
 });
 
+const ROW = [0, 1, 2, 3];
 const SQUARE = [1, 2, 5, 6];
 const ROUND_SQUARE = walkOrder(SMALL, fenceOf(SMALL, SQUARE));
 const TWO = [5, 6];
@@ -176,6 +176,27 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
     { tiles: 4, fence: 'least' },
     { start: [4, 5, 6, 7], stock: 4, counts: true },
   ),
+  mirror: lay(
+    'mirror',
+    SMALL,
+    { tiles: 3, shape: 'mirror' },
+    { given: [1, 4, 5], plot: [2, 3, 6, 7, 10, 11], brook: 'up' },
+  ),
+  // A mountain: corners 0 and 1 are the back ones.
+  halves: count('halves', [1, 2, 4, 5, 6, 7], ask('tiles', 4, 2, 4, 6, 7), {
+    halves: [4, 9, 16, 29],
+  }),
+  wall: count('wall', [0, 1, 2, 4, 5, 6], ask('fence', 7, 6, 7, 8, 10), { wall: true }),
+  giant: lay('giant', WIDE, {
+    tiles: 8,
+    shape: 'giant',
+    small: { grid: { cols: 2, rows: 1 }, cells: [0, 1] },
+  }),
+  hidden: count('hidden', allCells(SMALL), ask('rows', 3, 2, 3, 4), {
+    seen: ROW,
+    cloud: allCells(SMALL).slice(4),
+  }),
+  biggest: lay('biggest', SMALL, { fence: 10, full: true }, { start: [1, 5, 6, 7], counts: true }),
   grand: lay('grand', LONG, { tiles: 6, fence: 14, wishes: ['run'] }, { stock: 6, counts: true }),
 };
 
@@ -193,6 +214,12 @@ const SUMMARY: Readonly<Record<DemoKind, PastureDemoKey>> = {
   signs: 'summarySigns',
   best: 'summaryBest',
   grand: 'summaryGrand',
+  mirror: 'summaryMirror',
+  halves: 'summaryHalves',
+  wall: 'summaryWall',
+  giant: 'summaryGiant',
+  hidden: 'summaryHidden',
+  biggest: 'summaryBiggest',
 };
 
 /** The film's pictures for each kind of level. The last one is where the film rests. */
@@ -306,6 +333,56 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         step('capMove', 1500, { cell: 2 }, laid(1, 2, 5, 6)),
         step('capSnug', 1900, 'go', laid(1, 2, 5, 6)),
         step('capSnug', 2600, 'rest', done(1, 2, 5, 6)),
+      ];
+    case 'mirror':
+      return [
+        step('capBrook', 2000),
+        step('capPartner', 1300, { cell: 2 }, laid(2)),
+        step('capPartner', 1100, { cell: 6 }, laid(2, 6)),
+        step('capPartner', 1500, { cell: 7 }, laid(2, 6, 7)),
+        step('capGate', 1700, 'go', laid(2, 6, 7)),
+        step('capGate', 2600, 'rest', done(2, 6, 7)),
+      ];
+    case 'halves':
+      return [
+        step('capWhole', 2000, { cell: 5 }),
+        step('capPair', 1500, { cell: 1 }),
+        step('capPair', 1500, { cell: 2 }),
+        step('capPairs', 2000, { tool: 1 }),
+        step('capPairs', 2800, 'rest', { solved: true }),
+      ];
+    case 'wall':
+      return [
+        step('capWall', 2300, { edge: 1 }),
+        step('capOthers', 1300, { edge: edgesOf(SMALL, 6)[1] }),
+        step('capOthers', 1300, { edge: edgesOf(SMALL, 5)[2] }),
+        step('capOthers', 1300, { edge: edgesOf(SMALL, 4)[3] }),
+        step('capOthers', 2000, { tool: 1 }),
+        step('capOthers', 2600, 'rest', { solved: true }),
+      ];
+    case 'giant':
+      return [
+        step('capTwice', 2000),
+        step('capTwice', 1500, { cell: 3 }, laid(0, 1, 2, 3)),
+        step('capDeep', 1900, { cell: 8 }, laid(0, 1, 2, 3, 5, 6, 7, 8)),
+        step('capGate', 1700, 'go', laid(0, 1, 2, 3, 5, 6, 7, 8)),
+        step('capGate', 2600, 'rest', done(0, 1, 2, 3, 5, 6, 7, 8)),
+      ];
+    case 'hidden':
+      return [
+        step('capRow', 2200, { cell: 0 }),
+        step('capAll', 2200),
+        step('capFits', 2200, { tool: 1 }),
+        step('capFits', 2800, 'rest', { solved: true }),
+      ];
+    case 'biggest':
+      return [
+        step('capRoom', 2000),
+        step('capFill', 1500, { cell: 2 }, laid(1, 2, 5, 6, 7)),
+        step('capFill', 1500, { cell: 3 }, laid(1, 2, 3, 5, 6, 7)),
+        step('capStill', 2000, 'rest', laid(1, 2, 3, 5, 6, 7)),
+        step('capGate', 1700, 'go', laid(1, 2, 3, 5, 6, 7)),
+        step('capGate', 2600, 'rest', done(1, 2, 3, 5, 6, 7)),
       ];
     case 'grand':
       return [
@@ -434,10 +511,7 @@ export class PastureDemo {
   protected readonly scale = signal(1);
   private readonly film = viewChild.required<ElementRef<HTMLElement>>('film');
 
-  protected readonly icon = computed(() => {
-    const what = askOf(this.task())?.what;
-    return what === 'fence' || what === 'missing' ? 'fence' : 'tile';
-  });
+  protected readonly icon = computed(() => answerIcon(this.task()));
   /** The row under the hill: the same answers as on the game's own buttons. */
   protected readonly tools = computed<readonly Tool[]>(() => {
     const task = this.task();

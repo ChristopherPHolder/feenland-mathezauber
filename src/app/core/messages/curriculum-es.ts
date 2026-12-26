@@ -990,6 +990,18 @@ export const curriculumEs: CurriculumMessages = {
   pasture13Help: '9 losetas y la menor valla posible. ¿Qué prado es?',
   pasture14: 'El gran encargo',
   pasture14Help: 'Hierba, valla y un deseo, todo a la vez. Tres estrellas para dominarlo.',
+  pasture15: 'El arroyo espejo',
+  pasture15Help: 'Pon la otra mitad del prado, igual que en un espejo.',
+  pasture16: 'Esquinas inclinadas',
+  pasture16Help: 'Algunas losetas están partidas. Dos mitades hacen una entera.',
+  pasture17: 'Junto al muro de piedra',
+  pasture17Help: 'El muro cierra un lado. ¿Cuánta valla hace falta todavía?',
+  pasture18: 'El dragón ha crecido',
+  pasture18Help: 'El mismo prado, pero con cada lado el doble de largo. ¿Cuánta hierba es?',
+  pasture19: 'Filas bajo las nubes',
+  pasture19Help: 'Ves una fila y sabes cuánta hierba o cuánta valla hay. ¿Cuántas filas son?',
+  pasture20: 'Sitio para mucha hierba',
+  pasture20Help: '12 tramos de valla y, dentro, toda la hierba que quepa.',
   // The Wishing Fair
   fairChapter: 'La feria de los deseos',
   fairChapterHelp:

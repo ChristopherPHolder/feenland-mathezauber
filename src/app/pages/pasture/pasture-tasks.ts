@@ -1,5 +1,5 @@
 import { pick, randomInt, shuffle, type Random } from '../../core/random';
-import type { PastureStage, Recipe, Wish } from './pasture-levels';
+import type { Line, PastureStage, Recipe, Wish } from './pasture-levels';
 import {
   allCells,
   boxOf,
@@ -13,8 +13,13 @@ import {
   isRectangle,
   isRinged,
   longestRun,
+  cuttable,
+  doubled,
+  grassIn,
+  mirrored,
   neighbours,
   nestIn,
+  offWall,
   nooksIn,
   partsOf,
   rectCells,
@@ -39,8 +44,14 @@ export interface Thing {
 export interface Order {
   readonly tiles: number | null;
   readonly fence: number | 'least' | 'most' | null;
-  /** `plot`: grass on every patch of earth. */
-  readonly shape: 'any' | 'rect' | 'plot';
+  /**
+   * `plot`: grass on every patch of earth. `mirror`: the other half of what lies there. `giant`:
+   * the meadow in `small` with every side twice as long.
+   */
+  readonly shape: 'any' | 'rect' | 'plot' | 'mirror' | 'giant';
+  readonly small?: { readonly grid: Grid; readonly cells: Cells };
+  /** As many tiles as this fence can hold. */
+  readonly full?: boolean;
   /** Not this rectangle again: how wide and how high (or turned). */
   readonly not: readonly [number, number] | null;
   /** Grass on every side of the pond. */
@@ -79,7 +90,18 @@ export type Help =
   | 'helpCutTwo'
   | 'helpOnePart'
   | 'helpCompareTiles'
-  | 'helpCompareFence';
+  | 'helpCompareFence'
+  | 'helpPartner'
+  | 'helpMirror'
+  | 'helpDouble'
+  | 'helpHalves'
+  | 'helpWall'
+  | 'helpLean'
+  | 'helpTwice'
+  | 'helpSameShape'
+  | 'helpShare'
+  | 'helpTwoKnown'
+  | 'helpRoom';
 export interface Option {
   readonly value: number;
   /** Null for the right one. */
@@ -87,13 +109,17 @@ export interface Option {
 }
 /** "How many?", with numbers to choose from. */
 export interface Ask {
-  readonly what: 'tiles' | 'fence' | 'missing' | 'needed';
+  readonly what: 'tiles' | 'fence' | 'missing' | 'needed' | 'rows';
   readonly options: readonly Option[];
 }
 interface Ground {
   readonly from: Recipe['kind'];
   readonly grid: Grid;
   readonly things: readonly Thing[];
+  /** A stone wall along the back: no fence is needed there. */
+  readonly wall?: boolean;
+  /** A brook down the middle, the mirror. */
+  readonly brook?: Line;
 }
 /** Lay the grass: tiles go down and up again until the meadow fits the order. */
 export interface LayTask extends Ground {
@@ -103,6 +129,8 @@ export interface LayTask extends Ground {
   readonly plot: Cells;
   /** What lies there already. */
   readonly start: Cells;
+  /** Grass on the other side of the brook. It belongs to the meadow and stays where it is. */
+  readonly given?: Cells;
   /** How many tiles there are in all, on the hill and in the cart; null: as many as you like. */
   readonly stock: number | null;
   /** A tap lays one tile, or rolls out a whole row. */
@@ -125,6 +153,10 @@ export interface CountTask extends Ground {
   /** Only the plot is there, no grass yet. */
   readonly bare: boolean;
   readonly cloud: Cells;
+  /** All that shows of the meadow while clouds hide the rest; else it is there as a whole. */
+  readonly seen?: Cells;
+  /** Tiles that are cut from corner to corner. */
+  readonly halves?: readonly number[];
   /** The part of the fence that stands already. */
   readonly standing: Edges;
   readonly signs: boolean;
@@ -151,6 +183,12 @@ export const blockedBy = (things: readonly Thing[]): Cells => things.map(({ cell
 export const pondOf = (things: readonly Thing[]): Cells =>
   things.filter(({ what }) => what === 'pond').map(({ cell }) => cell);
 
+/** Where this meadow needs a fence: all round, but not along a wall. */
+export function fenceIn({ grid, wall }: Pick<Ground, 'grid' | 'wall'>, cells: Cells): Edges {
+  const fence = fenceOf(grid, cells);
+  return wall ? offWall(grid, fence) : fence;
+}
+
 // ---- Judging -------------------------------------------------------------------------------------------
 
 export function grants(grid: Grid, cells: Cells, wish: Wish): boolean {
@@ -159,6 +197,14 @@ export function grants(grid: Grid, cells: Cells, wish: Wish): boolean {
 }
 /** The shortest and the longest fence for so many tiles, where there is room enough. */
 export const leastFence = (tiles: number): number => 2 * Math.ceil(2 * Math.sqrt(tiles));
+/** The most tiles a fence of this length can hold on this ground; at a wall, the wall helps. */
+export function mostTiles({ cols, rows }: Grid, fence: number, wall = false): number {
+  let most = 0;
+  for (let wide = 1; wide <= cols; wide++)
+    for (let high = 1; high <= rows; high++)
+      if ((wall ? wide : 2 * wide) + 2 * high === fence) most = Math.max(most, wide * high);
+  return most;
+}
 export const mostFence = (tiles: number): number => 2 * tiles + 2;
 
 const WISH_HELP: Readonly<Record<Wish, Help>> = {
@@ -171,11 +217,26 @@ const WISH_HELP: Readonly<Record<Wish, Help>> = {
 export function judge(task: LayTask, cells: Cells): Help | null {
   const { grid, order, plot, things, stock } = task;
   if (!cells.length) return 'helpEmpty';
+  if (order.shape === 'mirror') {
+    const want = mirrored(grid, task.given ?? [], task.brook ?? 'up');
+    if (cells.some((cell) => !want.includes(cell))) return 'helpMirror';
+    return cells.length < want.length ? 'helpPartner' : null;
+  }
   if (order.shape === 'plot') return cells.length < plot.length ? 'helpGap' : null;
   // Tiles left in the cart: not finished, which is no slip.
   if (stock !== null && order.tiles === stock && cells.length < stock) return 'helpCart';
-  if (order.tiles !== null && cells.length !== order.tiles) return 'helpTiles';
+  const big = order.shape === 'giant';
+  if (!big && order.tiles !== null && cells.length !== order.tiles) return 'helpTiles';
   if (!isOne(grid, cells)) return cornerOnly(grid, cells) ? 'helpCorner' : 'helpApart';
+  if (big && order.small) {
+    const want = doubled(order.small.grid, order.small.cells);
+    if (shapeKey(want.grid, want.cells) === shapeKey(grid, cells)) return null;
+    const sides = (on: Grid, of: Cells) => {
+      const { wide, high } = boxOf(on, of);
+      return `${Math.max(wide, high)}x${Math.min(wide, high)}`;
+    };
+    return sides(want.grid, want.cells) === sides(grid, cells) ? 'helpSameShape' : 'helpTwice';
+  }
   if (order.shape === 'rect' && !isRectangle(grid, cells)) return 'helpRect';
   if (order.not) {
     const { wide, high } = boxOf(grid, cells);
@@ -183,17 +244,22 @@ export function judge(task: LayTask, cells: Cells): Help | null {
     if ((wide === a && high === b) || (wide === b && high === a)) return 'helpOther';
   }
   if (order.ring && !isRinged(grid, cells, pondOf(things))) return 'helpRing';
-  const fence = fenceLength(grid, cells);
+  const fence = fenceIn(task, cells).length;
   if (typeof order.fence === 'number' && fence !== order.fence)
-    return fence > order.fence ? 'helpFenceLong' : 'helpFenceShort';
+    return fence < order.fence ? 'helpFenceShort' : task.wall ? 'helpLean' : 'helpFenceLong';
   if (order.fence === 'least' && fence > leastFence(cells.length)) return 'helpLeast';
   if (order.fence === 'most' && fence < mostFence(cells.length)) return 'helpMost';
+  if (order.full && cells.length < mostTiles(grid, fence, task.wall)) return 'helpRoom';
   const missing = order.wishes.find((wish) => !grants(grid, cells, wish));
   return missing ? WISH_HELP[missing] : null;
 }
 /** Not finished is no slip: grass, tiles or fence are still to be laid. */
 export const isUnfinished = (help: Help): boolean =>
-  help === 'helpEmpty' || help === 'helpGap' || help === 'helpCart' || help === 'helpOpen';
+  help === 'helpEmpty' ||
+  help === 'helpGap' ||
+  help === 'helpCart' ||
+  help === 'helpOpen' ||
+  help === 'helpPartner';
 
 export function sideOf(task: CompareTask): Side {
   const size = (cells: Cells) =>
@@ -322,6 +388,7 @@ function options(
   spare: Help,
   count: number,
   random: Random,
+  least = 1,
 ): readonly Option[] {
   const chosen = new Map<number, Help | null>([[answer, null]]);
   const near = [1, 2, 3, 4].map((n) => [n, spare] as const);
@@ -333,12 +400,12 @@ function options(
     ];
     for (const [value, help] of wrong) {
       if (left === 0) return;
-      if (value < 1 || (value - answer) * sign <= 0 || chosen.has(value)) continue;
+      if (value < least || (value - answer) * sign <= 0 || chosen.has(value)) continue;
       chosen.set(value, help);
       left--;
     }
   };
-  const smaller = Math.min(randomInt(random, 0, count - 1), answer - 1);
+  const smaller = Math.min(randomInt(random, 0, count - 1), answer - least);
   take(-1, smaller);
   take(1, count - 1 - smaller);
   return [...chosen].map(([value, help]) => ({ value, help })).sort((a, b) => a.value - b.value);
@@ -589,6 +656,81 @@ function withRim({ grid, cells }: { readonly grid: Grid; readonly cells: Cells }
   };
 }
 
+/** Half a meadow beside the brook, and the whole one that the mirror makes of it. */
+function halfOf(line: Line, half: readonly [number, number], random: Random) {
+  const grid: Grid = line === 'up' ? { cols: 6, rows: 4 } : { cols: 5, rows: 4 };
+  const far = random() < 0.5;
+  const mine = allCells(grid).filter((cell) =>
+    line === 'up'
+      ? colOf(grid, cell) >= grid.cols / 2 === far
+      : rowOf(grid, cell) >= grid.rows / 2 === far,
+  );
+  const other = mirrored(grid, mine, line);
+  const cells = must(
+    findShape(
+      {
+        grid,
+        blocked: other,
+        tiles: randomInt(random, ...half),
+        fits: (shape) => {
+          const whole = [...shape, ...mirrored(grid, shape, line)];
+          // It lies at the water, and there is something to look at: no plain row.
+          return isOne(grid, whole) && !hasHole(grid, whole) && !isRectangle(grid, shape);
+        },
+      },
+      random,
+    ),
+  );
+  return { grid, cells, other };
+}
+
+/** A meadow with slanted corners: a box with a roof, a mountain, or any shape at all. */
+function slanted(recipe: Extract<Recipe, { kind: 'halves' }>, random: Random) {
+  const [low, high] = recipe.tiles;
+  for (;;) {
+    let grid = SMALL;
+    let cells: Cells;
+    if (recipe.shape === 'peak') {
+      // Two steps up on either side, one step for each half.
+      const flat = randomInt(random, 0, 2);
+      grid = { cols: 4 + flat, rows: randomInt(random, 2, 3) };
+      cells = allCells(grid).filter((cell) => {
+        const col = colOf(grid, cell);
+        return rowOf(grid, cell) > 0 || (col > 0 && col < grid.cols - 1);
+      });
+    } else if (recipe.shape === 'roof') {
+      grid = { cols: randomInt(random, 3, 5), rows: randomInt(random, 2, 4) };
+      cells = allCells(grid);
+    } else
+      ({ grid, cells } = trimmed(
+        SMALL,
+        must(
+          findShape(
+            {
+              grid: SMALL,
+              tiles: randomInt(random, low, high) + recipe.halves / 2,
+              fits: (shape) => !isRectangle(SMALL, shape),
+            },
+            random,
+          ),
+        ),
+      ));
+    const chosen = new Map<number, number>();
+    const corners = cuttable(grid, cells);
+    const wanted =
+      recipe.shape === 'free'
+        ? shuffle(random, corners)
+        : // A roof and a mountain slope at the back, a stone at all four corners.
+          [...corners].sort((a, b) => Number(a % 4 > 1) - Number(b % 4 > 1));
+    for (const half of wanted)
+      if (chosen.size < recipe.halves && !chosen.has(half >> 2)) chosen.set(half >> 2, half);
+    const halves = [...chosen.values()].sort((a, b) => a - b);
+    const area = grassIn(cells, halves);
+    if (halves.length === recipe.halves && area >= low && area <= high)
+      return { grid, cells, halves };
+  }
+}
+
 /** Makes an order from its recipe. */
 export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
   switch (recipe.kind) {
@@ -823,6 +965,173 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
         counts: true,
       });
     }
+    case 'mirror': {
+      const { grid, cells, other } = halfOf(recipe.line, recipe.half, random);
+      return layTask({
+        from: 'mirror',
+        grid,
+        plot: other,
+        given: cells,
+        brook: recipe.line,
+        order: { ...ANY, tiles: cells.length, shape: 'mirror' },
+      });
+    }
+    case 'double': {
+      const { grid, cells, other } = halfOf(recipe.line, recipe.half, random);
+      const whole = [...cells, ...mirrored(grid, cells, recipe.line)].sort((a, b) => a - b);
+      const half = cells.length;
+      const slips: [number, Help][] = [
+        [half, 'helpDouble'],
+        [half + 2, 'helpDouble'],
+        [whole.length + 2, 'helpCountTiles'],
+        [fenceLength(grid, whole), 'helpNotFence'],
+      ];
+      return countTask({
+        from: 'double',
+        grid,
+        cells: whole,
+        seen: cells,
+        cloud: other,
+        brook: recipe.line,
+        ask: { what: 'tiles', options: options(whole.length, slips, 'helpDouble', 4, random) },
+      });
+    }
+    case 'halves': {
+      const { grid, cells, halves } = slanted(recipe, random);
+      const answer = grassIn(cells, halves);
+      const slips: [number, Help][] = [
+        [cells.length, 'helpHalves'],
+        [cells.length - halves.length, 'helpHalves'],
+        [answer + 1, 'helpHalves'],
+        [answer - 1, 'helpCountTiles'],
+      ];
+      return countTask({
+        from: 'halves',
+        grid,
+        cells,
+        halves,
+        ask: { what: 'tiles', options: options(answer, slips, 'helpHalves', 4, random) },
+      });
+    }
+    case 'wall': {
+      const found =
+        recipe.shape === 'rect'
+          ? middle(BIG, ...anyRect(BIG, recipe.tiles, random))
+          : twoRects('corner', recipe.tiles, random);
+      const { grid, cells } = trimmed(BIG, found);
+      const round = fenceLength(grid, cells);
+      const answer = offWall(grid, fenceOf(grid, cells)).length;
+      const slips: [number, Help][] = [
+        [round, 'helpWall'],
+        [answer - boxOf(grid, cells).wide, 'helpWall'],
+        [cells.length, 'helpNotTiles'],
+        [answer + 1, 'helpWalk'],
+        [answer - 1, 'helpWalk'],
+      ];
+      return countTask({
+        from: 'wall',
+        grid,
+        cells,
+        wall: true,
+        ask: {
+          what: 'fence',
+          options: options(
+            answer,
+            slips.filter(([value]) => value > 2),
+            'helpWalk',
+            4,
+            random,
+          ),
+        },
+      });
+    }
+    case 'lean': {
+      const tiles = randomInt(random, ...recipe.tiles);
+      // Less fence than any meadow out in the open could do with.
+      const cells = must(
+        findShape(
+          {
+            grid: BIG,
+            tiles,
+            fits: (shape) => fenceIn({ grid: BIG, wall: true }, shape).length < leastFence(tiles),
+          },
+          random,
+        ),
+      );
+      return layTask({
+        from: 'lean',
+        grid: BIG,
+        wall: true,
+        stock: tiles,
+        order: { ...ANY, tiles, fence: fenceIn({ grid: BIG, wall: true }, cells).length },
+        counts: true,
+      });
+    }
+    case 'giant': {
+      const ground: Grid = { cols: 3, rows: 2 };
+      const small = trimmed(ground, must(findShape({ grid: ground, tiles: recipe.small }, random)));
+      return layTask({
+        from: 'giant',
+        grid: BIG,
+        order: { ...ANY, tiles: recipe.small * 4, shape: 'giant', small },
+      });
+    }
+    case 'hidden': {
+      const wide = randomInt(random, ...recipe.wide);
+      const rows = randomInt(random, ...recipe.rows);
+      // The ground is as deep for every order, so it does not give the number of rows away.
+      const grid: Grid = { cols: wide, rows: BIG.rows };
+      const cells = rectCells(grid, { col: 0, row: 0, wide, high: rows });
+      const seen = cells.slice(0, wide);
+      const fence = recipe.know === 'fence';
+      const round = 2 * (wide + rows);
+      const slips: [number, Help][] = fence
+        ? [
+            [round / 2 - 1, 'helpTwoKnown'],
+            [round - 2 * wide, 'helpTwoKnown'],
+            [round - wide, 'helpTwoKnown'],
+          ]
+        : [
+            [wide, 'helpShare'],
+            [rows + 1, 'helpShare'],
+            [rows - 1, 'helpShare'],
+          ];
+      const spare = fence ? 'helpTwoKnown' : 'helpShare';
+      const rim = fenceOf(grid, cells);
+      return countTask({
+        from: 'hidden',
+        grid,
+        cells,
+        seen,
+        cloud: allCells(grid).slice(wide),
+        standing: fence ? fenceOf(grid, seen).filter((edge) => rim.includes(edge)) : [],
+        ask: { what: 'rows', options: options(rows, slips, spare, 4, random, 2) },
+      });
+    }
+    case 'biggest': {
+      const { fence, wall } = recipe;
+      const most = mostTiles(BIG, fence, wall);
+      // It has its fence already, but there is room for more grass inside.
+      const start = must(
+        findShape(
+          {
+            grid: BIG,
+            // Fewer tiles than this cannot have so long a fence.
+            tiles: randomInt(random, Math.max(fence / 2 - 1, most - 7), most - 2),
+            fits: (shape) => fenceIn({ grid: BIG, wall }, shape).length === fence,
+          },
+          random,
+        ),
+      );
+      return layTask({
+        from: 'biggest',
+        grid: BIG,
+        wall,
+        start,
+        order: { ...ANY, fence, full: true },
+        counts: true,
+      });
+    }
     case 'grand':
       for (;;) {
         const kinds = shuffle(random, ['rock', 'tree'] as const);
@@ -886,6 +1195,9 @@ export function taskKey(task: Task): string {
         order.wishes.join('+'),
         things,
         order.shape === 'plot' ? shapeKey(task.grid, task.plot) : '',
+        order.small ? `${order.small.grid.cols}:${order.small.cells.join()}` : '',
+        task.given?.join() ?? '',
+        task.wall ? 'wall' : '',
         task.start.length ? shapeKey(task.grid, task.start) : '',
         task.brush === 'row' ? task.grid.cols : '',
       ].join('|');
@@ -897,6 +1209,7 @@ export function taskKey(task: Task): string {
         task.from,
         task.ask.what,
         shapeKey(task.grid, task.cells),
+        task.kind === 'count' ? (task.halves ?? []).join() + '/' + task.standing.length : '',
         things,
         task.kind === 'count' ? answerOf(task) : '',
       ].join('|');
@@ -905,7 +1218,7 @@ export function taskKey(task: Task): string {
 
 /** The meadow that stands when an order is done: the one laid, the one shown, the one chosen. */
 export function finished(task: Task, laid: Cells): Cells {
-  if (task.kind === 'lay') return laid;
+  if (task.kind === 'lay') return task.given ? [...task.given, ...laid] : laid;
   if (task.kind === 'compare') return sideOf(task) === 'right' ? task.right : task.left;
   return task.cells;
 }

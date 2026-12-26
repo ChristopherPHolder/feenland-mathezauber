@@ -978,6 +978,19 @@ export const curriculumEn = {
   pasture13Help: '9 tiles, and as little fence as you can. Which meadow is it?',
   pasture14: 'The grand order',
   pasture14Help: 'Tiles, fence and a wish, all at once. Three stars to master it.',
+  pasture15: 'The mirror brook',
+  pasture15Help: 'Lay the other half of the meadow, just as in a mirror.',
+  pasture16: 'Slanted corners',
+  pasture16Help: 'Some tiles are cut in half. Two halves make one whole tile.',
+  pasture17: 'At the stone wall',
+  pasture17Help: 'A wall closes one side. How much fence is still needed?',
+  pasture18: 'The dragon has grown',
+  pasture18Help: 'The same meadow, but every side twice as long. How much grass is that?',
+  pasture19: 'Rows under the clouds',
+  pasture19Help:
+    'You see one row, and you know all the tiles or all the fence. How many rows are there?',
+  pasture20: 'Room for the most grass',
+  pasture20Help: '12 pieces of fence, and as much grass inside as you can fit.',
   // The Wishing Fair
   fairChapter: 'The Wishing Fair',
   fairChapterHelp:
