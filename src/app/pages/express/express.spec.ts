@@ -471,6 +471,20 @@ describe('The Riddle Express', () => {
     expect(track()).toBe('won');
   });
 
+  it('goes back to daylight when the clock is switched off after the time is up', async () => {
+    const { fixture, page, start, game } = setup('express-1', 'fast');
+    start();
+    for (let second = 0; second < 40; second++) {
+      step(fixture, 1000);
+      await browserTurn();
+    }
+    expect(game.frame().late).toBe(true);
+    page.querySelector<HTMLButtonElement>('ui-time-track .off')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('ui-time-track')).toBeNull();
+    expect(game.frame()).toMatchObject({ late: false, clock: null });
+  });
+
   it('has no time track without a clock', () => {
     const { page, start, game } = setup('express-1');
     start();
