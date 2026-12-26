@@ -49,6 +49,7 @@ export const marketLevels = levelsFrom(
         [14, '1 € − 40 c', 'fullEuro'],
         [15, '1 € 40 c', 'comma'],
         [16, '2 € 70 c', 'bakery'],
+        [20, '3,60 € → 5 €', 'centTill'],
       ],
     ],
     [

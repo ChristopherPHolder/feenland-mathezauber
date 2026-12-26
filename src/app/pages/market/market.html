@@ -477,7 +477,9 @@
         }
         @if (step() === 'change' || step() === 'give') {
           <p class="paid-line">
-            <app-market-money [value]="turn().paid![0]" [scale]="0.8" />
+            @for (value of turn().paid; track $index) {
+              <app-market-money [value]="value" [scale]="0.8" />
+            }
             <span>{{ paidText() }}</span>
           </p>
         }

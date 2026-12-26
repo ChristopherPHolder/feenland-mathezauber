@@ -51,6 +51,7 @@ const en = {
   comma:
     'Left of the point are the euros. Right of it come the tens of cents first, then the single cents.',
   bakery: 'Pay the euros first, then the cents. Fewer coins earn a bonus.',
+  centTill: 'Give the cents first, up to the next euro. Then the euros, up to the note.',
   fullAdded: 'Change is less than the euro, not more.',
   fullPaid: 'That’s the whole euro. Olli keeps the price.',
   fullOff: 'Not quite. 1 € is 100 c. Count up to the next ten, then on in tens.',
@@ -382,6 +383,7 @@ const de: Messages = {
   comma:
     'Links vom Komma stehen die Euro. Rechts kommen zuerst die Zehner-Cent, dann die einzelnen Cent.',
   bakery: 'Bezahl zuerst die Euro, dann die Cent. Mit wenigen Münzen gibt es einen Bonus.',
+  centTill: 'Gib zuerst die Cent bis zum nächsten Euro. Dann die Euro bis zum Schein.',
   fullAdded: 'Das Wechselgeld ist weniger als der Euro, nicht mehr.',
   fullPaid: 'Das ist der ganze Euro. Olli behält den Preis.',
   fullOff: 'Noch nicht ganz. 1 € sind 100 c. Zähl bis zum nächsten Zehner, dann in Zehnern weiter.',
@@ -716,6 +718,7 @@ const es: Messages = {
   comma:
     'A la izquierda de la coma están los euros. A la derecha van primero las decenas de céntimos y luego los céntimos sueltos.',
   bakery: 'Paga primero los euros y luego los céntimos. Con pocas monedas hay un premio extra.',
+  centTill: 'Da primero los céntimos hasta el euro siguiente. Luego los euros hasta el billete.',
   fullAdded: 'El cambio es menos que el euro, no más.',
   fullPaid: 'Eso es el euro entero. Olli se queda con el precio.',
   fullOff: 'Casi. 1 € son 100 c. Cuenta hasta la decena siguiente y sigue de diez en diez.',
@@ -1047,6 +1050,7 @@ const fr: Messages = {
   comma:
     'À gauche de la virgule, il y a les euros. À droite viennent d’abord les dizaines de centimes, puis les centimes seuls.',
   bakery: 'Paie d’abord les euros, puis les centimes. Avec peu de pièces, tu gagnes un bonus.',
+  centTill: 'Donne d’abord les centimes jusqu’à l’euro suivant. Puis les euros jusqu’au billet.',
   fullAdded: 'La monnaie rendue est plus petite que l’euro, pas plus grande.',
   fullPaid: 'C’est l’euro entier. Olli garde le prix.',
   fullOff:

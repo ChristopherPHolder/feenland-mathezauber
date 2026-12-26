@@ -27,7 +27,7 @@ import {
   turnPoints,
   withPlan,
 } from './market-levels';
-import { EURO } from './market-money';
+import { EURO, fewestCoins } from './market-money';
 
 const euros = (n: number) => n * EURO;
 const rounds = (stage: number, count = 200) =>
@@ -52,6 +52,7 @@ describe('market levels', () => {
       'market-14',
       'market-15',
       'market-16',
+      'market-20',
       'market-17',
       'market-18',
       'market-19',
@@ -274,6 +275,28 @@ describe('change', () => {
         expect(note).toBeGreaterThan(turn.price);
         const smallest = [500, 1000, 2000].find((value) => value > turn.price);
         if (index < round.length - 1) expect(note).toBe(smallest);
+      });
+  });
+
+  it('gives change in euros and cents on level 20, and round change for a small coin', () => {
+    for (const round of rounds(20))
+      round.forEach((turn, index) => {
+        const due = changeDue(turn);
+        expect(turn.steps).toEqual(['give']);
+        expect(turn.price % 5).toBe(0);
+        expect(turn.price % EURO).toBeGreaterThan(0);
+        // As few coins as anywhere: the drawer never lacks one.
+        const fewest = fewestCoins(due)!;
+        expect(isFewestChange(turn, fewest)).toBe(true);
+        if (index < 5) {
+          expect(turn.paid).toHaveLength(1);
+          expect(due % EURO).toBeGreaterThan(0);
+        } else {
+          expect(turn.paid).toHaveLength(2);
+          expect(turn.paid![1]).toBe(turn.price % EURO);
+          expect(due % EURO).toBe(0);
+        }
+        if (index < 2) expect(turn.price % 10).toBe(0);
       });
   });
 

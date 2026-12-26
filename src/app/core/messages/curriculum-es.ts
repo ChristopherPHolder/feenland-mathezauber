@@ -574,6 +574,9 @@ export const curriculumEs: CurriculumMessages = {
   market15Help: '¿1,40 € o 1,04 €? Lee el precio y cuenta el monedero: ¿alcanza?',
   market16: 'En la panadería',
   market16Help: 'Paga precios como 2,70 € con euros y céntimos. Tres estrellas para dominarlo.',
+  market20: 'Cambio con céntimos',
+  market20Help:
+    'Alguien paga 5 € por 3,60 €: cuenta los euros y los céntimos. Tres estrellas para dominarlo.',
   marketOffers: 'Comprar con cabeza',
   market17: '¿Cuánto cuesta una pieza?',
   market17Help: '3 lazos por 6 €: reparte el precio.',

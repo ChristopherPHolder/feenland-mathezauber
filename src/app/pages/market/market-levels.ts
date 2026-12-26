@@ -66,6 +66,7 @@ export type MarketSkill =
   | 'fullEuro'
   | 'comma'
   | 'bakery'
+  | 'centTill'
   | 'one'
   | 'better'
   | 'packs';
@@ -87,7 +88,10 @@ export interface MarketTurn {
   readonly price: number;
   /** A shopping list of two or three treats, `good` first; absent for a single treat. */
   readonly items?: readonly Item[];
-  /** The note handed over to pay, on change turns: by the hero, or by the customer at the till. */
+  /**
+   * What is handed over to pay, on change turns: a note from the hero or from the customer at the
+   * till, sometimes with a small coin that makes the change round.
+   */
   readonly paid?: readonly Denomination[];
   /** The coins in the till drawer the hero gives change from, when they work the till. */
   readonly till?: readonly Denomination[];
@@ -536,6 +540,37 @@ function bakeryTurn(random: Random, index: number, big: boolean, previous?: Good
     write: COMMA,
   };
 }
+/** The till drawer with cents: any change in steps of 5 c up to 4,95 €, in the fewest coins. */
+const CENT_TILL: readonly Denomination[] = [200, 200, 100, 100, 50, 20, 20, 10, 10, 5];
+
+/**
+ * Level 20: the hero works the till and gives change in euros and cents. Tens of cents first,
+ * then fives, then a bigger note. The last customers add the small coin of the price ("3,20 €:
+ * here are 5 € 20 c"), so the change comes out in whole euros.
+ */
+function centTillTurn(random: Random, index: number, big: boolean, previous?: GoodId): MarketTurn {
+  const coin = pick(random, [10, 20, 50] as const);
+  const note: Denomination = big || index === 4 ? 1000 : 500;
+  const cents =
+    big || index === 5
+      ? coin
+      : index < 2
+        ? 10 * randomInt(random, 1, 9)
+        : 5 + 10 * randomInt(random, 0, 9);
+  const price =
+    euros(note === 1000 ? randomInt(random, big ? 6 : 5, 8) : randomInt(random, 1, 4)) + cents;
+  return {
+    good: pickCentGood(random, price, previous),
+    price,
+    paid: big || index === 5 ? [note, coin] : [note],
+    till: CENT_TILL,
+    customer: pick(random, CUSTOMERS),
+    purse: [],
+    steps: ['give'],
+    look: 'coins',
+    write: COMMA,
+  };
+}
 const CENT_BREAK_UP: Partial<Record<Denomination, readonly Denomination[]>> = {
   500: [200, 200, 100],
   200: [100, 50, 50],
@@ -663,6 +698,15 @@ export const marketStages = stagesFrom<MarketStage>(marketLevels, [
     strict: true,
     round: (random) =>
       eachTurn(7, (index, big, previous) => bakeryTurn(random, index, big, previous)),
+  },
+  {
+    stage: 20,
+    skill: 'centTill',
+    turns: 7,
+    fewest: true,
+    strict: true,
+    round: (random) =>
+      eachTurn(7, (index, big, previous) => centTillTurn(random, index, big, previous)),
   },
   {
     stage: 17,

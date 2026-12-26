@@ -43,6 +43,7 @@ export function filmFor(skill: MarketSkill): Film {
     case 'bakery':
       return 'small';
     case 'fullEuro':
+    case 'centTill':
       return 'full';
     case 'comma':
     case 'one':
