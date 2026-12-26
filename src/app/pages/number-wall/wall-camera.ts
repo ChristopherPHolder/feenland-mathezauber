@@ -36,7 +36,7 @@ export function wallCameraFrame(
     new Vector3(right, 2.6, 0.3),
   ];
   // Fit the towers' inner halves up to their roof tips, the raised victory flag, and the
-  // fairy's sprite (including her idle bob). The towers' outer halves may run off the edge on a
+  // dragon (with its wings and idle bob). The towers' outer halves may run off the edge on a
   // narrow box: they only frame the scene, and fitting them whole shrinks the bricks on phones.
   const whole = [
     ...wall,
@@ -64,7 +64,7 @@ export function wallCameraFrame(
   /**
    * How far to raise the look point so the wall stands near the bottom of a box taller than it
    * needs (a phone held upright once the keypad goes): the ground under it stays a strip and the
-   * sky above holds the fairy, the gems and the troll's road instead of a field of grass.
+   * sky above holds the dragon, the gems and the troll's road instead of a field of grass.
    */
   function groundDrop(points: readonly Vector3[]): number {
     const tanV = Math.tan((FOV * Math.PI) / 360);

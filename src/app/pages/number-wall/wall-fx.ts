@@ -9,7 +9,7 @@ const PALETTES = {
 export type Palette = keyof typeof PALETTES;
 
 /**
- * Every sparkle and dust puff of the Magic Wall in one draw call: the fairy's twinkles, the
+ * Every sparkle and dust puff of the Magic Wall in one draw call: the dragon's star breath, the
  * puff under a landing brick, the motes that rise from a finished wall. Puffs are soft discs,
  * sparkles four-pointed twinkles.
  */
@@ -20,6 +20,29 @@ export class WallFx extends ParticleSystem {
 
   constructor() {
     super({ capacity: 220, blending: 'normal', renderOrder: 7 });
+  }
+
+  /** A stream of stars from a mouth at `at`, blown along `way`. */
+  breathe(at: Vector3, way: Vector3, palette: Palette, count: number) {
+    const spec = this.sparkle();
+    spec.grow = 0.5;
+    spec.fall = 0.5;
+    spec.drag = 2.2;
+    const spread = () => (Math.random() - 0.5) * 0.9;
+    for (let i = 0; i < count; i++) {
+      const push = 2.4 + Math.random() * 1.4;
+      spec.life = 0.55 + Math.random() * 0.4;
+      spec.size = 0.14 + Math.random() * 0.14;
+      spec.color.copy(this.pick(palette));
+      this.emit(
+        at.x,
+        at.y,
+        at.z,
+        way.x * push + spread(),
+        way.y * push + spread(),
+        way.z * push + spread(),
+      );
+    }
   }
 
   /** Twinkles that drift down from a wand. */

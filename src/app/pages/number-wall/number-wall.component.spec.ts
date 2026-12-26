@@ -303,7 +303,7 @@ describe('Number wall game', () => {
     expect(reward('first-try')).toBe('✨8 / 8 Right first time');
     expect(reward('streak')).toBe('⚡8 Best streak');
     expect(reward('troll')).toBe('0 Knocked down');
-    expect(element.querySelector('.summary-fairy img')).toBeTruthy();
+    expect(element.querySelector('.summary-dragon img')).toBeTruthy();
     expect(element.querySelectorAll('.star-row ui-icon.earned')).toHaveLength(3);
     const store = TestBed.inject(NumberWallStore);
     expect(store.rating(1)).toBe(3);
@@ -398,7 +398,7 @@ describe('Number wall game', () => {
     expect(frame()).toMatchObject({ bonks: first.bonks + 1, trollBump: true, cracks: 1 });
   });
 
-  it('earns fairy dust after three bricks in a row and uses it to freeze the troll', () => {
+  it('earns stardust after three bricks in a row and uses it to freeze the troll', () => {
     const { fixture, element, click, wait, status, solveSelected, play } = setup();
     play(1);
     expect(element.querySelector<HTMLButtonElement>('.dust')?.disabled).toBe(true);
@@ -409,10 +409,10 @@ describe('Number wall game', () => {
     expect(element.querySelector('.dust strong')?.textContent).toBe('1');
     expect(element.querySelector('.dust')?.classList).toContain('ready');
     const dust = element.querySelector<HTMLButtonElement>('button.dust')!;
-    expect(dust.textContent?.replace(/\s+/g, ' ').trim()).toBe('Fairy dust 1 / 3');
+    expect(dust.textContent?.replace(/\s+/g, ' ').trim()).toBe('Stardust 1 / 3');
     dust.click();
     fixture.detectChanges();
-    expect(status()).toMatch(/^Fairy dust! The troll is asleep\. Trick: \d+ \+ \d+ = \?/);
+    expect(status()).toMatch(/^Stardust! The troll is asleep\. Trick: \d+ \+ \d+ = \?/);
     expect(element.querySelector('.dust')?.classList).not.toContain('ready');
     expect(element.querySelector('app-wall-troll .sleep-clock')).toBeTruthy();
     expect(element.querySelectorAll('.troll .frost span').length).toBeGreaterThan(0);

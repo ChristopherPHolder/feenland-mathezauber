@@ -35,21 +35,6 @@ import {
   Vector3,
 } from 'three';
 
-/** Where each painting's figure sits inside its image, so feet land on the path. */
-interface Art {
-  readonly size: readonly [number, number];
-  /** Opaque bounds: left, top, right, bottom in pixels. */
-  readonly box: readonly [number, number, number, number];
-}
-export const ART: Record<string, Art> = {
-  fairy: { size: [1536, 1024], box: [196, 14, 1408, 997] },
-  boss: { size: [1312, 1199], box: [9, 6, 1306, 1179] },
-  butterfly: { size: [1374, 1145], box: [25, 13, 1356, 1132] },
-  'monster-red': { size: [1278, 1230], box: [46, 34, 1225, 1153] },
-  'monster-blue': { size: [1146, 1372], box: [65, 13, 1137, 1353] },
-  'monster-green': { size: [1312, 1199], box: [197, 38, 1234, 1136] },
-  'monster-purple': { size: [1293, 1216], box: [276, 6, 1042, 1196] },
-};
 /** The five gems in crystals.webp, left to right: ruby, sapphire, amber, amethyst, emerald. */
 export const GEM_COLOURS = ['#ff5c9a', '#4f9dff', '#ffbf3c', '#b277ff', '#3fd17f'];
 /** The same gem a spell button shows: 1 and 6 are ruby, 5 and 10 emerald, 0 ruby. */
@@ -90,72 +75,6 @@ export function painting(name: string): Promise<Texture> {
 /** Forget the shared paintings; the stage disposes the GPU copies with the scene. */
 export function forgetPaintings() {
   textures.clear();
-}
-
-/**
- * A painted character standing on the ground: a plane cropped to the figure, its feet at the
- * origin, turned to face the camera by the world each frame.
- */
-export class Billboard {
-  readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  /** The figure's width over its height, once its painting is known. */
-  aspect = 1;
-  name = '';
-  private request = 0;
-
-  constructor(
-    name: string,
-    /** Height in metres. */
-    public height: number,
-  ) {
-    const geometry = new PlaneGeometry(1, 1);
-    geometry.translate(0, 0.5, 0);
-    this.mesh = new Mesh(
-      geometry,
-      new MeshBasicMaterial({
-        transparent: true,
-        alphaTest: 0.03,
-        depthWrite: false,
-        side: DoubleSide,
-        visible: false,
-      }),
-    );
-    this.wear(name);
-  }
-
-  /** Changes the painting (a new monster walking in), keeping the height. */
-  wear(name: string) {
-    if (name === this.name) return;
-    this.name = name;
-    const art = ART[name] ?? ART['monster-red'];
-    const [width, height] = art.size;
-    const [left, top, right, bottom] = art.box;
-    this.aspect = (right - left) / (bottom - top);
-    const uv = this.mesh.geometry.getAttribute('uv') as BufferAttribute;
-    // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right; textures flip Y.
-    const u0 = left / width;
-    const u1 = right / width;
-    const v0 = 1 - bottom / height;
-    const v1 = 1 - top / height;
-    uv.setXY(0, u0, v1);
-    uv.setXY(1, u1, v1);
-    uv.setXY(2, u0, v0);
-    uv.setXY(3, u1, v0);
-    uv.needsUpdate = true;
-    this.resize();
-    const request = ++this.request;
-    void painting(name).then((texture) => {
-      if (request !== this.request) return;
-      this.mesh.material.map = texture;
-      this.mesh.material.visible = true;
-      this.mesh.material.needsUpdate = true;
-    });
-  }
-
-  resize(height = this.height) {
-    this.height = height;
-    this.mesh.scale.set(height * this.aspect, height, 1);
-  }
 }
 
 /** A soft round glow, white in the middle, for sparks, fireflies and halos. */

@@ -55,6 +55,6 @@ Das ist ein Anhaltspunkt, keine Vorschrift. Wird es zäh, geh eine Stufe zurück
 
 ## Online üben: Zaubermauern
 
-Im Spiel [Zaubermauern](play:/adventure/number-wall) baut dein Kind mit einer Fee die Mauer. Wer mag, lässt dabei einen Troll anmarschieren, der sie einreißen will. Zwanzig Level führen von zwei Steinen bis 10 zur Mauer mit fünf Reihen. Unterwegs warten Zwillingssteine, ein falscher Stein, den dein Kind finden muss, und blaue Mauern, die malnehmen. Nach einem Fehler nennt das Spiel die Regel, aber nie die Zahl. [Warum, steht hier](guide:why-no-answers).
+Im Spiel [Zaubermauern](play:/adventure/number-wall) baut dein Kind mit einem kleinen Drachen die Mauer. Wer mag, lässt dabei einen Troll anmarschieren, der sie einreißen will. Zwanzig Level führen von zwei Steinen bis 10 zur Mauer mit fünf Reihen. Unterwegs warten Zwillingssteine, ein falscher Stein, den dein Kind finden muss, und blaue Mauern, die malnehmen. Nach einem Fehler nennt das Spiel die Regel, aber nie die Zahl. [Warum, steht hier](guide:why-no-answers).
 
 Stockt es in der Mauer immer beim Rechnen über den Zehner? Dann übt zuerst den [Zehnerübergang](guide:crossing-ten).

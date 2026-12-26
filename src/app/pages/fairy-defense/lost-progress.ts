@@ -14,7 +14,7 @@ import { gameText, GameMessageKey } from './game-messages';
     @if (!boss() && count() > 0) {
       <span class="friends" aria-hidden="true">
         @for (friend of friends(); track friend) {
-          <img ngSrc="/images/fairy-defense/butterfly.webp" width="1374" height="1145" alt="" />
+          <img ngSrc="/images/fairy-defense/butterfly.webp" width="480" height="278" alt="" />
         }
       </span>
     }

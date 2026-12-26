@@ -29,10 +29,10 @@ import { TextLabel } from '../../shared/three/labels';
 import { approach, clamp01, easeOut, easeOutBack, shake, smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { SkyDragon } from '../../shared/three/sky-dragon';
 import { Kit } from '../../shared/three/toy-kit';
 import { type CastleFrame, OPEN_ROOM } from './castle-frame';
 import {
-  Billboard,
   blobShadow,
   boltTexture,
   buildBush,
@@ -55,19 +55,11 @@ import {
   Sparks,
   starTexture,
 } from './castle-models';
+import { Butterfly, COATS, RESTING } from './creatures';
+import { Attacker } from './creatures/attacker';
 
-/**
- * Where a creature coming back wears its plaster, on its own painting: across the billboard
- * (-0.5 left to 0.5 right) and up it (0 feet to 1 top), on the head beside a horn or an ear.
- */
-const PLASTER_SPOT: Record<string, readonly [number, number]> = {
-  'monster-red': [-0.2, 0.84],
-  'monster-blue': [0.1, 0.8],
-  'monster-green': [0.12, 0.86],
-  'monster-purple': [0.1, 0.87],
-};
-/** The plaster's size in metres. */
-const PLASTER_SIZE = 0.5;
+/** The plaster's size, as a share of the creature that wears it. */
+const PLASTER_SIZE = 0.27;
 /** How long a lightning bolt crackles over a rescued creature, in seconds. */
 const ZAP_TIME = 0.65;
 
@@ -104,6 +96,8 @@ const WAIT_S = 9.4;
 const MARKER_S = [STEP_S[1], STEP_S[2], RUSH_S + 0.4];
 const MONSTER_HEIGHT = 1.75;
 const BOSS_HEIGHT = 2.55;
+/** The king's crown stands over his height; his number rides clear of it. */
+const CROWN = 0.3;
 /** How tall the defender stands, wings and all, and how high above the path she floats. */
 const FAIRY_HEIGHT = 1.85;
 const FAIRY_LIFT = 0.75;
@@ -125,14 +119,22 @@ const TAUNT = 0.32;
 const STEP_TIME = 0.62;
 /** Metres a monster covers per footfall. */
 const STRIDE = 0.5;
+/** While the time runs it creeps on in small steps of this length, at this pace. */
+const CREEP = 0.24;
+const CREEP_PACE = 0.75;
+/** How long it laughs at a spell that did nothing. */
+const TEASE = 0.85;
 const RUSH_IN = 0.42;
 const KNOCK_BACK = 0.7;
 /** A freed creature recoils, pops up spinning and vanishes in a puff at these seconds. */
 const RECOIL = 0.1;
 const POP = 0.3;
 const POOF = 0.42;
-/** Little helper fairies that live round the towers. */
-const HELPER_HEIGHT = 0.82;
+/** The little dragon that lives on the towers: its size, and the lap it flies round them. */
+const DRAGON_SCALE = 0.72;
+const LAP = { wide: 2.3, deep: 1.35, high: 0.8, wave: 0.42, turn: 0.85 };
+/** After a rescue it dives over the path and blows stars after the butterfly. */
+const SWOOP = 1.5;
 /** Pixels of air left and right of the battle; the page says what lies over the rest. */
 const SIDE = 8;
 /**
@@ -171,8 +173,8 @@ const TINTS = {
   fizzle: new Color('#cfd3dc'),
 };
 
-interface Butterfly {
-  readonly art: Billboard;
+interface Freed {
+  readonly butterfly: Butterfly;
   readonly from: Vector3;
   born: number;
   /** Which way it drifts off, so two in a row do not overlap. */
@@ -184,14 +186,6 @@ interface Shard {
   readonly spin: Vector3;
   born: number;
 }
-interface Helper {
-  readonly art: Billboard;
-  readonly seed: number;
-  readonly at: Vector3;
-  readonly last: Vector3;
-  /** 1 facing right as painted, -1 turned round; eases between for a turn. */
-  facing: number;
-}
 interface Petal {
   readonly p: Vector3;
   readonly v: Vector3;
@@ -199,6 +193,24 @@ interface Petal {
   readonly drift: Vector3;
   readonly spin: number;
   readonly phase: number;
+}
+
+/** A sticking plaster for a creature's head; a second one shares the picture of the first. */
+function plasterMesh(like?: Mesh<PlaneGeometry, MeshBasicMaterial>) {
+  const mesh = like
+    ? new Mesh(like.geometry, like.material)
+    : new Mesh(
+        new PlaneGeometry(PLASTER_SIZE, PLASTER_SIZE),
+        new MeshBasicMaterial({
+          map: plasterTexture(),
+          transparent: true,
+          depthWrite: false,
+          side: DoubleSide,
+        }),
+      );
+  mesh.renderOrder = 4;
+  mesh.visible = false;
+  return mesh;
 }
 
 export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
@@ -232,11 +244,24 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   private readonly halo: Sprite;
   /** A warm light that swells round the castle when a wave is won. */
   private readonly shine: Sprite;
-  private readonly helpers: Helper[] = [];
-  private readonly monster = new Billboard('monster-red', MONSTER_HEIGHT);
+  /** It circles the towers, guards the gate and cheers for a rescue. */
+  private readonly dragon = new SkyDragon(this.kit);
+  private readonly dragonGoal = new Vector3();
+  private dragonLap = 0;
+  private swoopAt = -99;
+  private breathIn = 0;
+  /** Plasters on a creature coming back: the one in front and the one waiting in line. */
+  private readonly plaster = plasterMesh();
+  private readonly waitingPlaster = plasterMesh(this.plaster);
+  private readonly monster = new Attacker(this.kit, 'monster-red', MONSTER_HEIGHT, this.plaster);
   private readonly monsterGroup = new Group();
   private readonly monsterShadow: Mesh;
-  private readonly waiting = new Billboard('monster-blue', MONSTER_HEIGHT * 0.8);
+  private readonly waiting = new Attacker(
+    this.kit,
+    'monster-blue',
+    MONSTER_HEIGHT * 0.8,
+    this.waitingPlaster,
+  );
   private readonly waitingShadow: Mesh;
   private readonly badgeLabel = new TextLabel('?', {
     fill: '#fffdf5',
@@ -246,9 +271,6 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     radius: 0.28,
   });
   private readonly badge: Sprite;
-  /** Plasters on a creature coming back: the one in front and the one waiting in line. */
-  private readonly plaster: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  private readonly waitingPlaster: Mesh<PlaneGeometry, MeshBasicMaterial>;
   /** The bolt that strikes a creature rescued by a lightning spell. */
   private readonly bolt: Sprite;
   private zapAt = -99;
@@ -280,7 +302,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   private readonly fireflySeeds: number[] = [];
   private readonly petals: InstancedMesh;
   private readonly petalState: Petal[] = [];
-  private readonly butterflies: Butterfly[] = [];
+  private readonly butterflies: Freed[] = [];
   private readonly shards: Shard[] = [];
   private readonly dummy = new Object3D();
   // Scratch space, so nothing is allocated per frame.
@@ -328,6 +350,10 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   private footfall = 0;
   private walking = 0;
   private danceBeat = -1;
+  /** How far it has crept on while the time runs, in metres; it never slides, it steps. */
+  private crept = 0;
+  /** Its turn toward the child, on top of its way to the gate. */
+  private turned = 0;
   /** How far the creature has marched while the time runs: 0 to 1, the share of the time gone. */
   private march = 0;
   /** The room the camera frames right now: it glides to the one in the state. */
@@ -442,44 +468,18 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.shine.visible = false;
     scene.add(this.shine);
 
-    // Two little fairies keep the towers company.
-    for (let index = 0; index < 2; index++) {
-      const art = new Billboard('fairy', HELPER_HEIGHT);
-      const at = GATE_SPOT.clone().setY(GATE_TOP * 0.7);
-      this.helpers.push({ art, seed: index * 2.6, at, last: at.clone(), facing: 1 });
-      scene.add(art.mesh);
-    }
+    // The little dragon that lives on the towers.
+    this.dragon.root.scale.setScalar(DRAGON_SCALE);
+    this.dragon.place(this.perch(this.scratch), Math.atan2(DIRECTION.x, DIRECTION.z) - 0.5);
+    scene.add(this.dragon.root);
 
-    this.monster.mesh.material.depthWrite = true;
-    this.monster.mesh.material.alphaTest = 0.35;
     this.monsterShadow = blobShadow(this.glow, 1.7);
-    this.monsterGroup.add(this.monster.mesh);
+    this.monsterGroup.add(this.monster.root);
     scene.add(this.monsterGroup, this.monsterShadow);
-    this.waiting.mesh.material.color.set('#d9e6dd');
     this.waitingShadow = blobShadow(this.glow, 1.2);
     this.waitingShadow.position.copy(WAIT_SPOT).setY(0.02);
-    scene.add(this.waiting.mesh, this.waitingShadow);
+    scene.add(this.waiting.root, this.waitingShadow);
 
-    // A plaster rides on each creature's painting, so it bobs, squashes and spins with it.
-    const plasterMap = plasterTexture();
-    const plaster = () => {
-      const mesh = new Mesh(
-        new PlaneGeometry(1, 1),
-        new MeshBasicMaterial({
-          map: plasterMap,
-          transparent: true,
-          depthWrite: false,
-          side: DoubleSide,
-        }),
-      );
-      mesh.renderOrder = 4;
-      mesh.visible = false;
-      return mesh;
-    };
-    this.plaster = plaster();
-    this.monster.mesh.add(this.plaster);
-    this.waitingPlaster = plaster();
-    this.waiting.mesh.add(this.waitingPlaster);
     this.bolt = new Sprite(
       new SpriteMaterial({
         map: boltTexture(),
@@ -681,7 +681,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   /** Jumps to a state without replaying anything: a new world, a new wave, a restart. */
   private sync(frame: CastleFrame) {
     this.monster.wear(frame.appearance);
-    this.monster.resize(frame.boss ? BOSS_HEIGHT : MONSTER_HEIGHT);
+    this.monster.height = frame.boss ? BOSS_HEIGHT : MONSTER_HEIGHT;
     if (frame.waiting) this.waiting.wear(frame.waiting);
     this.monsterS = STEP_S[Math.min(frame.approach, 2)];
     this.stepAt = this.castAt = this.wrongAt = this.rightAt = this.rushAt = -99;
@@ -691,13 +691,14 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.rushStay = frame.phase === 'lost';
     if (this.rushStay) this.monsterS = RUSH_S;
     this.lastS = this.monsterS;
-    this.walking = 0;
+    this.walking = this.march = this.crept = 0;
+    this.swoopAt = -99;
     this.dim = frame.phase === 'lost' ? 1 : 0;
     this.joy = frame.phase === 'complete' ? 1 : 0;
     this.shieldsBroken = frame.encounter + (frame.phase === 'transforming' ? 1 : 0);
     this.landed = true;
     this.gem.visible = this.gemGlow.visible = this.trail.mesh.visible = false;
-    for (const butterfly of this.butterflies) butterfly.born = -99;
+    for (const freed of this.butterflies) freed.born = -99;
     this.buildRings(frame);
   }
 
@@ -772,15 +773,20 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     }
     if (frame.boss) this.shatter(this.shieldsBroken);
     this.shieldsBroken = frame.encounters;
-    // The creature turns into a butterfly that flutters out of the puff, over the trees.
-    const free = this.butterflies.find((b) => this.now - b.born > 2.6);
-    const art = free?.art ?? new Billboard('butterfly', 1);
-    if (!free) this.scene.add(art.mesh);
-    const butterfly: Butterfly = free ?? { art, from: new Vector3(), born: 0, side: 1 };
-    butterfly.from.copy(chest);
-    butterfly.born = this.now + POOF - 0.04;
-    butterfly.side = this.butterflies.length % 2 ? -1 : 1;
-    if (!free) this.butterflies.push(butterfly);
+    // The creature turns into a butterfly of its own colour that flutters out of the puff.
+    let freed = this.butterflies.find((one) => this.now - one.born > 2.6);
+    if (!freed) {
+      const side = this.butterflies.length % 2 ? -1 : 1;
+      freed = { butterfly: new Butterfly(this.kit), from: new Vector3(), born: 0, side };
+      this.scene.add(freed.butterfly.root);
+      this.butterflies.push(freed);
+    }
+    freed.butterfly.wear(COATS[frame.appearance] ?? COATS['monster-red']!);
+    freed.from.copy(chest);
+    freed.born = this.now + POOF - 0.04;
+    // The dragon dives after it and blows a trail of stars.
+    this.swoopAt = this.now + POOF;
+    this.dragon.roll();
   }
 
   /** A lightning spell: a bolt cracks down onto the creature and showers gold. */
@@ -887,7 +893,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       this.lastS = WAIT_S;
     }
     this.monsterS = START_S;
-    this.march = 0;
+    this.march = this.crept = 0;
     this.stepAt = this.wrongAt = -99;
     this.rushStay = false;
   }
@@ -951,6 +957,9 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
 
   override dispose() {
     this.hero?.dispose();
+    this.monster.dispose();
+    this.waiting.dispose();
+    for (const { butterfly } of this.butterflies) butterfly.dispose();
     super.dispose();
     this.kit.dispose();
   }
@@ -1016,13 +1025,13 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   /** The gate, the fairy and the monster: what every screen shape must show. */
   private keyPoints(): Vector3[] {
     const height = this.frame?.boss ? BOSS_HEIGHT : MONSTER_HEIGHT;
-    // Paintings face the camera, so their width runs along the camera's right.
+    // Widths run along the camera's right.
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const fairy = FAIRY_SPOT.clone();
     const monster = along(START_S);
     const gate = GATE_SPOT.clone();
     const reach = this.frame?.boss ? 1.25 : 1.0;
-    const head = height + 0.3 + 0.25 * this.badgeSize;
+    const head = height + (this.frame?.boss ? CROWN : 0) + 0.3 + 0.25 * this.badgeSize;
     return [
       fairy
         .clone()
@@ -1178,8 +1187,8 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.updateHearts(now);
     this.updateCastle(t, calm);
     this.updateScars(frame, step, calm);
-    this.updateHelpers(frame, now, t, step, calm, faceYaw);
-    this.updateButterflies(now, faceYaw);
+    this.updateDragon(frame, now, step, calm);
+    this.updateButterflies(now);
     this.updateShards(now, step);
     this.updateAmbient(step, t, calm);
     // Glitter drifts down over the castle and the fairy while the wave is won.
@@ -1326,11 +1335,18 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
           ? 0
           : approach(this.march, frame.pressure, 2.5, dt);
     else if (frame.phase !== 'transforming') this.march = 0;
-    let s = MathUtils.lerp(target, next, this.march * MARCH);
+    // It creeps on one step at a time: a step, a breath, the next step.
+    const due = (target - next) * this.march * MARCH;
+    const steps = calm ? due : Math.floor(due / CREEP) * CREEP;
+    const creeping = steps > this.crept + 1e-4;
+    this.crept = creeping && !calm ? Math.min(steps, this.crept + CREEP_PACE * dt) : steps;
+    let s = target - this.crept;
     let air = 0;
     let tilt = 0;
     let stretch = 0;
     let airborne = false;
+    let tumble = 0;
+    let dance = 0;
     let across = 0;
     // A step closer after a mistake: a smug giggle, then a waddle to the next stone.
     const stepAge = now - this.stepAt;
@@ -1351,11 +1367,9 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       if (rushAge < RUSH_IN + 0.1) this.stomp(this.rushAt);
       // The wave is lost: it stomps a little victory dance at the gate.
       const beat = (rushAge - RUSH_IN - 0.4) * 2.4;
-      if (beat > 0 && !calm) {
-        air = Math.abs(Math.sin(beat * Math.PI)) * 0.3;
-        tilt += Math.sin(beat * Math.PI) * 0.14;
-        stretch += Math.sin(beat * Math.PI * 2) * 0.05;
-        if (Math.floor(beat) !== this.danceBeat) {
+      if (beat > 0) {
+        dance = clamp01(beat * 2);
+        if (!calm && Math.floor(beat) !== this.danceBeat) {
           this.danceBeat = Math.floor(beat);
           this.puffFeet(0.6);
         }
@@ -1366,7 +1380,8 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       s = MathUtils.lerp(RUSH_S, START_S, easeOut(k));
       across = RUSH_ACROSS * (1 - easeOut(k));
       air = Math.sin(k * Math.PI) * 0.9;
-      tilt -= Math.sin(k * Math.PI) * 0.55;
+      tilt -= Math.sin(k * Math.PI) * 0.7;
+      tumble = Math.sin(k * Math.PI);
       airborne = true;
     } else if (rushAge < RUSH_IN + KNOCK_BACK + 0.2) {
       // A heavy landing.
@@ -1388,7 +1403,8 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     const moved = s - this.lastS;
     this.lastS = s;
     const pace = dt > 0 ? Math.abs(moved) / dt : 0;
-    if (!airborne && Math.abs(moved) < 1) this.travel += Math.abs(moved);
+    // A creeping step is half as long, so its legs move twice as far for it.
+    if (!airborne && Math.abs(moved) < 1) this.travel += Math.abs(moved) * (creeping ? 2 : 1);
     this.walking = approach(this.walking, !airborne && pace > 0.3 ? 1 : 0, 16, dt);
     const stride = (this.travel / STRIDE) * Math.PI;
     const foot = Math.floor(stride / Math.PI);
@@ -1396,29 +1412,17 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       this.footfall = foot;
       if (this.walking > 0.3) this.puffFeet(0.45);
     }
-    const swing = Math.abs(Math.sin(stride));
     const walk = this.walking;
-    // Up over each foot, rocking from one to the other, squashing as the weight lands.
-    air += swing * 0.15 * walk;
-    tilt += Math.sin(stride) * 0.1 * walk + Math.sign(-moved) * 0.07 * walk;
-    stretch += (swing * 0.06 - (1 - swing) ** 4 * 0.12) * walk;
     this.monsterS = s;
     if (walkingIn) across = MathUtils.lerp(-0.9, 0, smooth(Math.max(0, walkAge)));
     const position = alongInto(this.point, s, across);
-    // Idle: it breathes and shifts its weight; impatient bouncing as the timer runs down.
     const urgency = frame.pressure;
-    const still = (1 - walk) * (calm || !frame.started ? 0 : 1);
-    const breath = Math.sin(t * (2 + urgency * 3));
-    stretch += breath * 0.03 * still;
-    tilt += Math.sin(t * 1.1) * 0.035 * still;
-    air += urgency > 0.5 ? Math.abs(Math.sin(t * 7)) * 0.08 * (urgency - 0.5) * 2 * still : 0;
-    // A wrong spell: it puffs itself up and giggles.
+    // A wrong spell: it turns to the child and laughs.
     const wrongAge = now - this.wrongAt;
-    if (wrongAge >= 0 && wrongAge < TAUNT + 0.15) {
-      const k = wrongAge / (TAUNT + 0.15);
-      stretch += Math.sin(k * Math.PI) * 0.12;
-      if (!calm) tilt += Math.sin(wrongAge * 38) * 0.08 * (1 - k);
-    }
+    const tease =
+      wrongAge >= 0 && wrongAge < TEASE && !tumble
+        ? smooth(wrongAge / 0.1) * (1 - smooth((wrongAge - TEASE + 0.25) / 0.25))
+        : 0;
     // A right spell: it recoils white-hot, pops up spinning and vanishes in a puff.
     const rightAge = now - this.rightAt;
     const shieldOnly = this.shieldAt === this.rightAt && this.rightAt >= 0;
@@ -1455,14 +1459,29 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.monsterGroup.visible = !hidden;
     this.monsterGroup.position.copy(position);
     this.monsterGroup.position.y = air;
-    this.monster.mesh.rotation.set(0, yaw, tilt);
-    this.monster.mesh.material.color.setScalar(1 + flash * 2.2);
-    const width = this.monster.height * this.monster.aspect * scale;
-    this.monster.mesh.scale.set(
-      width * (1 - stretch * 0.7) * Math.cos(spin * Math.PI * 2),
-      this.monster.height * scale * (1 + stretch),
-      1,
-    );
+    // It heads for the gate, turned a little to the child; laughing it turns right round.
+    const way = Math.atan2(-DIRECTION.x, -DIRECTION.z);
+    const toChild = Math.atan2(Math.sin(yaw - way), Math.cos(yaw - way));
+    const turn = toChild * MathUtils.lerp(0.5 - walk * 0.18, 0.95, Math.max(tease, dance));
+    this.turned = calm || dt <= 0 ? turn : approach(this.turned, turn, 8, dt);
+    const { root, height } = this.monster;
+    root.rotation.set(tilt, way + this.turned + spin * Math.PI * 2, 0);
+    const wide = height * scale * (1 - stretch * 0.7);
+    root.scale.set(wide, height * scale * (1 + stretch), wide);
+    if (!hidden)
+      this.monster.act({
+        t,
+        dt,
+        calm,
+        stride,
+        walk,
+        eager: frame.started ? urgency : 0,
+        tease,
+        hit: flash,
+        tumble,
+        dance,
+        atChild: Math.max(0.3, tease, dance),
+      });
     this.monsterShadow.visible = !hidden;
     this.monsterShadow.position.set(position.x, 0.02, position.z);
     this.monsterShadow.scale.setScalar(
@@ -1471,7 +1490,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     for (let index = 0; index < this.rings.length; index++)
       this.rings[index].rotation.y = calm ? index : t * (0.5 + index * 0.15) * (index % 2 ? -1 : 1);
     // A creature coming back wears a plaster on its head.
-    this.placePlaster(this.plaster, this.monster, frame.encore && !frame.boss);
+    this.plaster.visible = frame.encore && !frame.boss;
     // The badge rides above its head while a sum is open.
     const badgeOn =
       frame.started &&
@@ -1485,22 +1504,25 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.badge.scale.set(0.62 * size, 0.5 * size, 1);
     this.badge.position
       .copy(position)
-      .setY(air + this.monster.height * scale * (1 + stretch) + 0.07 + 0.25 * this.badgeSize);
+      .setY(
+        air +
+          this.monster.height * scale * (1 + stretch) +
+          (frame.boss ? CROWN : 0) +
+          0.07 +
+          0.25 * this.badgeSize,
+      );
     // Waiting in line at the forest's edge, breathing quietly.
     const waiting = !!frame.waiting && frame.phase !== 'complete';
     const show = waiting && !(walkingIn && walkAge < 0.6);
-    this.waiting.mesh.visible = show;
+    this.waiting.root.visible = show;
     this.waitingShadow.visible = show;
-    this.placePlaster(this.waitingPlaster, this.waiting, frame.waitingEncore);
+    this.waitingPlaster.visible = frame.waitingEncore;
     const appear = walkingIn ? smooth((walkAge - 0.6) / 0.4) : 1;
-    const sigh = calm ? 0 : Math.sin(t * 1.8 + 1);
-    this.waiting.mesh.position.copy(WAIT_SPOT);
-    this.waiting.mesh.rotation.set(0, yaw, calm ? 0 : Math.sin(t * 0.9) * 0.04);
-    this.waiting.mesh.scale.set(
-      this.waiting.height * this.waiting.aspect * appear * (1 - sigh * 0.02),
-      this.waiting.height * appear * (1 + sigh * 0.03),
-      1,
-    );
+    const { root: behind, height: small } = this.waiting;
+    behind.position.copy(WAIT_SPOT);
+    behind.rotation.y = way + toChild * 0.55;
+    behind.scale.setScalar(Math.max(0.001, small * appear));
+    if (show) this.waiting.act({ ...RESTING, t: t + 4, dt, calm, atChild: 0.4 });
     // Posts the monster has passed burn red.
     for (let index = 0; index < this.markers.length; index++) {
       const { top, light } = this.markers[index];
@@ -1511,23 +1533,6 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       light.scale.setScalar((danger ? 1.1 : 0.8) * glow);
       top.rotation.y = calm ? 0 : t * 1.2 + index;
     }
-  }
-
-  /**
-   * Puts a plaster on a creature's head. It is a child of the painting, whose scale is the
-   * figure's width and height, so it is sized back to a square of PLASTER_SIZE metres.
-   */
-  private placePlaster(
-    plaster: Mesh<PlaneGeometry, MeshBasicMaterial>,
-    figure: Billboard,
-    on: boolean,
-  ) {
-    plaster.visible = on;
-    if (!on) return;
-    const [x, y] = PLASTER_SPOT[figure.name] ?? [0.1, 0.84];
-    const width = figure.height * figure.aspect;
-    plaster.position.set(x, y, 0.02);
-    plaster.scale.set(PLASTER_SIZE / width, PLASTER_SIZE / figure.height, 1);
   }
 
   /** A big stomp: a ring of dust and a jolt, once per event. */
@@ -1866,96 +1871,114 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     );
   }
 
-  /** The two little fairies circle the towers, guard the gate in danger and party on a win. */
-  private updateHelpers(
-    frame: CastleFrame,
-    now: number,
-    t: number,
-    dt: number,
-    calm: boolean,
-    yaw: number,
-  ) {
-    const guard = smooth((this.alarm - 0.35) / 0.3) * (1 - this.dim);
-    const cheerAge = now - this.cheerAt;
-    const cheer = cheerAge >= 0 && cheerAge < 0.8 ? Math.sin((cheerAge / 0.8) * Math.PI) : 0;
-    for (let index = 0; index < this.helpers.length; index++) {
-      const helper = this.helpers[index];
-      const side = index ? 1 : -1;
-      const a = (calm ? 0 : t * (0.8 + this.joy * 1.2)) + helper.seed;
-      // Round the towers in a lazy loop.
-      const goal = this.spot.copy(GATE_SPOT);
-      goal.x += Math.cos(a) * (1.4 + this.joy * 0.5);
-      goal.z += Math.sin(a) * 0.8;
-      goal.y = GATE_TOP * 0.72 + Math.sin(a * 2) * 0.3 + index * 0.35 + this.joy * 0.4;
-      // On guard between the gate and the monster, wands out.
-      alongInto(
-        this.scratch,
-        GATE_S + 1.3 + index * 0.4,
-        0.3 + side * 0.55,
-        1.5 + index * 0.35 + (calm ? 0 : Math.sin(t * 6 + helper.seed) * 0.06),
-      );
-      goal.lerp(this.scratch, guard);
-      // A lost wave: they huddle by the big fairy.
-      alongInto(this.scratch, FAIRY_S - 0.5, FAIRY_ACROSS + 0.4 + side * 0.5, 0.75 + index * 0.25);
-      goal.lerp(this.scratch, this.dim);
-      goal.y += cheer * 0.35;
-      helper.last.copy(helper.at);
-      helper.at.lerp(goal, 1 - Math.exp(-5 * dt));
-      // Face the way they fly across the screen, turning over a few frames.
-      const across = this.scratch.subVectors(helper.at, helper.last).dot(this.cameraRight);
-      const facing = guard > 0.5 ? 1 : Math.abs(across) > 0.002 ? Math.sign(across) : helper.facing;
-      helper.facing = approach(helper.facing, facing, 9, dt);
-      const mesh = helper.art.mesh;
-      mesh.position.copy(helper.at);
-      if (!calm) mesh.position.y += Math.sin(t * 9 + helper.seed) * 0.03;
-      const climb = dt > 0 ? (helper.at.y - helper.last.y) / dt : 0;
-      mesh.rotation.set(0, yaw, MathUtils.clamp(climb * 0.15, -0.3, 0.3) * helper.facing);
-      const height = helper.art.height;
-      mesh.scale.set(height * helper.art.aspect * helper.facing, height, 1);
-      // A trickle of fairy dust.
-      if (!calm && !frame.paused && Math.random() < 0.18)
-        this.sparks.emit(
-          mesh.position.x,
-          mesh.position.y + height * 0.4,
-          mesh.position.z,
-          0,
-          -0.25,
-          0,
-          TINTS.gem,
-          0.7,
-          0.3,
-        );
-    }
+  /** Where the dragon hovers on a calm screen: beside the towers, looking down the path. */
+  private perch(out: Vector3): Vector3 {
+    return out
+      .copy(GATE_SPOT)
+      .addScaledVector(DIRECTION, 1.5)
+      .setY(GATE_TOP * 0.92);
   }
 
-  private updateButterflies(now: number, yaw: number) {
-    for (const butterfly of this.butterflies) {
-      const age = now - butterfly.born;
-      const mesh = butterfly.art.mesh;
-      if (age < 0 || age > 2.6) {
-        mesh.visible = false;
-        continue;
+  /**
+   * The little dragon: it circles the towers, comes down between the gate and a creature that
+   * gets close, dives after a freed butterfly, hangs its head beside the hero when a wave is
+   * lost and flies loops when it is won.
+   */
+  private updateDragon(frame: CastleFrame, now: number, dt: number, calm: boolean) {
+    const { dragon, dragonGoal: goal, joy } = this;
+    const lost = this.dim > 0.3;
+    const guard = !lost && this.alarm > 0.3 && frame.phase !== 'complete';
+    const swoop = now - this.swoopAt;
+    const foe = this.monsterGroup.position;
+    let speed = 2.3 + joy * 1.6;
+    let face: Vector3 | null = null;
+    let breath = 0;
+    dragon.sad = approach(dragon.sad, lost ? 1 : 0, 3, dt);
+    if (calm) {
+      if (lost) alongInto(goal, FAIRY_S - 0.7, FAIRY_ACROSS + 0.75, 0.55);
+      else this.perch(goal);
+      dragon.place(goal, Math.atan2(DIRECTION.x, DIRECTION.z) - 0.6);
+      dragon.breath = joy > 0.5 ? 1 : 0;
+      dragon.animate(0, true);
+      return;
+    }
+    if (lost) {
+      alongInto(goal, FAIRY_S - 0.75, FAIRY_ACROSS + 0.8, 0.6);
+      face = this.camera.position;
+    } else if (swoop >= 0 && swoop < SWOOP) {
+      // Down over the path and up again behind the butterfly.
+      const k = swoop / SWOOP;
+      alongInto(goal, 3.2 + k * 5.4, -0.5, 2.3 - Math.sin(k * Math.PI) * 0.5 + k * 1.1);
+      speed = 6;
+      breath = k > 0.2 && k < 0.85 ? 1 : 0;
+    } else if (guard) {
+      // On guard: it hangs in the air before the gate and puffs at the creature.
+      alongInto(goal, GATE_S + 1.5, -0.35, 2.05 + Math.sin(now * 1.7) * 0.12);
+      face = foe;
+      speed = 3.4;
+      breath = Math.max(0, Math.sin(now * 2.6)) ** 6;
+    } else {
+      // Round and round the towers, rising and falling, a bit further ahead than it can reach.
+      this.dragonLap += dt * (LAP.turn + joy * 0.9);
+      const a = this.dragonLap;
+      goal.copy(GATE_SPOT).addScaledVector(DIRECTION, 0.45 + Math.cos(a) * (LAP.wide + joy * 0.6));
+      goal.addScaledVector(ACROSS, Math.sin(a) * LAP.deep);
+      goal.y = GATE_TOP * (LAP.high + joy * 0.12) + Math.sin(a * 2 + 0.6) * LAP.wave;
+      if (joy > 0.5) {
+        breath = Math.sin(now * 1.9) > 0.2 ? 1 : 0;
+        if (Math.sin(now * 1.15) > 0.995) dragon.roll();
       }
-      mesh.visible = true;
-      const grow = easeOutBack(Math.min(1, age / 0.35));
+    }
+    dragon.breath = breath;
+    dragon.steer(goal, dt, { speed, face });
+    dragon.animate(dt);
+    this.breathIn -= dt;
+    if (breath < 0.35 || frame.paused || this.breathIn > 0) return;
+    // Star breath: a stream of little stars, or only sparks when it warns a creature.
+    this.breathIn = 0.028;
+    const from = dragon.mouth(this.scratch);
+    const way = dragon.aim(this.point);
+    const spread = () => (Math.random() - 0.5) * 0.7;
+    const colour = GEM_COLOURS[Math.floor(Math.random() * GEM_COLOURS.length)]!;
+    this.colour.set(guard ? '#ffd76a' : colour);
+    const pool = guard ? this.sparks : this.stars;
+    const push = guard ? 1.8 : 3.2;
+    pool.emit(
+      from.x,
+      from.y,
+      from.z,
+      way.x * push + spread(),
+      way.y * push + spread(),
+      way.z * push + spread(),
+      this.colour,
+      0.5 + Math.random() * 0.35,
+      0.5,
+    );
+  }
+
+  private updateButterflies(now: number) {
+    for (const { butterfly, from, born, side } of this.butterflies) {
+      const age = now - born;
+      const { root } = butterfly;
+      root.visible = age >= 0 && age <= 2.6;
+      if (!root.visible) continue;
       const k = age / 2.6;
       // Up and away over the forest, weaving as it goes.
-      mesh.position.copy(butterfly.from);
-      mesh.position.addScaledVector(DIRECTION, k * 4.5);
-      mesh.position.addScaledVector(ACROSS, Math.sin(age * 4) * 0.35 * butterfly.side);
-      mesh.position.y += -0.4 + k * 3.4 + Math.sin(age * 7) * 0.15;
-      const flap = 0.45 + Math.abs(Math.sin(age * 13)) * 0.55;
-      const fade = 1 - smooth((k - 0.75) / 0.25);
-      mesh.material.opacity = fade;
-      mesh.rotation.set(0, yaw, Math.sin(age * 3) * 0.2);
-      const size = 1.1 * grow * (1 - k * 0.4);
-      // Painted facing left; flip it to face the way it flies.
-      mesh.scale.set(-size * butterfly.art.aspect * flap, size, 1);
-      if (Math.random() < 0.4) {
+      const weave = age * 3.4;
+      root.position.copy(from);
+      root.position.addScaledVector(DIRECTION, k * 4.5);
+      root.position.addScaledVector(ACROSS, Math.sin(weave) * 0.45 * side);
+      root.position.y += -0.2 + k * 3.4 + Math.sin(age * 5) * 0.12;
+      const way = Math.atan2(DIRECTION.x, DIRECTION.z);
+      root.rotation.set(0, way + Math.cos(weave) * 0.75 * side, Math.sin(weave) * -0.35 * side);
+      const grow = easeOutBack(Math.min(1, age / 0.35)) * (1 - smooth((k - 0.8) / 0.2));
+      root.scale.setScalar(Math.max(0.001, 1.15 * grow * (1 - k * 0.3)));
+      butterfly.flap(age);
+      if (Math.random() < 0.4)
         this.sparks.emit(
-          mesh.position.x,
-          mesh.position.y + size * 0.4,
-          mesh.position.z,
+          root.position.x,
+          root.position.y,
+          root.position.z,
           0,
           -0.3,
           0,
@@ -1963,7 +1986,6 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
           0.6,
           0.5,
         );
-      }
     }
   }
 

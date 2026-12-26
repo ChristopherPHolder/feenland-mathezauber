@@ -20,7 +20,7 @@ describe('Magic walls camera framing', () => {
       [358, 600],
       [640, 180],
     ]) {
-      it(`keeps the ${rows}-row wall, tower tops and fairy inside ${width}x${height}`, () => {
+      it(`keeps the ${rows}-row wall, tower tops and dragon inside ${width}x${height}`, () => {
         const castle = new Castle(rows, rows);
         const framing = wallCameraFrame(
           width,
@@ -60,17 +60,17 @@ describe('Magic walls camera framing', () => {
             );
           }
         }
-        const fairy = new Vector3(
+        const dragon = new Vector3(
           -(castle.halfWidth + 0.15),
           BRICK.base + rows * BRICK.rise + 0.15,
           1.1,
         );
-        // Include her sprite and idle bob, rather than just her centre.
+        // Its wings and idle bob too, not just its middle.
         points.push(
           ...corners(
             new Box3(
-              fairy.clone().add(new Vector3(-0.8, -0.65, 0)),
-              fairy.clone().add(new Vector3(0.8, 0.65, 0)),
+              dragon.clone().add(new Vector3(-0.8, -0.65, 0)),
+              dragon.clone().add(new Vector3(0.8, 0.65, 0)),
             ),
           ),
         );

@@ -1,5 +1,5 @@
 /*
- * The end of a level: big stars, the fairy celebrating, and the rewards as tiles a child can
+ * The end of a level: big stars, the dragon celebrating, and the rewards as tiles a child can
  * read at a glance. Stacked on phones held upright, side by side on tablets and sideways
  * phones, always with the next-level button on screen.
  */
@@ -27,7 +27,7 @@
   gap: 12px;
   width: 100%;
 }
-.summary-fairy img {
+.summary-dragon img {
   display: block;
   width: clamp(130px, 22vh, 300px);
   height: auto;
@@ -98,7 +98,7 @@ app-wall-troll.reward-icon {
   padding-inline: 10px;
 }
 
-/* Confetti and a dancing fairy for three stars; tiles pop in one after another. */
+/* Confetti and a dancing dragon for three stars; tiles pop in one after another. */
 .summary-confetti {
   position: absolute;
   inset: 0;
@@ -123,11 +123,11 @@ app-wall-troll.reward-icon {
 .summary-confetti span:nth-child(4n) {
   background: var(--leaf);
 }
-.summary-fairy {
-  animation: fairy-hover 2.4s ease-in-out infinite;
+.summary-dragon {
+  animation: dragon-hover 2.4s ease-in-out infinite;
 }
-.summary-fairy.party {
-  animation: fairy-party 0.9s ease-in-out infinite;
+.summary-dragon.party {
+  animation: dragon-party 0.9s ease-in-out infinite;
 }
 .reward {
   animation: reward-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
@@ -150,12 +150,12 @@ app-wall-troll.reward-icon {
     transform: translateY(14px) scale(0.8);
   }
 }
-@keyframes fairy-hover {
+@keyframes dragon-hover {
   50% {
     transform: translateY(-8px);
   }
 }
-@keyframes fairy-party {
+@keyframes dragon-party {
   0%,
   100% {
     transform: translateY(0) rotate(-8deg);
@@ -175,7 +175,7 @@ app-wall-troll.reward-icon {
   }
 }
 
-/* Short phones: a smaller fairy and stars so the buttons stay in view. */
+/* Short phones: a smaller dragon and stars so the buttons stay in view. */
 @media (max-height: 760px) {
   .summary {
     gap: 10px;
@@ -185,7 +185,7 @@ app-wall-troll.reward-icon {
   .summary-body {
     gap: 8px;
   }
-  .summary-fairy img {
+  .summary-dragon img {
     width: 120px;
   }
   .summary .star-row ui-icon {
@@ -216,7 +216,7 @@ app-wall-troll.reward-icon {
     align-items: center;
     padding: 28px 36px;
   }
-  .summary-fairy img {
+  .summary-dragon img {
     width: clamp(160px, 46vh, 420px);
   }
   .summary .star-row ui-icon {
@@ -228,7 +228,7 @@ app-wall-troll.reward-icon {
   .summary {
     padding: 12px 20px;
   }
-  .summary-fairy img {
+  .summary-dragon img {
     width: clamp(110px, 34vh, 160px);
   }
   .summary h2 {

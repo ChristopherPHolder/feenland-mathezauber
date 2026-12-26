@@ -11,10 +11,6 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   NoColorSpace,
-  Sprite,
-  SpriteMaterial,
-  SRGBColorSpace,
-  TextureLoader,
   Vector3,
 } from 'three';
 import {
@@ -26,6 +22,8 @@ import {
   Spring,
   squashStretch,
 } from '../../shared/three/motion';
+import { SkyDragon } from '../../shared/three/sky-dragon';
+import { Kit } from '../../shared/three/toy-kit';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { WallFx } from './wall-fx';
@@ -51,9 +49,10 @@ const CLEAR = 3.65;
 const POP = 0.22;
 /** The share of the fall at which a brick first touches down (where `bounce` reaches 1). */
 const TOUCH = 1 / 2.75;
-/** The fairy darts to the top brick this long before it shines, and home again after. */
+/** The dragon darts to the top brick this long before it shines, and home again after. */
 const TRIP = { out: 0.45, stay: 0.75, back: 0.6 };
-const WAND = new Vector3(0.55, 0.32, 0.1);
+/** Its heading beside the wall: toward the bricks, its face to the child. */
+const HOVER_YAW = 0.75;
 const GOLD_GLOW = new Color('#ffb300');
 
 /**
@@ -92,10 +91,10 @@ export function popScale(index: number, t: number): number {
 }
 
 /**
- * How much of the fairy's trip to the top brick is done at loop time `t`: 0 at home, 1 beside
- * the brick. She sets off so she arrives just as it shines, waits while it does, and flies home.
+ * How much of the dragon's trip to the top brick is done at loop time `t`: 0 at home, 1 beside
+ * the brick. It sets off to arrive just as the brick shines, waits and flies home again.
  */
-export function fairyTrip(t: number): number {
+export function dragonTrip(t: number): number {
   const start = SHINE - TRIP.out;
   if (t < start) return 0;
   if (t < SHINE) return smooth((t - start) / TRIP.out);
@@ -144,17 +143,20 @@ interface LoaderBrick {
 /**
  * The loading scene for the number wall: the game's own clay bricks drop one by one onto their
  * stone plinth in the meadow, land with a squash and a puff of dust, the bricks underneath give
- * a little, and each number pops onto its brick as it lands. The fairy darts over and taps the
+ * a little, and each number pops onto its brick as it lands. The dragon darts over and blows on the
  * top brick, which turns golden and sparkles; then the bricks pop away and the wall builds
- * again. Under calm motion it holds the finished wall with the fairy beside it, still.
+ * again. Under calm motion it holds the finished wall with the dragon beside it, still.
  */
 export class WallLoaderWorld extends Stage implements StateWorld<null> {
   private readonly wall = new Group();
   private readonly bricks: LoaderBrick[] = [];
   private readonly fx = new WallFx();
-  private readonly fairy: Sprite;
-  private readonly fairyHome = new Vector3(-2.05, 3.05, 0.9);
-  private readonly fairyTo = new Vector3(-0.95, 3.25, 0.95);
+  private readonly kit = new Kit();
+  private readonly dragon = new SkyDragon(this.kit);
+  private readonly dragonHome = new Vector3(-2.05, 3.05, 0.9);
+  private readonly dragonTo = new Vector3(-0.95, 3.2, 0.95);
+  private readonly look = new Vector3(0, 2.6, 1.6);
+  private readonly way = new Vector3();
   private readonly at = new Vector3();
   private loopIndex = -1;
   private shoneLoop = -1;
@@ -198,13 +200,9 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
     shadow.position.y = 0.002;
     this.wall.add(meadow(), shadow, plinth);
 
-    // The game's fairy, painted, the same picture that flies round the castle wall.
-    const texture = new TextureLoader().load('/images/fairy-defense/fairy.webp');
-    texture.colorSpace = SRGBColorSpace;
-    this.fairy = new Sprite(new SpriteMaterial({ map: texture, transparent: true }));
-    this.fairy.scale.set(1.8, 1.2, 1);
-    this.fairy.renderOrder = 5;
-    this.wall.add(this.fairy, this.fx);
+    this.dragon.root.scale.setScalar(0.66);
+    this.dragon.place(this.dragonHome, HOVER_YAW);
+    this.wall.add(this.dragon.root, this.fx);
     this.scene.add(this.wall);
   }
 
@@ -252,7 +250,7 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
       brick.face.scale.setScalar(Math.max(0.001, shown));
     });
 
-    // The top brick shines gold once the fairy taps it, and fades back before it pops away.
+    // The top brick shines gold once the dragon blows on it, and fades back before it pops away.
     const top = this.bricks[this.bricks.length - 1]!;
     const glow = smooth((t - SHINE) / 0.3) * (1 - smooth((t - CLEAR + 0.2) / 0.3));
     top.brick.glowTo(GOLD_GLOW, glow * (0.12 + 0.08 * Math.sin((t - SHINE) * 9)));
@@ -266,7 +264,7 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
       this.fx.sprinkle(this.at.set(at.x, at.y + 0.3, BRICK.d / 2 + 0.2), 'party', 14);
     }
 
-    this.flyFairy(t, elapsed, dt);
+    this.flyDragon(t, elapsed, dt);
     this.fx.update(dt);
   }
 
@@ -283,29 +281,29 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
     }
   }
 
-  /** The fairy bobs beside the wall, darts to the top brick to tap it and sprinkles gold. */
-  private flyFairy(t: number, elapsed: number, dt: number) {
-    const trip = fairyTrip(t);
-    this.at.lerpVectors(this.fairyHome, this.fairyTo, trip);
-    // A small arc up and over on the way there and back.
-    this.at.y += Math.sin(trip * Math.PI) * 0.35 * (trip < 1 ? 1 : 0);
-    this.fairy.position.copy(this.at).setY(this.at.y + Math.sin(elapsed * 2.4) * 0.09);
-    this.fairy.material.rotation =
-      Math.sin(elapsed * 1.7) * 0.06 - (trip > 0 && trip < 1 ? 0.12 : 0);
+  /** The dragon hovers beside the wall, dashes to the top brick and blows gold on it. */
+  private flyDragon(t: number, elapsed: number, dt: number) {
+    const { dragon } = this;
+    const trip = dragonTrip(t);
+    this.at.lerpVectors(this.dragonHome, this.dragonTo, trip);
+    this.at.y += Math.sin(elapsed * 2) * 0.08;
+    const blowing = trip === 1 && t >= SHINE - 0.1;
+    dragon.breath = blowing ? 1 : 0;
+    dragon.steer(this.at, dt, { speed: 6, face: this.look });
+    dragon.animate(dt);
 
     this.sparkleClock -= dt;
     if (this.sparkleClock > 0) return;
-    const wand = this.at.copy(this.fairy.position).add(WAND);
-    if (trip === 1 && t >= SHINE) {
-      this.fx.sprinkle(wand, 'gold', 3);
-      this.sparkleClock = 0.05;
+    if (blowing) {
+      this.fx.breathe(dragon.mouth(this.at), dragon.aim(this.way), 'gold', 4);
+      this.sparkleClock = 0.04;
     } else {
-      this.fx.sprinkle(wand, 'gold', 1);
+      this.fx.sprinkle(dragon.root.localToWorld(this.at.set(0, 0, -0.9)), 'gold', 1);
       this.sparkleClock = 0.22;
     }
   }
 
-  /** The finished wall, golden on top, with the fairy beside it and nothing moving. */
+  /** The finished wall, golden on top, with the dragon beside it and nothing moving. */
   private still() {
     for (const { brick, rest } of this.bricks) {
       brick.root.position.y = rest;
@@ -317,13 +315,14 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
     const top = this.bricks[this.bricks.length - 1]!.brick;
     top.glowTo(GOLD_GLOW, 0.12);
     top.shine(0.35);
-    this.fairy.position.copy(this.fairyHome);
-    this.fairy.material.rotation = 0;
+    this.dragon.place(this.dragonHome, HOVER_YAW);
+    this.dragon.animate(0, true);
   }
 
   override dispose() {
     for (const { brick } of this.bricks) brick.dispose();
     super.dispose();
+    this.kit.dispose();
   }
 }
 

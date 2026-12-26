@@ -6,7 +6,6 @@ import {
   Color,
   ConeGeometry,
   CylinderGeometry,
-  DoubleSide,
   DynamicDrawUsage,
   Group,
   IcosahedronGeometry,
@@ -17,21 +16,18 @@ import {
   MeshLambertMaterial,
   NormalBlending,
   OctahedronGeometry,
-  PlaneGeometry,
   Points,
   PointsMaterial,
-  SphereGeometry,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
   Vector3,
 } from 'three';
-import { storedHeroLook } from '../../core/players/hero';
-import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
+import { SkyDragon } from '../../shared/three/sky-dragon';
 import { Kit } from '../../shared/three/toy-kit';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { fairyPath, LAP, twinkle } from './castle-loader-path';
+import { flightPath, LAP, twinkle } from './castle-loader-path';
 import { buildGate, COLOURS, GEM_COLOURS, glowTexture, Sparks } from './castle-models';
 
 const GATE_SCALE = 0.78;
@@ -39,7 +35,7 @@ const ISLAND_RADIUS = 2.5;
 /** Seconds of trail drawn before the first frame, so the scene opens mid-flight. */
 const WARM_UP = 1.2;
 /**
- * What every screen shape must show: the fairy at the far ends, top and front of her lap, the
+ * What every screen shape must show: the dragon at the far ends, top and front of its lap, the
  * flags, and the island's front rim. The clouds may be cropped.
  */
 const KEY_POINTS = [
@@ -58,17 +54,16 @@ const KEY_POINTS = [
 const BAND = { top: 20, side: 14, belowMiddle: 56 };
 const AIM_Y = 1.4;
 const PITCH = 0.24;
-/** Where the fairy rests on a calm screen: front right, clear of the gate. */
+/** Where the dragon rests on a calm screen: front right, clear of the gate. */
 const CALM_PHASE = 0.18;
-/** The hero's height on her lap: the player's avatar is drawn at this share of life size. */
-const FAIRY_HEIGHT = 1.2;
-const HERO_SCALE = 0.85;
-/** How far she turns from the way she flies toward the camera, so her face shows. */
-const TO_CAMERA = 0.55;
+const DRAGON_SCALE = 0.62;
+/** It flies after a point this many seconds ahead of it, at most this fast. */
+const LEAD = 0.5;
+const SPEED = 5;
 const FIREFLIES = 36;
 /** The trail's sparkles: every gem colour, and a warm cream (picked twice as often). */
 const TRAIL_COLOURS = [...GEM_COLOURS, '#fff7c2'].map((hex) => new Color(hex));
-/** A small random offset for a sparkle leaving the wand. */
+/** A small random offset for a sparkle leaving its tail. */
 const spread = () => (Math.random() - 0.5) * 0.35;
 /** Cloud puffs by the island's edge: x, y, z, size. */
 const PUFFS: readonly [number, number, number, number][] = [
@@ -110,99 +105,61 @@ function starTexture(): CanvasTexture {
   return texture;
 }
 
-/** Two rounded wing lobes, lilac fading to clear, hinged on the texture's left edge. */
-function wingTexture(): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const c = canvas.getContext('2d')!;
-  const lobe = (cx: number, cy: number, rx: number, ry: number, tilt: number) => {
-    const gradient = c.createRadialGradient(8, 64, 4, 8, 64, 130);
-    gradient.addColorStop(0, 'rgba(255,255,255,0.95)');
-    gradient.addColorStop(0.55, 'rgba(214,190,255,0.8)');
-    gradient.addColorStop(1, 'rgba(160,210,255,0.55)');
-    c.fillStyle = gradient;
-    c.strokeStyle = 'rgba(255,255,255,0.95)';
-    c.lineWidth = 4;
-    c.beginPath();
-    c.ellipse(cx, cy, rx, ry, tilt, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-  };
-  lobe(62, 40, 56, 32, -0.45);
-  lobe(48, 90, 38, 22, 0.5);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 /**
  * The loading scene for the fairy castle: the castle gate on a floating grassy island, the
- * player's avatar looping around it and leaving a trail of gem-coloured sparkles, and a gem twinkling in
- * each tower window and above the arch. Calm motion holds a posed frame with the fairy in front
- * and her trail resting behind her.
+ * castle's little dragon racing round it with a trail of gem-coloured sparkles, and a gem
+ * twinkling in each tower window and above the arch. Calm motion holds a posed frame with the
+ * dragon in front and its trail resting behind it.
  */
 export class CastleLoaderWorld extends Stage implements StateWorld<null> {
   private readonly glow = glowTexture();
   private readonly island = new Group();
-  private readonly fairy = new Group();
-  /** The player's avatar (issue #541); the little modelled fairy stands in until it is here. */
   private readonly kit = new Kit();
-  private readonly hero: HeroModel;
-  private readonly model = new Group();
-  private readonly wings: Mesh[] = [];
-  private readonly halo: Sprite;
+  private readonly dragon = new SkyDragon(this.kit);
   private readonly gems: { mesh: Mesh; light: Sprite; offset: number }[] = [];
   private readonly clouds: InstancedMesh;
   private readonly mists: Sprite[] = [];
   private readonly fireflies: Points<BufferGeometry, PointsMaterial>;
   private readonly trail: Sparks;
   private readonly scratch = new Vector3();
-  private readonly wand = new Vector3();
+  private readonly goal = new Vector3();
+  private readonly tail = new Vector3();
   private readonly matrix = new Matrix4();
   /** The world's own clock: it stands still while calm. */
   private clock = 0;
   private emitted = 0;
+  private lap = -1;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 35 });
-    this.hero = buildHero(this.kit, storedHeroLook(this.storage(host)));
-    this.hero.root.scale.setScalar(HERO_SCALE);
-    // She banks about her own forward axis, after facing her way.
-    this.hero.root.rotation.order = 'YXZ';
-    this.scene.add(this.hero.root);
+    this.dragon.root.scale.setScalar(DRAGON_SCALE);
     this.sun.position.set(5, 12, 9);
     this.sun.intensity = 2.1;
     this.fill.intensity = 1.5;
 
     this.buildIsland();
-    this.halo = this.buildFairy();
     this.buildGems();
     this.clouds = this.buildClouds();
     this.fireflies = this.buildFireflies();
     this.trail = new Sparks(220, 0.3, starTexture(), NormalBlending);
-    this.scene.add(this.island, this.fairy, this.trail.points);
+    this.scene.add(this.island, this.dragon.root, this.trail.points);
 
     // Open mid-flight: run the last stretch of the lap so the trail is already there.
     this.clock = this.calm ? CALM_PHASE * LAP : 0;
-    const step = 1 / 60;
-    for (let t = -WARM_UP; t < 0; t += step) this.fly(this.clock + t, step);
-    this.pose(this.clock, 0);
+    if (this.calm) this.rest();
+    else {
+      this.hold(-WARM_UP / LAP);
+      const step = 1 / 60;
+      for (let t = -WARM_UP; t < 0; t += step) this.fly(t, step);
+    }
+    this.pose(this.clock);
   }
 
   setState(_: null) {}
 
   override dispose() {
-    this.hero.dispose();
     super.dispose();
     this.kit.dispose();
-  }
-
-  private storage(host: HTMLElement): Storage | undefined {
-    try {
-      return host.ownerDocument.defaultView?.localStorage;
-    } catch {
-      return undefined;
-    }
   }
 
   protected update(dt: number) {
@@ -211,11 +168,11 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
       this.clock += dt;
       this.fly(this.clock, dt);
     }
-    this.pose(this.clock, calm ? this.elapsed : 0);
+    this.pose(this.clock);
   }
 
   /**
-   * Fits the castle, the fairy's whole lap and the island's grass into the band above the
+   * Fits the castle, the dragon's whole lap and the island's grass into the band above the
    * loader's "Loading…" pill, which sits just below the middle of the screen. The island's
    * earthy underside hangs down behind the pill.
    */
@@ -270,9 +227,22 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     return { left, right, bottom, top };
   }
 
-  /** Moves the fairy along her lap and sprinkles the trail behind her, from her wand. */
+  /** The dragon flies on after a point ahead of it on the lap, stars streaming off its tail. */
   private fly(t: number, dt: number) {
-    const { x, y, z } = this.wandAt(t);
+    const { x, y, z } = flightPath((t + LEAD) / LAP);
+    this.dragon.steer(this.goal.set(x, y, z), dt, { speed: SPEED });
+    this.dragon.animate(dt);
+    // Once a lap, a barrel roll across the front of the castle.
+    const lap = Math.floor(t / LAP - 0.06);
+    if (lap !== this.lap) {
+      this.lap = lap;
+      this.dragon.roll();
+    }
+    this.trailFrom(dt);
+  }
+
+  private trailFrom(dt: number) {
+    const { x, y, z } = this.dragon.root.localToWorld(this.tail.set(0, 0, -0.95));
     this.emitted += dt * 85;
     while (this.emitted >= 1) {
       this.emitted -= 1;
@@ -293,54 +263,28 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     this.trail.update(dt);
   }
 
-  /** Where her wand's star is at clock `t`: the avatar's once she is here, else the stand-in's. */
-  private wandAt(t: number): Vector3 {
-    const { x, y, z } = fairyPath(t / LAP);
-    if (!this.hero.loaded) return this.wand.set(x + 0.2, y + 0.15, z);
-    this.placeHero(t);
-    return this.hero.tip(this.wand);
+  /** A calm screen: it rests on spread wings before the castle, its trail behind it. */
+  private rest() {
+    const step = 1 / 60;
+    for (let t = -WARM_UP; t <= 0; t += step) {
+      this.hold(CALM_PHASE + t / LAP);
+      this.trailFrom(step);
+    }
   }
 
-  /** Puts the avatar at her place on the lap, turned between the way she flies and the camera. */
-  private placeHero(t: number) {
-    const calm = this.calm;
-    const phase = t / LAP;
-    const { x, y, z } = fairyPath(phase);
-    const root = this.hero.root;
-    root.position.set(x, y - FAIRY_HEIGHT * 0.5, z);
-    // The way she flies: along the oval, anticlockwise seen from above.
-    const ahead = fairyPath(phase + 0.01);
-    const flying = Math.atan2(ahead.x - x, ahead.z - z);
-    const camera = this.camera.position;
-    const looking = Math.atan2(camera.x - x, camera.z - z);
-    const turn = Math.atan2(Math.sin(looking - flying), Math.cos(looking - flying));
-    // Leaning a little into her flight.
-    root.rotation.set(calm ? 0 : 0.15, flying + turn * TO_CAMERA, 0);
+  /** Holds the dragon at a point of its lap, turned a little to the camera. */
+  private hold(phase: number) {
+    const { x, y, z } = flightPath(phase);
+    const ahead = flightPath(phase + 0.01);
+    this.dragon.place(this.goal.set(x, y, z), Math.atan2(ahead.x - x, ahead.z - z) + 0.45);
+    this.dragon.animate(0, true);
+    this.dragon.root.updateMatrixWorld();
   }
 
-  /**
-   * Places everything for the clock `t`. On a calm screen `breath` (seconds) only swells the
-   * fairy's glow, very slowly; otherwise she flaps and the gems twinkle.
-   */
-  private pose(t: number, breath: number) {
+  /** Places everything but the dragon for the clock `t`; on a calm screen it all holds still. */
+  private pose(t: number) {
     const calm = this.calm;
     const phase = t / LAP;
-    const { x, y, z, lean } = fairyPath(phase);
-    const here = this.hero.loaded;
-    this.model.visible = !here;
-    this.placeHero(t);
-    this.hero.animate(t, calm, 0.6);
-    this.fairy.position.set(x, y, z);
-    this.fairy.rotation.set(0, 0, calm ? 0.12 : lean);
-    const flap = calm ? 0.55 : 0.55 + Math.sin(t * Math.PI * 2 * 5) * 0.55;
-    this.wings.forEach((wing, i) => (wing.rotation.y = (i % 2 ? -1 : 1) * flap));
-    const swell = calm
-      ? 1 + Math.sin(breath * 0.6) * 0.05
-      : 1 + Math.sin(t * Math.PI * 2 * 2.5) * 0.08;
-    // Behind the avatar the glow is a soft aura; round the little model it is her light.
-    this.halo.scale.setScalar((here ? 1 : 1.25) * swell);
-    this.halo.material.opacity = here ? 0.4 : 0.85;
-
     for (const gem of this.gems) {
       const shine = calm ? 0.35 : twinkle(phase * 2, gem.offset);
       gem.light.scale.setScalar(0.42 + shine * 0.5);
@@ -417,69 +361,6 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
       bloom.position.set(side * 1.75, 0.5, 1.05);
       this.island.add(bush, bloom);
     }
-  }
-
-  /**
-   * The tiny modelled fairy (a mint leaf dress, golden hair, a star wand) who stands in for the
-   * player's avatar until the avatar kit has loaded, with flapping wings and a warm glow.
-   */
-  private buildFairy(): Sprite {
-    const dress = new Mesh(
-      new ConeGeometry(0.15, 0.36, 8),
-      new MeshLambertMaterial({ color: '#9fe3c6' }),
-    );
-    const head = new Mesh(
-      new SphereGeometry(0.09, 10, 8),
-      new MeshLambertMaterial({ color: '#ffd9c2' }),
-    );
-    head.position.y = 0.25;
-    const hair = new Mesh(
-      new SphereGeometry(0.1, 10, 8, 0, Math.PI * 2, 0, 1.4),
-      new MeshLambertMaterial({ color: COLOURS.gold }),
-    );
-    hair.position.y = 0.265;
-    const wingGeometry = new PlaneGeometry(0.42, 0.42);
-    wingGeometry.translate(0.21, 0, 0);
-    const wingMaterial = new MeshBasicMaterial({
-      map: wingTexture(),
-      transparent: true,
-      depthWrite: false,
-      side: DoubleSide,
-    });
-    for (const side of [1, -1]) {
-      const wing = new Mesh(wingGeometry, wingMaterial);
-      wing.scale.x = side;
-      wing.position.set(0, 0.12, -0.05);
-      this.wings.push(wing);
-    }
-    const halo = new Sprite(
-      new SpriteMaterial({
-        map: this.glow,
-        color: '#fff2b0',
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-        blending: AdditiveBlending,
-      }),
-    );
-    halo.position.y = 0.1;
-    halo.renderOrder = -1;
-    const wand = new Mesh(
-      new CylinderGeometry(0.008, 0.008, 0.3, 5),
-      new MeshLambertMaterial({ color: '#c99a4b' }),
-    );
-    wand.position.set(0.16, 0.14, 0.04);
-    wand.rotation.z = -0.9;
-    const star = new Mesh(
-      new OctahedronGeometry(0.045, 0),
-      new MeshBasicMaterial({ color: COLOURS.gold }),
-    );
-    star.position.set(0.28, 0.23, 0.04);
-    this.model.add(dress, head, hair, wand, star, ...this.wings);
-    this.model.scale.setScalar(1.3);
-    this.fairy.add(halo);
-    this.fairy.add(this.model);
-    return halo;
   }
 
   /** A gem in each tower window and one above the arch, each with its own glow. */

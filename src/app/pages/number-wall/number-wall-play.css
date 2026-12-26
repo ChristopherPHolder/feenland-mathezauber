@@ -136,7 +136,7 @@
 .dust:disabled svg {
   opacity: 0.5;
 }
-/* Charged fairy dust: a glowing violet button that asks to be tapped. */
+/* Charged stardust: a glowing violet button that asks to be tapped. */
 .dust.ready {
   background: linear-gradient(135deg, var(--violet), var(--pink));
   color: var(--paper);
@@ -419,7 +419,7 @@ app-wall-reward {
   .scene {
     min-height: 220px;
   }
-  /* Only read out here: the gold brick shows the fix-up wall, the wand the fairy dust. */
+  /* Only read out here: the gold brick shows the fix-up wall, the wand the stardust. */
   .fix-up-tag,
   .dust-label {
     position: absolute;

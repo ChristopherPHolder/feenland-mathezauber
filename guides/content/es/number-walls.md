@@ -47,6 +47,6 @@ También hay algo que descubrir. Cambia de sitio los dos ladrillos de los extrem
 
 ## A jugar: Muros mágicos
 
-En nuestro juego [Muros mágicos](play:/adventure/number-wall) se construye el muro con un hada, mientras un trol espera su gema. Hay veinte niveles, desde dos ladrillos hasta el 10 hasta un muro de cinco pisos. Por el camino esperan ladrillos gemelos, un ladrillo equivocado que hay que encontrar y muros azules que multiplican. Tras un error, el juego recuerda la regla, nunca dice el número. [Aquí explicamos por qué](guide:why-no-answers).
+En nuestro juego [Muros mágicos](play:/adventure/number-wall) se construye el muro con un pequeño dragón, mientras un trol espera su gema. Hay veinte niveles, desde dos ladrillos hasta el 10 hasta un muro de cinco pisos. Por el camino esperan ladrillos gemelos, un ladrillo equivocado que hay que encontrar y muros azules que multiplican. Tras un error, el juego recuerda la regla, nunca dice el número. [Aquí explicamos por qué](guide:why-no-answers).
 
 Si lo que frena es sumar pasando por el 10, practicad eso primero: [sumas y restas pasando por el 10](guide:crossing-ten).
