@@ -76,13 +76,20 @@ export function flow(circuit: Circuit): Flow {
   const size = Math.max(plus, minus, ...ends.flat()) + 1;
   // Every place has a height between 1 at + and 0 at −; it is the mean of the places its lamps lead to.
   const height: number[] = Array.from({ length: size }, (_, at) => (at === plus ? 1 : 0));
-  for (let round = 0; round < 400; round++)
-    for (let at = 0; at < size; at++) {
-      if (at === plus || at === minus) continue;
-      const next = ends.flatMap(([a, b]) => (a === b ? [] : a === at ? [b] : b === at ? [a] : []));
-      // A dead end takes the height of its only neighbour, so nothing flows there.
-      if (next.length) height[at] = next.reduce((sum, to) => sum + height[to]!, 0) / next.length;
+  // A dead end takes the height of its only neighbour, so nothing flows there.
+  const near = height.flatMap((_, at) => {
+    if (at === plus || at === minus) return [];
+    const next = ends.flatMap(([a, b]) => (a === b ? [] : a === at ? [b] : b === at ? [a] : []));
+    return next.length ? [{ at, next }] : [];
+  });
+  for (let round = 0, moved = 1; round < 400 && moved > 1e-9; round++) {
+    moved = 0;
+    for (const { at, next } of near) {
+      const now = next.reduce((sum, to) => sum + height[to]!, 0) / next.length;
+      moved = Math.max(moved, Math.abs(now - height[at]!));
+      height[at] = now;
     }
+  }
   const glow: Record<number, number> = { ...dark };
   const turns: Record<number, -1 | 0 | 1> = { ...dark };
   lamps.forEach((n, i) => {

@@ -443,7 +443,7 @@ function spareIn(
   const joined = (a: string, b: string) =>
     base.cables.some((one) => (one.a === a && one.b === b) || (one.a === b && one.b === a));
   const pairs = feet.flatMap((a, n) => feet.slice(n + 1).map((b) => cable(a, b)));
-  const good = shuffle(random, pairs).filter(({ a, b }) => {
+  const good = ({ a, b }: Cable) => {
     if (joined(a, b)) return false;
     const cables = [...base.cables, cable(a, b)];
     const now = circuitOf(plan, undefined, { cables });
@@ -451,13 +451,18 @@ function spareIn(
     return base.cables.every(
       (_, gone) => !isWell({ ...now, cables: cables.filter((__, n) => n !== gone) }),
     );
-  });
-  const clear = good.filter((extra) => {
+  };
+  const clear = (extra: Cable) => {
     const ways = [...base.cables, extra].map(({ a, b }) => bowOf(plan, a, b));
     return ways.every((_, n) => clearOf(plan, ways, n).room >= CLEAR);
-  });
+  };
   const used = before.flatMap((task) => (task.kind === 'spare' ? [task.cables[task.at]!] : []));
-  const extra = clear.find((one) => !used.some((was) => same(was, one))) ?? clear[0]!;
+  // Those that were there before come last. Measuring takes long, so only until one is found.
+  const mixed = shuffle(random, pairs);
+  const seen = (one: Cable) => used.some((was) => same(was, one));
+  const extra = [...mixed.filter((one) => !seen(one)), ...mixed.filter(seen)].find(
+    (one) => good(one) && clear(one),
+  )!;
   const cables = shuffle(random, [...base.cables, extra]);
   return { ...base, kind: 'spare', does, cables, at: cables.indexOf(extra) };
 }
