@@ -60,6 +60,7 @@ import { VoltRoute } from './pages/volt/volt-route';
 import { HotelRoute } from './pages/hotel/hotel-route';
 import { MuseumRoute } from './pages/museum/museum-route';
 import { PaintRoute } from './pages/paint/paint-route';
+import { MazeRoute } from './pages/maze/maze-route';
 import { CogRoute } from './pages/cogs/cog-route';
 import { TubRoute } from './pages/tub/tub-route';
 import { RayRoute } from './pages/ray/ray-route';
@@ -682,6 +683,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: PaintRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^maze-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: MazeRoute,
   },
   {
     matcher: (segments) =>

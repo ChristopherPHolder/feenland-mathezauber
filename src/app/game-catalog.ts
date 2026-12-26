@@ -97,6 +97,8 @@ import { rayLevels } from './pages/ray/ray-levels';
 import { RayScores } from './pages/ray/ray-scores';
 import { paintLevels } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';
+import { mazeLevels } from './pages/maze/maze-levels';
+import { MazeScores } from './pages/maze/maze-scores';
 import { hotelLevels } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';
 import { museumLevels } from './pages/museum/museum-levels';
@@ -357,6 +359,13 @@ export const worlds: readonly World[] = [
         description: 'paintChapterHelp',
         emblem: '🖌️',
         levels: paintLevels,
+      },
+      {
+        id: 'wandering-library',
+        title: 'mazeChapter',
+        description: 'mazeChapterHelp',
+        emblem: '📚',
+        levels: mazeLevels,
       },
       {
         id: 'glass-workshop',
@@ -643,6 +652,7 @@ export function provideLevelBests(): Provider {
       inject(VoltScores).best,
       inject(HotelScores).best,
       inject(PaintScores).best,
+      inject(MazeScores).best,
       inject(RayScores).best,
       inject(CogScores).best,
       inject(TubScores).best,

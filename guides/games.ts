@@ -640,6 +640,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'maze-1',
+    'mazeChapter',
+    [
+      'Die wandernde Bibliothek',
+      'The Wandering Library',
+      'La bibliothèque baladeuse',
+      'La biblioteca andante',
+    ],
+    [
+      'vorausdenken: sich vorstellen, wo nach einem Zug alles liegt, bevor man ihn macht, und einen ersten Zug finden, der den zweiten vorbereitet',
+      'thinking ahead: picturing where everything will be after a move before making it, and finding a first move that gets the second one ready',
+      'penser à l’avance : imaginer où tout se trouvera après un coup avant de le jouer, et trouver un premier coup qui prépare le deuxième',
+      'pensar por adelantado: imaginar dónde estará todo después de una jugada antes de hacerla, y encontrar una primera jugada que prepare la segunda',
+    ],
+  ),
+  game(
     'paint-1',
     'paintChapter',
     ['Frisch gestrichen!', 'Wet Paint!', 'Peinture fraîche !', '¡Recién pintado!'],

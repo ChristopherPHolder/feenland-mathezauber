@@ -63,6 +63,8 @@ import { TOTAL_STAGES as RAY_ANIMALS } from './pages/ray/ray-levels';
 import { RayScores } from './pages/ray/ray-scores';
 import { TOTAL_STAGES as PAINT_POTS } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';
+import { TOTAL_STAGES as LIBRARY_BOOKS } from './pages/maze/maze-levels';
+import { MazeScores } from './pages/maze/maze-scores';
 import { TOTAL_STAGES as HOTEL_GUESTS } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';
 import { TOTAL_STAGES as MUSEUM_BONES } from './pages/museum/museum-levels';
@@ -127,6 +129,7 @@ export function gameCollections(): readonly GameCollection[] {
   const volt = inject(VoltScores);
   const hotel = inject(HotelScores);
   const paint = inject(PaintScores);
+  const maze = inject(MazeScores);
   const ray = inject(RayScores);
   const cog = inject(CogScores);
   const tub = inject(TubScores);
@@ -210,6 +213,7 @@ export function gameCollections(): readonly GameCollection[] {
     'bathtub-harbour': { have: () => tub.found().length, total: TUB_THINGS },
     'sunbeam-palace': { have: () => ray.found().length, total: RAY_ANIMALS },
     'wet-paint': { have: () => paint.found().length, total: PAINT_POTS },
+    'wandering-library': { have: () => maze.found().length, total: LIBRARY_BOOKS },
     'ghost-hotel': { have: () => hotel.found().length, total: HOTEL_GUESTS },
     'time-museum': { have: () => museum.found().length, total: MUSEUM_BONES },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },

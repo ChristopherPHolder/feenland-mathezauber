@@ -41,6 +41,7 @@ const ROWS: Readonly<Record<string, readonly [game: string, heading: string | nu
   museum: ['time-museum', 'albumRow'],
   hotel: ['ghost-hotel', 'albumRow'],
   paint: ['wet-paint', 'albumRow'],
+  maze: ['wandering-library', 'albumRow'],
   ray: ['sunbeam-palace', 'albumRow'],
   cogs: ['music-box', 'albumRow'],
   tub: ['bathtub-harbour', 'albumRow'],
