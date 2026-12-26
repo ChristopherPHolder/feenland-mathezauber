@@ -244,3 +244,30 @@ export function cloudFit(top: number, heads: number): { y: number; scale: number
   const scale = Math.max(CLOUD_SMALLEST, Math.min(1, room / (CLOUD_REACH.up + CLOUD_REACH.down)));
   return { y: Math.min(CLOUD_HIGH, ceiling - CLOUD_REACH.up * scale), scale };
 }
+
+/** The river over its usual level: just before the rain, in the rain, and in front of the dam. */
+export const FLOOD = { full: 0.86, rain: 1, dam: 0.2, over: 0.13 } as const;
+
+/** The timer (1 to 0, null without one) and whether the cloud is there. */
+export interface Flooding {
+  readonly timer: number | null;
+  readonly raining: boolean;
+}
+
+/**
+ * How high the river stands over its usual level behind Benno's dam. It climbs the bridge's posts
+ * as steadily as the time runs, and always stays under the deck.
+ */
+export function riverLevel({ timer, raining }: Flooding): number {
+  if (raining) return FLOOD.rain;
+  return timer === null ? 0 : FLOOD.full * (1 - Math.max(0, Math.min(1, timer)));
+}
+
+/**
+ * The water in front of the dam for a river `level` high: it stays below the bench's top until
+ * the rain, which washes a finger's breadth over it, under the log.
+ */
+export function damLevel(level: number): number {
+  const { full, rain, dam, over } = FLOOD;
+  return (dam * Math.min(level, full)) / full + (over * Math.max(0, level - full)) / (rain - full);
+}

@@ -8,7 +8,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   type MeshStandardMaterial,
-  type Object3D,
   Quaternion,
   RingGeometry,
   type Scene,
@@ -18,9 +17,9 @@ import { approach, clamp01, easeOut, easeOutBack } from '../../shared/three/moti
 import { ParticleShape, type ParticleSystem } from '../../shared/three/particles';
 import { Rain } from './bridge-fx';
 import { type Kit, TONES } from './bridge-models';
+import type { BridgeRiver } from './bridge-river';
+import { riverLevel } from './bridge-world-plan';
 
-/** How far the river rises: with the clouds, in the gusts before the rain, and in the rain. */
-export const FLOOD = { clouds: 0.03, gusts: 0.06, rain: 0.12 } as const;
 /** How hard it rains all over the river, next to the shower under Benno's cloud. */
 const DOWNPOUR = 150;
 const RINGS = 40;
@@ -47,16 +46,10 @@ export interface Weather {
 export const gustiness = ({ timer, raining }: Pick<Weather, 'timer' | 'raining'>): number =>
   raining || timer === null ? 0 : clamp01((0.25 - timer) / 0.2);
 
-/** How high the river stands over its usual level. */
-export function riverLevel(weather: Pick<Weather, 'timer' | 'raining'>): number {
-  const { timer, raining } = weather;
-  if (raining) return FLOOD.clouds + FLOOD.gusts + FLOOD.rain;
-  return timer === null ? 0 : FLOOD.clouds * (1 - timer) + FLOOD.gusts * gustiness(weather);
-}
-
 /**
- * What the weather does to the whole river, not only under Benno's cloud: the light fades, gusts
- * bend the reeds and chase leaves over the water, and the river rises. When the cloud is there it
+ * What the weather does to the whole river, not only under Benno's cloud: the light fades and the
+ * river climbs the bridge's posts from start to end, and at the end gusts bend the reeds and chase
+ * leaves over the water. When the cloud is there it
  * pours, rings spread on the water, and Benno puts a lily leaf on his head. A mended gap brings
  * the sun back and lets the river fall.
  */
@@ -96,8 +89,8 @@ export class BridgeStorm {
     private readonly scene: Scene,
     private readonly sun: DirectionalLight,
     private readonly fill: AmbientLight,
-    /** Everything that floats on the river, and its colour. */
-    private readonly river: readonly Object3D[],
+    /** The river that rises, and its colour. */
+    private readonly river: Pick<BridgeRiver, 'rise'>,
     private readonly water: MeshStandardMaterial,
     /** Bunches of reeds; each bends as one. */
     private readonly reeds: readonly Mesh[],
@@ -136,7 +129,7 @@ export class BridgeStorm {
 
     const swell = calm ? 0 : (Math.sin(t * 3.1) + Math.sin(t * 5.3)) * 0.012 * (gusts + wet);
     this.level = ease(this.level, riverLevel(weather), 1.6);
-    for (const part of this.river) part.position.y = this.level + swell;
+    this.river.rise(this.level, swell, t, edge, calm);
 
     // The reeds stand in the ground, so a gust leans them over from the foot up.
     this.reeds.forEach((bunch, nr) => {
@@ -161,7 +154,8 @@ export class BridgeStorm {
       this.blowLeaf(edge);
     }
   }
-  private level = 0;
+  /** How high the river stands now. */
+  level = 0;
 
   private moveRings(t: number, much: number, edge: number) {
     const count = Math.round(RINGS * clamp01(much));

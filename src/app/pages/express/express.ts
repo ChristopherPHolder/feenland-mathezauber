@@ -369,7 +369,8 @@ export class Express {
       picked,
       riding: this.riding(),
       clock: this.timed() && this.clockTotal() > 0 && !this.riding() ? this.clockShare() : null,
-      late: round.late && !this.riding(),
+      // Switched off, the clock takes its evening along.
+      late: this.timed() && round.late && !this.riding(),
       timed: this.timed(),
       steam: this.steam(),
       big: this.big(),
@@ -1093,7 +1094,7 @@ export class Express {
       if (round.comebackOf.includes(round.index)) return this.t('statusBack');
       return this.t(this.freight() ? 'statusSquare' : 'statusFit');
     }
-    return round.late && !round.note ? this.t('statusLate') : '';
+    return this.timed() && round.late && !round.note ? this.t('statusLate') : '';
   });
 
   // ---- Helpers -------------------------------------------------------------------------------------------------

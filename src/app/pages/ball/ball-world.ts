@@ -12,7 +12,7 @@ import {
   Vector3,
 } from 'three';
 import { aimFarCamera } from '../../shared/three/far-camera';
-import { clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { clamp01, easeOutBack, EventCounter } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
@@ -29,17 +29,10 @@ import {
   SITTING,
   type Spot,
 } from './ball-layout';
-import { HEDGE, LAMP, LIGHT, MOONLIGHT, SKY, WING } from './ball-looks';
+import { GLOW_WORM, HEDGE, LAMP, LIGHT, MOONLIGHT, SKY, WING } from './ball-looks';
 import { ButterflyModel, made, makeMoon, NoxModel } from './ball-models';
-import {
-  cloudBits,
-  flowerBits,
-  hedgeBits,
-  lampBits,
-  leavesBits,
-  spotBits,
-  starBits,
-} from './ball-things';
+import { flowerBits, hedgeBits, lampBits, leavesBits, spotBits, starBits } from './ball-things';
+import { NightWeather } from './ball-weather';
 import { keyOf, type Wing } from './ball-wings';
 
 export interface BallState {
@@ -55,14 +48,14 @@ const Z = {
   sky: -7,
   stars: -6.5,
   moon: -4,
-  cloud: -2.4,
+  /** Behind the lanterns and the places on the floor. */
+  cloud: -3.8,
+  lights: -0.5,
   hedge: -1,
   flower: 0,
   sit: 0.24,
   fly: 1.1,
 };
-/** A cloud comes over the moon, stays, and goes on. */
-const COVERED = 1.6;
 const STARS = { wide: 34, high: 12 } as const;
 
 interface Guest {
@@ -109,7 +102,7 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
   private readonly stars: Mesh;
   private readonly halo: Mesh;
   private readonly moon: Mesh;
-  private readonly cloud: Mesh;
+  private readonly weather: NightWeather;
   private readonly hedge = new Group();
   /** Flowers, lanterns and rings of this layout. */
   private readonly garden = new Group();
@@ -122,7 +115,7 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
   private rings: Mesh[] = [];
   private lamps: { off: Mesh; me: Mesh; nox: Mesh; halo: Mesh; lit: number }[] = [];
   private readonly materials: Readonly<
-    Record<'help' | 'cursor' | 'moon' | 'me' | 'nox', MeshBasicMaterial>
+    Record<'help' | 'cursor' | 'moon' | 'me' | 'nox' | 'worm' | 'sky' | 'stars', MeshBasicMaterial>
   >;
   private state?: BallState;
   private at?: BallLayout;
@@ -169,11 +162,9 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
       moon: shine(MOONLIGHT.glow, 0.75),
       me: shine(LAMP.me, 0.8),
       nox: shine(LAMP.nox, 0.8),
-    };
-    const own = (key: string, bits: Parameters<typeof made>[2]) => {
-      const mesh = made(kit, key, bits);
-      mesh.material = this.light;
-      return mesh;
+      worm: shine(GLOW_WORM, 0.9),
+      sky: new MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+      stars: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true }),
     };
     this.sky = new Mesh(
       kit.shape('sky', () => {
@@ -189,20 +180,21 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
         );
         return sheet;
       }),
-      this.light,
+      this.materials.sky,
     );
-    this.stars = own('stars', () => starBits(STARS.wide, STARS.high));
+    this.stars = made(kit, 'stars', () => starBits(STARS.wide, STARS.high));
+    this.stars.material = this.materials.stars;
     this.halo = new Mesh(haloOf(kit), this.materials.moon);
     this.halo.scale.setScalar(MOON * 2.6);
     this.moon = makeMoon(kit);
     this.moon.material = this.light;
     this.moon.scale.set(MOON, MOON, 1);
-    this.cloud = made(kit, 'cloud', () => cloudBits);
     this.halo.position.z = Z.moon - 0.3;
     this.moon.position.z = Z.moon;
     this.nox = new NoxModel(kit);
     this.noxHalo = new Mesh(haloOf(kit), this.materials.nox);
-    night.add(this.sky, this.stars, this.halo, this.moon, this.cloud, this.hedge, this.garden);
+    night.add(this.sky, this.stars, this.halo, this.moon, this.hedge, this.garden);
+    this.weather = new NightWeather(kit, night, haloOf(kit), this.materials.worm, Z);
     night.add(this.nox.root, this.noxHalo, this.spray);
     scene.add(new HemisphereLight('#e9e6ff', '#8b86c9', 1.9), night);
   }
@@ -239,6 +231,7 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
       { width, height, scale: at.cell, cx: at.cx, cy: at.cy },
       { pitch: PITCH, distance: DISTANCE },
     );
+    this.weather.settle(at);
     // The night goes on beyond the scene, behind the header and the desk.
     const { left, right, top, bottom } = this.around;
     const wide = (width + left + right + 240) / at.cell;
@@ -414,7 +407,8 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
     const { frame } = state;
     for (const [key, guest] of this.guests) this.flutter(key, guest, frame, dt, t);
     this.flowerbed(frame, t);
-    this.weather(frame, at, t);
+    this.weather.update(frame.near, t - this.cloudAt, at, dt, t, this.calm);
+    this.moonlight(t);
     this.owl(frame, at, t);
     this.lights(at, t);
     this.spray.update(dt);
@@ -478,32 +472,13 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
     this.materials.help.opacity = calm ? 0.9 : 0.78 + Math.sin(t * 5) * 0.2;
   }
 
-  /** The cloud comes nearer while the clock runs. When it is there it covers the moon. */
-  private weather({ near, mood }: BallFrame, at: BallLayout, t: number) {
-    const { calm, cloud, sun } = this;
-    const since = t - this.cloudAt;
-    const left = -at.cx / at.cell - 2.6;
-    const start = Math.max(-6.5, left);
-    let covered = 0;
-    if (since < COVERED && !calm) {
-      const s = since / COVERED;
-      covered = Math.sin(s * Math.PI);
-      cloud.position.x = -1.1 + smooth(s) * 1.1 + Math.max(0, s - 0.6) * 14;
-      cloud.visible = true;
-    } else {
-      const share = near === null || mood === 'party' ? 0 : near;
-      cloud.visible = near !== null && mood !== 'party';
-      cloud.position.x = start + (-1.9 - start) * share;
-      covered = smooth((share - 0.7) / 0.3) * 0.3;
-    }
-    cloud.position.y = 0.15 + (calm ? 0 : Math.sin(t * 0.7) * 0.06);
-    cloud.position.z = Z.cloud;
-    cloud.scale.setScalar(since < COVERED ? 1.5 : 1.05);
-    sun.intensity = 2 - covered * 1.5;
-    this.fill.intensity = 0.7 - covered * 0.4;
-    this.materials.moon.opacity =
-      (0.75 + (calm ? 0 : Math.sin(t * 0.9) * 0.06)) * (1 - covered * 0.7);
-    this.moon.position.y = 0;
+  /** Under the cloud the sky gets darker and the stars go. The garden stays as light as it was. */
+  private moonlight(t: number) {
+    const { calm, materials } = this;
+    const { dark } = this.weather;
+    materials.moon.opacity = (0.75 + (calm ? 0 : Math.sin(t * 0.9) * 0.06)) * (1 - dark);
+    materials.stars.opacity = 1 - dark * 0.8;
+    materials.sky.color.setScalar(1 - dark * 0.35);
     this.stars.position.x += calm ? 0 : Math.sin(t * 0.05) * 0.0002;
   }
 
@@ -537,8 +512,8 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
       );
     });
     if (calm || t < this.nextFly) return;
-    // Fireflies over the hedge.
-    this.nextFly = t + 0.42;
+    // Fireflies over the hedge: fewer and fewer when the moon goes.
+    this.nextFly = t + 0.42 / Math.max(0.12, 1 - this.weather.dark);
     const wide = this.width / at.cell;
     const spec = this.spray.spec.reset();
     spec.life = 4.5;
@@ -588,6 +563,7 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
   override dispose() {
     super.dispose();
     this.spray.dispose();
+    this.weather.dispose();
     this.light.dispose();
     for (const material of Object.values(this.materials)) material.dispose();
     this.kit.dispose();

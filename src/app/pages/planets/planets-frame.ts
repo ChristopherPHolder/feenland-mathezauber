@@ -37,7 +37,7 @@ export interface PlanetsFrame {
   readonly rocket: Planet | null;
   readonly flights: number;
   readonly hit: boolean;
-  /** How near the comet is, from 0 to 1; null without a timer. */
+  /** How near the comet is, from 0 to 1; null without a timer, and when it has been here. */
   readonly near: number | null;
   readonly mood: 'look' | 'play' | 'done' | 'party';
 }

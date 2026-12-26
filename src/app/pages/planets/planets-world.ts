@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three';
 import { aimFarCamera } from '../../shared/three/far-camera';
-import { approach, clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
@@ -34,12 +34,13 @@ import {
   makeRocket,
   makeShine,
   makeStars,
-  makeZip,
   PathLine,
   PlanetParts,
 } from './planets-models';
 import { paintSky } from './planets-paint';
 import { type Body, EARTHS, pathOf, type Planet, PLANETS, YEAR_DAYS } from './planets-sky';
+
+import { type CometBox, CometFlight } from './planets-comet';
 
 export interface PlanetsState {
   readonly frame: PlanetsFrame;
@@ -102,11 +103,12 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
   private readonly belt = makeBelt(this.kit, ROCKS);
   private readonly moon: Mesh;
   private readonly rocket = makeRocket(this.kit);
-  private readonly zip = makeZip(this.kit, this.parts.glow);
+  private readonly comet = new CometFlight(this.scene, this.kit, this.parts.glow, this.fx);
   private readonly hemisphere = new HemisphereLight('#f2ecff', '#7d74c8', 1.5);
   private readonly sky = new Group();
   private state?: PlanetsState;
   private sized = false;
+  private box: CometBox = { width: 0, height: 0, unit: SCALE, timed: false };
   private near: SkyLayout | null = null;
   private far: SkyLayout | null = null;
   private row: SizeLayout | null = null;
@@ -121,7 +123,6 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
   private flightFrom: Planet | null = null;
   private rocketAt: Planet | null = null;
   private doneAt = NEVER;
-  private comes = 0;
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
   private readonly e = new Euler();
@@ -153,7 +154,7 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
     this.sky.add(this.shine, this.star.root, this.belt, this.moon, ...this.lines);
     this.star.root.visible = true;
     scene.add(this.hemisphere, ...this.stars, this.sky, ...this.marks, ...this.rings);
-    scene.add(this.rocket.root, this.zip, this.fx);
+    scene.add(this.rocket.root, this.fx);
   }
 
   protected override layout() {
@@ -182,6 +183,8 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
       { width, height, scale: SCALE, cx: width / 2, cy: height / 2 },
       { pitch: 0, distance: DISTANCE },
     );
+    this.box = { width, height, unit: SCALE, timed };
+    this.comet.settle(frame, this.box);
     if (frame.kind === 'sky') {
       this.near = skyLayout(width, height, frame.seats.length, { timed });
       this.far = wideLayout(this.near, timed ? trackInset(height) : 0);
@@ -294,7 +297,7 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
     for (const actor of this.actors.values()) this.act(actor, frame, dt, t);
     this.empty(frame, t);
     this.fly(frame, dt, t);
-    this.comet(frame, dt, t);
+    this.comet.update(frame, t - this.sweepAt, this.box, dt, t, this.calm);
     this.fx.update(dt);
   }
 
@@ -534,58 +537,8 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
     this.fx.emit(x + Math.sin(root.rotation.z) * tall * 0.5, y - tall * 0.5, 2.2, 0, -0.3, 0);
   }
 
-  // ---- The comet -----------------------------------------------------------------------------------------
-
-  private comet({ look, near, mood }: PlanetsFrame, dt: number, t: number) {
-    const { zip, calm } = this;
-    const [w, h] = [this.width / SCALE, this.height / SCALE];
-    const size = Math.max(0.62, Math.min(1.15, Math.min(w, h) * 0.13));
-    const since = t - this.sweepAt;
-    zip.scale.set(-size, size, size);
-    if (since < SWEEP && !calm) {
-      // Right through the middle, from the upper right to the lower left.
-      const way = since / (SWEEP * 0.8);
-      zip.visible = way < 1.25;
-      zip.position.set(w * (0.62 - way * 1.35), h * (0.42 - way * 0.82), 5);
-      zip.rotation.z = 0.55;
-      // Mirrored: it is made to fly to the right, and here it comes the other way.
-      zip.scale.set(-size * 1.7, size * 1.7, size * 1.7);
-      this.trail(zip.position, dt, t);
-      this.comes = 0;
-      return;
-    }
-    // It lurks in the upper corner, and comes closer with the time.
-    const wants = look ? 0.7 : mood === 'play' && near !== null ? near : 0;
-    this.comes = calm ? wants : approach(this.comes, wants, 2.5, dt);
-    zip.visible = look || this.comes > 0.02;
-    if (!zip.visible) return;
-    const inset = this.state!.timed ? trackInset(this.height) / SCALE : 0;
-    const bob = calm ? 0 : Math.sin(t * 2.6) * 0.07;
-    // Its nose looks round the edge of the picture first.
-    zip.position.set(
-      w / 2 + size * 0.5 - this.comes * size * 1.35,
-      h / 2 - inset - size * (look ? 0.75 : 0.85) + bob,
-      4,
-    );
-    const hurry = near !== null && near > 0.75 && !calm ? Math.sin(t * 34) * 0.05 : 0;
-    zip.rotation.z = 0.25 + hurry;
-  }
-
   // ---- Sparkles --------------------------------------------------------------------------------------------
 
-  private trail({ x, y, z }: Vector3, dt: number, t: number) {
-    if (Math.floor(t * 50) === Math.floor((t - dt) * 50)) return;
-    const spec = this.fx.spec.reset();
-    spec.shape = ParticleShape.Sparkle;
-    spec.life = 0.9;
-    spec.size = 0.42;
-    spec.cover = 0.1;
-    for (let n = 0; n < 3; n++) {
-      spec.color.set(n ? '#bff0ff' : '#fff6c8');
-      const off = Math.sin(t * 90 + n * 2) * 0.7;
-      this.fx.emit(x + off, y + Math.cos(t * 70 + n) * 0.6, z - 0.5, 1 + off, 0.8, 0);
-    }
-  }
   private sparkle({ x, y }: Vector3, body: Body) {
     const spec = this.fx.spec.reset();
     spec.shape = ParticleShape.Sparkle;

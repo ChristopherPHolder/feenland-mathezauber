@@ -31,6 +31,7 @@ import {
   stepX,
   viewFor,
 } from './bridge-layout';
+import { riverLevel } from './bridge-world-plan';
 
 /** Where the bench's top begins behind the log and ends in front of it, in world z. */
 const BENCH = { back: 0.7, front: 2.5 } as const;
@@ -40,6 +41,13 @@ const FAR_BANK = -9;
 const QUEUE = [0.75, 1.65, 2.35] as const;
 /** Pixels the queue keeps clear of the gap's edge, so the gap ruler's end cap covers no nose. */
 const QUEUE_CLEAR = 8;
+/** Mother duck and her three, how far behind her each swims and how big each is. */
+const DUCKS = [
+  { back: 0, size: 0.8 },
+  { back: 0.72, size: 0.45 },
+  { back: 1.15, size: 0.42 },
+  { back: 1.56, size: 0.4 },
+] as const;
 /** The lodge with its string of lanterns, and the rain cloud, in their own drawing units. */
 const LODGE_HEIGHT = 58;
 const CLOUD = { top: 30, height: 42 } as const;
@@ -163,6 +171,8 @@ export class BridgeScene {
     const deckTop = at(0, DECK.top, DECK.front).y;
     const deckBottom = at(0, DECK.top - 2 * DECK.radius, DECK.front).y;
     const waterAtDeck = at(0, 0, DECK.front).y;
+    // The river climbs the posts as the time runs out.
+    const rise = waterAtDeck - at(0, riverLevel(frame), DECK.front).y;
     const after = frame.after ?? 0;
     const pieces = frame.pieces ?? 1;
     const whole = frame.placed + frame.length + after;
@@ -207,7 +217,16 @@ export class BridgeScene {
       unit,
       deckUnit,
       shore,
-      water: { top: shore, height: Math.max(0, h - shore) },
+      // Longer than it needs to be, so there is still water below when it has risen.
+      water: { top: shore, height: Math.max(0, h - shore) * 1.6 },
+      rise,
+      /** The water in front of the posts, and the ducks on it. */
+      flood: { top: waterAtDeck, height: Math.max(0, benchBack - waterAtDeck) * 3 },
+      ducks: DUCKS.map(({ back, size }) => ({
+        x: w * 0.8 + back * unit,
+        y: at(0, 0, DECK.front + 0.45).y,
+        scale: (unit * size) / 40,
+      })),
       bench: { back: benchBack, front: benchFront, height: Math.max(0, h - benchFront) },
       log: {
         left: logLeft,

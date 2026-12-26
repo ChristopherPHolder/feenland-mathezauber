@@ -38,7 +38,7 @@ const en = {
   start: 'Dive!',
   paceTitle: 'Do you want a bubble?',
   paceHelp:
-    'A bubble rises to the surface. If you are done before it pops, you get a bonus. If it pops, you just carry on.',
+    'A whale comes swimming with a big bubble. If you are done before it pops, you get a bonus. If it pops, you just carry on.',
   paceOff: 'No bubble',
   paceRelaxed: 'Gentle',
   paceNormal: 'Normal',
@@ -266,7 +266,7 @@ const de: Messages = {
   start: 'Abtauchen!',
   paceTitle: 'Möchtest du eine Luftblase?',
   paceHelp:
-    'Eine Luftblase steigt nach oben. Bist du fertig, bevor sie platzt, bekommst du einen Bonus. Platzt sie, machst du einfach weiter.',
+    'Ein Wal kommt mit einer großen Luftblase angeschwommen. Bist du fertig, bevor sie platzt, bekommst du einen Bonus. Platzt sie, machst du einfach weiter.',
   paceOff: 'Keine Blase',
   paceRelaxed: 'Gemütlich',
   paceNormal: 'Normal',
@@ -494,7 +494,7 @@ const es: Messages = {
   start: '¡A bucear!',
   paceTitle: '¿Quieres una burbuja?',
   paceHelp:
-    'Una burbuja sube a la superficie. Si terminas antes de que explote, ganas un premio extra. Si explota, tú sigues.',
+    'Una ballena se acerca nadando con una gran burbuja. Si terminas antes de que explote, ganas un premio extra. Si explota, tú sigues.',
   paceOff: 'Sin burbuja',
   paceRelaxed: 'Tranquilo',
   paceNormal: 'Normal',
@@ -722,7 +722,7 @@ const fr: Messages = {
   start: 'On plonge !',
   paceTitle: 'Veux-tu une bulle ?',
   paceHelp:
-    'Une bulle monte vers la surface. Si tu finis avant qu’elle éclate, tu gagnes un bonus. Si elle éclate, tu continues, c’est tout.',
+    'Une baleine arrive avec une grosse bulle. Si tu finis avant que la bulle éclate, tu gagnes un bonus. Si elle éclate, tu continues, c’est tout.',
   paceOff: 'Sans bulle',
   paceRelaxed: 'Tranquille',
   paceNormal: 'Normal',

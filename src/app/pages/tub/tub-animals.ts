@@ -197,3 +197,10 @@ export function sharkBits(fin = false): readonly Bit[] {
     ball('#e0a51f', -0.08, -1.12, 0.24, 0.18, { z: 0.24, deep: 0.05 }),
   ];
 }
+/** It has been in the foam: a hat for the shark. */
+export const hatBits = (): readonly Bit[] => [
+  // A darker edge: white foam in front of white foam would not be seen.
+  ...HAT.map(([x, y, r]) => ball('#6fa3cf', x, -y, r * 2 + 0.13, r * 2 + 0.13, { z: 0.02, deep: 0.04 })), // prettier-ignore
+  ...HAT.map(([x, y, r], n) => ball(n % 3 ? WHITE! : '#e3f3fd', x, -y, r * 2, r * 2, { z: 0.08, deep: r })), // prettier-ignore
+];
+const HAT = [[0.06, 0.86, 0.23], [0.62, 0.78, 0.22], [0.34, 0.88, 0.27], [0.2, 1.1, 0.23], [0.48, 1.08, 0.21], [0.34, 1.32, 0.17]] as const; // prettier-ignore

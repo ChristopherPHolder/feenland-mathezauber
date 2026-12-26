@@ -62,13 +62,3 @@ export const CHAIN: readonly (readonly [along: number, up: number])[] = Array.fr
   { length: 7 },
   (_, n) => [n / 6, 0.62 + Math.sin((n / 6) * Math.PI) * 0.16],
 );
-/** Bites the snail takes out of the front edge: where, and how big. */
-export function bitesOf({ cols, rows }: Grid): readonly (readonly [number, number, number])[] {
-  const x = -cols / 2 + 1.1;
-  const z = rows / 2 + RIM + 0.04;
-  return [
-    [x - 0.36, z, 0.27],
-    [x, z + 0.02, 0.32],
-    [x + 0.38, z, 0.26],
-  ];
-}

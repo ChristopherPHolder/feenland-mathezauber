@@ -364,13 +364,16 @@ export function makeZip(kit: Kit, glow: CanvasTexture) {
     [1.05, 3.4, '#4fb4ff', 0.5],
     [0.7, 2.4, '#d6f6ff', 0.65],
   ] as const) {
-    const veil = new Sprite(
-      new SpriteMaterial({
+    // Not a sprite: it has to turn with the way it flies.
+    const veil = new Mesh(
+      kit.plane,
+      new MeshBasicMaterial({
         map: glow,
         color,
         opacity,
         transparent: true,
         depthWrite: false,
+        side: DoubleSide,
         blending: AdditiveBlending,
       }),
     );

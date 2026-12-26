@@ -384,7 +384,14 @@ export class TurtleLandGame {
   protected readonly view = computed<TurtleState>(() => ({
     frame: this.frame(),
     timed: this.timed(),
+    gull: this.gullGone(),
   }));
+  /** How near the gull is; null when she has been, or while no clock runs. */
+  private readonly gullGone = computed(() => {
+    const { phase, gone } = this.round();
+    const flies = this.timed() && phase === 'build' && !gone && this.gull.total() > 0;
+    return flies ? 1 - this.gullShare() : null;
+  });
   protected readonly loadWorld = earlyWorld<TurtleState>(() =>
     import('./turtle-world').then((m) => m.TurtleWorld),
   );

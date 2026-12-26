@@ -285,8 +285,14 @@ export class PickyMonsters {
   /** The place under a mouse. */
   private readonly hover = signal<number | null>(null);
 
+  /** How near the bell is. While somebody eats or a slip is looked at, they stay as hungry. */
+  private readonly hunger = computed(() => {
+    const { phase, late } = this.round();
+    const waits = phase !== 'guessed' && phase !== 'party' && !late;
+    return this.timed() && waits && this.clock.total() > 0 ? 1 - this.timeShare() : null;
+  });
   protected readonly frame = computed<PickyFrame>(() => {
-    const { number, play, phase, meal, chosen, help, bells, late, seats } = this.round();
+    const { number, play, phase, meal, chosen, help, bells, seats } = this.round();
     const { task, table } = play;
     // With two it is to be seen whose turn it is.
     const turn = phase === 'guessed' ? play.named - 1 : null;
@@ -306,7 +312,7 @@ export class PickyMonsters {
       help,
       asked,
       bells,
-      near: this.timed() && !late && phase === 'play' ? 1 - this.timeShare() : null,
+      near: this.hunger(),
       mood: party ? 'party' : phase === 'guessed' ? 'glad' : phase === 'look' ? 'sad' : 'play',
     };
   });

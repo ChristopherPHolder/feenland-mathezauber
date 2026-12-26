@@ -1,4 +1,4 @@
-import { Group, type Mesh } from 'three';
+import { Group, type Material, type Mesh } from 'three';
 import { made } from '../../shared/bits/bits-solid';
 import type { Kit } from '../../shared/three/toy-kit';
 import {
@@ -24,7 +24,7 @@ export class MonsterModel {
   private readonly eyes: Readonly<Record<Gaze, Mesh>>;
   private readonly mouths: Readonly<Record<Mouth, Mesh>>;
 
-  constructor(kit: Kit, look: number) {
+  constructor(kit: Kit, look: number, fur: Material) {
     const one = LOOKS[look]!;
     const all = <K extends string>(keys: readonly K[], make: (key: K) => Mesh) =>
       Object.fromEntries(keys.map((key) => [key, make(key)])) as Record<K, Mesh>;
@@ -33,10 +33,9 @@ export class MonsterModel {
     this.pupils = made(kit, `pupils ${look}`, () => pupilBits(one));
     this.hands = made(kit, `hands ${look}`, () => handBits(one), true);
     this.face.add(...Object.values(this.eyes), ...Object.values(this.mouths), this.pupils);
-    this.root.add(
-      made(kit, `monster ${look}`, () => bodyBits(one), true),
-      this.face,
-    );
+    const body = made(kit, `monster ${look}`, () => bodyBits(one), true);
+    body.material = this.hands.material = fur;
+    this.root.add(body, this.face);
     this.shows('open', 'smile');
   }
   shows(gaze: Gaze, mouth: Mouth) {

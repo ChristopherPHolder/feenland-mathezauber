@@ -273,7 +273,8 @@ export class CaterpillarJam {
       calls: this.calls(),
       bumps,
       bump,
-      bitten: late,
+      // Sent away, it takes its bites with it.
+      bitten: late && this.timed(),
       fly: this.number(),
       mood: phase,
     };
@@ -289,7 +290,14 @@ export class CaterpillarJam {
   protected readonly view = computed<JamState>(() => ({
     frame: this.frame(),
     timed: this.timed(),
+    snail: this.snailGone(),
   }));
+  /** How far the snail is; null when it has been here, or while no clock runs. */
+  private readonly snailGone = computed(() => {
+    const { phase, late } = this.round();
+    const crawls = this.timed() && phase === 'play' && !late && this.snail.total() > 0;
+    return crawls ? 1 - this.snailShare() : null;
+  });
   protected readonly loadWorld = earlyWorld<JamState>(() =>
     import('./jam-world').then((m) => m.JamWorld),
   );

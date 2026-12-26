@@ -63,10 +63,42 @@ svg {
 }
 .is-raining .water {
   filter: brightness(0.8);
-  translate: 0 -5px;
 }
-.is-raining .ripple {
-  translate: 0 -5px;
+/* The river rises as the time runs out: over the bank, up the posts, and the ducks with it. */
+.water,
+.ripple,
+.flood,
+.flood-edge,
+.ducks {
+  translate: 0 var(--rise);
+}
+.flood,
+.flood-edge,
+.ducks {
+  transition: translate 1.2s;
+}
+.flood {
+  fill: #4a9cc4;
+  opacity: 0.82;
+}
+.flood-edge {
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 2.5;
+}
+.duck {
+  fill: #ffd54a;
+  stroke: #9a6a10;
+  stroke-width: 1.5;
+}
+.duck.is-mother {
+  fill: #c98f5b;
+  stroke: #5a3a1c;
+}
+.duck-beak {
+  fill: #f08a1c;
+}
+.duck-eye {
+  fill: #1d1712;
 }
 .is-raining .reed {
   transform: skewX(-10deg);
@@ -417,6 +449,9 @@ svg {
   .bank,
   .water,
   .ripple,
+  .flood,
+  .flood-edge,
+  .ducks,
   .hog,
   .cloud {
     transition: none;
@@ -436,6 +471,10 @@ svg {
 :host-context(.calm-motion) .tree,
 :host-context(.calm-motion) .bank,
 :host-context(.calm-motion) .water,
+:host-context(.calm-motion) .ripple,
+:host-context(.calm-motion) .flood,
+:host-context(.calm-motion) .flood-edge,
+:host-context(.calm-motion) .ducks,
 :host-context(.calm-motion) .hog,
 :host-context(.calm-motion) .cloud {
   transition: none;

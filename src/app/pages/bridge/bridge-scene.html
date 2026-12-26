@@ -3,6 +3,7 @@
 <svg
   [attr.viewBox]="'0 0 ' + p.w + ' ' + p.h"
   preserveAspectRatio="none"
+  [style.--rise.px]="-p.rise"
   [class.is-golden]="f.golden"
   [class.is-raining]="f.raining"
   [class.is-gusty]="f.timer !== null && f.timer <= 0.25 && !f.raining"
@@ -240,6 +241,29 @@
       </g>
     </g>
   }
+
+  <!-- The river in front of the posts, and the ducks on it: they rise as the time runs out. -->
+  <rect
+    class="flood"
+    x="0"
+    [attr.y]="p.flood.top"
+    [attr.width]="p.w"
+    [attr.height]="p.flood.height"
+  />
+  <path class="flood-edge" [attr.d]="'M0 ' + p.flood.top + 'H' + p.w" />
+  <g class="ducks">
+    @for (duck of p.ducks; track $index) {
+      <g [attr.transform]="'translate(' + duck.x + ' ' + duck.y + ') scale(' + duck.scale + ')'">
+        <path
+          class="duck"
+          [class.is-mother]="$first"
+          d="M-19 0Q-22-9-14-13A11 11 0 1 1 1-15Q12-16 22-21Q25-2 12 0Z"
+        />
+        <path class="duck-beak" d="M-19-24l-9 4 10 3z" />
+        <circle class="duck-eye" cx="-11" cy="-23" r="2" />
+      </g>
+    }
+  </g>
 
   <!-- The piece Benno cut: thrown from the log to the gap, where it fits, falls short or sticks out. -->
   @if (p.piece; as piece) {

@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { seeded } from '../../core/random';
 import { type Mood, PlanetArt, RocketArt, ZipArt } from './planets-art';
+import { cometLane, cometPlace } from './planets-comet-way';
 import type { PlanetsFrame } from './planets-frame';
 import type { Verdict } from './planets-game';
 import { MAP_SIZE, sizeLayout, skyLayout, trackInset, wideLayout } from './planets-layout';
@@ -52,6 +53,28 @@ export const moodOf = (verdict: Verdict): Mood =>
           [attr.r]="at.sun.r"
           [attr.fill]="sun.base"
         />
+      }
+      @if (comet(); as at) {
+        <g class="comet" [style.transform]="at.place">
+          <g [attr.transform]="at.tail">
+            <path d="M0-46Q-190-34-300 0-190 34 0 46z" fill="#4fb4ff" opacity=".35" />
+            <path d="M0-34Q-130-22-200 0-130 22 0 34z" fill="#c9f1ff" opacity=".6" />
+          </g>
+          <g [attr.transform]="at.head">
+            <path d="M-24-40l-12-24 26 12zM8-46l10-24 12 28z" fill="#9adcf5" />
+            <circle r="50" fill="#e9fbff" />
+            <circle cx="-14" cy="-16" r="20" fill="#fff" />
+            <circle cx="-6" cy="-4" r="8" fill="#1d1740" />
+            <circle cx="26" cy="-4" r="8" fill="#1d1740" />
+            <path
+              d="M-4 16q14 16 28 0"
+              fill="#ec3f6c"
+              stroke="#1d1740"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+          </g>
+        </g>
       }
       @for (place of places(); track $index) {
         @if (place.open || place.ring) {
@@ -156,6 +179,10 @@ export const moodOf = (verdict: Verdict): Mood =>
       .rocket {
         transition: translate 0.9s ease-in-out;
       }
+      /* The clock ticks four times a second. */
+      .comet {
+        transition: transform 0.26s linear;
+      }
       .new {
         animation: swell 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
       }
@@ -217,6 +244,7 @@ export const moodOf = (verdict: Verdict): Mood =>
         translate: -110% 160%;
       }
     }
+    :host-context(.calm-motion) .comet,
     :host-context(.calm-motion) .rocket {
       transition: none;
     }
@@ -260,6 +288,20 @@ export class PlanetsScene {
     if (!sky) return (EARTHS[body] * this.rows()!.earth) / 2;
     return sky.unit * (body === 'sun' ? 1 : MAP_SIZE[body]);
   }
+  /** The comet on its way along the edge of the sky. */
+  protected readonly comet = computed(() => {
+    const { near } = this.frame();
+    if (near === null) return null;
+    const { x, y, r, turn } = cometPlace(
+      cometLane(this.frame(), this.width(), this.height()),
+      near,
+    );
+    return {
+      place: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(r / 50).toFixed(3)})`,
+      head: Math.cos(turn) < -0.3 ? 'scale(-1 1)' : null,
+      tail: `rotate(${((-turn * 180) / Math.PI).toFixed(1)}) scale(${(0.5 + near * 0.8).toFixed(2)} 1)`,
+    };
+  });
   protected readonly stars = computed(() => {
     const { width, height } = this.size();
     const random = seeded(7);

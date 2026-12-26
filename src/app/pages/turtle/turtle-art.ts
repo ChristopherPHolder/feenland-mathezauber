@@ -314,3 +314,33 @@ export class TurtlePicture {
     );
   });
 }
+
+/** The gull from above, her beak to the right. A field is 100 wide. */
+export const GULL_SHADE = 'M95 0C75-22 45-24 30-26 42-70 20-115-20-142-16-100-20-60-28-26Q-60-20-95-24V24Q-60 20-28 26C-20 60-16 100-20 142 20 115 42 70 30 26 45 24 75 22 95 0Z'; // prettier-ignore
+/** The gull in flight; at the end with a tile in her feet. */
+@Component({
+  selector: 'g[appTurtleGull]',
+  template: `
+    @if (prey()) {
+      <svg:g transform="translate(-6 0) scale(.62)">
+        <svg:rect x="-100" y="-50" width="100" height="100" rx="12" fill="#2f9a62" />
+        <svg:rect y="-50" width="100" height="100" rx="12" fill="#3fb0e8" />
+      </svg:g>
+    }
+    <svg:path [attr.d]="shape" fill="#ffffff" stroke="#8fa3b8" stroke-width="5" />
+    <svg:path
+      d="M4-116Q-6-130-20-142-17-118-18-96ZM4 116Q-6 130-20 142-17 118-18 96Z"
+      fill="#6f8296"
+    />
+    <svg:path d="M90-9 118 0 90 9Z" fill="#f2a03d" />
+    <svg:circle cx="74" cy="-9" r="5" fill="#1d1a33" />
+    <svg:circle cx="74" cy="9" r="5" fill="#1d1a33" />
+  `,
+})
+export class TurtleGull {
+  readonly prey = input(true, {
+    alias: 'appTurtleGull',
+    transform: (value: boolean | string) => value !== false,
+  });
+  protected readonly shape = GULL_SHADE;
+}

@@ -497,7 +497,8 @@ export class Bridge {
       finale: this.finale(),
       timed: this.timed(),
       timer: this.timed() && this.cloudTotal() && !round.mended ? this.cloudShare() : null,
-      raining: round.raining && !round.mended,
+      // Switched off, the clock takes its rain along.
+      raining: this.timed() && round.raining && !round.mended,
       lanterns: this.scores.lit(),
       finished: round.complete,
       mood: round.mended ? 'happy' : round.miss ? 'oops' : 'wait',
@@ -995,7 +996,7 @@ export class Bridge {
       return this.t(round.comebackOf.includes(round.index) ? 'statusFitBack' : 'statusFit');
     }
     if (round.busy && !round.miss) return this.t('statusGnaw');
-    if (round.raining && !round.miss) return this.t('rained');
+    if (this.timed() && round.raining && !round.miss) return this.t('rained');
     return this.comeback() ? `${this.t('comebackLead')} ${this.question()}` : this.question();
   }
 

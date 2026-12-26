@@ -1,5 +1,5 @@
-import { ball, type Bit, box, curve, line, shape } from '../../shared/bits/bits';
-import { BLOT, MARK, WORM } from './popup-looks';
+import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
+import { BLOT, DESK, MARK, PAPER, WORM } from './popup-looks';
 
 /** An ink blot, one unit big, with its middle at 0, 0. */
 export const blotBits: readonly Bit[] = [
@@ -58,6 +58,17 @@ export const markBits = (bitten: boolean): readonly Bit[] =>
         box(MARK.deep, 0, 0.1, 0.48, 0.06, { z: 0.05, deep: 0.02, r: 0 }),
         ball(MARK.deep, 0, 0.42, 0.24, 0.24, { z: 0.05, deep: 0.03 }),
       ];
+/** Out of the upper edge of the book, with the marks of the teeth. The edge is at 0. */
+const bite = (more: number): readonly Corner[] =>
+  Array.from({ length: 25 }, (_, n): Corner => {
+    const turn = (n / 24) * Math.PI;
+    const teeth = 1 - 0.2 * Math.abs(Math.cos(turn * 1.5));
+    return [-Math.cos(turn) * (0.5 + more) * teeth, Math.sin(turn) * (0.62 + more) * teeth];
+  });
+export const biteBits: readonly Bit[] = [
+  shape(PAPER.edge, bite(0.07), { deep: 0.01 }),
+  shape(DESK.dark, bite(0), { z: 0.01, deep: 0.01 }),
+];
 /** One part of the worm, and its head with glasses. */
 export const partBits: readonly Bit[] = [
   ball(WORM.body, 0, 0, 0.5, 0.52, { deep: 0.24 }),

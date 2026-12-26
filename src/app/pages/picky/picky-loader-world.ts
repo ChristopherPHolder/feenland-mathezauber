@@ -38,7 +38,7 @@ export function gulpAt(share: number): { x: number; y: number; size: number } {
 export class PickyLoaderWorld extends Stage implements StateWorld<null> {
   private readonly kit = new Kit();
   private readonly body = new Group();
-  private readonly guest = new MonsterModel(this.kit, 0);
+  private readonly guest = new MonsterModel(this.kit, 0, this.kit.painted);
   private readonly menu: readonly Mesh[] = MENU.map((id) => thingMesh(this.kit, id));
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {

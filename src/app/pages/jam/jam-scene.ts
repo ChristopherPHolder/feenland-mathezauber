@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { JamButterfly } from './jam-art';
 import { flowersOf, type JamFrame, shownAt } from './jam-frame';
 import {
+  alongWay,
   ballsOf,
   berryAt,
   cellAt,
@@ -9,11 +10,14 @@ import {
   flowerAt,
   headsOn,
   layoutFor,
+  lengthOf,
   middleOf,
   project,
 } from './jam-layout';
 import { isBird } from './jam-leaf';
-import { BERRY_RED, bitesOf, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } from './jam-looks';
+import { BERRY_RED, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } from './jam-looks';
+
+import { bitesOf, snailWay } from './jam-snail-way';
 
 /** The leaf without WebGL: the same caterpillars at the same places, drawn flat. */
 @Component({
@@ -54,6 +58,19 @@ import { BERRY_RED, bitesOf, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } fro
           [attr.opacity]="0.75"
         />
       }
+      @if (snailAt(); as crawls) {
+        <path
+          [attr.d]="crawls.way"
+          fill="none"
+          stroke="#f2feff"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          [attr.stroke-width]="at().scale * 0.16"
+          pathLength="100"
+          class="silver"
+          [style.stroke-dasharray]="crawls.gone * 100 + ' 200'"
+        />
+      }
       @if (frame().bitten) {
         @for (bite of bites(); track $index) {
           <ellipse
@@ -64,6 +81,34 @@ import { BERRY_RED, bitesOf, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } fro
             fill="#2f7a4c"
           />
         }
+      }
+      @if (snailAt(); as crawls) {
+        <g class="snail" [style.transform]="crawls.place">
+          <path
+            d="M-58 8Q-20-14 30-10L44-34Q66-44 66-24 62 8 40 12L-50 14Z"
+            fill="#f4c98a"
+            stroke="#8a5a36"
+            stroke-width="4"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M50-36l-6-22M60-36l8-22"
+            fill="none"
+            stroke="#8a5a36"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+          <circle cx="44" cy="-62" r="6" fill="#1d1a33" />
+          <circle cx="70" cy="-62" r="6" fill="#1d1a33" />
+          <circle cx="-8" cy="-34" r="34" fill="#c9708f" stroke="#8a3f60" stroke-width="4" />
+          <path
+            d="M-8-34q10-8 12 4 0 16-18 14-18-6-14-24 8-18 28-14"
+            fill="none"
+            stroke="#8a3f60"
+            stroke-width="6"
+            stroke-linecap="round"
+          />
+        </g>
       }
       @for (flower of flowers(); track flower.id) {
         <g [attr.transform]="flower.transform">
@@ -241,6 +286,13 @@ import { BERRY_RED, bitesOf, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } fro
       .one:not(.held) {
         transition: transform 0.35s ease-out;
       }
+      /* The clock ticks four times a second. */
+      .snail {
+        transition: transform 0.26s linear;
+      }
+      .silver {
+        transition: stroke-dasharray 0.26s linear;
+      }
       .calls {
         animation: call 1.4s ease-in-out infinite;
       }
@@ -270,7 +322,9 @@ import { BERRY_RED, bitesOf, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } fro
         transform: translate(-60px, -340px) rotate(-14deg);
       }
     }
-    :host-context(.calm-motion) .one {
+    :host-context(.calm-motion) .one,
+    :host-context(.calm-motion) .snail,
+    :host-context(.calm-motion) .silver {
       transition: none;
     }
     :host-context(.calm-motion) .calls,
@@ -282,6 +336,8 @@ import { BERRY_RED, bitesOf, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } fro
 export class JamScene {
   readonly frame = input.required<JamFrame>();
   readonly timed = input(false);
+  /** How much of the snail's time is gone; null while no clock runs. */
+  readonly snail = input<number | null>(null);
   readonly width = input(0);
   readonly height = input(0);
 
@@ -327,6 +383,23 @@ export class JamScene {
       const b = this.point(x + 0.45, z + 0.45);
       return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
     });
+  });
+  /** The snail on the edge of the leaf, and its trail so far. */
+  protected readonly snailAt = computed(() => {
+    const { bitten, start } = this.frame();
+    const gone = bitten ? 1 : this.snail();
+    if (gone === null) return null;
+    const spots = snailWay(start);
+    const { x, z, dx, dz } = alongWay(spots, gone * lengthOf(spots));
+    const at = this.point(x - dz * 0.12, z + dx * 0.12);
+    const k = this.at().scale * 0.0075;
+    // Up the right side its shell is on the outside.
+    const [turn, flip] = dz < -0.7 ? [-90, -1] : [0, 1];
+    return {
+      gone,
+      way: 'M' + spots.map((one) => this.point(one.x, one.z)).map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L'), // prettier-ignore
+      place: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) rotate(${turn}deg) scale(${k}, ${k * flip})`,
+    };
   });
   protected readonly bites = computed(() =>
     bitesOf(this.frame().start).map(([x, z, r]) => ({

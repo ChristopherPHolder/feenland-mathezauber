@@ -5,6 +5,9 @@ import { TOY_NAMES } from '../../shared/toys/toy-names';
 import { frameOf, needsOf } from './popup-frame';
 import { startPlay } from './popup-game';
 import {
+  biteAt,
+  BITES,
+  bitten,
   BOOK,
   cellButton,
   crawlTo,
@@ -88,6 +91,17 @@ describe('where everything is in the book', () => {
   });
   it('keeps the pictures in front of the trees', () => {
     for (const [, stands] of LAYER_OUT) expect(PICTURE_OUT[1]).toBeGreaterThan(stands + 0.1);
+  });
+  it('leaves one bite after the other behind the worm, none at first', () => {
+    const counts = Array.from({ length: 101 }, (_, n) => bitten(n / 100));
+    expect(counts[0]).toBe(0);
+    expect(counts[10]).toBe(1);
+    expect(counts.at(-1)).toBe(BITES);
+    counts.slice(1).forEach((count, n) => expect(count - counts[n]!).toBeLessThanOrEqual(1));
+    for (const share of [0.1, 0.5, 0.9])
+      expect(biteAt(bitten(share) - 1)).toBeLessThanOrEqual(crawlTo(share));
+    // The bookmark stays whole until the worm is there.
+    expect(biteAt(BITES - 1)).toBeLessThan(MARK_AT - 0.6);
   });
   it('lets the worm crawl from one corner to the bookmark', () => {
     expect(crawlTo(0)).toBeGreaterThan(-BOOK / 2);

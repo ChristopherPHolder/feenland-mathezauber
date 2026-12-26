@@ -296,8 +296,14 @@ export class ButterflyBall {
   /** The place under a mouse. */
   private readonly hover = signal<number | null>(null);
 
+  /** How much of the moon the cloud covers. While three are judged it stays where it is. */
+  private readonly near = computed(() => {
+    const { phase, late } = this.round();
+    const waits = phase === 'play' || phase === 'judge' || phase === 'miss';
+    return this.timed() && waits && !late && this.clock.total() > 0 ? 1 - this.timeShare() : null;
+  });
   protected readonly frame = computed<BallFrame>(() => {
-    const { number, play, phase, nox, help, dance, clouds, late } = this.round();
+    const { number, play, phase, nox, help, dance, clouds } = this.round();
     const { task, field, picked, found } = play;
     return {
       game: number,
@@ -311,7 +317,7 @@ export class ButterflyBall {
       cursor: phase === 'play' ? this.hover() : null,
       help,
       clouds,
-      near: this.timed() && !late && phase === 'play' ? 1 - this.timeShare() : null,
+      near: this.near(),
       mood:
         phase === 'party'
           ? 'party'

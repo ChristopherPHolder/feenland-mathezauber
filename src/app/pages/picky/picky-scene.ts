@@ -16,7 +16,7 @@ import {
 } from './picky-bits';
 import { needsOf, type PickyFrame, turnOf } from './picky-frame';
 import { mouthOf, pickyLayout } from './picky-layout';
-import { CLOTH, LIGHT, LOOKS, WALL } from './picky-looks';
+import { CLOTH, HUNGER, hungerTop, LIGHT, LOOKS, WALL } from './picky-looks';
 import { SHEET_COLUMNS, SHEET_ROWS, SHEET_URL, sheetPlace } from '../../shared/toys/toy-list';
 import { type ThingId } from './picky-things';
 
@@ -24,6 +24,16 @@ const crop = (id: ThingId) => {
   const [column, row] = sheetPlace(id);
   return `${column} ${row} 1 1`;
 };
+
+let scenes = 0;
+
+/** Waves of heat, one under the other, from where they have got to down to the table. */
+const WAVES = Array.from({ length: 13 }, (_, n) => {
+  const y = (n * HUNGER.step + HUNGER.step / 2 - HUNGER.wave / 2).toFixed(3);
+  // An odd number of bows, so that the way back begins like the way there.
+  const bows = (x: number) => `q${x / 2} -.06 ${x} 0${`t${x} 0`.repeat(10)}`;
+  return `M-1.2 ${y}${bows(0.22)}v${HUNGER.wave}${bows(-0.22)}z`;
+}).join('');
 
 /** The dining room without WebGL: the same guests at the same places, drawn flat. */
 @Component({
@@ -34,6 +44,15 @@ const crop = (id: ThingId) => {
     @let at = layout();
     <svg [attr.viewBox]="'0 0 ' + at.width + ' ' + at.height" aria-hidden="true">
       <rect [attr.width]="at.width" [attr.height]="at.height" [attr.fill]="wall" />
+      <defs>
+        <filter [attr.id]="id + '-hot'">
+          <feFlood [attr.flood-color]="hot.hot" [attr.flood-opacity]="hot.cover" />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
+        <clipPath [attr.id]="id + '-top'">
+          <path class="top" [attr.d]="waves" [style.transform]="hunger()" />
+        </clipPath>
+      </defs>
       <g [attr.transform]="world()">
         <g
           class="room"
@@ -60,6 +79,12 @@ const crop = (id: ThingId) => {
               >
                 @for (bits of one.bits; track $index) {
                   <g [appBits]="bits" />
+                  <!-- Warm from the tummy up, like a thermometer -->
+                  @if ($first && f.near !== null) {
+                    <g [attr.clip-path]="'url(#' + id + '-top)'">
+                      <g [appBits]="bits" [attr.filter]="'url(#' + id + '-hot)'" />
+                    </g>
+                  }
                 }
               </g>
             </g>
@@ -74,6 +99,11 @@ const crop = (id: ThingId) => {
           @for (one of guests(); track one.key) {
             <g [attr.transform]="'translate(' + one.x + ' ' + one.y + ') scale(' + one.size + ')'">
               <g [appBits]="one.hands" />
+              @if (f.near !== null) {
+                <g [attr.clip-path]="'url(#' + id + '-top)'">
+                  <g [appBits]="one.hands" [attr.filter]="'url(#' + id + '-hot)'" />
+                </g>
+              }
             </g>
           }
           @if (cake(); as spot) {
@@ -142,6 +172,10 @@ const crop = (id: ThingId) => {
       stroke-width: 0.08;
     }
     @media (prefers-reduced-motion: no-preference) {
+      /* The clock ticks four times a second. */
+      .top {
+        transition: transform 0.26s linear;
+      }
       .bite {
         animation: eaten 0.42s ease-in both;
       }
@@ -226,6 +260,7 @@ const crop = (id: ThingId) => {
         transform: translateY(-0.07px);
       }
     }
+    :host-context(.calm-motion) .top,
     :host-context(.calm-motion) g {
       animation: none;
       transition: none;
@@ -237,6 +272,10 @@ export class PickyScene {
   readonly timed = input(false);
   readonly width = input(0);
   readonly height = input(0);
+  protected readonly id = `picky-scene-${++scenes}`;
+  protected readonly hot = HUNGER;
+  protected readonly waves = WAVES;
+  protected readonly hunger = computed(() => `translateY(${-hungerTop(this.frame().near)}px)`);
   protected readonly wall = WALL.low;
   protected readonly cloth = CLOTH.base;
   protected readonly paper = wallBits;

@@ -660,6 +660,18 @@ describe('Beaver Bridge', () => {
     expect(el(fixture).querySelector('ui-time-track')).toBeNull();
   });
 
+  it('stops the rain when the timer is switched off', () => {
+    localStorage.setItem('feenland.bridge-pace.v1', 'fast');
+    const fixture = setup('bridge-1');
+    start(fixture);
+    useTask(fixture, seven);
+    step(fixture, cloudSeconds('fast', 'read') * 1000 + 1000);
+    expect(internals(fixture).frame().raining).toBe(true);
+    click(fixture, 'ui-time-track .off');
+    expect(internals(fixture).frame()).toMatchObject({ raining: false, timer: null });
+    expect(status(fixture)).not.toBe(en.rained);
+  });
+
   it('mends a whole bridge, lights the lantern and shows the winnings', () => {
     const rounds = recordedRounds();
     const play = vi.spyOn(GameMusic.prototype, 'play');

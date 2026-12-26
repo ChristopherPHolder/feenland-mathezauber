@@ -435,7 +435,7 @@ Round 3 (issue #614, December 2026) added three levels where the unit is the har
 
 Round 4 (issue #908, December 2026) brought the game to twenty levels, each with something new to see. "Half centimetres" (stage 15) uses a ruler with a little mark in the middle of every centimetre, and every gap ends on one: a step between whole centimetres and millimetres. "The broken ruler" (stage 16, `logFrom`) breaks the start off the ruler under the log, so the log begins at 4 and has to be cut at 11 for 7 cm: the task of level 4 turned round, from reading to making. "Fish in a row" (stage 17) lays equal fish end to end (`BodyPart.each`), with the length on the first of each kind only, so a length is counted in jumps. "Hole in the middle" (stage 18, `after`) has a labelled piece at each end of the gap, and "equal pieces" (stage 19, `equal`) two to five pieces of one length of which one is missing; the pieces wear an equals sign and stand on pilings of their own. On every level with a piece in the gap a bracket from edge to edge shows that the sign means the whole gap. "Two logs together" (stage 20, `pick`) gives four logs, of which exactly one pair fills the gap (`twoLogs`): the first one tapped is laid along the ruler and can be put back, the second one sends both, and nothing is struck out after a miss, because each log may still belong to the right pair.
 
-A round is six gaps and the long last gap before the lodge, which pays double (`GAPS`, `ROUND_LENGTH`); no gap is asked twice. A gap that took two or more cuts comes back once before the lodge (`withComeback`, at most `MAX_COMEBACKS` a round): the same ruler and rule with another length, marked as a second chance. While the child slides the cut mark, the stretch of the log from its end to the mark is tinted, so the length is seen as the stretch between two marks; no number names it. The bridge is the only feedback: a piece that is too short leaves a hole and drops into the river, one that is too long sticks out and rolls off, and nothing ever shows the length. The help names the rule for the level (`Rule`: read the ruler, count the marks, start where the gap starts, 1 dm is 10 cm, 1 m is 100 cm, 1 cm is 10 mm, both pieces fill the gap, judge by eye), and `slipOf` spots the classic slips so the help can name the right one: the mark at the far end of a ruler that does not start at 0 (`endMark`), the whole gap when a piece already lies in it (`whole`), and a sign's numbers read without their units (`unit`: 2 cm 4 mm cut at 6 or at 24 cm, 30 mm cut at 30). By eye is the only level with a tolerance: one centimetre off still fits, and the exact length earns a bonus. Three first-try cuts in a row give golden teeth (`GOLDEN_STREAK`), which double the points until a slip. The rain cloud is the optional timer and is off unless the child picks a pace (`BRIDGE_PACES`: 50, 32 or 20 s a gap, a little less for a plain ruler and by eye, a quarter more for millimetres); when it arrives it rains and only the 15-point time bonus is lost. Points are 10 a gap, 10 more for a first try and 10 for an exact cut by eye (`mendPoints`). Stars come from first-try cuts (`roundStars`: six of seven for three, four for two), and a second chance cut right first time makes up for the gap it came back for; levels 10 and 11 need three stars for mastery. Each level has its own animal friend who leads the two little hedgehogs over the bridge (`BRIDGE_FRIENDS`, the shared animals of `shared/animals`); once the level is finished the friend stays at the lodge and lights a lantern there (`BridgeScores`), and the start card shows who has come and the outlines of who still waits.
+A round is six gaps and the long last gap before the lodge, which pays double (`GAPS`, `ROUND_LENGTH`); no gap is asked twice. A gap that took two or more cuts comes back once before the lodge (`withComeback`, at most `MAX_COMEBACKS` a round): the same ruler and rule with another length, marked as a second chance. While the child slides the cut mark, the stretch of the log from its end to the mark is tinted, so the length is seen as the stretch between two marks; no number names it. The bridge is the only feedback: a piece that is too short leaves a hole and drops into the river, one that is too long sticks out and rolls off, and nothing ever shows the length. The help names the rule for the level (`Rule`: read the ruler, count the marks, start where the gap starts, 1 dm is 10 cm, 1 m is 100 cm, 1 cm is 10 mm, both pieces fill the gap, judge by eye), and `slipOf` spots the classic slips so the help can name the right one: the mark at the far end of a ruler that does not start at 0 (`endMark`), the whole gap when a piece already lies in it (`whole`), and a sign's numbers read without their units (`unit`: 2 cm 4 mm cut at 6 or at 24 cm, 30 mm cut at 30). By eye is the only level with a tolerance: one centimetre off still fits, and the exact length earns a bonus. Three first-try cuts in a row give golden teeth (`GOLDEN_STREAK`), which double the points until a slip. The rain cloud is the optional timer and is off unless the child picks a pace (`BRIDGE_PACES`: 50, 32 or 20 s a gap, a little less for a plain ruler and by eye, a quarter more for millimetres); while it comes nearer the river climbs the posts of the bridge and lifts the ducks (`riverLevel`), and when it arrives it rains, the log gets wet feet and only the 15-point time bonus is lost. Points are 10 a gap, 10 more for a first try and 10 for an exact cut by eye (`mendPoints`). Stars come from first-try cuts (`roundStars`: six of seven for three, four for two), and a second chance cut right first time makes up for the gap it came back for; levels 10 and 11 need three stars for mastery. Each level has its own animal friend who leads the two little hedgehogs over the bridge (`BRIDGE_FRIENDS`, the shared animals of `shared/animals`); once the level is finished the friend stays at the lodge and lights a lantern there (`BridgeScores`), and the start card shows who has come and the outlines of who still waits.
 
 ### The Pattern Weaver: 20 levels (`pages/weaver/weaver-levels.ts`, rounds in `weaver-stages.ts`)
 
@@ -610,7 +610,7 @@ The freight wagons are counted by the sums that take away: none in level 9, one 
 
 After a miss the passenger whose clue is not kept speaks up again. The lamp says which clue to look at next, or what "between" means. Neither names a carriage, and nobody is marked as right while the riddle is unsolved.
 
-A riddle that needed more than one try brings another of its kind back before the last stop (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The station clock gives a riddle time by its clues and looks, and when it runs out only the bonus of 15 points is gone. Every journey builds a piece of the child's railway line (two with three stars), 24 pieces from the first station to the terminus.
+A riddle that needed more than one try brings another of its kind back before the last stop (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The station clock gives a riddle time by its clues and looks. While its hand goes round, evening comes, the lamps on the platform light up and more and more steam rises from the engine. When the time runs out the train waits all the same, and only the bonus of 15 points is gone. Every journey builds a piece of the child's railway line (two with three stars), 24 pieces from the first station to the terminus.
 
 ### The Lantern Lake: 20 levels (`pages/lake/lake-stages.ts`)
 
@@ -696,6 +696,7 @@ Numbers up to 10,000, rounding and estimating (issue #798). The other games stop
 - **How far is it still?** (`dive-19`) A pink row of beads runs from the boat to a pink station, down or up, and always past a thousand once the numbers are big. Both depths are written there; what is typed is the way between them. Typing the station's depth gets a hint of its own.
 - **Rounding backwards** (`dive-20`): one station and four animals, two or three of which live nearest to it. One that belongs there always begins with another digit (2700 to 3000), and one that begins with the same digit does not (3700). A slip writes the middles between the stations on the rope.
 - **A rough guess is right when it is close,** within 7 % of the rope (`CLOSE`). After a slip the middle appears on the rope as help.
+- **With a timer a whale comes swimming.** She brings a bubble that grows on her nose, slowly from the edge of the picture up to the boat. When the time is up it pops, she sings, the boat rocks on the waves and only the bonus is gone. She stays behind the ropes and their numbers.
 
 A slip says how to look ("how far is it from one mark to the next?"), never the number. A kind that needed more than one try comes back once before the last dive (`MAX_COMEBACKS` 2). Rounding and guessing count as `about` in the skill report, everything else as `large-numbers`.
 
@@ -717,7 +718,7 @@ A game about laying double tiles, after board games like Kingdomino and Dragomin
 - **What is new can be seen before it counts.** A guest's house already stands on the tile while it hovers over the right spot, the rainbow lights up with every landscape it belongs to, and a finished river falls over both edges of the shell into the sea. `turtle-balance.spec.ts` checks that somebody who looks gets the river in most lands, and that nobody gets it by chance.
 - **Stars are fair for every sea.** The goals are measured with the very tiles of the round: a computer that always takes the best next tile plays them four times, and 90 % of its land brings three stars (`THREE_STARS`). Against Hector the bigger land counts.
 
-A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first four levels and as `times` after that. The optional gull takes one of the loose tiles away when time is up, never the one in the child's hand, and only its bonus is gone.
+A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first four levels and as `times` after that. With the optional timer a gull circles round the shell, lower and bigger from round to round, and only her light shadow crosses the fields. When time is up she takes one of the loose tiles away, never the one in the child's hand, and only its bonus is gone.
 
 `turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful, half against the watchful and 43 % against the clever one, and planning ahead wins most.
 
@@ -742,7 +743,7 @@ A sliding-block puzzle after games like Rush Hour (issue #809), with names, pict
 - **There is no wrong answer and no dead end.** Every move can be taken back, one by one or all at once.
 - **The lamp thinks along, it does not solve.** It first shows who is in the way, and asked again who moves first on the shortest way from here, never where to. After the second time the leaf counts for the stars only when the child starts it again.
 
-The optional snail eats a corner of the leaf when time is up. Only the bonus goes with it, and the leaf stays as it is.
+The optional snail crawls along the edge of the leaf and leaves a silver trail, all the way to Rosa's flower. It gets there when time is up, and bites a few holes into the edge. Only the bonus goes with them: cells, caterpillars and the way to the flower stay as they are.
 
 ### Washing Day: 20 levels (`pages/wash/wash-stages.ts`)
 
@@ -805,7 +806,7 @@ The first game about the world instead of numbers or shapes (issue #823). What i
 - **The tour is a route puzzle.** One path costs one drop of fuel. From level 13 the list is in an order for which the fuel does not last, so the child has to sort the stops first. `shortestTrip` makes sure that it always works out. A rocket that is stuck is filled up by a tanker, and only that trip loses its star.
 - **The star map may be read.** It shows the sentence for the order, how many Earths wide a planet is, or the names. Looking costs only a small bonus.
 
-The optional comet comes back when time is up and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
+The optional comet is there from the start, a small light far off at the edge of the sky. It flies towards the Sun, comes nearer all the time and its tail grows; the tail always points away from the Sun, as with a real comet. When time is up it races right through and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
 
 ### The Sleepy Robots: 20 levels (`pages/robots/robots-stages.ts`)
 
@@ -892,7 +893,7 @@ The first game about letters (issue #852), after picture crosswords, games with 
 - **No answer is given away.** The first miss says that something is wrong, the second takes the wrong letters out. The lamp shows letters without their order, which costs the star of that word.
 - **There is only one way to fit the words in.** `popup-game.spec.ts` checks it, and that counting the squares alone is not enough.
 
-The optional bookworm eats the bookmark when the time is up. That costs the bonus and not the star. Every level puts a landscape with a tongue twister into the child's book.
+The optional bookworm crawls along the upper edge of the book and leaves one bite after the other behind it. When the time is up it is there and eats the bookmark. That costs the bonus and not the star. Every level puts a landscape with a tongue twister into the child's book.
 
 ### The X-ray Clinic: 14 levels (`pages/xray/xray-stages.ts`)
 
@@ -1023,7 +1024,7 @@ A game about floating, displacement and balance (issue #891). Balancing animals 
 - **The water answers.** Nothing is just marked wrong: things sink, the ledge gets wet, the raft tips over, and everybody climbs out again.
 - **No help shows the answer.** It says something about every thing, line or place, never about one of them (`tub.spec.ts`).
 
-With the optional clock a wind-up shark circles closer. When it is there it only watches, and only the bonus is gone.
+With the optional clock foam grows along the back of the bath, up to the shelves, and a wind-up shark circles in it, closer and closer. When the time is up it comes out with a hat of foam. It only watches, and only the bonus is gone. The glass, its lines and everything that can be tapped stay in front of the foam.
 
 ### The Wandering Library: 14 levels (`pages/maze/maze-stages.ts`)
 
@@ -1301,7 +1302,7 @@ A game of looking after the card game Set (issue #842): three belong together wh
 - **"Nobody" is an answer.** In level 13 the child has to look systematically before saying that nobody fits. There the lantern tells what the third would need, and never whether it is there.
 - **Nox can be beaten.** An owl moth sees a trio in every second turn, later in most of them; the child begins, and an odd number of trios means there is always a winner.
 
-The optional cloud makes everybody change places when the time is up. That costs the bonus and not the star. Every level adds a real butterfly to the book.
+The optional cloud moves over the moon from the first second and covers the same piece of it every second, so half a moon is half of the time. The stars fade and the glow-worms along the hedge go out one by one. When the moon is gone the time is up: everybody changes places, and the wind blows the cloud away. That costs the bonus and not the star. Every level adds a real butterfly to the book.
 
 ### The Picky Monsters: 14 levels (`pages/picky/picky-stages.ts`)
 
@@ -1321,7 +1322,7 @@ A game of finding a rule from examples (issue #845), after _Things in Rings_ (th
 - **Two rules at once.** Four plates ask who eats a thing: one, the other, both or nobody. That is a Venn diagram with dinner on it.
 - **Letters are different in every language.** The word eater uses the words of the language the child plays in, and the words stand under the things.
 
-The optional dinner bell makes the things on the table change places when the time is up. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
+With the optional dinner bell the monsters get hungrier while the time runs out: waves of heat rise from the tummy up to the ears, and the tummy rumbles more and more. When the time is up they growl once, the table shakes, and the things on it change places. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

@@ -247,8 +247,11 @@ export class PopupBook {
       lit: help?.cells,
       worm: this.timed(),
       shakes,
-      near: this.timed() && !late && phase === 'play' ? 1 - this.timeShare() : null,
-      late: late && phase !== 'party',
+      near:
+        this.timed() && !late && phase === 'play' && this.clock.total() > 0
+          ? 1 - this.timeShare()
+          : null,
+      late: late && this.timed() && phase !== 'party',
       mood:
         phase === 'party' || (phase === 'done' && at === pages.length - 1)
           ? 'party'

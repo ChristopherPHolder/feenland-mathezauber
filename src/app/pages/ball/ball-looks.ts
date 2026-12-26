@@ -9,6 +9,9 @@ export const MOONLIGHT = {
   spot: '#f0d88e',
   glow: '#8f8fd6',
 } as const;
+/** As light as the moon: the butterflies are to be seen as well in front of it. */
+export const CLOUD = { rim: '#f1efff', body: '#cfd1f0', puff: '#dcdef7' } as const;
+export const GLOW_WORM = '#ffd76a';
 export const HEDGE = {
   back: '#1f4a4e',
   front: '#2a6153',

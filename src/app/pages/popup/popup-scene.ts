@@ -8,10 +8,13 @@ import {
   sheetPlace,
   type ToyId,
 } from '../../shared/toys/toy-list';
-import { blotBits, headBits, markBits, partBits } from './popup-bits';
+import { biteBits, blotBits, headBits, markBits, partBits } from './popup-bits';
 import { lookOf, needsOf, type PopupFrame, TURNS } from './popup-frame';
 import { landOf } from './popup-lands';
 import {
+  biteAt,
+  biteSize,
+  bitten,
   BOOK,
   cellButton,
   crawlTo,
@@ -24,6 +27,7 @@ import {
   type Point,
   popupLayout,
   project,
+  RIM_TOP,
   SINKS,
 } from './popup-layout';
 import { COVER, DESK, pale, PAPER, SQUARES } from './popup-looks';
@@ -136,6 +140,9 @@ const fadedOf = (bits: readonly Bit[]): readonly Bit[] => {
         }
       </g>
       @if (worm(); as worm) {
+        @for (at of worm.bites; track $index) {
+          <g [attr.transform]="at"><g [appBits]="bite" /></g>
+        }
         <g [attr.transform]="worm.mark"><g [appBits]="worm.gold" /></g>
         @for (part of worm.parts; track $index) {
           <g class="crawls" [style.transform]="part"><g [appBits]="body" /></g>
@@ -189,7 +196,7 @@ const fadedOf = (bits: readonly Bit[]): readonly Bit[] => {
     }
     @media (prefers-reduced-motion: no-preference) {
       .crawls {
-        transition: transform 1s linear;
+        transition: transform 0.26s linear;
       }
       .rises {
         animation: rises 0.6s cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--n) * 0.12s) both;
@@ -383,6 +390,7 @@ export class PopupScene {
     const { shakes } = this.frame();
     return shakes > 0 && shakes % 2 === 0;
   });
+  protected readonly bite = biteBits;
   protected readonly worm = computed(() => {
     const at = this.layout();
     const { near, late } = this.frame();
@@ -394,6 +402,10 @@ export class PopupScene {
     const edge = (x: number, up = 0) => project(at, onBack(x, back + 0.2 + up));
     const mark = project(at, onBack(MARK_AT, back + 0.16));
     return {
+      bites: Array.from({ length: bitten(late ? 1 : near!) }, (_, n) => {
+        const { x, y } = project(at, onBack(biteAt(n), back + RIM_TOP));
+        return `translate(${x} ${y}) scale(${scale * biteSize(n)})`;
+      }),
       mark: `translate(${mark.x} ${mark.y}) scale(${scale})`,
       gold: markBits(late),
       parts: Array.from({ length: 5 }, (_, n) =>
