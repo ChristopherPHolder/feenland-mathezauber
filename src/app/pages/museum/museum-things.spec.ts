@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
 import { ART } from './museum-art';
-import { FACTS, whenOf } from './museum-facts';
+import { FACTS, signOf, whenOf } from './museum-facts';
 import {
   ageOf,
   firstKid,
@@ -82,5 +82,12 @@ describe('the things of The Time Museum', () => {
     expect(whenOf('de', 'pyramid', format)).toBe('vor 4.500 Jahren');
     expect(whenOf('en', 'press', format)).toBe('about 1450');
     expect(whenOf('es', 'train', format)).toBe('1825');
+    // Short enough for the narrowest plinth.
+    expect(whenOf('fr', 'pyramid', format)).toBe('il y a 4.500 ans');
+    expect(signOf('fr', 'pyramid', format)).toBe('4.500 ans');
+    expect(signOf('fr', 'press', format)).toBe('vers 1450');
+    for (const locale of LOCALES)
+      for (const id of THING_IDS)
+        expect(signOf(locale, id, format).length, `${locale} ${id}`).toBeLessThan(25);
   });
 });

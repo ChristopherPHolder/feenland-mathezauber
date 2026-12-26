@@ -4,7 +4,7 @@ import { BONES } from './museum-bones';
 
 /** The far legs lie behind the ribs, so everything is drawn from the back to the front. */
 const PIECES = BONES.map((bits, n) => ({
-  n: n + 1,
+  id: `museum-${n + 1}`,
   bits: [...bits].sort((one, other) => one.z - other.z),
   z: Math.min(...bits.map(({ z }) => z)),
 })).sort((one, other) => one.z - other.z);
@@ -14,10 +14,10 @@ const PIECES = BONES.map((bits, n) => ({
   selector: 'app-museum-skeleton',
   imports: [Bits],
   template: `<svg viewBox="-5.5 -7.5 10.700 7.800" aria-hidden="true">
-    @for (piece of pieces(); track piece.n) {
+    @for (piece of pieces(); track piece.id) {
       <g
         [class.shadow]="!piece.mine"
-        [class.fresh]="piece.n === fresh()"
+        [class.fresh]="piece.id === fresh()"
         [appBits]="piece.bits"
       ></g>
     }
@@ -57,10 +57,11 @@ const PIECES = BONES.map((bits, n) => ({
   `,
 })
 export class MuseumSkeleton {
-  readonly found = input.required<readonly number[]>();
+  /** By the ids of their levels. */
+  readonly found = input.required<readonly string[]>();
   /** This one stands out: it is new, or it is telling something. */
-  readonly fresh = input<number | null>(null);
+  readonly fresh = input<string | null>(null);
   protected readonly pieces = computed(() =>
-    PIECES.map(({ n, bits }) => ({ n, bits, mine: this.found().includes(n) })),
+    PIECES.map(({ id, bits }) => ({ id, bits, mine: this.found().includes(id) })),
   );
 }

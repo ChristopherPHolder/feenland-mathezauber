@@ -1,12 +1,26 @@
+import { stagesFrom } from '../../core/level-cards';
+import type { MessageKey } from '../../core/messages';
 import { type Random, shuffle } from '../../core/random';
+import { museumLevels } from './museum-levels';
 import {
+  ageOf,
+  BURIED,
+  firstKid,
   inOrder,
   isApart,
+  JOB_IDS,
+  type JobId,
+  JOBS,
+  KID_YEARS,
+  LAYER_IDS,
+  type LayerId,
   MUCH_LATER,
   NOT_YET,
   older,
   PEOPLE,
   type PersonId,
+  pieceOf,
+  type Rope,
   THING_IDS,
   type ThingId,
   THINGS,
@@ -38,11 +52,42 @@ export type MuseumTask =
       readonly odd: readonly ThingId[];
     }
   /** The things have danced: some have swapped places. */
-  | { readonly kind: 'sort'; readonly row: readonly ThingId[] };
+  | { readonly kind: 'sort'; readonly row: readonly ThingId[] }
+  /** One after the other is called: the oldest first, or the newest. */
+  | { readonly kind: 'parade'; readonly from: 'old' | 'new'; readonly things: readonly ThingId[] }
+  /** Which newer thing does the same job? */
+  | { readonly kind: 'job'; readonly jobs: readonly JobId[]; readonly queue: readonly ThingId[] }
+  /** Which layer of the ground is it from? Nothing is written on those that are `blank`. */
+  | {
+      readonly kind: 'dig';
+      /** From the top down, with what lies there already. */
+      readonly layers: readonly LayerId[];
+      readonly leads: readonly (ThingId | null)[];
+      readonly blank: readonly number[];
+      readonly queue: readonly ThingId[];
+    }
+  /** Between which two knots of the time rope does it belong? */
+  | { readonly kind: 'rope'; readonly rope: Rope; readonly queue: readonly ThingId[] }
+  /** Newer than the one, and older than the other: which one is it? */
+  | {
+      readonly kind: 'between';
+      readonly after: ThingId;
+      readonly before: ThingId;
+      readonly things: readonly ThingId[];
+    }
+  /** Three things in a chest: who was the first who could pack it? The queue is what is newest. */
+  | {
+      readonly kind: 'chest';
+      readonly queue: readonly ThingId[];
+      readonly chests: readonly (readonly ThingId[])[];
+    };
 
-export type FilmKind = 'gap' | 'whose' | 'odd' | 'sort' | 'years' | 'first';
+export type FilmKind = 'gap' | 'whose' | 'odd' | 'sort' | 'years' | 'first' | 'parade' | 'job' | 'dig' | 'rope' | 'between' | 'chest'; // prettier-ignore
 export interface Stage {
+  /** The number in its id. Where the level stands in the row is another matter. */
   readonly stage: number;
+  readonly group: MessageKey;
+  readonly example: string;
   readonly film: FilmKind;
   readonly halls: (random: Random) => readonly MuseumTask[];
 }
@@ -158,10 +203,105 @@ function firstHall(count: number, random: Random): MuseumTask {
   return { kind: 'first', queue: queue.slice(0, count) };
 }
 
-const stage = (film: FilmKind, halls: Stage['halls']): Omit<Stage, 'stage'> => ({ film, halls });
+const paradeHall = (pool: Pool, count: number, apart: number, from: 'old' | 'new', random: Random): MuseumTask => ({ kind: 'parade', from, things: shuffle(random, rowOf(pool, count, apart, random)) }); // prettier-ignore
+
+/** Two halls with something old for each of the newer things, and never the same job twice in one. */
+function jobHalls(random: Random): readonly MuseumTask[] {
+  const was = new Map(JOB_IDS.map((job) => [job, shuffle<ThingId>(random, JOBS[job].was)]));
+  const jobs = shuffle(random, JOB_IDS);
+  // Something to write with there is in both halls, in another way.
+  const second: readonly JobId[] = ['write', ...jobs.filter((job) => job !== 'write').slice(0, 3)];
+  const first = [...jobs.filter((job) => !second.includes(job)), 'write' as const];
+  return [first, second].map((some, hall) => ({
+    kind: 'job',
+    jobs: shuffle(random, some),
+    queue: shuffle(random, some).map((job) => was.get(job)![job === 'write' ? hall : 0]!),
+  }));
+}
+
+/**
+ * A cut through the ground, with the newest layer on top. A layer with nothing on it can only be found
+ * by what lies over and under it, so two of them never lie next to each other.
+ */
+function digHall(count: number, blanks: number, finds: number, random: Random): MuseumTask {
+  const some = shuffle(random, LAYER_IDS).slice(0, count);
+  const layers = LAYER_IDS.filter((layer) => some.includes(layer));
+  const blank: number[] = [];
+  for (const n of shuffle(
+    random,
+    layers.map((_, n) => n),
+  ))
+    if (blank.length < blanks && !blank.some((other) => Math.abs(other - n) < 2)) blank.push(n);
+  const own = layers.map((layer) => shuffle(random, BURIED[layer] as readonly ThingId[]));
+  // Every blank layer gets something, and nothing shows that these are the ones.
+  const asked = [...blank, ...shuffle(random, layers.map((_, n) => n).filter((n) => !blank.includes(n)))]; // prettier-ignore
+  return {
+    kind: 'dig',
+    layers,
+    leads: own.map(([lead], n) => (blank.includes(n) ? null : lead!)),
+    blank: blank.sort((a, b) => a - b),
+    queue: shuffle(random, asked.slice(0, finds)).map((n) => own[n]![1]!),
+  };
+}
+
+/** Three ropes: thousands of years, hundreds and tens. What hangs on one is far from its knots. */
+export const ROPES = {
+  thousands: { rope: [-5000, -4000, -3000, -2000, -1000, 0], from: ['pyramid', 'sphinx', 'mummy', 'coin', 'codex', 'castle', 'visor'] }, // prettier-ignore
+  hundreds: { rope: [1500, 1600, 1700, 1800, 1900, 2000], from: ['potato', 'telescope', 'balloon', 'train', 'camera', 'bigwheel', 'radio', 'rocket'] }, // prettier-ignore
+  tens: { rope: [1950, 1960, 1970, 1980, 1990], from: ['tv', 'rocket', 'cassette', 'mobile', 'handheld'] }, // prettier-ignore
+} as const satisfies Record<string, { rope: Rope; from: readonly ThingId[] }>;
+function ropeHall(kind: keyof typeof ROPES, count: number, random: Random): MuseumTask {
+  const { rope, from } = ROPES[kind];
+  const queue: ThingId[] = [];
+  for (const id of shuffle<ThingId>(random, from))
+    if (queue.length < count && !queue.some((one) => pieceOf(rope, one) === pieceOf(rope, id)))
+      queue.push(id);
+  return { kind: 'rope', rope, queue };
+}
+
+/** Of the things that are left exactly one is newer than the one and older than the other. */
+function betweenHall(things: number, apart: number, random: Random): MuseumTask {
+  const row = rowOf('all', things + 2, apart, random);
+  // Something too old and something too new are always there as well.
+  const n = 2 + Math.floor(random() * (row.length - 4));
+  const [after, before] = [row[n - 1]!, row[n + 1]!];
+  const left = row.filter((id) => id !== after && id !== before);
+  return { kind: 'between', after, before, things: shuffle(random, left) };
+}
+
+/** What fits into a chest, from the oldest to the newest. */
+export const CHEST: readonly ThingId[] = ['telescope', 'camera', 'phone', 'bulb', 'gramophone', 'teddy', 'slate', 'radio', 'tv', 'cassette', 'computer', 'mobile', 'handheld', 'robot', 'smartphone']; // prettier-ignore
+const olderFor = (id: ThingId) => CHEST.filter((one) => ageOf(one) >= ageOf(id) + 10);
+function chestHall(count: number, random: Random): MuseumTask {
+  const kids = shuffle(random, KID_YEARS);
+  /** For every child what can be the newest thing in its chest, with two older ones to go with it. */
+  const mine = kids.map((kid) =>
+    shuffle(
+      random,
+      CHEST.filter((id) => firstKid(id) === kid && olderFor(id).length > 1),
+    ),
+  );
+  // One for every child, and after that a second one for somebody.
+  const queue = [...mine.map(([id]) => id!), ...mine.flatMap(([, id]) => (id ? [id] : []))].slice(0, count); // prettier-ignore
+  return {
+    kind: 'chest',
+    queue,
+    chests: queue.map((id) => {
+      const others = shuffle(
+        random,
+        CHEST.filter((one) => ageOf(one) >= ageOf(id) + 10),
+      );
+      return shuffle(random, [id, ...others.slice(0, 2)]);
+    }),
+  };
+}
+
+type Rules = Omit<Stage, 'stage' | 'group' | 'example'>;
+const stage = (film: FilmKind, halls: Stage['halls']): Rules => ({ film, halls });
 const times = <T>(count: number, make: (n: number) => T): T[] => Array.from({ length: count }, (_, n) => make(n)); // prettier-ignore
 
-export const museumStages: readonly Stage[] = [
+/** What there is to do, by the number in the id. */
+const STAGES: readonly Rules[] = [
   stage('gap', (r) => times(2, () => gapHall('easy', 1, 3, 2, r))),
   stage('whose', (r) => [whoseHall(['stone', 'knight', 'today'], 6, r)]),
   stage('odd', (r) => shuffle(r, PAST).map((who) => oddHall(who, 3, MUCH_LATER, 1, r))),
@@ -193,19 +333,43 @@ export const museumStages: readonly Stage[] = [
   stage('sort', (r) => {
     const who = shuffle(r, PAST)[0]!;
     return [
-      gapHall('all', 2, 3, 1.25, r),
+      gapHall('all', 2, 2, 1.3, r),
       oddHall(who, 4, NOT_YET, 1, r),
-      sortHall('all', 5, 1.3, 2, r),
+      digHall(4, 1, 2, r),
+      betweenHall(5, 1.3, r),
+      chestHall(1, r),
       sortHall('all', 6, 1.3, 3, r),
     ];
   }),
-].map((one, index) => ({ ...one, stage: index + 1 }));
+  stage('parade', (r) => [paradeHall('easy', 4, 2, 'old', r), paradeHall('all', 4, 2, 'new', r)]),
+  stage('job', jobHalls),
+  stage('dig', (r) => [digHall(3, 0, 2, r), digHall(4, 1, 2, r), digHall(4, 2, 3, r)]),
+  stage('rope', (r) => [
+    ropeHall('thousands', 3, r),
+    ropeHall('hundreds', 3, r),
+    ropeHall('tens', 2, r),
+  ]),
+  stage('between', (r) => [4, 4, 5, 5, 5].map((many, n) => betweenHall(many, n < 2 ? 1.5 : 1.3, r))), // prettier-ignore
+  stage('chest', (r) => [chestHall(6, r)]),
+];
+/** Every level in the order of the row. */
+export const museumStages: readonly Stage[] = stagesFrom<Stage>(
+  museumLevels,
+  STAGES.map((one, n) => ({ ...one, stage: n + 1 })),
+);
 
 export const museumStage = (id: string | null | undefined): Stage | undefined =>
   museumStages.find(({ stage: n }) => id === `museum-${n}`);
 
 /** How many answers a hall wants. */
-export const stepsOf = (task: MuseumTask): number =>
-  task.kind === 'sort' ? 1 : task.kind === 'odd' ? task.odd.length : task.queue.length;
+export function stepsOf(task: MuseumTask): number {
+  if ('queue' in task) return task.queue.length;
+  // The last one of a parade is left over.
+  return task.kind === 'odd'
+    ? task.odd.length
+    : task.kind === 'parade'
+      ? task.things.length - 1
+      : 1;
+}
 /** A row with a mistake in it, where one is wanted. */
 export const isMuddled = (task: MuseumTask): boolean => task.kind !== 'sort' || !inOrder(task.row);

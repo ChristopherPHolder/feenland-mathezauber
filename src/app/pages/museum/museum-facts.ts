@@ -26,6 +26,8 @@ const en: Facts = {
   legion: ['the Roman helmet', 'It leaves the face free and has a red crest on top.', 'With helmets like this, Roman soldiers marched through half of Europe.'], // prettier-ignore
   amphora: ['the amphora', 'A clay jug with two handles, for oil and wine.', 'The Romans carried oil and wine across the sea in jugs like this.'], // prettier-ignore
   wax: ['the wax tablet', 'You scratch into the wax and then smooth it out again.', 'Roman children practised writing on it.'], // prettier-ignore
+  lamp: ['the oil lamp', 'A clay pot with oil in it and a wick.', 'In Roman houses, little flames like this one were the light for the evening.'], // prettier-ignore
+  codex: ['the painted book', 'Every letter in it was written by hand, with a feather.', 'Nobody in Europe printed books yet. Monks often needed years for one.'], // prettier-ignore
   viking: ['the Viking ship', 'It has one sail and many oars.', 'In ships like this the Vikings sailed as far as America.'], // prettier-ignore
   castle: ['the castle', 'Thick walls against bows and arrows.', 'Knights lived in castles. In winter it was bitterly cold there.'], // prettier-ignore
   shield: ['the knight’s shield', 'The lion tells you who is hiding inside the armour.', 'Every noble family had a picture of its own: a lion, an eagle, a rose.'], // prettier-ignore
@@ -76,6 +78,8 @@ const de: Facts = {
   legion: ['der Römerhelm', 'Er lässt das Gesicht frei und hat oben einen roten Kamm.', 'Mit solchen Helmen zogen römische Soldaten durch halb Europa.'], // prettier-ignore
   amphora: ['die Amphore', 'Ein Tonkrug mit zwei Henkeln, für Öl und Wein.', 'In solchen Krügen brachten die Römer Öl und Wein über das Meer.'], // prettier-ignore
   wax: ['die Wachstafel', 'Man ritzt ins Wachs und streicht es wieder glatt.', 'Römische Kinder übten darauf das Schreiben.'], // prettier-ignore
+  lamp: ['das Öllämpchen', 'Ein Topf aus Ton mit Öl darin und einem Docht.', 'Im alten Rom machten solche kleinen Flammen abends das Haus hell.'], // prettier-ignore
+  codex: ['das gemalte Buch', 'Jeder Buchstabe darin ist von Hand geschrieben, mit einer Feder.', 'In Europa druckte man noch nicht. Mönche brauchten oft Jahre für ein Buch.'], // prettier-ignore
   viking: ['das Wikingerschiff', 'Es hat ein Segel und viele Ruder.', 'Mit solchen Schiffen segelten die Wikinger bis nach Amerika.'], // prettier-ignore
   castle: ['die Burg', 'Dicke Mauern gegen Pfeil und Bogen.', 'Auf Burgen wohnten Ritter. Im Winter war es dort bitterkalt.'], // prettier-ignore
   shield: ['der Ritterschild', 'Der Löwe verrät, wer in der Rüstung steckt.', 'Jede Ritterfamilie hatte ihr eigenes Bild: Löwe, Adler oder Rose.'], // prettier-ignore
@@ -126,6 +130,8 @@ const es: Facts = {
   legion: ['el casco romano', 'Deja la cara libre y tiene un penacho rojo.', 'Con cascos así, los soldados romanos cruzaron media Europa.'], // prettier-ignore
   amphora: ['el ánfora', 'Una jarra de barro con dos asas, para aceite y vino.', 'En jarras así llevaban los romanos aceite y vino por el mar.'], // prettier-ignore
   wax: ['la tablilla de cera', 'Se rasca la cera y luego se alisa otra vez.', 'Los niños romanos aprendían a escribir en ella.'], // prettier-ignore
+  lamp: ['la lámpara de aceite', 'Una vasija de barro con aceite y una mecha.', 'En la antigua Roma, llamitas como esta daban luz por la noche.'], // prettier-ignore
+  codex: ['el libro pintado', 'Cada letra está escrita a mano, con una pluma.', 'En Europa aún no se imprimía. Los monjes tardaban a veces años en un libro.'], // prettier-ignore
   viking: ['el barco vikingo', 'Tiene una vela y muchos remos.', 'En barcos así, los vikingos llegaron hasta América.'], // prettier-ignore
   castle: ['el castillo', 'Muros gruesos contra arcos y flechas.', 'En los castillos vivían caballeros. En invierno hacía un frío terrible.'], // prettier-ignore
   shield: ['el escudo del caballero', 'El león dice quién va dentro de la armadura.', 'Cada familia noble tenía su dibujo: un león, un águila, una rosa.'], // prettier-ignore
@@ -176,6 +182,8 @@ const fr: Facts = {
   legion: ['le casque romain', 'Il laisse le visage libre et porte une crête rouge.', 'Avec ces casques, les soldats romains ont traversé la moitié de l’Europe.'], // prettier-ignore
   amphora: ['l’amphore', 'Une cruche en argile à deux anses, pour l’huile et le vin.', 'Dans ces cruches, les Romains transportaient huile et vin par la mer.'], // prettier-ignore
   wax: ['la tablette de cire', 'On gratte la cire, puis on la lisse de nouveau.', 'Les enfants romains y apprenaient à écrire.'], // prettier-ignore
+  lamp: ['la lampe à huile', 'Un petit pot en terre, avec de l’huile et une mèche.', 'Dans la Rome antique, de petites flammes comme celle-ci éclairaient le soir.'], // prettier-ignore
+  codex: ['le livre peint', 'Chaque lettre a été écrite à la main, avec une plume.', 'En Europe, on n’imprimait pas encore. Un livre prenait parfois des années aux moines.'], // prettier-ignore
   viking: ['le bateau viking', 'Il a une voile et beaucoup de rames.', 'Avec ces bateaux, les Vikings sont allés jusqu’en Amérique.'], // prettier-ignore
   castle: ['le château fort', 'Des murs épais contre les arcs et les flèches.', 'Des chevaliers vivaient dans les châteaux. L’hiver, il y faisait très froid.'], // prettier-ignore
   shield: ['le bouclier du chevalier', 'Le lion dit qui se cache dans l’armure.', 'Chaque famille noble avait son image : un lion, un aigle, une rose.'], // prettier-ignore
@@ -227,7 +235,7 @@ const WHEN: Readonly<Record<Locale, { ago: string; millions: string; about: stri
   es: { ago: 'hace {n} años', millions: 'hace {n} millones de años', about: 'hacia {n}' },
   fr: { ago: 'il y a {n} ans', millions: 'il y a {n} millions d’années', about: 'vers {n}' },
 };
-/** The sign of a thing: a year, or so many years ago. `format` writes a big number. */
+/** When a thing came about: a year, or so many years ago. `format` writes a big number. */
 export function whenOf(locale: Locale, id: ThingId, format: (n: number) => string): string {
   const { year } = THINGS[id];
   const { ago, millions, about } = WHEN[locale];
@@ -235,3 +243,9 @@ export function whenOf(locale: Locale, id: ThingId, format: (n: number) => strin
   if (year < 0) return ago.replace('{n}', format(-year));
   return 'about' in THINGS[id] ? about.replace('{n}', `${year}`) : `${year}`;
 }
+/**
+ * The same on a sign, where there is little room: the French “il y a” would take a line of its own on
+ * the narrow plinths of a small phone, so its signs say how old a thing is.
+ */
+export const signOf = (locale: Locale, id: ThingId, format: (n: number) => string): string =>
+  whenOf(locale, id, format).replace(/^il y a\s/, '');

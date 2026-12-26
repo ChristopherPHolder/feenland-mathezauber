@@ -30,6 +30,8 @@ export const THINGS = {
   legion: ago(2_000),
   amphora: ago(2_000),
   wax: ago(2_000),
+  lamp: ago(2_000),
+  codex: ago(1_200),
   viking: ago(1_000),
   castle: ago(800),
   shield: ago(800),
@@ -89,7 +91,7 @@ export const inOrder = (row: readonly ThingId[]): boolean =>
 export const PEOPLE = {
   stone: { year: -20_000, has: ['spear', 'knife', 'flute', 'cave'] },
   egypt: { year: -4_500, has: ['pyramid', 'sphinx', 'papyrus', 'mummy'] },
-  rome: { year: -2_000, has: ['arena', 'legion', 'amphora', 'wax'] },
+  rome: { year: -2_000, has: ['arena', 'legion', 'amphora', 'wax', 'lamp'] },
   knight: { year: -800, has: ['castle', 'shield', 'visor', 'lance'] },
   granny: { year: 1910, has: ['teddy', 'slate', 'gramophone', 'phone'] },
   today: { year: NOW, has: ['smartphone', 'scooter', 'robot', 'handheld'] },
@@ -112,6 +114,47 @@ export const MUCH_LATER: Readonly<Record<Exclude<PersonId, 'today'>, readonly Th
   knight: ['tv', 'plane', 'bulb', 'mobile'],
   granny: ['smartphone', 'handheld', 'scooter', 'robot'],
 };
+
+// ---- Then and now ----------------------------------------------------------------------------------------
+
+/** What people have always wanted to do: something newer for it, and what they had before that. */
+export const JOBS = {
+  write: { now: 'computer', was: ['clay', 'papyrus', 'wax', 'slate'] },
+  light: { now: 'bulb', was: ['lamp'] },
+  music: { now: 'cassette', was: ['flute', 'gramophone'] },
+  road: { now: 'car', was: ['cart', 'bigwheel'] },
+  air: { now: 'plane', was: ['balloon'] },
+  call: { now: 'mobile', was: ['phone'] },
+} as const satisfies Record<string, { now: ThingId; was: readonly ThingId[] }>;
+export type JobId = keyof typeof JOBS;
+export const JOB_IDS = Object.keys(JOBS) as readonly JobId[];
+export const jobOf = (id: ThingId): JobId | undefined =>
+  JOB_IDS.find((job) => (JOBS[job].was as readonly ThingId[]).includes(id));
+
+// ---- In the ground -----------------------------------------------------------------------------------------
+
+/** The layers of the dig from the top down, with what may lie in them: things that fit into a hole. */
+export const BURIED = {
+  today: ['smartphone', 'handheld', 'scooter'],
+  granny: ['teddy', 'slate', 'phone', 'gramophone'],
+  knight: ['shield', 'visor', 'lance'],
+  rome: ['amphora', 'legion', 'wax', 'lamp'],
+  stone: ['spear', 'knife', 'flute'],
+} as const satisfies Partial<Record<PersonId, readonly ThingId[]>>;
+export type LayerId = keyof typeof BURIED;
+export const LAYER_IDS = Object.keys(BURIED) as readonly LayerId[];
+export const layerOf = (id: ThingId): LayerId | undefined =>
+  LAYER_IDS.find((layer) => (BURIED[layer] as readonly ThingId[]).includes(id));
+
+// ---- The time rope ----------------------------------------------------------------------------------------
+
+/** The knots of a rope from the left: years, or negative numbers for so many years ago; 0 is today. */
+export type Rope = readonly number[];
+/** Between which two knots something hangs: 0 is the first piece of the rope. */
+export const pieceOf = (rope: Rope, id: ThingId): number =>
+  rope.findIndex((from, n) => n < rope.length - 1 && from <= yearOf(id) && yearOf(id) < rope[n + 1]!); // prettier-ignore
+
+// ---- The children ------------------------------------------------------------------------------------------
 
 /** Children of different years: each of them was ten then. */
 export const KID_YEARS = [1900, 1930, 1960, 1990, 2020] as const;

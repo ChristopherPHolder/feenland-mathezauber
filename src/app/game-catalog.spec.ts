@@ -14,6 +14,14 @@ import { worlds } from './game-catalog';
 import { detectLocale } from './core/locale';
 const everyLevel = worlds.flatMap((world) => world.chapters).flatMap((chapter) => chapter.levels);
 describe('expanding-world foundations', () => {
+  it('has at least twenty levels in every game', () => {
+    const few = worlds
+      .flatMap((world) => world.chapters)
+      // The free wall is one level of its own; the forty others of Magic walls are in `friends-of-ten`.
+      .filter(({ id, levels }) => id !== 'number-walls' && levels.length < 20)
+      .map(({ id, levels }) => `${id}: ${levels.length}`);
+    expect(few).toEqual([]);
+  });
   it('recommends the first available level for a new player', () => {
     expect(nextLevel(worlds, emptyProgress)?.id).toBe('defend-fairy-castle');
   });

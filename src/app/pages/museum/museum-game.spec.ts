@@ -88,6 +88,51 @@ describe('the rules of The Time Museum', () => {
     expect(advance(play)).toBeNull();
   });
 
+  it('calls one after the other, and the last one is left over', () => {
+    let play = startPlay({ kind: 'parade', from: 'old', things: ['castle', 'smartphone', 'dino'] });
+    expect(choose(play, 0).result).toBe('wrong');
+    // Too early this time, but the next one in the row: it is not ruled out for long.
+    play = choose(choose(play, 0).play, 2).play;
+    expect(play).toMatchObject({ found: ['dino'], solved: true });
+    play = advance(play)!;
+    expect(play.struck).toEqual([]);
+    expect(choose(play, 2).result).toBe('none');
+    expect(answersOf(play)).toEqual([0]);
+    play = choose(play, 0).play;
+    expect(advance(play)).toBeNull();
+    expect(answersOf(startPlay({ kind: 'parade', from: 'new', things: ['castle', 'smartphone', 'dino'] }))).toEqual([1]); // prettier-ignore
+  });
+
+  it('takes old things to new ones, finds to their layer and years to their piece of the rope', () => {
+    const job = startPlay({
+      kind: 'job',
+      jobs: ['call', 'light', 'write'],
+      queue: ['wax', 'lamp'],
+    });
+    expect(answersOf(job)).toEqual([2]);
+    expect(choose(job, 2).play.given).toEqual([[], [], ['wax']]);
+    const dig = startPlay({ kind: 'dig', layers: ['today', 'knight', 'stone'], leads: ['scooter', null, 'spear'], blank: [1], queue: ['shield'] }); // prettier-ignore
+    expect(answersOf(dig)).toEqual([1]);
+    expect(choose(dig, 0).result).toBe('wrong');
+    expect(choose(dig, 1).play.given).toEqual([[], ['shield'], []]);
+    const rope = startPlay({ kind: 'rope', rope: [-5000, -4000, -3000, -2000, -1000, 0], queue: ['pyramid', 'castle', 'coin'] }); // prettier-ignore
+    expect(choices(rope)).toBe(5);
+    expect(answersOf(rope)).toEqual([0]);
+    expect(answersOf(advance(choose(rope, 0).play)!)).toEqual([4]);
+    expect(answersOf(startPlay({ kind: 'rope', rope: [1700, 1800, 1900], queue: ['train'] }))).toEqual([1]); // prettier-ignore
+  });
+
+  it('knows what was in between, and who could pack the chest', () => {
+    const between = startPlay({ kind: 'between', after: 'castle', before: 'train', things: ['smartphone', 'caravel', 'dino'] }); // prettier-ignore
+    expect(answersOf(between)).toEqual([1]);
+    expect(choose(between, 0).result).toBe('wrong');
+    expect(advance(choose(between, 1).play)).toBeNull();
+    const chest = startPlay({ kind: 'chest', queue: ['tv'], chests: [['camera', 'tv', 'phone']] });
+    expect(current(chest)).toBe('tv');
+    expect(answersOf(chest)).toEqual([2]);
+    expect(choose(chest, 2).play.given[2]).toEqual(['tv']);
+  });
+
   it('swaps two things, and says with ropes what is right', () => {
     let play = startPlay(SORT);
     const looked = check(play);
@@ -109,7 +154,16 @@ describe('the rules of The Time Museum', () => {
   });
 
   it('helps without ever giving the answer away', () => {
-    for (const task of [GAP, WHOSE, ODD, { kind: 'first', queue: ['tv'] } as const]) {
+    const more: readonly MuseumTask[] = [
+      { kind: 'first', queue: ['tv'] },
+      { kind: 'parade', from: 'new', things: ['castle', 'smartphone', 'dino', 'tv'] },
+      { kind: 'job', jobs: ['call', 'light', 'write'], queue: ['wax'] },
+      { kind: 'dig', layers: ['today', 'knight', 'stone'], leads: ['scooter', null, 'spear'], blank: [1], queue: ['shield'] }, // prettier-ignore
+      { kind: 'rope', rope: [1500, 1600, 1700, 1800], queue: ['balloon'] },
+      { kind: 'between', after: 'castle', before: 'train', things: ['tv', 'caravel', 'dino'] },
+      { kind: 'chest', queue: ['tv'], chests: [['camera', 'tv', 'phone']] },
+    ];
+    for (const task of [GAP, WHOSE, ODD, ...more]) {
       let play: MuseumPlay = startPlay(task);
       for (let n = 0; n < 8; n++) {
         play = helpFor(play);

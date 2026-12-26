@@ -8,12 +8,15 @@ describe('what The Time Museum keeps', () => {
   it('keeps the best round of every level, and its bone', () => {
     const scores = TestBed.inject(MuseumScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('museum-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('museum-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('museum-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('museum-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'museum-3': 140, 'museum-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.found()).toEqual(['museum-1', 'museum-3']);
+    // A level that stands between older ones keeps its own id.
+    scores.finish('museum-15', 50);
+    expect(scores.found()).toEqual(['museum-1', 'museum-15', 'museum-3']);
   });
 
   it('reads only what it can trust', () => {

@@ -53,6 +53,18 @@ export const DEMO_TASKS: Readonly<Record<FilmKind, MuseumTask>> = {
   sort: { kind: 'sort', row: ['dino', 'train', 'castle', 'smartphone'] },
   years: { kind: 'gap', row: ['press', 'smartphone'], queue: ['balloon'], years: true },
   first: { kind: 'first', queue: ['radio'] },
+  parade: { kind: 'parade', from: 'old', things: ['castle', 'smartphone', 'dino'] },
+  job: { kind: 'job', jobs: ['call', 'light', 'air'], queue: ['lamp'] },
+  dig: {
+    kind: 'dig',
+    layers: ['granny', 'knight', 'rome'],
+    leads: ['teddy', null, 'amphora'],
+    blank: [1],
+    queue: ['shield'],
+  },
+  rope: { kind: 'rope', rope: [1600, 1700, 1800, 1900, 2000], queue: ['balloon'] },
+  between: { kind: 'between', after: 'castle', before: 'train', things: ['smartphone', 'caravel', 'dino'] }, // prettier-ignore
+  chest: { kind: 'chest', queue: ['radio'], chests: [['camera', 'radio', 'phone']] },
 };
 
 export function demoSteps(kind: FilmKind): readonly DemoStep[] {
@@ -103,6 +115,51 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
       brings('capGive', 'slot');
       show('capRight', 2600);
       break;
+    case 'parade':
+      for (const caption of ['capOldest', 'capNext'] as const) {
+        show(caption, 2200);
+        const n = answersOf(play)[0]!;
+        show('capTap', 900, { on: 'slot', n });
+        play = choose(play, n).play;
+        show(caption === 'capOldest' ? 'capRight' : 'capOrder', 1600);
+        play = advance(play) ?? play;
+      }
+      break;
+    case 'job':
+      show('capOld', 1800);
+      show('capJob', 2600);
+      brings('capGive', 'slot');
+      show('capLight', 2800);
+      break;
+    case 'dig':
+      show('capDug', 1800);
+      show('capDeep', 2300);
+      show('capLayer', 2300);
+      brings('capGive', 'slot');
+      show('capRight', 2800);
+      break;
+    case 'rope':
+      show('capFirstYear', 2000);
+      show('capKnots', 2600);
+      brings('capGive', 'slot');
+      show('capRight', 2600);
+      break;
+    case 'between': {
+      show('capBoard', 2200);
+      show('capMiddle', 2800);
+      const n = answersOf(play)[0]!;
+      show('capTap', 1000, { on: 'slot', n });
+      play = choose(play, n).play;
+      show('capRight', 3000);
+      break;
+    }
+    case 'chest':
+      show('capChest', 2000);
+      show('capNewest', 2600);
+      show('capFirst', 2600);
+      brings('capGive', 'slot');
+      show('capRight', 2600);
+      break;
     case 'odd':
       show('capRoom', 2600);
       show('capOdd', 1900, { on: 'slot', n: answersOf(play)[0]! });
@@ -136,6 +193,12 @@ const SUMMARY: Readonly<Record<FilmKind, MuseumMessageKey>> = {
   sort: 'filmSort',
   years: 'filmYears',
   first: 'filmFirst',
+  parade: 'filmParade',
+  job: 'filmJob',
+  dig: 'filmDig',
+  rope: 'filmRope',
+  between: 'filmBetween',
+  chest: 'filmChest',
 };
 /** Another film is another hall. */
 const KINDS = Object.keys(SUMMARY);
@@ -153,7 +216,7 @@ const KINDS = Object.keys(SUMMARY);
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
         <app-museum-scene class="in-film" [frame]="frame()" [layout]="layout()" [carry]="carry()" />
-        <app-museum-signs class="in-film" [frame]="frame()" [layout]="layout()" />
+        <app-museum-signs class="in-film" [frame]="frame()" [layout]="layout()" [carry]="carry()" />
         <div class="desk">
           <p class="sentence">{{ sentence() }}</p>
           @if (sorts()) {
@@ -245,7 +308,8 @@ export class MuseumDemo {
     if (finger.on === 'guest') return [guest.x, guest.y - guest.size * 0.45];
     if (finger.on === 'gap') return [gaps[finger.n]!.x, gaps[finger.n]!.y];
     const { x, y, size } = slots[finger.n]!;
-    return [x, y - size * 0.4];
+    const field = this.layout().fields[finger.n];
+    return field ? [field.x + field.w / 2, field.y + field.h * 0.6] : [x, y - size * 0.4];
   });
   protected readonly finger = computed(() => {
     const [x, y] = this.point();

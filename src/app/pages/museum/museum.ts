@@ -63,17 +63,17 @@ import {
   swap,
 } from './museum-game';
 import { GUIDE_KEY, GUIDED_THINGS, IDLE_GUIDE } from './museum-guide';
-import { dropAt, museumLayout, type Target, targetAt } from './museum-layout';
+import { type Carry, dropAt, museumLayout, rolls, type Target, targetAt } from './museum-layout';
 import { TOTAL_STAGES } from './museum-levels';
 import { type MuseumMessageKey, museumText } from './museum-messages';
 import { MUSEUM_MUSIC } from './museum-music';
-import { type Carry, MuseumScene } from './museum-scene';
+import { MuseumScene } from './museum-scene';
 import { MuseumScores } from './museum-scores';
 import { MuseumSigns } from './museum-signs';
 import { MuseumSkeleton } from './museum-skeleton';
 import { MuseumSounds } from './museum-sounds';
 import { museumStage, museumStages, type MuseumTask, stepsOf } from './museum-stages';
-import type { ThingId } from './museum-things';
+import { JOBS, type ThingId } from './museum-things';
 import type { MuseumState } from './museum-world';
 
 interface Round {
@@ -151,15 +151,17 @@ export class TimeMuseum {
   protected readonly stage = computed(
     () => museumStage(this.params()?.get('id')) ?? museumStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `museum-${this.position()}`);
-  protected readonly levelLinks = museumStages.map(({ stage }) => ({
+  /** The number in its id: its words and its bone. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => museumStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `museum-${this.number()}`);
+  protected readonly levelLinks = museumStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `museum-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `museum-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -256,9 +258,7 @@ export class TimeMuseum {
     return (beads.filter(({ done }) => done).length / beads.length) * 0.7;
   });
   /** The bones in the hall; the one of this level is just being put in its place. */
-  protected readonly bones = computed(() => [
-    ...new Set([...this.scores.found(), this.position()]),
-  ]);
+  protected readonly bones = computed(() => [...new Set([...this.scores.found(), this.levelId()])]);
   protected readonly view = computed<MuseumState>(() => ({
     frame: this.frame(),
     timed: this.tracked(),
@@ -284,11 +284,14 @@ export class TimeMuseum {
     const { gaps, slots } = this.layout();
     const { play } = this.round();
     const places = play.task.kind === 'gap' ? gaps : slots;
+    const { fields } = this.layout();
     return Array.from({ length: choices(play) }, (_, n) => {
       const { x, y, size } = places[n]!;
       const target: Target = { on: play.task.kind === 'gap' ? 'gap' : 'slot', n };
       const name = this.placeName(play, n);
       const label = play.struck.includes(n) ? this.t('roped', { name }) : play.picked === n ? this.t('chosen', { name }) : name; // prettier-ignore
+      const field = fields[n];
+      if (field) return { n, target, x: field.x + field.w / 2, y: field.y + field.h / 2, label };
       return { n, target, x, y: play.task.kind === 'gap' ? y : y - size / 2, label };
     });
   });
@@ -305,7 +308,19 @@ export class TimeMuseum {
       case 'sort':
         return capital(thing(row[n]!));
       case 'odd':
+      case 'parade':
+      case 'between':
         return capital(thing(task.things[n]!));
+      case 'job':
+        return `${capital(thing(JOBS[task.jobs[n]!].now))}: ${this.t(`job_${task.jobs[n]!}`)}`;
+      case 'dig': {
+        const { layer } = this.frame().slots[n]!;
+        return this.t('layerName', { n: n + 1, time: layer ? this.t(layer) : '?' });
+      }
+      case 'rope': {
+        const [a, b] = [task.rope[n]!, task.rope[n + 1]!].map((year) => (year < 0 ? this.i.format(-year) : year ? `${year}` : this.t('today'))); // prettier-ignore
+        return this.t('gapMiddle', { a: a!, b: b! });
+      }
       default:
         return this.whoName(this.frame().slots[n]!.who);
     }
@@ -313,7 +328,7 @@ export class TimeMuseum {
   private whoName(who: Who): string {
     if ('person' in who) return this.t(who.person);
     if ('kid' in who) return this.t('kid', { year: who.kid });
-    return capital(nameOf(this.i.locale(), who.thing));
+    return 'thing' in who ? capital(nameOf(this.i.locale(), who.thing)) : '';
   }
 
   /**
@@ -323,7 +338,7 @@ export class TimeMuseum {
   protected readonly shows = computed(() => {
     const { clean, phase, play } = this.round();
     if (clean.length || phase !== 'play' || !this.learning() || this.carry()) return null;
-    if (play.task.kind !== 'gap' || this.position() !== 1 || play.misses) return null;
+    if (play.task.kind !== 'gap' || this.number() !== 1 || play.misses) return null;
     const { guest, slots, plinth } = this.layout();
     const to = slots[0]!;
     return {
@@ -474,7 +489,7 @@ export class TimeMuseum {
     const { kind, guest, slots } = this.frame();
     const slot = kind === 'sort' && target?.on === 'slot' ? target.n : null;
     const key =
-      slot !== null ? slots[slot]!.key : target?.on === 'guest' && kind !== 'odd' ? (guest?.key ?? null) : null; // prettier-ignore
+      slot !== null ? slots[slot]!.key : target?.on === 'guest' && rolls(kind) ? (guest?.key ?? null) : null; // prettier-ignore
     this.drag = { id: event.pointerId, from: [event.clientX, event.clientY], key, slot, moves: false }; // prettier-ignore
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
@@ -532,7 +547,9 @@ export class TimeMuseum {
     if (target.on === 'guest') {
       const thing = current(play);
       this.sounds.play('look');
-      if (thing && !this.frame().guest?.wrapped) this.say(clueOf(locale, thing));
+      // Of a chest it does not say which of the three things counts.
+      if (thing && play.task.kind === 'chest') this.say(this.t('helpChest'));
+      else if (thing && !this.frame().guest?.wrapped) this.say(clueOf(locale, thing));
       return;
     }
     if (play.task.kind === 'sort') {
@@ -587,7 +604,7 @@ export class TimeMuseum {
   }
   private praise({ task, found, at }: MuseumPlay): string {
     if (task.kind === 'sort') return this.t('rightSort');
-    return this.about(task.kind === 'odd' ? found.at(-1)! : task.queue[at]!);
+    return this.about('queue' in task ? task.queue[at]! : found.at(-1)!);
   }
   /** Its name, when it was, and what it has to tell. */
   private about(thing: ThingId): string {
@@ -656,7 +673,7 @@ export class TimeMuseum {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new bone.
@@ -715,16 +732,28 @@ export class TimeMuseum {
   /** The bone of every level, or its number. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return museumStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.boneName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return museumStages.map(({ stage }, n) => {
+      const id = `museum-${stage}`;
+      const mine = found.includes(id);
+      const values = { n: n + 1, name: this.boneName(stage) };
+      return {
+        id,
+        stage,
+        position: n + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
   /** The bone that is telling something. */
   protected readonly openCard = linkedSignal<number | null>(() => {
     this.stage();
     return null;
+  });
+  /** Its bone stands out in the skeleton. */
+  protected readonly openBone = computed(() => {
+    const open = this.openCard();
+    return open === null ? null : `museum-${open}`;
   });
   protected tellCard(stage: number) {
     this.sounds.play('hello', stage);

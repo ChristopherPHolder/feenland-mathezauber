@@ -1,7 +1,8 @@
 import { ball, type Bit, box, curve, line, shape } from '../../shared/bits/bits';
 
 /**
- * The big skeleton in the hall: a long-necked dinosaur in fourteen parts, one for every level. It
+ * The big skeleton in the hall: a long-necked dinosaur in twenty parts, one for every level, by the
+ * number in its id. It
  * stands on (0, 0), looks to the right and is about ten units wide and seven high.
  */
 const IVORY = '#fff3d6';
@@ -47,6 +48,19 @@ const leg = (x: number, z: number, color: string): readonly Bit[] => [
   box(color, x + 0.18, -0.16, 0.78, 0.32, { r: 0.14, z, deep: 0.5 }),
 ];
 
+const GOLD_BONE = '#e9b95c';
+/** A small one, just out of its egg: it stands under the neck of the big one. */
+const BABY: readonly Bit[] = [
+  // The shell
+  shape('#e8dcc4', curve([[2.75, -0.02], [2.6, -0.45], [2.85, -0.62], [3.05, -0.42], [3.25, -0.6], [3.4, -0.4], [3.35, -0.02]], 3), { z: 0.2, deep: 0.35 }), // prettier-ignore
+  ...[[3.62, SHADE, 0.25], [4.3, SHADE, 0.25], [3.72, IVORY, 0.6], [4.4, IVORY, 0.6]].map(([x, color, z]) => line(color as string, [x as number, -0.95], [(x as number) + 0.03, -0.08], 0.13, { z: z as number, deep: 0.13 })), // prettier-ignore
+  ...spine([3.1, -0.72], [4.5, -1.12], 7, 0.15, 0.24, -0.1),
+  ...[3.8, 4, 4.2].map((x) => line(IVORY, [x, -1.08], [x + 0.08, -0.66], 0.08, { z: 0.65, deep: 0.08 })), // prettier-ignore
+  ...spine([4.62, -1.25], [4.78, -1.72], 3, 0.2, 0.17),
+  ball(IVORY, 4.9, -1.95, 0.5, 0.36, { z: 0.3, deep: 0.3 }),
+  ball(DARK, 4.92, -2, 0.13, 0.15, { z: 0.58, deep: 0.05 }),
+];
+
 export const BONES: readonly (readonly Bit[])[] = [
   // The foot of a front leg and so on: the parts in the order in which they are found
   leg(1.15, 0.75, IVORY),
@@ -72,4 +86,18 @@ export const BONES: readonly (readonly Bit[])[] = [
     ball(DARK, 3.6, -6.72, 0.34, 0.36, { z: 0.72, deep: 0.06 }),
     ball(DARK, 4.55, -6.55, 0.14, 0.12, { z: 0.72, deep: 0.05 }),
   ],
+  // The shoulder blade over the front leg
+  [shape(IVORY, curve([[0.85, -4], [1.15, -4.05], [1.5, -3.35], [1.45, -3], [1, -3], [0.95, -3.4]], 4), { z: 0.95, deep: 0.2 })], // prettier-ignore
+  // The breastbone, where the ribs meet
+  [
+    line(IVORY, [0.35, -2.05], [1.55, -2.45], 0.3, { z: 0.5, deep: 0.3 }),
+    ...[0.6, 0.95, 1.3].map((x) => ball(SHADE, x, -2.13 - (x - 0.6) * 0.33, 0.13, 0.13, { z: 0.8, deep: 0.05 })), // prettier-ignore
+  ],
+  // Small bones under the tail
+  [[-2, -3.05], [-2.4, -2.8], [-2.8, -2.5], [-3.2, -2.2], [-3.6, -1.9]].map(([x, y], n) => line(SHADE, [x!, y!], [x! - 0.2, y! + 0.55 - n * 0.06], 0.15, { z: 0.4, deep: 0.15 })), // prettier-ignore
+  // The claw on the thumb
+  [shape(GOLD_BONE, curve([[1.42, -0.42], [1.78, -0.5], [2.1, -0.02], [1.75, -0.16], [1.45, -0.2]], 4), { z: 1.3, deep: 0.16 })], // prettier-ignore
+  // Teeth like pegs
+  [4.02, 4.2, 4.38, 4.56, 4.72].map((x) => box('#ffffff', x, -6.1, 0.11, 0.28, { r: 0.05, z: 0.78, deep: 0.08 })), // prettier-ignore
+  BABY,
 ];

@@ -1,23 +1,35 @@
 import { choices, current, type MuseumPlay } from './museum-game';
-import { KID_YEARS, type KidYear, type PersonId, type ThingId } from './museum-things';
+import { type JobId, JOBS, KID_YEARS, type KidYear, type LayerId, type PersonId, type Rope, type ThingId } from './museum-things'; // prettier-ignore
 
 /** What stands in a place of the hall. */
 export type Who =
   | { readonly thing: ThingId }
   | { readonly person: PersonId }
-  | { readonly kid: KidYear };
+  | { readonly kid: KidYear }
+  /** Three things in a chest. */
+  | { readonly chest: readonly ThingId[] }
+  /** A board with something missing between these two. */
+  | { readonly pair: readonly [ThingId, ThingId] }
+  /** Nothing yet: a layer of the ground, a piece of the rope. */
+  | { readonly free: true };
 export interface Slot {
   /** The same thing keeps its key when it moves to another place. */
   readonly key: string;
   readonly who: Who;
   /** Its sign says when it was. */
   readonly dated: boolean;
-  /** whose, first: what lies in front of this person. */
+  /** What lies in front of this person, or in this layer. */
   readonly gifts: readonly ThingId[];
   readonly struck: boolean;
   readonly picked: boolean;
   /** It has just turned out to be right. */
   readonly glad: boolean;
+  /** job: what this one is for. */
+  readonly job?: JobId;
+  /** dig: the time that is written on this layer; null: nobody knows it yet. */
+  readonly layer?: LayerId | null;
+  /** parade: it was the first one, the second one … */
+  readonly rank?: number;
 }
 /**
  * Everything needed to draw one moment of the hall. The hall (in 3D or flat) and what lies over it
@@ -32,6 +44,8 @@ export interface MuseumFrame {
   readonly gaps: readonly { readonly n: number; readonly struck: boolean }[];
   /** sort: whether every two neighbours are in the right order. */
   readonly links: readonly boolean[] | null;
+  /** rope: what is written on its knots. */
+  readonly rope: Rope;
   /** The thing on the trolley, or the person of the hall. */
   readonly guest: {
     readonly key: string;
@@ -51,7 +65,14 @@ export interface FrameMore {
 export function frameOf(play: MuseumPlay, more: FrameMore): MuseumFrame {
   const { task, row, struck, solved, put, given, found, picked, links } = play;
   const { number, mood = 'play', late = false } = more;
-  const slot = (key: string, who: Who, n: number, dated: boolean, glad = false): Slot => ({
+  const slot = (
+    key: string,
+    who: Who,
+    n: number,
+    dated: boolean,
+    glad = false,
+    more: Partial<Slot> = {},
+  ): Slot => ({
     key: `${number} ${key}`,
     who,
     dated,
@@ -59,6 +80,7 @@ export function frameOf(play: MuseumPlay, more: FrameMore): MuseumFrame {
     struck: task.kind !== 'gap' && struck.includes(n),
     picked: picked === n,
     glad,
+    ...more,
   });
   const slots = (): readonly Slot[] => {
     switch (task.kind) {
@@ -73,7 +95,34 @@ export function frameOf(play: MuseumPlay, more: FrameMore): MuseumFrame {
       case 'whose':
         return task.people.map((person, n) => slot(person, { person }, n, true, solved && put === n)); // prettier-ignore
       case 'first':
+      case 'chest':
         return KID_YEARS.map((kid, n) => slot(`${kid}`, { kid }, n, true, solved && put === n));
+      case 'job':
+        return task.jobs.map((job, n) =>
+          slot(job, { thing: JOBS[job].now }, n, false, solved && put === n, { job }),
+        );
+      case 'dig':
+        return task.layers.map((layer, n) => {
+          const lead = task.leads[n];
+          const known = !task.blank.includes(n) || !!given[n]!.length;
+          return slot(layer, lead ? { thing: lead } : { free: true }, n, false, solved && put === n, { layer: known ? layer : null }); // prettier-ignore
+        });
+      case 'rope':
+        return task.rope
+          .slice(1)
+          .map((_, n) => slot(`piece ${n}`, { free: true }, n, false, solved && put === n));
+      case 'parade': {
+        const over = solved && found.length === task.things.length - 1;
+        return task.things.map((thing, n) => {
+          const at = found.indexOf(thing);
+          const rank = at >= 0 ? at + 1 : over ? task.things.length : 0;
+          return slot(thing, { thing }, n, rank > 0, solved && put === n, { rank });
+        });
+      }
+      case 'between':
+        return task.things.map((thing, n) =>
+          slot(thing, { thing }, n, solved, solved && put === n),
+        );
     }
   };
   const thing = current(play);
@@ -87,12 +136,20 @@ export function frameOf(play: MuseumPlay, more: FrameMore): MuseumFrame {
         ? Array.from({ length: choices(play) }, (_, n) => ({ n, struck: struck.includes(n) }))
         : [],
     links,
+    rope: task.kind === 'rope' ? task.rope : [],
     guest:
       task.kind === 'odd'
         ? { key: `${number} host`, who: { person: task.person }, wrapped: false, dated: true }
-        : thing && !solved
-          ? { key: `${number} ${thing}`, who: { thing }, wrapped: years, dated: years || task.kind === 'first' } // prettier-ignore
-          : null,
+        : task.kind === 'between'
+          ? { key: `${number} board`, who: { pair: [task.after, task.before] }, wrapped: false, dated: solved } // prettier-ignore
+          : thing && !solved
+            ? {
+                key: `${number} ${thing}`,
+                who: task.kind === 'chest' ? { chest: task.chests[play.at]! } : { thing },
+                wrapped: years,
+                dated: years || ['first', 'chest', 'rope'].includes(task.kind),
+              }
+            : null,
     mood,
     late,
   };
