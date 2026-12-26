@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { gardenLevels } from './garden-cards';
+export { gardenLevels } from './garden-cards';
 import { type FamilyRule } from './garden-families';
 
 // The levels as the menu knows them. This file is part of the start download, so nothing that
@@ -230,12 +232,10 @@ export interface GardenStage {
   readonly family?: FamilyRule;
 }
 
-export const gardenStages: readonly GardenStage[] = [
+export const gardenStages = stagesFrom<GardenStage>(gardenLevels, [
   {
     stage: 1,
-    group: 'gardenNeighbours',
     trick: 'rows',
-    example: '34 · 35 · □',
     shapes: ['row3', 'row3', 'row4'],
     finale: ['row5'],
     given: ['first', 'first', 'any'],
@@ -244,9 +244,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 2,
-    group: 'gardenNeighbours',
     trick: 'columns',
-    example: '27 ↓ 37 ↓ □',
     shapes: ['col3', 'col3', 'col4'],
     finale: ['col4'],
     given: ['first', 'first', 'any'],
@@ -255,9 +253,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 3,
-    group: 'gardenNeighbours',
     trick: 'corners',
-    example: '45 → □ ↓ □',
     shapes: ['corner', 'corner', 'square'],
     finale: ['ell'],
     given: ['first', 'any'],
@@ -266,9 +262,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 4,
-    group: 'gardenCutOuts',
     trick: 'cross',
-    example: '□ ← 68 → □',
     shapes: ['cross'],
     finale: ['cross'],
     given: ['middle'],
@@ -277,9 +271,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 5,
-    group: 'gardenCutOuts',
     trick: 'pieces',
-    example: '62 ↓ □ → □',
     shapes: ['ell', 'tee', 'zed', 'square', 'corner'],
     finale: ['stairs', 'cup'],
     given: ['any'],
@@ -288,9 +280,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 6,
-    group: 'gardenCutOuts',
     trick: 'rim',
-    example: '39 · 40 ↓ □',
     shapes: ['corner', 'square', 'ell', 'tee', 'zed'],
     finale: ['grow5'],
     given: ['any'],
@@ -300,9 +290,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 7,
-    group: 'gardenBigPieces',
     trick: 'slants',
-    example: '62 ↘ 73 ↘ □',
     shapes: ['slant3', 'slant3', 'zigzag'],
     finale: ['slant4'],
     given: ['first', 'last', 'any'],
@@ -311,9 +299,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 8,
-    group: 'gardenBigPieces',
     trick: 'big',
-    example: '□ □ 44 □ □ □',
     shapes: ['grow5', 'grow6', 'stairs', 'cup'],
     finale: ['grow7', 'grow8'],
     given: ['any'],
@@ -323,9 +309,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 9,
-    group: 'gardenWays',
     trick: 'ways',
-    example: '32 → → ↓ □',
     shapes: [],
     finale: [],
     given: ['first'],
@@ -336,9 +320,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 10,
-    group: 'gardenWays',
     trick: 'longWays',
-    example: '71 ↑ ↑ → → → □',
     shapes: [],
     finale: [],
     given: ['first'],
@@ -349,9 +331,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 11,
-    group: 'gardenWhole',
     trick: 'find',
-    example: '47 = ?',
     shapes: [],
     finale: [],
     given: ['first'],
@@ -362,9 +342,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 12,
-    group: 'gardenWhole',
     trick: 'riddles',
-    example: '74 ↑ ↑ ↑ ?',
     shapes: [],
     finale: [],
     given: ['first'],
@@ -378,9 +356,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 13,
-    group: 'gardenWhole',
     trick: 'master',
-    example: '□ 44 □ · → ↓ · ?',
     shapes: ['grow5', 'stairs', 'cup', 'cross', 'zigzag'],
     finale: ['grow6', 'grow7'],
     given: ['any'],
@@ -393,9 +369,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 14,
-    group: 'gardenFamilies',
     trick: 'families',
-    example: '7 · 17 · 27 · □',
     shapes: [],
     finale: [],
     given: ['first'],
@@ -406,9 +380,7 @@ export const gardenStages: readonly GardenStage[] = [
   },
   {
     stage: 15,
-    group: 'gardenFamilies',
     trick: 'secrets',
-    example: '16 · 25 · 34 · □',
     shapes: [],
     finale: [],
     given: ['first'],
@@ -417,14 +389,4 @@ export const gardenStages: readonly GardenStage[] = [
     tasks: ['family'],
     family: { kinds: ['twins', 'between', 'sum', 'ones'], rulers: 'corners', example: true },
   },
-];
-
-export const gardenLevels: readonly Level[] = gardenStages.map((stage) => ({
-  id: `garden-${stage.stage}`,
-  example: stage.example,
-  title: `garden${stage.stage}` as MessageKey,
-  description: `garden${stage.stage}Help` as MessageKey,
-  skills: ['hundred-square', stage.trick],
-  format: 'garden',
-  group: stage.group,
-}));
+]);

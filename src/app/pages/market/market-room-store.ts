@@ -1,6 +1,6 @@
 import { computed, inject, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { GoodId } from './market-levels';
+import { GoodId } from './market-goods';
 import {
   countBought,
   ItemKey,

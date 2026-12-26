@@ -3,7 +3,6 @@ import { computed, inject, InjectionToken, Service, signal } from '@angular/core
 import { NavigationEnd, Router } from '@angular/router';
 import { guestsOf } from '../accounts/guest-saves';
 import { readRegistry } from '../players/player-storage';
-import { encodeMove, hasProgress, packForMove } from './move-package';
 import { canonicalUrl, LEGACY_HOSTS, SITE_ORIGIN } from './site';
 
 /**
@@ -40,6 +39,8 @@ export class MoveNotice {
   private readonly page = signal('');
   private readonly laterUntil = signal(this.readLater());
   private readonly opened = signal(false);
+  /** Counts the taps on the footer's link; the notice takes the focus after each. */
+  readonly asked = signal(0);
   readonly visible = computed(
     () =>
       this.legacy &&
@@ -58,22 +59,19 @@ export class MoveNotice {
   /** The footer's link opens the notice on any page, whatever "later" said. */
   open() {
     this.opened.set(true);
+    this.asked.update((times) => times + 1);
   }
 
   later(now = Date.now()) {
     const until = now + REMIND_AFTER_MS;
     this.opened.set(false);
+    this.asked.set(0);
     this.laterUntil.set(until);
     try {
       this.storage()?.setItem(LATER_KEY, String(until));
     } catch {
       /* Without storage the notice simply comes back on the next start. */
     }
-  }
-
-  /** Whether the device holds players or saves that would stay behind. */
-  hasProgress(): boolean {
-    return hasProgress(this.storage());
   }
 
   /** Whether a guest is here, who could also be kept in a grown-up's account. */
@@ -94,6 +92,7 @@ export class MoveNotice {
     const local = this.storage();
     if (!local) return false;
     try {
+      const { encodeMove, packForMove } = await import('./move-package');
       const text = await encodeMove(packForMove(local));
       this.document.location.assign(`${SITE_ORIGIN}/move#${text}`);
       return true;
@@ -110,7 +109,7 @@ export class MoveNotice {
     }
   }
 
-  private storage(): Storage | undefined {
+  storage(): Storage | undefined {
     try {
       return this.document.defaultView?.localStorage;
     } catch {

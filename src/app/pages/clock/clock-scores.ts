@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { EVENT_IDS, EventId } from './clock-stages';
+import { EVENT_IDS, EventId } from './clock-events';
 
 const KEY = 'feenland.clock-tower.v1';
 const LEVEL_ID = /^clock-\d{1,2}$/;

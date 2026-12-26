@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { diveStages } from './dive-levels';
+import { diveLevels } from './dive-cards';
 import { creatureOf, isCreature, type CreatureId } from './dive-creatures';
 
 const KEY = 'feenland.dive.v1';
@@ -13,7 +13,7 @@ export interface DiveRecord {
   readonly creatures: readonly CreatureId[];
 }
 
-const LEVEL_IDS = diveStages.map(({ stage }) => `dive-${stage}`);
+const LEVEL_IDS = diveLevels.map(({ id }) => id);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 

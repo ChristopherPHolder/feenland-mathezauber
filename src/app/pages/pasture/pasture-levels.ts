@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { pastureLevels } from './pasture-cards';
+export { pastureLevels, TOTAL_STAGES } from './pasture-cards';
 
 // The level list is in the start bundle, for the catalog. What makes and judges the orders is in
 // `pasture-tasks.ts`, which loads with the game.
@@ -171,18 +173,15 @@ const grand = (tiles: Span, things: 0 | 1 | 2, ...wishes: Wish[]): Recipe => ({
   wishes,
 });
 
-export const pastureStages: readonly PastureStage[] = [
+export const pastureStages = stagesFrom<PastureStage>(pastureLevels, [
   {
     stage: 1,
-    group: 'pastureLayTopic',
     turns: [cover(4, 5), free(5, 6), cover(6, 7), free(7, 8), cover(8, 9), cover(9, 11)],
-    example: '▦▦▦',
     demo: 'cover',
     masteryStars: 2,
   },
   {
     stage: 2,
-    group: 'pastureLayTopic',
     turns: [
       rows([3, 4], [2, 3]),
       rolls([3, 5], [2, 3]),
@@ -192,21 +191,17 @@ export const pastureStages: readonly PastureStage[] = [
       rolls([6, 6], [2, 4]),
       rows([5, 6], [4, 5], true),
     ],
-    example: '3 · 4 = 12',
     demo: 'rows',
     masteryStars: 2,
   },
   {
     stage: 3,
-    group: 'pastureLayTopic',
     turns: [rect(6, 8), rect(9, 10), otherRect(6), rect(12, 15), otherRect(12), rect(16, 18, 20)],
-    example: '12 = ? · ?',
     demo: 'rect',
     masteryStars: 2,
   },
   {
     stage: 4,
-    group: 'pastureLayTopic',
     turns: [
       ring(1, 8, 9),
       plot([3, 4], [3, 4], 1),
@@ -216,13 +211,11 @@ export const pastureStages: readonly PastureStage[] = [
       plot([5, 6], [4, 4], 3),
       ring(2, 12, 14),
     ],
-    example: '4 · 3 − 1 = 11',
     demo: 'pond',
     masteryStars: 2,
   },
   {
     stage: 5,
-    group: 'pastureFenceTopic',
     turns: [
       steps([2, 3], true),
       steps([4, 4], true),
@@ -230,13 +223,11 @@ export const pastureStages: readonly PastureStage[] = [
       steps([6, 6], true),
       steps([7, 8]),
     ],
-    example: '1 + 3 + 1 + 3 = 8',
     demo: 'steps',
     masteryStars: 2,
   },
   {
     stage: 6,
-    group: 'pastureFenceTopic',
     turns: [
       missing([3, 4], true),
       missing([4, 6], true),
@@ -246,13 +237,11 @@ export const pastureStages: readonly PastureStage[] = [
       missing([8, 12], true),
       missing([8, 10]),
     ],
-    example: '8 − 5 = 3',
     demo: 'missing',
     masteryStars: 2,
   },
   {
     stage: 7,
-    group: 'pastureFenceTopic',
     turns: [
       measure('fence', 'rect', [4, 6]),
       measure('fence', 'rect', [8, 10]),
@@ -262,13 +251,11 @@ export const pastureStages: readonly PastureStage[] = [
       measure('fence', 'rect', [15, 20]),
       measure('fence', 'rect', [18, 25]),
     ],
-    example: '3 + 4 + 3 + 4 = 14',
     demo: 'measure',
     masteryStars: 2,
   },
   {
     stage: 8,
-    group: 'pastureTwoTopic',
     turns: [
       sameTiles(4, 10, 8),
       sameTiles(6, 10, 14),
@@ -276,13 +263,11 @@ export const pastureStages: readonly PastureStage[] = [
       sameTiles(9, 12, 16),
       sameTiles(12, 24, 14),
     ],
-    example: '12 → 14, 16, 26',
     demo: 'sameTiles',
     masteryStars: 2,
   },
   {
     stage: 9,
-    group: 'pastureTwoTopic',
     turns: [
       sameFence(10, 4, 6),
       sameFence(12, 5, 8),
@@ -290,13 +275,11 @@ export const pastureStages: readonly PastureStage[] = [
       sameFence(14, 6, 11),
       sameFence(16, 7, 15),
     ],
-    example: '12 → 5, 8, 9',
     demo: 'sameFence',
     masteryStars: 2,
   },
   {
     stage: 10,
-    group: 'pastureTwoTopic',
     turns: [
       compare('tiles', 'plain'),
       compare('fence', 'sameTiles'),
@@ -308,13 +291,11 @@ export const pastureStages: readonly PastureStage[] = [
       compare('fence', 'trap'),
     ],
     mixed: true,
-    example: '12 > 8, 14 < 18',
     demo: 'compare',
     masteryStars: 2,
   },
   {
     stage: 11,
-    group: 'pastureMasterTopic',
     turns: [
       compare('fence', 'notch'),
       measure('tiles', 'corner', [8, 12]),
@@ -324,13 +305,11 @@ export const pastureStages: readonly PastureStage[] = [
       measure('fence', 'corner', [13, 18]),
       measure('tiles', 'corner', [18, 24]),
     ],
-    example: '3 · 4 + 2 · 2 = 16',
     demo: 'measure',
     masteryStars: 2,
   },
   {
     stage: 12,
-    group: 'pastureMasterTopic',
     turns: [
       measure('tiles', 'rect', [8, 15], true),
       measure('tiles', 'corner', [8, 13], true),
@@ -339,21 +318,17 @@ export const pastureStages: readonly PastureStage[] = [
       measure('tiles', 'tee', [8, 16], true),
       measure('tiles', 'corner', [16, 25], true),
     ],
-    example: '5 · 2 + 3 · 2 = 16',
     demo: 'signs',
     masteryStars: 2,
   },
   {
     stage: 13,
-    group: 'pastureMasterTopic',
     turns: [best(4), best(6), best(5, 'most'), best(9), best(8), best(12)],
-    example: '9 → 12',
     demo: 'best',
     masteryStars: 2,
   },
   {
     stage: 14,
-    group: 'pastureMasterTopic',
     turns: [
       grand([6, 8], 0, 'run'),
       grand([8, 9], 1, 'nest'),
@@ -361,34 +336,12 @@ export const pastureStages: readonly PastureStage[] = [
       grand([10, 12], 1, 'run'),
       grand([12, 14], 2, 'run', 'nook'),
     ],
-    example: '12 → 18',
     demo: 'grand',
     masteryStars: 3,
   },
-];
-
-export const TOTAL_STAGES = pastureStages.length;
+]);
 
 export function pastureStage(id: string | null | undefined): PastureStage | undefined {
   return pastureStages.find((stage) => `pasture-${stage.stage}` === id);
 }
 export const pasturePosition = (stage: PastureStage): number => pastureStages.indexOf(stage) + 1;
-
-/** Levels that ask for tiles or for a fence, and nothing else, count for that skill alone. */
-const SKILLS: Readonly<Record<string, readonly string[]>> = {
-  pastureLayTopic: ['area'],
-  pastureFenceTopic: ['perimeter'],
-  pastureTwoTopic: ['area-perimeter'],
-  pastureMasterTopic: ['area-perimeter'],
-};
-
-/** The game's levels in the catalog. */
-export const pastureLevels: readonly Level[] = pastureStages.map((stage) => ({
-  id: `pasture-${stage.stage}`,
-  title: `pasture${stage.stage}` as MessageKey,
-  description: `pasture${stage.stage}Help` as MessageKey,
-  skills: stage.stage === 12 ? ['area'] : SKILLS[stage.group],
-  format: 'dragon-meadows',
-  group: stage.group,
-  example: stage.example,
-}));

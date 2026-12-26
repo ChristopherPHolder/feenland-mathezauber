@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { diveLevels } from './dive-cards';
+export { diveLevels, TOTAL_STAGES } from './dive-cards';
 
 // The level list is in the start bundle, for the catalog. What makes and judges the dives is in
 // `dive-tasks.ts`, which loads with the game.
@@ -103,10 +105,9 @@ const order = (count: 3 | 4, within: Span, close = false): Recipe => ({
 });
 const guess = (to: 1000 | 10000, exact = false): Recipe => ({ kind: 'guess', to, exact });
 
-export const diveStages: readonly DiveStage[] = [
+export const diveStages = stagesFrom<DiveStage>(diveLevels, [
   {
     stage: 1,
-    group: 'diveFirstTopic',
     turns: [
       read(TO_1000, 1000, 100),
       read(TO_1000, 1000, 100),
@@ -115,12 +116,10 @@ export const diveStages: readonly DiveStage[] = [
       read([100, 900], 100, 10),
       read([100, 900], 100, 10),
     ],
-    example: '300 … ? … 400',
     masteryStars: 2,
   },
   {
     stage: 2,
-    group: 'diveFirstTopic',
     turns: [
       steer(TO_1000, 1000, 100),
       steer(TO_1000, 1000, 50),
@@ -129,12 +128,10 @@ export const diveStages: readonly DiveStage[] = [
       steer([100, 900], 100, 5),
       steer([100, 900], 100, 5),
     ],
-    example: '340 m',
     masteryStars: 2,
   },
   {
     stage: 3,
-    group: 'diveFirstTopic',
     turns: [
       pumps([0, 0], [130, 240], [100, 10]),
       pumps([0, 0], [311, 432], HTO),
@@ -142,12 +139,10 @@ export const diveStages: readonly DiveStage[] = [
       pumps([200, 300], [520, 640], [100, 10]),
       pumps([400, 500], [121, 243], HTO),
     ],
-    example: '231 = 100 + 100 + 10 + 10 + 10 + 1',
     masteryStars: 2,
   },
   {
     stage: 4,
-    group: 'diveDeepTopic',
     turns: [
       read(TO_10000, 10000, 1000),
       read(TO_10000, 10000, 500),
@@ -156,12 +151,10 @@ export const diveStages: readonly DiveStage[] = [
       read([1000, 9000], 1000, 50),
       read([1000, 9000], 100, 10),
     ],
-    example: '3000 … ? … 4000',
     masteryStars: 2,
   },
   {
     stage: 5,
-    group: 'diveDeepTopic',
     turns: [
       steer(TO_10000, 10000, 500),
       steer([1000, 9000], 1000, 100),
@@ -170,19 +163,15 @@ export const diveStages: readonly DiveStage[] = [
       steer([1000, 9000], 100, 10),
       steer([1000, 9000], 100, 10),
     ],
-    example: '3400 m',
     masteryStars: 2,
   },
   {
     stage: 6,
-    group: 'diveDeepTopic',
     turns: [map(3, 0), map(4, 0), map(3, 1), map(4, 1), map(4, 1), map(4, 2)],
-    example: '3000 + 40 + 5 = 3045',
     masteryStars: 2,
   },
   {
     stage: 7,
-    group: 'diveDeepTopic',
     turns: [
       pumps([0, 0], [2100, 3300], [1000, 100]),
       pumps([0, 0], [1210, 3240], ALL),
@@ -190,12 +179,10 @@ export const diveStages: readonly DiveStage[] = [
       pumps([1200, 2300], [4300, 5500], [1000, 100, 10]),
       pumps([4000, 6000], [1210, 2340], ALL),
     ],
-    example: '2310 = 1000 + 1000 + 300 + 10',
     masteryStars: 2,
   },
   {
     stage: 8,
-    group: 'diveDeepTopic',
     turns: [
       pumps([0, 0], [80, 90], [100, 10], true),
       pumps([0, 0], [180, 190], [100, 10], true),
@@ -204,12 +191,10 @@ export const diveStages: readonly DiveStage[] = [
       pumps([900, 990], [1100, 1210], ALL, true),
       pumps([0, 0], [2980, 3990], ALL, true),
     ],
-    example: '1900 = 2000 − 100',
     masteryStars: 2,
   },
   {
     stage: 9,
-    group: 'diveNearTopic',
     turns: [
       near(100, [100, 900], true),
       near(100, [100, 900], true),
@@ -219,12 +204,10 @@ export const diveStages: readonly DiveStage[] = [
       near(1000, [1000, 9900]),
       near(1000, [1000, 9900]),
     ],
-    example: '3400 ≈ 3000',
     masteryStars: 2,
   },
   {
     stage: 10,
-    group: 'diveNearTopic',
     turns: [
       near(100, [1000, 9000], true),
       near(100, [1000, 9000], true),
@@ -234,12 +217,10 @@ export const diveStages: readonly DiveStage[] = [
       near(100, [1950, 9990]),
       near(100, [1950, 9990]),
     ],
-    example: '3470 ≈ 3500',
     masteryStars: 2,
   },
   {
     stage: 11,
-    group: 'diveNearTopic',
     mixed: true,
     turns: [
       near(10, [1000, 9900]),
@@ -250,12 +231,10 @@ export const diveStages: readonly DiveStage[] = [
       near(1000, [1000, 9900]),
       near(100, [1950, 9990]),
     ],
-    example: '3476 ≈ 3480 · 3500 · 3000',
     masteryStars: 2,
   },
   {
     stage: 12,
-    group: 'diveOrderTopic',
     turns: [
       order(3, [100, 990]),
       order(3, [100, 990], true),
@@ -263,12 +242,10 @@ export const diveStages: readonly DiveStage[] = [
       order(4, [1000, 9900]),
       order(4, [1000, 9900]),
     ],
-    example: '980 < 2300 < 4100',
     masteryStars: 2,
   },
   {
     stage: 13,
-    group: 'diveOrderTopic',
     turns: [
       order(3, [200, 990], true),
       order(3, [1000, 9900], true),
@@ -276,12 +253,10 @@ export const diveStages: readonly DiveStage[] = [
       order(4, [1000, 9900], true),
       order(4, [1000, 9900], true),
     ],
-    example: '4079 < 4097 < 4709',
     masteryStars: 2,
   },
   {
     stage: 14,
-    group: 'diveGuessTopic',
     turns: [
       guess(1000),
       guess(1000),
@@ -290,12 +265,10 @@ export const diveStages: readonly DiveStage[] = [
       guess(1000, true),
       guess(1000, true),
     ],
-    example: '0 … 700? … 1000',
     masteryStars: 2,
   },
   {
     stage: 15,
-    group: 'diveGuessTopic',
     turns: [
       guess(10000),
       guess(10000),
@@ -304,12 +277,10 @@ export const diveStages: readonly DiveStage[] = [
       guess(10000, true),
       guess(10000, true),
     ],
-    example: '0 … 3900? … 10000',
     masteryStars: 2,
   },
   {
     stage: 16,
-    group: 'diveGuessTopic',
     mixed: true,
     turns: [
       read([1000, 9000], 1000, 50),
@@ -319,29 +290,11 @@ export const diveStages: readonly DiveStage[] = [
       guess(10000, true),
       pumps([0, 0], [1980, 3990], ALL, true),
     ],
-    example: '0 … 10000',
     masteryStars: 3,
   },
-];
-
-export const TOTAL_STAGES = diveStages.length;
+]);
 
 export function diveStage(id: string | null | undefined): DiveStage | undefined {
   return diveStages.find((stage) => `dive-${stage.stage}` === id);
 }
 export const divePosition = (stage: DiveStage): number => diveStages.indexOf(stage) + 1;
-
-/** Rounding and rough guesses are a skill of their own; everything else is knowing big numbers. */
-const skillOf = ({ group }: DiveStage) =>
-  group === 'diveNearTopic' || group === 'diveGuessTopic' ? 'about' : 'exact';
-
-/** The game's levels in the catalog. */
-export const diveLevels: readonly Level[] = diveStages.map((stage) => ({
-  id: `dive-${stage.stage}`,
-  title: `dive${stage.stage}` as MessageKey,
-  description: `dive${stage.stage}Help` as MessageKey,
-  skills: ['large-numbers', skillOf(stage)],
-  format: 'deep-dive',
-  group: stage.group,
-  example: stage.example,
-}));

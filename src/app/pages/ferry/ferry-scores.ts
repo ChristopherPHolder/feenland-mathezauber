@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { ferryStages } from './ferry-levels';
+import { ferryLevels } from './ferry-cards';
 import { isPassenger, passengerOf, type PassengerId } from './ferry-passengers';
 
 const KEY = 'feenland.ferry.v1';
@@ -13,7 +13,7 @@ export interface FerryRecord {
   readonly passengers: readonly PassengerId[];
 }
 
-const LEVEL_IDS = ferryStages.map(({ stage }) => `ferry-${stage}`);
+const LEVEL_IDS = ferryLevels.map(({ id }) => id);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 

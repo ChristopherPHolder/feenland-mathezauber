@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { suitcaseLevels } from './suitcase-cards';
+export { suitcaseLevels, TOTAL_STAGES } from './suitcase-cards';
 import { type Random, shuffle } from '../../core/random';
 import { type Kind, KINDS, type Thing, thing, type Tint, type TintedKind } from './suitcase-things';
 
@@ -75,12 +77,12 @@ export interface SuitcaseStage {
 
 /** A trip as written down here: rules it does not mention are the plain ones. */
 type Rules = 'step' | 'way' | 'staysHome' | 'fresh' | 'endless';
-type Trip = Omit<SuitcaseStage, 'stage' | Rules> & Partial<Pick<SuitcaseStage, Rules>>;
+type Trip = Omit<SuitcaseStage, 'stage' | 'group' | 'example' | Rules> &
+  Partial<Pick<SuitcaseStage, Rules>>;
 
 const stages: readonly Trip[] = [
   {
     trip: 'cottage',
-    group: 'suitcaseFirst',
     from: 1,
     to: 4,
     shelf: 6,
@@ -89,11 +91,9 @@ const stages: readonly Trip[] = [
     youChoose: false,
     shuffled: false,
     masteryStars: 2,
-    example: '1 → 4',
   },
   {
     trip: 'beach',
-    group: 'suitcaseFirst',
     from: 2,
     to: 5,
     shelf: 8,
@@ -102,11 +102,9 @@ const stages: readonly Trip[] = [
     youChoose: true,
     shuffled: false,
     masteryStars: 2,
-    example: '2 → 5',
   },
   {
     trip: 'forest',
-    group: 'suitcaseFirst',
     from: 2,
     to: 6,
     shelf: 9,
@@ -126,11 +124,9 @@ const stages: readonly Trip[] = [
     youChoose: true,
     shuffled: true,
     masteryStars: 2,
-    example: '2 → 6',
   },
   {
     trip: 'snow',
-    group: 'suitcaseTwins',
     from: 2,
     to: 5,
     shelf: 8,
@@ -143,11 +139,9 @@ const stages: readonly Trip[] = [
     youChoose: true,
     shuffled: true,
     masteryStars: 2,
-    example: '2 → 5',
   },
   {
     trip: 'castle',
-    group: 'suitcaseTwins',
     from: 3,
     to: 6,
     shelf: 9,
@@ -160,11 +154,9 @@ const stages: readonly Trip[] = [
     youChoose: true,
     shuffled: true,
     masteryStars: 2,
-    example: '3 → 6',
   },
   {
     trip: 'island',
-    group: 'suitcaseBack',
     from: 2,
     to: 4,
     shelf: 6,
@@ -174,11 +166,9 @@ const stages: readonly Trip[] = [
     shuffled: false,
     way: 'back',
     masteryStars: 2,
-    example: '4 → 1',
   },
   {
     trip: 'city',
-    group: 'suitcaseBack',
     from: 2,
     to: 5,
     shelf: 8,
@@ -199,11 +189,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     way: 'back',
     masteryStars: 2,
-    example: '5 → 1',
   },
   {
     trip: 'world',
-    group: 'suitcaseLong',
     from: 3,
     to: 7,
     shelf: 10,
@@ -227,11 +215,9 @@ const stages: readonly Trip[] = [
     youChoose: true,
     shuffled: true,
     masteryStars: 2,
-    example: '3 → 7',
   },
   {
     trip: 'moon',
-    group: 'suitcaseLong',
     from: 4,
     to: 8,
     shelf: 12,
@@ -244,11 +230,9 @@ const stages: readonly Trip[] = [
     youChoose: true,
     shuffled: true,
     masteryStars: 3,
-    example: '4 → 8',
   },
   {
     trip: 'rainbow',
-    group: 'suitcaseLong',
     from: 3,
     to: 12,
     shelf: 12,
@@ -258,11 +242,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     endless: { two: 6, three: 8 },
     masteryStars: 3,
-    example: '3 → …',
   },
   {
     trip: 'train',
-    group: 'suitcaseTricky',
     from: 2,
     to: 8,
     step: 2,
@@ -285,11 +267,9 @@ const stages: readonly Trip[] = [
     youChoose: true,
     shuffled: true,
     masteryStars: 2,
-    example: '2 → 8',
   },
   {
     trip: 'harbour',
-    group: 'suitcaseTricky',
     from: 3,
     to: 7,
     shelf: 10,
@@ -312,11 +292,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     way: 'either',
     masteryStars: 2,
-    example: '1 ⇄ 7',
   },
   {
     trip: 'jungle',
-    group: 'suitcaseTricky',
     from: 4,
     to: 7,
     shelf: 10,
@@ -339,11 +317,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     staysHome: true,
     masteryStars: 2,
-    example: '4 → 7',
   },
   {
     trip: 'volcano',
-    group: 'suitcaseTricky',
     from: 3,
     to: 7,
     shelf: 10,
@@ -357,11 +333,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     way: 'back',
     masteryStars: 2,
-    example: '7 → 1',
   },
   {
     trip: 'desert',
-    group: 'suitcaseMaster',
     from: 3,
     to: 6,
     shelf: 9,
@@ -383,11 +357,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     fresh: true,
     masteryStars: 2,
-    example: '3 → 6',
   },
   {
     trip: 'reef',
-    group: 'suitcaseMaster',
     from: 3,
     to: 9,
     step: 2,
@@ -413,11 +385,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     way: 'either',
     masteryStars: 2,
-    example: '1 ⇄ 9',
   },
   {
     trip: 'clouds',
-    group: 'suitcaseMaster',
     from: 4,
     to: 7,
     shelf: 12,
@@ -431,11 +401,9 @@ const stages: readonly Trip[] = [
     shuffled: true,
     fresh: true,
     masteryStars: 2,
-    example: '4 → 7',
   },
   {
     trip: 'stars',
-    group: 'suitcaseMaster',
     from: 3,
     to: 12,
     shelf: 12,
@@ -448,34 +416,21 @@ const stages: readonly Trip[] = [
     // Heard once and either way round, six things are as good as eight said again every turn.
     endless: { two: 5, three: 6 },
     masteryStars: 3,
-    example: '1 ⇄ …',
   },
 ];
 
-export const suitcaseStages: readonly SuitcaseStage[] = stages.map((one, index) => ({
-  stage: index + 1,
-  step: 1,
-  way: 'there',
-  staysHome: false,
-  fresh: false,
-  endless: null,
-  ...one,
-}));
-export const TOTAL_STAGES = suitcaseStages.length;
-
-export const suitcaseLevels: readonly Level[] = suitcaseStages.map((stage) => ({
-  id: `suitcase-${stage.stage}`,
-  title: `suitcase${stage.stage}` as MessageKey,
-  description: `suitcase${stage.stage}Help` as MessageKey,
-  skills: [
-    'memory',
-    ...(stage.way === 'back' ? [] : ['memory-order']),
-    ...(stage.way === 'there' ? [] : ['memory-backwards']),
-  ],
-  format: 'suitcase',
-  group: stage.group,
-  example: stage.example,
-}));
+export const suitcaseStages = stagesFrom<SuitcaseStage>(
+  suitcaseLevels,
+  stages.map((one, index) => ({
+    stage: index + 1,
+    step: 1,
+    way: 'there',
+    staysHome: false,
+    fresh: false,
+    endless: null,
+    ...one,
+  })),
+);
 
 export function suitcaseStage(id: string | null | undefined): SuitcaseStage | undefined {
   return suitcaseStages.find((stage) => `suitcase-${stage.stage}` === id);
