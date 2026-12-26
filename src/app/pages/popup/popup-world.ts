@@ -18,6 +18,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import type { ToyId } from '../../shared/toys/toy-list';
+import { WormBites } from './popup-bites';
 import { blotBits, cupBits, headBits, markBits, partBits, pencilBits } from './popup-bits';
 import type { Cell } from './popup-cross';
 import { cutout, loadSheet } from '../../shared/toys/toy-cutout';
@@ -35,6 +36,7 @@ import { landOf } from './popup-lands';
 import {
   BOOK,
   cellSpot,
+  bitten,
   crawlTo,
   DISTANCE,
   LAYER_OUT,
@@ -113,7 +115,9 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
   private readonly parts: readonly Mesh[];
   private readonly heads: readonly [Mesh, Mesh];
   private readonly marks: readonly [Mesh, Mesh];
+  private readonly bites = new WormBites(this.kit);
   private crawl = 0;
+  private eaten = 0;
   private lateAt = NEVER;
   private wasLate = false;
   private state?: PopupState;
@@ -284,9 +288,10 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
       one.receiveShadow = true;
       one.castShadow = one === behind;
     }
-    easel.add(behind, leaves, air, this.worm, ...this.marks);
+    easel.add(behind, leaves, air, this.bites.mesh, this.worm, ...this.marks);
     for (const mark of this.marks) mark.position.set(MARK_AT, at.back + 0.16, 0.1);
     this.worm.position.set(0, at.back + 0.2, 0.05);
+    this.bites.settle(at);
 
     sheet.clear();
     const leaf = this.slab(PAPER.page, BOOK, at.front - 0.06, 0.05, 0.1);
@@ -639,11 +644,18 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
     marks[1].visible = here && late;
     if (!here) {
       this.crawl = 0;
+      this.bites.update(null, dt, calm);
       return;
     }
     const goal = late ? 1 : near!;
     this.crawl = calm || goal < this.crawl ? goal : approach(this.crawl, goal, 5, dt);
     const x = crawlTo(this.crawl);
+    this.bites.update(this.crawl, dt, calm);
+    const count = bitten(this.crawl);
+    if (count > this.eaten && !calm)
+      for (let n = 0; n < 5; n++)
+        this.crumb(onBack(x, this.at!.back + 0.1, 0.4), PAPER.edge, 1.6, 0.8);
+    this.eaten = count;
     const eats = late && !calm ? clamp01((t - this.lateAt) / 1.2) : 1;
     const munch = eats < 1 ? Math.sin(t * 24) * 0.07 : 0;
     const wave = calm || late ? 0 : 1;
@@ -707,6 +719,7 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
     this.gone = true;
     super.dispose();
     this.spray.dispose();
+    this.bites.dispose();
     this.glow.dispose();
     this.sky.dispose();
     for (const { map, material } of this.textures.values()) {

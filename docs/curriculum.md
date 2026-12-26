@@ -893,7 +893,7 @@ The first game about letters (issue #852), after picture crosswords, games with 
 - **No answer is given away.** The first miss says that something is wrong, the second takes the wrong letters out. The lamp shows letters without their order, which costs the star of that word.
 - **There is only one way to fit the words in.** `popup-game.spec.ts` checks it, and that counting the squares alone is not enough.
 
-The optional bookworm eats the bookmark when the time is up. That costs the bonus and not the star. Every level puts a landscape with a tongue twister into the child's book.
+The optional bookworm crawls along the upper edge of the book and leaves one bite after the other behind it. When the time is up it is there and eats the bookmark. That costs the bonus and not the star. Every level puts a landscape with a tongue twister into the child's book.
 
 ### The X-ray Clinic: 14 levels (`pages/xray/xray-stages.ts`)
 

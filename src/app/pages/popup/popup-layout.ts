@@ -134,6 +134,15 @@ export const PICTURE_OUT = [0.16, 1.3] as const;
 export const SINKS = Math.tan(PITCH - LEAN);
 /** Where the worm is on the upper edge of the book, on its way to the bookmark (0 to 1). */
 export const crawlTo = (share: number): number => -BOOK / 2 + 1.5 + (BOOK - 2.6) * share;
+/** On its way it nibbles at the edge: a bite wherever its head has been. */
+export const BITES = 9;
+export const biteAt = (n: number): number => crawlTo((n + 0.5) / BITES);
+/** No two bites are alike; some run into each other. */
+export const biteSize = (n: number): number => 0.8 + ((n * 0.382 + 0.45) % 1) * 0.55;
+export const bitten = (share: number): number =>
+  Math.max(0, Math.min(BITES, Math.floor(share * BITES + 0.5)));
+/** So far the cover looks out above the page. */
+export const RIM_TOP = 0.26;
 export const MARK_AT = BOOK / 2 - 0.62;
 /** The middle of a square on the front page. */
 export const cellSpot = ({ left, top, cell, step }: PopupLayout, x: number, y: number): Point => ({
