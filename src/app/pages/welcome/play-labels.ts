@@ -54,6 +54,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'ghost-hotel': 'hotelPlay',
   'wet-paint': 'paintPlay',
   'sunbeam-palace': 'rayPlay',
+  'music-box': 'cogPlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };

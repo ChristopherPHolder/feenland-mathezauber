@@ -745,6 +745,37 @@ import { Component, input } from '@angular/core';
         <path d="M34 8l-9 12h6l-2 8 9-12h-6z" fill="#ffd23e" />
       </svg>
     }
+    @case ('music-box') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#7b2f5e" />
+        <path d="M3 46h58v1a14 14 0 0 1-14 14H17A14 14 0 0 1 3 47z" fill="#c98b2b" />
+        <path
+          d="M36.7 30.3L39.9 31.1L39.9 34.9L36.7 35.7L35.7 38.9L37.8 41.4L35.5 44.5L32.5 43.2L29.8 45.2L30.0 48.5L26.4 49.7L24.7 46.8L21.3 46.8L19.6 49.7L16.0 48.5L16.2 45.2L13.5 43.2L10.5 44.5L8.2 41.4L10.3 38.9L9.3 35.7L6.1 34.9L6.1 31.1L9.3 30.3L10.3 27.1L8.2 24.6L10.5 21.5L13.5 22.8L16.2 20.8L16.0 17.5L19.6 16.3L21.3 19.2L24.7 19.2L26.4 16.3L30.0 17.5L29.8 20.8L32.5 22.8L35.5 21.5L37.8 24.6L35.7 27.1z"
+          fill="#ffc93c"
+          stroke="#a8690c"
+          stroke-width="1.500"
+          stroke-linejoin="round"
+        />
+        <circle cx="23" cy="33" r="5" fill="#a8690c" />
+        <path
+          d="M55.3 39.6L57.4 40.3L57.4 43.7L55.3 44.4L54.0 47.0L54.8 49.0L52.1 51.2L50.3 49.9L47.5 50.6L46.3 52.5L43.0 51.7L42.9 49.5L40.6 47.7L38.4 48.0L36.9 45.0L38.5 43.5L38.5 40.5L36.9 39.0L38.4 36.0L40.6 36.3L42.9 34.5L43.0 32.3L46.3 31.5L47.5 33.4L50.3 34.1L52.1 32.8L54.8 35.0L54.0 37.0z"
+          fill="#5ab8e8"
+          stroke="#1f6c99"
+          stroke-width="1.500"
+          stroke-linejoin="round"
+        />
+        <circle cx="47" cy="42" r="3.2" fill="#1f6c99" />
+        <path
+          d="M40 24V9l13-3v14"
+          fill="none"
+          stroke="#fff"
+          stroke-width="3.500"
+          stroke-linejoin="round"
+        />
+        <ellipse cx="36.500" cy="24.500" rx="4.200" ry="3.400" fill="#fff" />
+        <ellipse cx="49.500" cy="20.500" rx="4.200" ry="3.400" fill="#fff" />
+      </svg>
+    }
     @case ('sunbeam-palace') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#2f7a5a" />
