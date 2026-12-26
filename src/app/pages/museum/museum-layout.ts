@@ -80,7 +80,8 @@ function gapsOf({ kind, slots }: MuseumNeeds, cx: number, pitch: number, floor: 
   if (kind !== 'gap') return [];
   return Array.from({ length: slots + 1 }, (_, n) => ({
     x: cx + (n - slots / 2) * pitch,
-    y: floor + 4,
+    // Under the plinths, so that no year hides behind an arrow.
+    y: floor + Math.min(GAP, pitch * 0.8) / 2,
     size: Math.min(GAP, pitch * 0.8),
   }));
 }
@@ -92,7 +93,7 @@ function underRow(box: Box, needs: MuseumNeeds): MuseumLayout {
   const cols = kind === 'odd' && width < height * 1.35 ? Math.ceil(slots / 2) : slots;
   const rows = Math.ceil(slots / cols);
   const widest = (width - sideOf(kind)) / cols;
-  const between = kind === 'gap' ? GAP * 0.8 : height < 300 ? 6 : 16;
+  const between = kind === 'gap' ? GAP + 8 : height < 300 ? 6 : 16;
   /** So much of the height goes to the one in front: the trolley, the person, the guard. */
   const guest = kind === 'sort' ? 0.75 : 1.12;
   const shelf = rows > 1 ? (rows - 1) * 0.28 : 0;
@@ -143,7 +144,7 @@ function besideRow(box: Box, needs: MuseumNeeds): MuseumLayout {
   const { kind, slots } = needs;
   const big = Math.min(free * 0.6, width * (kind === 'sort' ? 0.15 : 0.16), 220);
   const left = big * (kind === 'sort' ? 1.15 : 1.95);
-  const floor = front - Math.max(kind === 'gap' ? 44 : 26, free * 0.17);
+  const floor = front - Math.max(kind === 'gap' ? GAP + 20 : 26, free * 0.17);
   const widest = (width - left - sideOf(kind)) / slots;
   const size = Math.max(24, Math.min(widest * 0.94, floor - plinth - top - 6, 230));
   const pitch = Math.min(widest, size * 1.4);
@@ -178,7 +179,7 @@ const nearest = (all: readonly Place[], x: number) =>
 
 export function targetAt(at: MuseumLayout, x: number, y: number): Target | null {
   const { slots, gaps, guest, plinth, floor, shelved } = at;
-  if (Math.abs(x - guest.x) < guest.size * 0.6 && y > guest.y - guest.size && (at.left ? x < at.left : y > floor + (gaps.length ? 30 : 0))) return { on: 'guest' }; // prettier-ignore
+  if (Math.abs(x - guest.x) < guest.size * 0.6 && y > guest.y - guest.size && (at.left ? x < at.left : y > floor + (gaps.length ? GAP : 0))) return { on: 'guest' }; // prettier-ignore
   const n = slots.findIndex(
     (one, k) =>
       Math.abs(x - one.x) < one.size * (gaps.length ? 0.34 : 0.56) &&
@@ -186,7 +187,7 @@ export function targetAt(at: MuseumLayout, x: number, y: number): Target | null 
       y < one.y + (shelved[k] ? one.size * 0.2 : plinth + (gaps.length ? -6 : 8)),
   );
   if (n >= 0) return { on: 'slot', n };
-  if (!gaps.length || y < slots[0]!.y - slots[0]!.size * 1.2 || y > floor + GAP * 1.2) return null;
+  if (!gaps.length || y < slots[0]!.y - slots[0]!.size * 1.2 || y > floor + GAP * 1.4) return null;
   const gap = nearest(gaps, x);
   return Math.abs(gaps[gap]!.x - x) < Math.max(40, gaps[gap]!.size) ? { on: 'gap', n: gap } : null;
 }

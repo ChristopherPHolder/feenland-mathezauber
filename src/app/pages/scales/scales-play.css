@@ -155,8 +155,8 @@
 }
 .equation {
   top: 10px;
-  left: 50%;
-  translate: -50% 0;
+  /* Beside Bramble's face, never on it. */
+  left: 10px;
   padding: 4px 16px;
   font-size: clamp(20px, 4vw, 28px);
   white-space: nowrap;
@@ -210,13 +210,6 @@
   }
   .timed .banner {
     top: 88px;
-  }
-}
-/* Sideways the cook would look out from behind the sum. */
-@media (max-height: 520px) {
-  .timed .equation {
-    left: 10px;
-    translate: none;
   }
 }
 .controls {

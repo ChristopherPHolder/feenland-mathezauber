@@ -50,6 +50,8 @@ const CAULDRONS: Record<ScalesFrame['mode'], Vector3> = {
  * right corner, where its rim and bubbling soup stay in frame under the dial.
  */
 const CLOSE_DIAL_CAULDRON = new Vector3(1.75, 0, 1.55);
+/** Upright there is little width but a lot of height: the cauldron comes to the front, and the balance has all the width. */
+const TALL_CAULDRON = new Vector3(1.75, 0, 2.5);
 const CAULDRON_SCALE = 0.78;
 /** The cauldron's rim, in its own units. */
 const RIM = 1.22;
@@ -94,19 +96,19 @@ const VIEWS: Record<
 > = {
   balance: {
     tall: [
-      at(BALANCE_X - 3.2, 0.6, 0.9),
-      at(CAULDRONS.balance.x + 0.75, 0, CAULDRONS.balance.z + 0.6),
-      at(BALANCE_X - 3.1, 4.3, 0),
-      at(CAULDRONS.balance.x + 0.4, 4.3, 0),
-      HEAD_TOP,
+      at(BALANCE_X - 3.05, 2.2, 0.6),
+      at(BALANCE_X + 3.05, 2.2, 0.6),
+      at(BALANCE_X, 0, 1.2),
+      at(TALL_CAULDRON.x, 0, TALL_CAULDRON.z + 0.7),
+      FACE,
     ],
     wide: [
       at(BALANCE_X - 3.3, 0.5, 0.9),
       at(CAULDRONS.balance.x + 0.8, 0, CAULDRONS.balance.z + 0.6),
       at(BALANCE_X - 3.3, 4.6, 0),
       at(CAULDRONS.balance.x + 0.6, 4.6, 0),
-      at(0.4, 0, 2.2),
-      HEAD_TOP,
+      at(0.4, 0, 1.6),
+      FACE,
     ],
     pitch: 0.2,
     tallPitch: 0.16,
@@ -263,6 +265,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private readonly camTarget = new Vector3();
   private readonly camPosition = new Vector3();
   private readonly views = new Map<ScalesFrame['mode'], { position: Vector3; target: Vector3 }>();
+  private cauldronInFront = false;
   private snapCamera = true;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -813,21 +816,34 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   }
 
   private layoutCamera() {
-    const view = this.views.get(this.mode) ?? this.fit(this.mode);
+    const view = this.views.get(this.mode) ?? this.best(this.mode);
     this.views.set(this.mode, view);
     this.camTarget.copy(view.target);
     this.camPosition.copy(view.position);
   }
 
+  private get tall() {
+    return this.width / this.height < 1.25;
+  }
+
   /** A tall, small board (a phone held upright) frames what must be read first. */
   private closeView(mode: ScalesFrame['mode']) {
-    return this.width / this.height < 1.25 && this.height < 560 && !!VIEWS[mode].close;
+    return this.tall && this.height < 560 && !!VIEWS[mode].close;
+  }
+
+  /** The balance has the cauldron beside it or in front of it: whichever lets the camera come closer. */
+  private best(mode: ScalesFrame['mode']) {
+    const usual = this.fit(mode);
+    if (mode !== 'balance') return usual;
+    const other = this.fit(mode, !this.tall);
+    const closer = other.distance < usual.distance;
+    this.cauldronInFront = this.tall !== closer;
+    return closer ? other : usual;
   }
 
   /** Pulls the camera back until the view's points fit, then centres them on screen. */
-  private fit(mode: ScalesFrame['mode']) {
+  private fit(mode: ScalesFrame['mode'], tall = this.tall) {
     const aspect = this.width / this.height;
-    const tall = aspect < 1.25;
     const view = VIEWS[mode];
     const points = this.closeView(mode)
       ? view.close!
@@ -872,7 +888,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       target.x += ((box.left + box.right) / 2) * half * aspect;
     }
     bounds();
-    return { position: camera.position.clone(), target };
+    return { position: camera.position.clone(), target, distance };
   }
 
   // ---- Frame loop --------------------------------------------------------------------------
@@ -959,7 +975,11 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
 
     // The cauldron moves aside for the counter and the pot.
     const spot =
-      frame.mode === 'dial' && this.closeView('dial') ? CLOSE_DIAL_CAULDRON : CAULDRONS[frame.mode];
+      frame.mode === 'dial' && this.closeView('dial')
+        ? CLOSE_DIAL_CAULDRON
+        : frame.mode === 'balance' && this.cauldronInFront
+          ? TALL_CAULDRON
+          : CAULDRONS[frame.mode];
     this.cauldron.position.set(
       approach(this.cauldron.position.x, spot.x, rate, dt),
       0,
