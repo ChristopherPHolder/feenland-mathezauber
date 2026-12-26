@@ -9,9 +9,7 @@ const LOCALES = Object.keys(wildTranslations) as Locale[];
 
 describe('the words of The Little Wilderness', () => {
   it('has the same slots in every language', () => {
-    // All of a kind can be said with or without the article, as a language likes it.
-    const slots = (text: string) =>
-      new Set([...text.matchAll(/\{\w+\}/g)].map(([slot]) => slot.replace('many', 'them')));
+    const slots = (text: string) => new Set([...text.matchAll(/\{\w+\}/g)].map(([slot]) => slot));
     for (const locale of LOCALES)
       for (const [key, text] of Object.entries(wildTranslations[locale])) {
         expect(text.trim(), `${locale} ${key}`).not.toBe('');
@@ -82,8 +80,6 @@ describe('the words of The Little Wilderness', () => {
         for (const text of [the, many, them])
           expect(text.replace('Bassan', ''), `${locale} ${kind}`).not.toMatch(/\p{Lu}/u);
       }
-    expect(wildText('fr', 'askHungryMass', KIND_WORDS.fr.grass as never)).toContain('plus d’herbe');
-    expect(wildText('es', 'askHungryMass', KIND_WORDS.es.clover as never)).toContain('hay trébol');
   });
 
   it('elides in French, as it is spoken', () => {

@@ -1,3 +1,4 @@
+import { french } from '../../core/french';
 import type { Locale } from '../../core/messages';
 import type { KindId } from './wild-kinds';
 
@@ -24,7 +25,7 @@ const w = (name: string, the: string, many: string, them: string): KindWords => 
 const mass = (name: string, the: string, food?: string): KindWords => ({
   name,
   the,
-  // Without its article: "Ya no hay trébol", "Il n’y a plus d’herbe".
+  // Without its article, as in "come trébol".
   many: the.replace(/^(?:\p{L}+ |l’)/u, ''),
   them: the,
   mass: true,
@@ -178,5 +179,5 @@ const fr: Words = {
   penguin: w('Manchot', 'le manchot', 'manchots', 'les manchots'),
   orca: w('Orque', 'l’orque', 'orques', 'les orques'),
 };
-export const KIND_WORDS: Readonly<Record<Locale, Words>> = { en, de, es, fr };
+export const KIND_WORDS: Readonly<Record<Locale, Words>> = { en, de, es, fr: french(fr) };
 export const foodName = (words: KindWords): string => words.food ?? words.them;
