@@ -330,6 +330,8 @@ import {
 export class SnowScene {
   readonly frame = input.required<SnowFrame>();
   readonly timed = input(false);
+  /** There is a clock, wherever its track runs. */
+  readonly clock = input(false);
   readonly width = input(0);
   readonly height = input(0);
   /** The game lays the letters over the 3D world and this scene alike; the film needs its own. */
@@ -366,7 +368,7 @@ export class SnowScene {
   });
   /** What the snow has covered as far as the time has run; nothing at all without a clock. */
   protected readonly snowed = computed(() => {
-    if (!this.timed()) return null;
+    if (!this.clock()) return null;
     const at = this.layout();
     const { near, grid } = this.frame();
     const gone = near ?? 0;

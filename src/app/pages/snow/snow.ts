@@ -326,6 +326,7 @@ export class SnowDogs {
   protected readonly view = computed<SnowState>(() => ({
     frame: this.frame(),
     timed: this.tracked(),
+    clock: this.timed(),
   }));
   protected readonly loadWorld = earlyWorld<SnowState>(() =>
     import('./snow-world').then((m) => m.SnowWorld),

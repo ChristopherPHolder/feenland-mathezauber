@@ -49,7 +49,10 @@ import { SnowedIn } from './snow-snowed-in';
 
 export interface SnowState {
   readonly frame: SnowFrame;
+  /** The time track runs along the top of the scene. */
   readonly timed: boolean;
+  /** There is a clock, wherever its track runs: only then the snow piles up. */
+  readonly clock: boolean;
 }
 
 const NEVER = -100;
@@ -561,10 +564,10 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
   // ---- Snow in the air ------------------------------------------------------------------------------------
 
   /** The snow gets deeper as the time runs out, and melts again when everything is found. */
-  private pile({ frame, timed }: SnowState, at: SnowLayout, dt: number) {
+  private pile({ frame, clock }: SnowState, at: SnowLayout, dt: number) {
     this.gone = followGone(this.gone, frame.near, dt, this.calm);
     const spare = (Math.max(this.around.left, this.around.right) + 20) / at.cell;
-    this.snowed.show(timed ? this.gone : null, at, frame.grid, spare);
+    this.snowed.show(clock ? this.gone : null, at, frame.grid, spare);
     this.earth.color.lerpColors(this.fair, this.shady, this.gone);
     this.light.color.lerpColors(this.clear, this.grey, this.gone);
     this.sun.intensity = 2.1 - this.gone * 0.55;
