@@ -20,7 +20,7 @@ export type TheatreSound =
   | 'reveal'
   | 'applause'
   | 'golden'
-  /** The audience's last patient seconds (`level` = seconds left), and their restless murmur. */
+  /** The audience's last patient seconds (`level` = seconds left), and the snores of the row. */
   | 'tick'
   | 'restless'
   | 'finale'
@@ -138,25 +138,14 @@ const VOICES: Record<TheatreSound, Voice> = {
   tick: (s, at, _key, level) => {
     s.synth.drum(level <= 1 ? 'woodblock' : 'tock', s.out, at, 0.3 + Math.max(0, 3 - level) * 0.1);
   },
-  // The curtain slips with a bump, popcorn patters on the boards, a murmur in the seats and
-  // somebody's little cough. Not a bad sound.
+  // The whole row snores: twice a soft, low breath in and a longer one out. Not a bad sound.
   restless: (s, at) => {
     const { synth, out } = s;
-    synth.drum('timpani', out, at, 0.35);
-    for (let n = 0; n < 14; n++)
-      synth.drum(n % 3 ? 'tock' : 'woodblock', out, at + 0.55 + n * 0.05 + (n % 4) * 0.013, 0.1);
-    synth.hiss(out, at, 1.1, 420, 0.05, 'bandpass', 0.8, 0.3);
-    for (let n = 0; n < 5; n++)
-      synth.slide(
-        out,
-        at + 0.1 + n * 0.17,
-        0.12,
-        190 + (n % 3) * 40,
-        170 + (n % 2) * 50,
-        0.025,
-        'triangle',
-      );
-    synth.hiss(out, at + 0.8, 0.05, 900, 0.06, 'bandpass', 1.5);
+    for (const start of [0, 1.7]) {
+      synth.hiss(out, at + start, 0.6, 260, 0.07, 'bandpass', 1.6, 0.25);
+      synth.slide(out, at + start + 0.05, 0.5, 74, 96, 0.03, 'triangle');
+      synth.hiss(out, at + start + 0.75, 0.8, 420, 0.04, 'bandpass', 0.9, 0.2);
+    }
   },
   finale: (s, at, key) => {
     const { synth, out } = s;

@@ -8,6 +8,20 @@ export const HOLE_LINE = '#4a3f74';
 export const LAMP = '#ffe680';
 export const WALL = { base: '#3f8f8a', dark: '#2f7471', light: '#58a8a1' } as const;
 export const WOOD = { base: '#c98a4e', dark: '#9b6233', light: '#e0a868' } as const;
+/** What is outside the window, from the night to the morning, and the light that comes in. */
+export const SKY = {
+  nightHigh: '#1b2150',
+  nightLow: '#39407f',
+  dawnHigh: '#6a5ca8',
+  dawnLow: '#ff9a76',
+  dayHigh: '#6cc3f2',
+  dayLow: '#ffe6ad',
+  sun: '#ffd84a',
+  roof: '#2c2a55',
+  light: '#ffe48a',
+} as const;
+/** The wall in the morning. */
+export const MORNING = '#8fbf97';
 
 export const PART_COLORS: Readonly<Record<Part, string>> = {
   fuse: '#ffcf45',

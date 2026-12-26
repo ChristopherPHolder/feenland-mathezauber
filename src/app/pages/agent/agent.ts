@@ -261,6 +261,7 @@ export class AgentChameleon {
       turns,
       mood: phase,
       caught: phase === 'open' ? caught.slice(0, -1) : caught,
+      light: this.timed() && this.light.total() > 0 && phase === 'play' ? (late ? 0 : this.lightShare()) : null, // prettier-ignore
       late: late && phase === 'play',
     };
   });
@@ -401,7 +402,10 @@ export class AgentChameleon {
   });
   protected selectPace(pace: AgentPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') this.light.clear();
+    if (this.started() && pace === 'off') {
+      this.light.clear();
+      this.patch({ late: false });
+    }
   }
 
   protected play() {

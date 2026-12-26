@@ -335,6 +335,7 @@ export class WanderingLibrary {
       near: helps || (open && (phase === 'walk' || this.shows())) ? ids(this.near()) : [],
       far: helps ? ids(reach(maze, cellOf(maze, this.wanted()))) : [],
       line: open && lamp > 1 && task ? lineToPush(maze, task.book, task.best + 1) : null,
+      light: this.timed() && this.candle.total() > 0 && phase !== 'found' && phase !== 'party' ? (late ? 0 : this.candleShare()) : null, // prettier-ignore
       dark: late,
       noes,
       mood: phase === 'party' ? 'party' : phase === 'found' ? 'found' : 'play',
@@ -508,7 +509,10 @@ export class WanderingLibrary {
   });
   protected selectPace(pace: MazePace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') this.candle.clear();
+    if (this.started() && pace === 'off') {
+      this.candle.clear();
+      this.patch({ late: false });
+    }
   }
 
   protected play() {

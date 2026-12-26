@@ -568,7 +568,10 @@ export class Theatre {
   );
   protected selectPace(pace: TheatrePace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') this.patience.clear();
+    if (!this.started() || pace !== 'off') return;
+    this.patience.clear();
+    // Without a clock nobody falls asleep.
+    this.patch({ restless: false });
   }
 
   // ---- The show -------------------------------------------------------------------------------

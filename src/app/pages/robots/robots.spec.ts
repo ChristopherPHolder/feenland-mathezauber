@@ -393,7 +393,10 @@ describe('The Sleepy Robots', () => {
     expect(shop.game.round().late).toBe(true);
     expect(shop.game.frame().hiccups).toBe(1);
     expect(shop.play().order).toHaveLength(0);
+    // The sun stays on the robot's face until its belly is full.
+    expect(shop.game.frame().near).toBe(1);
     shop.solve();
+    expect(shop.game.frame().near).toBeNull();
     // It was the clock and not the child: still done alone.
     expect(shop.game.round()).toMatchObject({ quick: 0, clean: [true], neat: 1, score: 50 });
     shop.click('.after .primary');

@@ -24,7 +24,7 @@ export const GUESTS = [
 export const guestName = (n: number): string => GUESTS[n - 1]!;
 
 /** A face for every mood; asleep is for whoever has to wait. */
-export type GhostFace = 'calm' | 'glad' | 'puzzled' | 'sleepy';
+export type GhostFace = 'calm' | 'glad' | 'puzzled' | 'sleepy' | 'yawns';
 const { ink: INK, white: WHITE, brass: BRASS, deep: DEEP } = LOOK;
 const both = (make: (side: -1 | 1) => readonly Bit[]): readonly Bit[] => [...make(-1), ...make(1)];
 
@@ -195,7 +195,7 @@ export function guestBits(n: number, face: GhostFace): readonly Bit[] {
         // Rufus wears a patch over one of them
         ...(n === 6 && side === 1
           ? []
-          : face === 'sleepy'
+          : face === 'sleepy' || face === 'yawns'
             ? [line(INK, [side * 0.48 - 0.2, -2.5], [side * 0.48 + 0.2, -2.5], 0.12, { z: 0.86, deep: 0.08 })] // prettier-ignore
             : [
                 ball(INK, side * 0.45, -2.55, wide, wide * 1.35, { z: 0.84, deep: 0.08 }),
@@ -209,7 +209,7 @@ export function guestBits(n: number, face: GhostFace): readonly Bit[] {
           ]
         : face === 'calm'
           ? [line(INK, [-0.18, -2.04], [0, -1.96], 0.09, { z: 0.84, deep: 0.05 }), line(INK, [0, -1.96], [0.18, -2.04], 0.09, { z: 0.84, deep: 0.05 })] // prettier-ignore
-          : [ball('#8d2f49', 0, -1.95, 0.32, face === 'sleepy' ? 0.42 : 0.3, { z: 0.78, deep: 0.1 })]), // prettier-ignore
+          : [ball('#8d2f49', 0, face === 'yawns' ? -1.85 : -1.95, face === 'yawns' ? 0.66 : 0.32, face === 'yawns' ? 0.86 : face === 'sleepy' ? 0.42 : 0.3, { z: 0.78, deep: 0.1 })]), // prettier-ignore
       ...(face === 'puzzled'
         ? both((side) => [line(INK, [side * 0.25, -3.02 - (side > 0 ? 0.12 : 0)], [side * 0.62, -2.96 - (side > 0 ? 0.26 : -0.04)], 0.09, { z: 0.86, deep: 0.05 })]) // prettier-ignore
         : []),

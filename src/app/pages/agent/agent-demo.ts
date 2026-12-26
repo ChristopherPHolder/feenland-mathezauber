@@ -222,6 +222,7 @@ export class AgentDemo {
       turns: full + turn,
       mood: open ? 'open' : 'play',
       caught: [],
+      light: null,
       late: false,
     };
   });

@@ -595,7 +595,10 @@ export class Fair {
 
   protected selectPace(pace: FairPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') this.lantern.clear();
+    if (this.started() && pace === 'off') {
+      this.lantern.clear();
+      if (this.round().gone) this.patch({ gone: false });
+    }
   }
 
   protected play() {

@@ -22,6 +22,7 @@ import { XrayDoctor } from './xray-doctor';
 import { type Light, lightWhen, type XrayFrame } from './xray-frame';
 import type { XrayLayout } from './xray-layout';
 import { FILM, ROOM } from './xray-looks';
+import { doctorSpot } from './xray-sleepy';
 
 const cropOf = (id: ToyId): string => `${sheetPlace(id).join(' ')} 1 1`;
 let clips = 0;
@@ -182,7 +183,7 @@ const warmColour = (warm: number): string => `hsl(${Math.round(215 - 215 * warm)
             [attr.stroke]="warm()"
           />
           <g [attr.transform]="doctorAt()">
-            <g appXrayDoctor [tired]="one.tired" />
+            <g appXrayDoctor [tired]="one.tired" [sleepy]="sleepy()" [mirrored]="side() < 0" />
           </g>
         }
         @for (thing of things(); track thing.toy) {
@@ -237,6 +238,8 @@ export class XrayPatient {
 
   /** The light as it is drawn: it glides to where the frame wants it. */
   protected readonly light = signal<Light>({ at: [24, 24], r: 18 });
+  /** How tired the doctor looks: it gets tired slowly and is awake again at once. */
+  protected readonly sleepy = signal(0);
   protected readonly rim = computed(() => {
     const { r } = this.light();
     return r > 30 ? 0 : r;
@@ -276,17 +279,24 @@ export class XrayPatient {
     return `M-0.6 ${-wide * 0.62}L1 ${-wide * 0.25}L-1.1 ${wide * 0.1}L0.700 ${wide * 0.62}`;
   });
   /** Beside the light, on the side where there is room. */
+  protected readonly side = computed((): 1 | -1 => {
+    const { at, r } = this.light();
+    const { left, scale, width } = this.layout();
+    return left + (at[0] + r + 24) * scale > width ? -1 : 1;
+  });
   protected readonly doctorAt = computed(() => {
     const {
       at: [x, y],
       r,
     } = this.light();
-    const { left, top, scale, width } = this.layout();
-    const [px, py] = [left + x * scale, top + y * scale];
-    const side = px + (r + 24) * scale > width ? -1 : 1;
-    const down = py - (r + 14) * scale < 0 ? 1 : -1;
-    const [cx, cy] = [x + side * (r * 0.72 + 6), y + down * (r * 0.72 + (down > 0 ? 9 : 5))];
-    return `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${side * 0.92} 0.92)`;
+    const { top, scale } = this.layout();
+    const py = top + y * scale;
+    const side = this.side();
+    const sleepy = this.sleepy();
+    const [dx, dy] = doctorSpot(r, sleepy, side, py - (r + 14) * scale < 0);
+    // The head gets heavy, and in the end it sits upright on its cushion.
+    const nods = this.frame().tired ? 0 : -sleepy * 16;
+    return `translate(${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}) scale(${side * 0.92} 0.92) rotate(${nods.toFixed(1)})`;
   });
 
   constructor() {
@@ -310,7 +320,12 @@ export class XrayPatient {
       };
       const far = Math.abs(next.at[0] - goal.at[0]) + Math.abs(next.at[1] - goal.at[1]) + Math.abs(next.r - goal.r); // prettier-ignore
       this.light.set(far < 0.05 ? goal : next);
-      if (far >= 0.05) raf = requestAnimationFrame(step);
+      const wants = untracked(this.frame).sleepy;
+      const was = untracked(this.sleepy);
+      const tires = was + (wants - was) * (1 - Math.exp(-5 * dt));
+      const drowsy = Math.abs(tires - wants) > 0.002;
+      this.sleepy.set(drowsy ? tires : wants);
+      if (far >= 0.05 || drowsy) raf = requestAnimationFrame(step);
     };
     effect(() => {
       const goal = lightWhen(this.frame());
@@ -318,7 +333,10 @@ export class XrayPatient {
       number = this.frame().number;
       untracked(() => {
         // A new patient has its own beginning; under calm motion nothing glides.
-        if (fresh || calm()) return this.light.set(goal);
+        if (fresh || calm()) {
+          this.sleepy.set(this.frame().sleepy);
+          return this.light.set(goal);
+        }
         if (raf) return;
         before = performance.now();
         raf = requestAnimationFrame(step);

@@ -36,6 +36,8 @@ export interface XrayFrame {
   readonly traveller: { readonly toy: ToyId | null; readonly at: Dot } | null;
   /** The doctor is asleep, the light is small. */
   readonly tired: boolean;
+  /** How tired the doctor is while the time runs out: 0 awake (and always without a clock), 1 asleep. */
+  readonly sleepy: number;
   /** play; done: a look at it all; it goes home; everybody is well. */
   readonly mood: 'play' | 'glad' | 'leaves' | 'party';
   /** Who comes back for the party. */
@@ -51,7 +53,7 @@ const BEFORE: Dot = [82, 31];
 export function frameOf(
   play: XrayPlay,
   more: Pick<XrayFrame, 'number' | 'light'> &
-    Partial<Pick<XrayFrame, 'warm' | 'tired' | 'mood' | 'wrong' | 'guests'>>,
+    Partial<Pick<XrayFrame, 'warm' | 'tired' | 'sleepy' | 'mood' | 'wrong' | 'guests'>>,
 ): XrayFrame {
   const { task, out, step, solved } = play;
   const { patient } = task;
@@ -63,6 +65,7 @@ export function frameOf(
   return {
     warm: null,
     tired: false,
+    sleepy: 0,
     mood: 'play',
     wrong: null,
     guests: [],

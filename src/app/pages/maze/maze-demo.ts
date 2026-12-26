@@ -157,6 +157,7 @@ export function demoFrame({ maze, books, push: last, walk, glow, mood }: DemoSte
     near: ids(standsAt(maze, 0)),
     far: ids(cellOf(maze, MINE.tile)),
     line: null,
+    light: null,
     dark: false,
     noes: 0,
     mood: mood ?? 'play',

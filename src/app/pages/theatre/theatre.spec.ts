@@ -38,6 +38,7 @@ interface Internals {
   }>;
   story(): Story;
   frame(): TheatreFrame;
+  selectPace(pace: 'off'): void;
   nextTap(): string | null;
   secondsLeft(): number;
 }
@@ -389,7 +390,7 @@ describe('The Story Theatre', () => {
     },
   );
 
-  it('lets the audience get restless without taking anything away', async () => {
+  it('lets the audience fall asleep without taking anything away', async () => {
     const { fixture, start, watch, game, solve, page } = setup('theatre-1', 'fast');
     start();
     // The patience does not run while the puppets act.
@@ -405,6 +406,19 @@ describe('The Story Theatre', () => {
     expect(page.querySelector('.status')!.textContent).toContain(en.restless);
     solve();
     expect(game.round().score).toBe(20);
+  });
+
+  it('wakes the audience when the clock is switched off', async () => {
+    const { fixture, start, watch, game } = setup('theatre-1', 'fast');
+    start();
+    watch();
+    for (let second = 0; second < 40; second++) {
+      step(fixture, 1000);
+      await Promise.resolve();
+    }
+    expect(game.frame()).toMatchObject({ restless: true, timed: true });
+    game.selectPace('off');
+    expect(game.frame()).toMatchObject({ restless: false, timed: false, patience: null });
   });
 
   it('gives the bonus for a story solved in time', () => {

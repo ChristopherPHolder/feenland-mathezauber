@@ -1,5 +1,7 @@
 import { Component, computed, input } from '@angular/core';
+import { goneOf } from '../../shared/three/time-gone';
 import { PLACE_LOOKS, puppetArt, thingArt, TRAY_LOOKS } from './theatre-art';
+import { dozeOf } from './theatre-doze';
 import type { TheatreFrame } from './theatre-frame';
 import type { ThingKind } from './theatre-plays';
 import { type BoardSpot, type ClothSpot, pilesOf, STAGE, type TraySpot } from './theatre-script';
@@ -15,6 +17,15 @@ const py = (y: number) => FLOOR - y * 100;
  * the frame it is given and lets CSS ease from one tableau to the next. It is the fallback under
  * the 3D stage, and the film and the story cards are made from it.
  */
+/** The audience: where, its fur, its nightcap, and whose turn it is to fall asleep. */
+const ROW = [
+  [110, '#7a5134', '#4f9fd8', 1],
+  [300, '#8d8790', '#f0b93a', 3],
+  [500, '#5c4330', '#6fbf73', 4],
+  [700, '#9a5a32', '#e8637f', 0],
+  [890, '#6d7f4a', '#4f9fd8', 2],
+] as const;
+
 @Component({
   selector: 'app-theatre-scene',
   template: `<svg
@@ -279,62 +290,40 @@ const py = (y: number) => FLOOR - y * 100;
           width="1800"
           height="800"
           fill="#5a1a00"
-          [attr.opacity]="gone() * 0.3"
+          [attr.opacity]="gone() * 0.2"
         />
       }
       <g class="curtain" [class.closed]="frame().curtain" [class.slips]="frame().restless">
         <path class="half left" d="M-420 -60H502V500H-420z" fill="#b92a4c" />
         <path class="half right" d="M498 -60H1420V500H498z" fill="#a92444" />
       </g>
-      @if (gone() > 0.75) {
-        <g class="corn">
-          @for (flake of corn; track $index) {
-            @if (frame().restless || $index % 4 === 0) {
-              <path
-                [style.--i]="$index % 7"
-                [attr.transform]="'translate(' + flake[0] + ' ' + flake[1] + ')'"
-                d="M-9 2a7 7 0 0 1 3-11a7 7 0 0 1 12 0a7 7 0 0 1 3 11a7 7 0 0 1-9 5a7 7 0 0 1-9-5z"
-                fill="#fff6dc"
-                stroke="#e2b04a"
-                stroke-width="2.5"
-              />
-            }
-          }
-        </g>
-      }
       <g class="house">
-        @for (head of audience; track $index) {
+        @for (guest of audience(); track $index) {
           <g
             class="guest"
             [class.claps]="frame().cheers > 0 && happy()"
-            [class.bored]="gone() > 0.3"
-            [class.restless]="gone() > 0.75"
+            [class.snores]="guest.sunk >= 1"
             [style.--i]="$index"
           >
-            <circle [attr.cx]="head[0]" cy="610" r="46" [attr.fill]="head[1]" />
-            <circle [attr.cx]="+head[0] - 30" cy="572" r="16" [attr.fill]="head[1]" />
-            <circle [attr.cx]="+head[0] + 30" cy="572" r="16" [attr.fill]="head[1]" />
-            @if (gone() > 0.3 + $index * 0.13) {
-              <g [attr.transform]="'translate(' + (+head[0] + 62) + ' 540)'">
+            <g class="moves" [style.transform]="guest.pose">
+              <circle r="46" [attr.fill]="guest.fur" />
+              <circle cx="-30" cy="-38" r="16" [attr.fill]="guest.fur" />
+              <circle cx="30" cy="-38" r="16" [attr.fill]="guest.fur" />
+              @if (guest.cap > 0.5) {
                 <path
-                  d="M-24 34L-30 14A32 25 0 1 1-12 22z"
-                  fill="#fff"
-                  stroke="#6d1730"
-                  stroke-width="4"
+                  d="M-38 -26Q-30 -78 10 -82Q46 -80 62 -44Q34 -52 38 -26z"
+                  [attr.fill]="guest.color"
                 />
-                <path
-                  [attr.d]="
-                    gone() > 0.75
-                      ? 'M-19 3l7-12 7 18 7-18 7 18 8-14'
-                      : 'M-12-8H0L-12 8H0M8-4h9L8 6h9'
-                  "
-                  fill="none"
-                  stroke="#6d1730"
-                  stroke-width="4"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </g>
+                <path d="M-38 -26H38" stroke="#f3e4cb" stroke-width="15" stroke-linecap="round" />
+                <circle cx="62" cy="-40" r="10" fill="#f3e4cb" />
+              }
+            </g>
+            @if (guest.sunk > 0.8) {
+              <path
+                class="zz"
+                [attr.transform]="'translate(' + (guest.x - 62) + ' 552)'"
+                d="M-14 -10H8L-14 16H8M16 -34H30L16 -18H30"
+              />
             }
           </g>
         }
@@ -366,16 +355,26 @@ export class TheatreScene {
   protected readonly happy = computed(() =>
     this.frame().tableau.puppets.some((puppet) => puppet.act === 'happy'),
   );
-  /** How bored the audience is: 0 without a timer, 1 when its patience is over. */
-  protected readonly gone = computed(() => {
-    const { restless, patience } = this.frame();
-    return restless ? 1 : patience === null ? 0 : 1 - patience;
+  /** How much of the audience's patience is used up: 0 without a timer. */
+  protected readonly gone = computed(() =>
+    this.frame().restless ? 1 : goneOf(this.frame().patience),
+  );
+  /** The row before the stage: one after the other puts a nightcap on and nods off. */
+  protected readonly audience = computed(() => {
+    const straight = this.frame().timed ? 14 : 0;
+    return ROW.map(([x, fur, color, turn]) => {
+      const { cap, sunk } = dozeOf(this.gone(), turn, ROW.length);
+      const y = 610 - straight * (1 - sunk) + sunk * 6;
+      return {
+        x,
+        fur,
+        color,
+        cap,
+        sunk,
+        pose: `translate(${x}px, ${y}px) rotate(${sunk * 24}deg)`,
+      };
+    });
   });
-  /** Popcorn on the front edge of the stage. */
-  protected readonly corn = Array.from({ length: 34 }, (_, n) => [
-    70 + ((n * 263) % 860),
-    496 + ((n * 37) % 4) * 9,
-  ]);
   protected readonly puppetShapes = puppetArt;
   protected readonly nightStars = [
     [120, 120, 5],
@@ -394,13 +393,6 @@ export class TheatreScene {
     [46, -92],
     [-24, -120],
     [24, -120],
-  ] as const;
-  protected readonly audience = [
-    [110, '#7a5134'],
-    [300, '#8d8790'],
-    [500, '#5c4330'],
-    [700, '#9a5a32'],
-    [890, '#6d7f4a'],
   ] as const;
 
   protected thing(kind: ThingKind, tint: string | null) {

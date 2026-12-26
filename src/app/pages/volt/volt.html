@@ -221,7 +221,7 @@
       <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
         <div class="board stage-box" [class.timed]="timed()" [style.--beads]="beads().length">
           <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
-            <app-volt-scene [layout]="layout()" [frame]="frame()" />
+            <app-volt-scene [layout]="layout()" [frame]="frame()" [evening]="evening()" />
           </app-three-stage>
           <app-volt-wiring class="scene" [frame]="frame()" [layout]="layout()" [pull]="pull()" />
           @if (round().phase !== 'party') {

@@ -4,9 +4,11 @@ import { Bits } from '../../shared/bits/bits-art';
 import { thingBits } from './hotel-art';
 import type { GuestMood, HotelFrame } from './hotel-frame';
 import { FURNITURE, trolleyBits, WINDOW, WINDOW_BARS } from './hotel-furniture';
+import { goneOf } from '../../shared/three/time-gone';
 import { type GhostFace, guestBits } from './hotel-guests';
 import { among, type HotelLayout, type Place } from './hotel-layout';
 import { LOOK } from './hotel-look';
+import { HAND, seepOpacity, seepRadius, seepSide } from './hotel-seep';
 import type { Spot } from './hotel-room';
 
 /** What a finger carries, and where it is. */
@@ -27,6 +29,8 @@ const move = ({ x, y, size }: Place) =>
   `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(size / 4).toFixed(3)})`;
 /** What lies in these has a board before it. */
 const isInside = (spot: Spot | null) => spot === 'in chest' || spot === 'in tub';
+
+let scenes = 0;
 
 /** The room without WebGL: the same things in the same places, drawn flat. */
 @Component({
@@ -84,6 +88,14 @@ const isInside = (spot: Spot | null) => spot === 'in chest' || spot === 'in tub'
         />
         <g [appBits]="bars"></g>
       </g>
+      @if (seeps(); as ghost) {
+        <clipPath [attr.id]="ghost.id">
+          <circle [attr.cx]="hand.x" [attr.cy]="hand.y" [attr.r]="ghost.r" />
+        </clipPath>
+        <g [style.transform]="ghost.at" [style.opacity]="ghost.opacity">
+          <g [attr.clip-path]="'url(#' + ghost.id + ')'" [appBits]="ghost.bits"></g>
+        </g>
+      }
       @for (one of back(); track $index) {
         <g [style.transform]="one.at" [appBits]="one.bits"></g>
       }
@@ -160,6 +172,8 @@ export class HotelScene {
   /** The night: 0 is dusk, at 1 it is midnight. */
   readonly night = input(0);
   readonly carry = input<Carry | null>(null);
+  private readonly id = `hotel-seep-${++scenes}`;
+  protected readonly hand = HAND;
   protected readonly look = LOOK;
   protected readonly pane = WINDOW;
   protected readonly bars = WINDOW_BARS;
@@ -214,12 +228,26 @@ export class HotelScene {
       ? (Object.values(this.layout().spots) as Place[])
       : [];
   });
-  protected readonly ghost = computed((): { at: string; bits: readonly Bit[] } | null => {
-    const { guest, guestMood } = this.frame();
-    if (guestMood === 'out') return null;
+  /** The guest on its way through the wall, until it is all there at midnight. */
+  protected readonly seeps = computed(() => {
+    const { guest, guestMood, light } = this.frame();
+    const gone = guestMood === 'waits' ? 1 : guestMood === 'out' ? goneOf(light) : 0;
+    if (!gone) return null;
     const at = this.layout();
     return {
-      at: move(guestMood === 'waits' ? at.waits : at.guest),
+      id: this.id,
+      r: seepRadius(gone),
+      opacity: seepOpacity(gone),
+      at: `${move(at.waits)} scaleX(${seepSide(at)})`,
+      bits: guestBits(guest, gone < 1 ? FACE.out : 'yawns'),
+    };
+  });
+  protected readonly ghost = computed((): { at: string; bits: readonly Bit[] } | null => {
+    const { guest, guestMood } = this.frame();
+    if (guestMood === 'out' || guestMood === 'waits') return null;
+    const at = this.layout();
+    return {
+      at: move(at.guest),
       bits: guestBits(guest, FACE[guestMood]),
     };
   });

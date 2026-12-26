@@ -259,6 +259,7 @@ export class GhostHotel {
       number,
       guestMood: this.guestMood(),
       mood: phase === 'leaves' || phase === 'party' ? phase : 'play',
+      light: phase === 'play' && this.timed() && this.clock.total() > 0 ? this.timeShare() : null,
     });
   });
   protected readonly layout = computed(() => {
@@ -465,7 +466,8 @@ export class GhostHotel {
     this.pace.set(pace);
     if (this.started() && pace === 'off') {
       this.clock.clear();
-      this.patch({ late: false });
+      // What was said about midnight does not count any more.
+      if (this.round().late) this.patch({ late: false, said: null });
     }
   }
 

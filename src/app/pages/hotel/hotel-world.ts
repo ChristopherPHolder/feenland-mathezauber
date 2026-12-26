@@ -5,12 +5,12 @@ import {
   type Mesh as MeshType,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   RingGeometry,
 } from 'three';
 import { made } from '../../shared/bits/bits-solid';
 import { aimFarCamera } from '../../shared/three/far-camera';
 import { approach, clamp01 } from '../../shared/three/motion';
+import { followGone, goneOf } from '../../shared/three/time-gone';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
@@ -22,6 +22,8 @@ import { GUESTS, guestBits } from './hotel-guests';
 import { among, type HotelLayout, hotelLayout, type Place } from './hotel-layout';
 import { LOOK } from './hotel-look';
 import { FACE } from './hotel-scene';
+import { seepOpacity, seepRadius, seepSide } from './hotel-seep';
+import { Sheet } from './hotel-sheet';
 
 export interface HotelState {
   readonly frame: HotelFrame;
@@ -40,6 +42,9 @@ const [SIN, COS] = [Math.sin(PITCH), Math.cos(PITCH)];
 /** How far behind the furniture the wall is, and how far in front the trolley and the guest. */
 const WALL = -0.1;
 const GUEST_Z = 3.4;
+/** … while it comes through the wall: before the window, behind the furniture, and flat. */
+const WAIT_Z = 0.3;
+const FLAT = 0.25;
 const HELD_Z = 3;
 /** The box of every thing is four units high. */
 const BOX = 4;
@@ -67,7 +72,7 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
   private readonly rings = new Group();
   private readonly guests = new Group();
   private readonly lamp = new HemisphereLight('#fff0dc', '#5a4a78', 1.7);
-  private readonly sheet: MeshStandardMaterial;
+  private readonly sheet = new Sheet(this.kit);
   private readonly ring = new MeshBasicMaterial({ color: '#ffd23e', transparent: true, opacity: 0.85, toneMapped: false }); // prettier-ignore
   private readonly spray = new ParticleSystem({ capacity: 240 });
   private readonly actors = new Map<string, Actor>();
@@ -87,22 +92,20 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
   private ground = 0;
   private trolley = 6;
   private gaps = 1.5;
-  /** Where the guest is, in pixels, and how much of it can be seen. */
-  private readonly ghost = { x: 0, y: 0, size: 100, seen: 0 };
+  /** How much of the time until midnight has gone. */
+  private gone = 0;
+  /** Where the guest is, in pixels and in depth, how much of it has come in, and how flat it is. */
+  private readonly ghost = { x: 0, y: 0, size: 100, z: WAIT_Z, seen: 0, flat: FLAT };
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { background: LOOK.wall, toneMapping: 'neutral', shadows: true, shadowSoftness: 5 }); // prettier-ignore
-    const { scene, sun, fill, kit } = this;
+    const { scene, sun, fill } = this;
     sun.position.set(-7, 12, 16);
     sun.intensity = 1.7;
     fill.intensity = 0.6;
     const { camera } = sun.shadow;
     Object.assign(camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 });
     sun.shadow.bias = -0.0012;
-    this.sheet = kit.painted.clone();
-    this.sheet.transparent = true;
-    this.sheet.emissive.set('#8f8ab8');
-    this.sheet.emissiveIntensity = 0.18;
     scene.add(this.lamp, this.scenery, this.furniture, this.cast, this.rings, this.guests, this.spray); // prettier-ignore
   }
 
@@ -294,11 +297,8 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
     const all = mood === 'party' ? GUESTS.map((_, n) => n + 1) : [guest];
     for (const n of all) {
       const face = mood === 'party' ? 'glad' : FACE[guestMood];
-      const mesh = made(kit, `guest ${n} ${face}`, () => guestBits(n, face));
-      mesh.material = this.sheet;
-      const one = new Group();
-      one.add(mesh);
-      guests.add(one);
+      const faces = face === 'sleepy' ? ([face, 'yawns'] as const) : [face];
+      guests.add(this.sheet.dress(...faces.map((one) => made(kit, `guest ${n} ${one}`, () => guestBits(n, one))))); // prettier-ignore
     }
   }
 
@@ -396,8 +396,8 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
     spray.update(dt);
   }
 
-  /** The guest floats in from the window, looks round, and floats out again. */
-  private haunt(at: HotelLayout, { guestMood, mood }: HotelFrame, dt: number, t: number) {
+  /** The guest comes through the wall as the time runs out, looks round, and goes again. */
+  private haunt(at: HotelLayout, { guestMood, mood, light }: HotelFrame, dt: number, t: number) {
     const { guests, ghost, calm } = this;
     const move = (from: number, to: number, speed: number) => (calm ? to : approach(from, to, speed, dt)); // prettier-ignore
     if (mood === 'party') {
@@ -415,24 +415,39 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
         this.put(one as Group, x, at.top + high * (row + 1.1) + bob, size * ghost.seen + 0.01, GUEST_Z + row * 0.4); // prettier-ignore
         one.rotation.z = calm ? 0 : Math.sin(t * 3 + n) * 0.12;
       });
-      this.sheet.opacity = 0.96;
+      this.sheet.show(99, 0.96, 0);
       return;
     }
     const [one] = guests.children as Group[];
     if (!one) return;
+    this.gone = followGone(this.gone, goneOf(light), dt, calm);
+    const { gone } = this;
     const out = guestMood === 'out';
-    const goal = out ? { ...at.waits, size: at.waits.size * 0.4 } : guestMood === 'waits' ? at.waits : at.guest; // prettier-ignore
-    if (out && ghost.seen < 0.02) Object.assign(ghost, goal);
-    ghost.seen = move(ghost.seen, out ? 0 : 1, 6);
+    const waits = out || guestMood === 'waits';
+    const goal = waits ? at.waits : at.guest;
+    if (out && ghost.seen < 0.02) Object.assign(ghost, goal, { z: WAIT_Z, flat: FLAT });
+    // All of it is there when it reads; before midnight as much as has come through the wall.
+    ghost.seen = waits ? (gone > ghost.seen ? gone : move(ghost.seen, gone, 6)) : move(ghost.seen, 1, 6); // prettier-ignore
     ghost.x = move(ghost.x, goal.x, 4);
     ghost.y = move(ghost.y, goal.y, 4);
     ghost.size = move(ghost.size, goal.size, 4);
-    one.visible = ghost.seen > 0.02;
-    const bob = calm ? 0 : Math.sin(t * 2.4) * 0.05 + (guestMood === 'glad' ? Math.abs(Math.sin(t * 6)) * -0.12 : 0); // prettier-ignore
-    this.put(one, ghost.x, ghost.y + bob * ghost.size, ghost.size, GUEST_Z);
-    one.rotation.y = calm ? 0 : guestMood === 'reads' ? Math.sin(t * 2.2) * 0.45 : Math.sin(t * 1.3) * 0.12; // prettier-ignore
-    one.rotation.z = calm ? 0 : guestMood === 'puzzled' ? 0.16 + Math.sin(t * 3) * 0.05 : Math.sin(t * 1.7) * 0.05; // prettier-ignore
-    this.sheet.opacity = ghost.seen * 0.94;
+    ghost.z = move(ghost.z, waits ? WAIT_Z : GUEST_Z, 4);
+    ghost.flat = move(ghost.flat, waits ? FLAT : 1, 4);
+    const { seen } = ghost;
+    one.visible = seen > 0.001;
+    // It hangs in the wall by its hand at first, and only floats when it is through.
+    const loose = calm ? 0 : waits ? seen * seen : 1;
+    const bob = Math.sin(t * 2.4) * 0.05 * loose + (guestMood === 'glad' && !calm ? Math.abs(Math.sin(t * 6)) * -0.12 : 0); // prettier-ignore
+    this.put(one, ghost.x, ghost.y + bob * ghost.size, ghost.size, ghost.z);
+    one.scale.z *= ghost.flat;
+    one.scale.x *= waits ? seepSide(at) : 1;
+    one.rotation.y = calm || waits ? 0 : guestMood === 'reads' ? Math.sin(t * 2.2) * 0.45 : Math.sin(t * 1.3) * 0.12; // prettier-ignore
+    one.rotation.z = guestMood === 'puzzled' && !calm ? 0.16 + Math.sin(t * 3) * 0.05 : Math.sin(t * 1.7) * 0.05 * loose; // prettier-ignore
+    // At midnight it yawns, again and again.
+    const yawns = calm || t % 3.6 < 2;
+    const [face, yawn] = one.children;
+    if (face && yawn) [face.visible, yawn.visible] = [!yawns, yawns];
+    this.sheet.show(seepRadius(seen), seepOpacity(seen), calm ? 0 : t * 2);
   }
 
   override dispose() {

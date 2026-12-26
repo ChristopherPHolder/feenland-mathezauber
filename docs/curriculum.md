@@ -481,7 +481,7 @@ Levels 16 and 17 leave out "What happens in the story?", because for them the su
 
 What the puppets do is a script (`theatre-script.ts`): a list of tableaux with the place of every puppet, thing, board and cloth. The 3D stage, the flat stage, the film and the story cards all draw the same tableaux, and the spec counts what a child can see: every number needed hangs on a board, what nobody knows is under the cloth, and at the end the right amount stands there. More than 20 things in one place become a full basket with its number.
 
-A show is five stories in any order and the grand finale (`SCENES` 6), which pays double. A story that took more than one try brings another one of the same shape back before the finale (`withComeback`, `MAX_COMEBACKS` 2), and a second chance won counts for the story it stands for: three stars for five of six, two for three. The skill report leaves second chances out. A first try at a plain sum goes into the memory of facts, but the stories choose their own numbers and never draw due facts. The audience's patience (`THEATRE_PACES`: 70, 45 or 28 s, a quarter more for two steps, a spare number or numbers over 20) runs only once the story has been acted and only carries off the bonus of 15 points.
+A show is five stories in any order and the grand finale (`SCENES` 6), which pays double. A story that took more than one try brings another one of the same shape back before the finale (`withComeback`, `MAX_COMEBACKS` 2), and a second chance won counts for the story it stands for: three stars for five of six, two for three. The skill report leaves second chances out. A first try at a plain sum goes into the memory of facts, but the stories choose their own numbers and never draw due facts. The audience's patience (`THEATRE_PACES`: 70, 45 or 28 s, a quarter more for two steps, a spare number or numbers over 20) runs only once the story has been acted and only carries off the bonus of 15 points. The row before the stage shows it: one animal after the other puts a nightcap on and nods off, and at the end all of them snore together. A solved story wakes them.
 
 ### The Wishing Fair: 20 levels (`pages/fair/fair-levels.ts`, rounds in `fair-stages.ts`)
 
@@ -499,7 +499,7 @@ The kinds that turn a known question round live in `fair-twists.ts`: from the ba
 
 Draws are random (`core/random.ts`) and know nothing of the child's answer. They come after it, pay no points and never change whether it was right. When ten draws turn out unlike the bag, the game says that this happens. That is also the line to gambling: nothing is bet, bought or lost, stars are for saying and building only, and a lucky draw is just a ball.
 
-A round is six guests and the big wish, which pays double. A guest who needed more than one try brings another one of the same kind back before the big wish (`withComeback`, `MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The lantern (`FAIR_PACES`: 50, 30 or 18 s for a middling turn, more for building many ways) only carries off the bonus of 15 points. Each finished level switches on one of the twenty parts of the child's own fair, and the try-out stall lets the child fill a bag freely and draw from it.
+A round is six guests and the big wish, which pays double. A guest who needed more than one try brings another one of the same kind back before the big wish (`withComeback`, `MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The lantern (`FAIR_PACES`: 50, 30 or 18 s for a middling turn, more for building many ways) only carries off the bonus of 15 points. While it burns down, the lights of the fair go out one by one: the bulbs of the garland, the spokes of the big wheel behind the stall and the rides the child has lit. When it is out, the fireflies come. Each finished level switches on one of the twenty parts of the child's own fair, and the try-out stall lets the child fill a bag freely and draw from it.
 
 ### The Dragon Post: 20 levels (`pages/post/post-letters.ts`)
 
@@ -824,7 +824,7 @@ A packing puzzle after games like Katamino, Ubongo and the pentominoes of the ma
 - **Always solvable, never too open.** `robots-solver.ts` cuts every belly into real parts and counts the ways to fill it. A level says how many there may be at most: fewer are harder. No part is a single square, so nothing can be filled up at random.
 - **Trying is free.** A part that does not fit stays in the hand, and one in the belly comes out with a tap. Only the small bonus for "almost at the first try" depends on how often that happens.
 - **The lamp teaches where to look.** First it lights the square with the fewest choices, which is how good players begin, or makes the part wobble that is in the way. Only the second press says which part goes there, and then that robot brings no star.
-- **The hiccup throws out one part, not the work.** When the alarm clock rings the part that went in last is out again and the bonus is gone. It does not count as a mistake.
+- **The hiccup throws out one part, not the work.** When the alarm clock rings the part that went in last is out again and the bonus is gone. It does not count as a mistake. One sees the time in the workshop: the sun comes up in the window, a stripe of its light creeps down the wall to the sleeping face, and the alarm clock trembles more and more. After it has rung the robot holds a hand before its eyes and sleeps on.
 
 ### The Meerkat Dig: 20 levels (`pages/dig/dig-stages.ts`)
 
@@ -911,7 +911,7 @@ The first game about the body (issue #860), after doctor kits and see-through bo
 - **Only facts that last.** No disputed numbers, and nobody bleeds, cries or gets a needle.
 - **What can be tapped is drawn there.** `xray-bodies.spec.ts` checks the places of all bones and organs, that cracks lie on bones and that things in a tummy lie side by side.
 
-The doctor is a firefly. With the optional clock it gets tired, and its light gets smaller until it has to rest. That costs the bonus and not the star. Every level adds an X-ray photo with something true about that body to the child's collection.
+The doctor is a firefly. With the optional clock it gets tired: its lids droop, it sinks lower and lower, and its light on the wall gets smaller until it sits down on its cushion and has to rest. That costs the bonus and not the star. Every level adds an X-ray photo with something true about that body to the child's collection.
 
 ### The Little Wilderness: 14 levels (`pages/wild/wild-stages.ts`)
 
@@ -961,7 +961,7 @@ A game about simple electric circuits (issue #869), after building games in whic
 - **Batteries, never a socket.** The line stands on every start page, and there is no socket in the house.
 - **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.
 
-With the optional clock a candle burns down. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
+With the optional clock the big candle beside the house burns down, and its light on the house gets smaller. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
 
 ### The Music Box: 14 levels (`pages/cogs/cog-stages.ts`)
 
@@ -992,7 +992,7 @@ A game about cogs (issue #887), after building sets and gear puzzles that exist 
 - **No help shows the answer.** When it is asked who turns which way, only cogs without a dancer show theirs, and at most two of them (`cog-game.spec.ts`).
 - **Colours have shapes.** The arrows of the two ways round differ in colour and point in different directions, so nobody has to tell green from purple.
 
-With the optional clock the candles beside the machine burn down. Then it plays in the dark, and only the bonus is gone.
+With the optional clock two big candles beside the machine burn down: the wax gets shorter, drips run, and their light on the wooden floor shrinks. Then the box plays in the dark, and only the bonus is gone.
 
 ### The Bathtub Harbour: 14 levels (`pages/tub/tub-stages.ts`)
 
@@ -1050,7 +1050,7 @@ A game about thinking ahead (issue #901). Labyrinths with ways that are pushed a
 - **A fair hare.** It sees a winning push only with the chance the level gives it, and never what the child cannot see. `maze-game.spec.ts` plays hundreds of matches: a child that finds seven of ten such pushes wins 83, 75, 63 and 45 out of 100 on levels 11 to 14.
 - **No help shows the answer.** The first lamp lights all the ways of the mole and of its book. The second shows a line without saying from which end or how to turn the piece, and then the book no longer counts for the stars, unless the child starts it again.
 
-With the optional candle it gets dark when time is up, and only the bonus is gone.
+With the optional candle the library falls asleep: the books beside the floor droop, close and pull up little blankets, one after the other from the edge to the middle, and the light goes with them. When time is up everybody sleeps, and only the bonus is gone.
 
 ### The Growing Farm: 14 levels (`pages/farm/farm-stages.ts`)
 
@@ -1113,7 +1113,7 @@ A game about codes (issue #907): one thing stands for another, always the same o
 - **Guessing the word is part of it.** Three letters of five often give the rest away, and that is reading, too. A guess that does not fit falls out and counts as a slip.
 - **No help shows the answer.** The lamp leaves half of the buttons, six letters of the alphabet, one of the four drawings or the signs that matter.
 
-With the optional torch the attic goes dark when time is up and the key glows on. Only the bonus is gone.
+With the optional torch the pool of light on the wall gets smaller and smaller, and the chameleon takes on the colour of the boards from its tail on. When time is up only its eye is left in the dark, and the key glows on. Only the bonus is gone.
 
 ### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
 
@@ -1212,7 +1212,7 @@ A game about reading for meaning (issue #877), after games in which a home is fu
 - **Every language has its own sentences.** `hotel-words-*.ts` build them with the right article, gender and ending; `hotel-words.spec.ts` keeps one of every kind in all four languages.
 - **No reading aloud.** The game is for children who already read words; younger ones have the Pop-up Book.
 
-With the optional clock the moon climbs in the window. At midnight the guest comes in and waits, yawning. The bonus is gone then and not the star.
+With the optional clock the moon climbs in the window, and the guest comes through the wall: first a hand, then more and more of the sheet. At midnight all of it is there and waits, yawning. The bonus is gone then and not the star.
 
 ### The Time Museum: 14 levels (`pages/museum/museum-stages.ts`)
 

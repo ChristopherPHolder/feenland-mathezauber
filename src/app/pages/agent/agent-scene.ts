@@ -4,7 +4,9 @@ import { SHEET_COLUMNS, SHEET_ROWS, SHEET_URL, sheetPlace } from '../../shared/t
 import { type AgentFrame, COLOUR, TONGUE } from './agent-frame';
 import { layoutFor, type Shape, STEP } from './agent-layout';
 import { COLOURS, GREEN, LOOK } from './agent-look';
-import { chameleonBits, gearBits, machineBits, MOUTH } from './agent-pictures';
+import { chameleonBits, eyeBits, gearBits, machineBits, MOUTH } from './agent-pictures';
+import { goneOf } from '../../shared/three/time-gone';
+import { torchPool } from './agent-torch-pool';
 
 const GEAR = gearBits(LOOK.brass, LOOK.brass2, 0.5);
 
@@ -90,7 +92,7 @@ const GEAR = gearBits(LOOK.brass, LOOK.brass2, 0.5);
         </g>
         <path class="tongue" pathLength="1" [attr.d]="tongue()" />
       }
-      <g [attr.transform]="perch()">
+      <g [attr.transform]="perch()" class="hides" [style.opacity]="1 - gone() * 0.9">
         <g [class.glad]="frame().mood === 'party'">
           @if (frame().mood === 'open') {
             <g class="before"><g [appBits]="old()"></g></g>
@@ -100,12 +102,27 @@ const GEAR = gearBits(LOOK.brass, LOOK.brass2, 0.5);
           }
         </g>
       </g>
-      <rect
-        class="dark"
-        [class.late]="frame().late"
-        [attr.width]="at.width"
-        [attr.height]="at.height"
-      />
+      @if (gone()) {
+        <radialGradient
+          id="agent-torch"
+          gradientUnits="userSpaceOnUse"
+          [attr.cx]="pool().x"
+          [attr.cy]="pool().y"
+          [attr.r]="pool().r"
+        >
+          <stop offset="0" stop-color="#ffd08a" stop-opacity="0.3" />
+          <stop offset="0.66" stop-color="#ffd08a" stop-opacity="0.08" />
+          <stop offset="1" stop-color="#080a22" stop-opacity="0.8" />
+        </radialGradient>
+        <rect
+          class="dark"
+          [style.opacity]="frame().late ? 1 : gone() * 3.5"
+          [attr.fill]="frame().late ? '#080a22cc' : 'url(#agent-torch)'"
+          [attr.width]="at.width"
+          [attr.height]="at.height"
+        />
+        <g [attr.transform]="perch()"><g [appBits]="eye"></g></g>
+      }
     </svg>
   `,
   styles: `
@@ -118,14 +135,8 @@ const GEAR = gearBits(LOOK.brass, LOOK.brass2, 0.5);
     .gear {
       transition: rotate 0.3s ease-out;
     }
-    .dark {
-      fill: #0c1030;
-      opacity: 0;
-      transition: opacity 0.6s;
-      pointer-events: none;
-    }
-    .dark.late {
-      opacity: 0.45;
+    .hides {
+      transition: opacity 0.3s;
     }
     .tongue {
       fill: none;
@@ -241,6 +252,10 @@ export class AgentScene {
   protected readonly layout = computed(() =>
     layoutFor(this.width(), this.height(), this.shape(), { timed: this.timed() }),
   );
+  protected readonly eye = eyeBits();
+  protected readonly gone = computed(() => goneOf(this.frame().light));
+  /** The light that is left on the wall. */
+  protected readonly pool = computed(() => torchPool(this.layout(), this.gone()));
   protected readonly boards = computed(() => {
     const { width, height } = this.layout();
     const step = Math.max(34, width / 11);

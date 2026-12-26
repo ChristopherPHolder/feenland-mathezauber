@@ -48,12 +48,15 @@ export const skinBits = (color: string, dark: string): readonly Bit[] => [
   ball(color, 0.62, -0.14, 0.78, 0.34, { z: 0.42, deep: 0.3 }),
   ball(dark, -1.78, -2.56, 1.02, 1.02, { z: 0.4, deep: 0.36 }),
 ];
-/** What always stays the same: the eye, the smile, a hat and a bow tie. */
-export const dressBits = (): readonly Bit[] => [
-  ball('#fff4cf', -0.05, -1.05, 1.9, 0.62, { z: 0.42, deep: 0.3 }),
+/** The eye: all that is left of it when it hides. */
+export const eyeBits = (): readonly Bit[] => [
   ball(WHITE, -1.86, -2.58, 0.66, 0.66, { z: 0.6, deep: 0.26 }),
   ball(INK, -1.94, -2.57, 0.36, 0.4, { z: 0.82, deep: 0.08 }),
   ball(WHITE, -2.02, -2.67, 0.13, 0.13, { z: 0.89, deep: 0.04 }),
+];
+/** What always stays the same: the smile, a hat and a bow tie. */
+export const dressBits = (): readonly Bit[] => [
+  ball('#fff4cf', -0.05, -1.05, 1.9, 0.62, { z: 0.42, deep: 0.3 }),
   ...[[-2.5, -2.12, -2.1, -1.94], [-2.1, -1.94, -1.62, -1.95], [-1.62, -1.95, -1.3, -2.12]].map(([x, y, w, h]) => line(INK, [x!, y!], [w!, h!], 0.1, { z: 0.6, deep: 0.08 })), // prettier-ignore
   // The hat of an agent
   ball('#2d3360', -1.12, -3.18, 2.5, 0.5, { z: 0.02, deep: 0.92, turn: 12 }),
@@ -73,6 +76,7 @@ export function darker(color: string, by = 0.76): string {
 export const chameleonBits = (color: string = GREEN): readonly Bit[] => [
   ...skinBits(color, darker(color)),
   ...dressBits(),
+  ...eyeBits(),
 ];
 
 // ---- The machine ------------------------------------------------------------------------------------------

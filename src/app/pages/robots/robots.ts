@@ -293,7 +293,7 @@ export class SleepyRobots {
       wrong: calm?.kind === 'wrong' ? calm.piece : null,
       hint: calm?.kind === 'next' ? { ...calm, part: pieces[calm.piece]!.part } : null,
       hiccups,
-      near: this.timed() && phase === 'play' ? (late ? 0 : 1 - this.timeShare()) : null,
+      near: this.timed() && phase === 'play' ? (late ? 1 : 1 - this.timeShare()) : null,
       friends: tasks.filter((_, n) => n !== at).map((one) => one.robot),
       mood: phase === 'play' ? 'sleep' : phase === 'done' ? 'awake' : 'party',
     };
@@ -477,7 +477,10 @@ export class SleepyRobots {
 
   protected selectPace(pace: RobotsPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') this.alarm.clear();
+    if (!this.started() || pace !== 'off') return;
+    this.alarm.clear();
+    // Without a clock it is night again, and nothing was too late.
+    this.patch({ late: false });
   }
 
   protected begin() {

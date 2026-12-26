@@ -14,8 +14,10 @@ import { approach, clamp01, EventCounter, shake, smooth } from '../../shared/thr
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone, goneOf } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
-import { Crowd } from './theatre-crowd';
+import { Audience } from './theatre-audience';
+import { snoreAt } from './theatre-doze';
 import { CURTAIN_SECONDS, type TheatreFrame } from './theatre-frame';
 import {
   backdropTexture,
@@ -25,13 +27,12 @@ import {
   type House,
   makeBeam,
   makeBoardFrame,
-  makeGuest,
   makeHouse,
   makeRail,
   makeScenery,
   makeTray,
 } from './theatre-house';
-import type { Place, PuppetKind } from './theatre-plays';
+import type { Place } from './theatre-plays';
 import { buttonPaint, Puppet } from './theatre-puppets';
 import type { BoardSpot, ClothSpot, Tableau, ThingSpot, TraySpot } from './theatre-script';
 import { makeBasket, makeDish, makeThing } from './theatre-things';
@@ -50,7 +51,6 @@ const HIDDEN = { board: 3.4, tray: -3.2, cloth: 5.6 };
 const GUEST_Z = 5.2;
 /** The top of the number boards: with a timer, the time track lies above them. */
 const BOARD_TOP = 4.12;
-const GUESTS: readonly PuppetKind[] = ['bear', 'rabbit', 'hedgehog', 'mouse', 'fox', 'frog', 'owl'];
 const CONFETTI = ['#ff6f91', '#ffd35c', '#6fc3e8', '#8fd46b', '#b98be0', '#ff9f4a'] as const;
 
 /** Where something is, and where it is going. */
@@ -156,9 +156,7 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
   });
   private readonly faceShape = new PlaneGeometry(1.36, 0.86);
 
-  private readonly crowd: Crowd;
-  private readonly heads: Group[] = [];
-  private readonly guests: { root: Group; paws: Mesh[]; kind: PuppetKind }[] = [];
+  private readonly audience: Audience;
   private readonly beams = [makeBeam(), makeBeam()];
   private readonly fx = new ParticleSystem({ capacity: 700 });
   private readonly claps = new EventCounter();
@@ -172,8 +170,8 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
   private open = 0;
   private gold = 0;
   private night = 0;
-  /** How bored the audience is: 0 at first, 1 when its patience is over. */
-  private bored = 0;
+  /** How far the audience has fallen asleep: 0 at first, 1 when its patience is over. */
+  private gone = 0;
   private overAt = -100;
   private wasOver = false;
   private cheerAt = -100;
@@ -181,8 +179,6 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
   private confettiDue = 0;
   private flowersDue = 0;
   private guestY = -1.5;
-  /** No room under the stage: the audience's heads are right before it. */
-  private tight = false;
   private readonly probe = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -229,16 +225,8 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
       scene.add(beam);
     });
 
-    GUESTS.forEach((kind, index) => {
-      const { root, paws } = makeGuest(kit, kind);
-      root.position.set((index - 3) * 1.86, 0, GUEST_Z);
-      root.scale.setScalar(0.92);
-      this.guests.push({ root, paws, kind });
-      this.heads.push(root);
-      scene.add(root);
-    });
-    this.crowd = new Crowd(kit);
-    scene.add(this.crowd);
+    this.audience = new Audience(kit);
+    scene.add(this.audience);
     scene.add(this.fx);
   }
 
@@ -516,12 +504,9 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
     const ray = this.probe.set(0, -1, 0.5).unproject(this.camera).sub(eye);
     const guests = eye.z - GUEST_Z;
     this.guestY = eye.y - (ray.y / ray.z) * guests - 0.26 + Math.min(0.5, spare * 0.2);
-    this.tight = spare < 1.2;
     const reach = (height * aspect) / 2;
-    this.guests.forEach(({ root }, index) => {
-      const gap = Math.min(2.4, (reach * 2 * (guests / distance)) / 6.4);
-      root.position.x = (index - 3) * Math.max(1.35, gap);
-    });
+    const gap = Math.min(2.4, (reach * 2 * (guests / distance)) / 6.4);
+    this.audience.place(Math.max(1.35, gap), this.guestY, GUEST_Z, spare < 1.2);
   }
 
   // ---- Every frame -------------------------------------------------------------------------------
@@ -540,11 +525,11 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
     this.open = calm ? goal : this.open + Math.max(-pace, Math.min(pace, goal - this.open));
     const drawn = smooth(this.open);
     const running = this.open > 0 && this.open < 1;
-    const { twitch, bump } = this.impatience(frame, dt, t);
+    const { sway, bump } = this.sleepiness(frame, dt, t);
     this.house.halves.forEach((half, index) => {
       const side = index ? 1 : -1;
-      half.scale.set(1 - drawn * (1 - GATHERED) + twitch, 1 - bump, 1 + drawn * 0.5);
-      half.rotation.y = running || twitch > 0.012 ? side * 0.02 * Math.sin(t * 14) : 0;
+      half.scale.set(1 - drawn * (1 - GATHERED) + sway, 1 - bump, 1 + drawn * 0.5);
+      half.rotation.y = running || sway > 0.012 ? side * 0.02 * Math.sin(t * 14) : 0;
       half.position.z = 1.32 + (running ? 0.02 * Math.sin(t * 11 + index) : 0);
     });
 
@@ -552,15 +537,13 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
     this.night = this.open < 0.1 ? dark : ease(this.night, dark, 4);
     this.gold = ease(this.gold, frame.golden || frame.finale ? (frame.golden ? 1 : 0.55) : 0, 3);
     this.sun.color.copy(this.noon).lerp(this.dusk, this.night * 0.42 * drawn);
-    // The big lamp sinks while everybody waits, and flickers near the end.
-    const { bored } = this;
-    const flicker = calm || bored < 0.75 ? 0 : Math.max(0, Math.sin(t * 23) * Math.sin(t * 7.3));
-    this.sun.color.lerp(this.ember, bored * 0.55);
-    this.sun.intensity = (2.3 - this.night * 0.65 * drawn) * (1 - bored * 0.52 - flicker * 0.2);
-    this.scene.environmentIntensity = 0.5 - bored * 0.2;
+    // The big lamp sinks while everybody waits.
+    const { gone } = this;
+    this.sun.color.lerp(this.ember, gone * 0.5);
+    this.sun.intensity = (2.3 - this.night * 0.65 * drawn) * (1 - gone * 0.45);
+    this.scene.environmentIntensity = 0.5 - gone * 0.18;
     this.house.bulbs.emissiveIntensity =
-      (1.1 + this.gold * 1.4 + (calm ? 0 : 0.12 * Math.sin(t * 5) * this.gold)) *
-      (1 - bored * 0.5 - flicker * 0.4);
+      (1.1 + this.gold * 1.4 + (calm ? 0 : 0.12 * Math.sin(t * 5) * this.gold)) * (1 - gone * 0.5);
     this.beams.forEach((beam, index) => {
       const side = index ? 1 : -1;
       beam.material.opacity = this.gold * 0.34 * drawn;
@@ -569,31 +552,27 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
     });
 
     this.moveActors(dt, t, calm);
-    this.moveAudience(dt, t, frame, calm);
-    this.crowd.play(dt, t, this.waited(frame), this.heads, this.tight, calm);
+    const since = t - this.cheerAt;
+    this.audience.play(dt, t, {
+      gone: this.gone,
+      timed: frame.timed,
+      joy: since >= 0 && (frame.finished || since < 2.6),
+      sigh: t - this.sighAt,
+      calm,
+    });
     this.celebrate(dt, t, frame, calm);
     this.fx.update(dt);
   }
 
-  /** The share of the audience's patience that is used up, 0 without a timer. */
-  private waited(frame: TheatreFrame): number {
-    return frame.restless ? 1 : frame.patience === null ? 0 : 1 - frame.patience;
-  }
-
-  /** The time runs out: the curtain twitches, and at the end it slips down with a bump. */
-  private impatience(frame: TheatreFrame, dt: number, t: number) {
+  /** The time runs out: the row falls asleep, and at the end the curtain sways with its snores. */
+  private sleepiness(frame: TheatreFrame, dt: number, t: number) {
     const { calm } = this;
-    const goal = this.waited(frame);
-    this.bored = calm ? goal : approach(this.bored, goal, goal < this.bored ? 5 : 3, dt);
+    this.gone = followGone(this.gone, frame.restless ? 1 : goneOf(frame.patience), dt, calm);
     if (frame.restless && !this.wasOver) this.overAt = t;
     this.wasOver = frame.restless;
-    const over = this.wasOver ? 0.035 : 0;
-    if (calm) return { twitch: over, bump: 0 };
-    const since = t - this.overAt;
-    const jolt = since < 1.1 ? Math.abs(Math.sin(since * 8)) * 0.12 * (1 - since / 1.1) : 0;
-    const late = Math.max(0, this.bored - 0.6) / 0.4;
-    const tug = this.wasOver ? 0 : late * 0.05 * Math.max(0, Math.sin(t * 5) * Math.sin(t * 1.9));
-    return { twitch: over + jolt + tug, bump: shake(t, this.overAt, 1, 0.03) };
+    if (!frame.restless) return { sway: 0, bump: 0 };
+    if (calm) return { sway: 0.03, bump: 0 };
+    return { sway: 0.055 * snoreAt(t), bump: shake(t, this.overAt, 1, 0.03) };
   }
 
   private moveActors(dt: number, t: number, calm: boolean) {
@@ -658,39 +637,6 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
       mesh.visible = glide.now.y < HIDDEN.cloth - 0.05;
       if (!calm) badge.rotation.z = Math.sin(t * 2.1) * 0.05;
     }
-  }
-
-  private moveAudience(dt: number, t: number, frame: TheatreFrame, calm: boolean) {
-    // Bored, they turn to each other, wriggle ever faster and get up from their seats.
-    const { bored } = this;
-    const over = frame.restless && !calm ? 1 : 0;
-    const wriggle = calm ? 0 : bored * bored;
-    const since = t - this.cheerAt;
-    const long = frame.finished ? 1e6 : 2.6;
-    const joy = !calm && since >= 0 && since < long ? 1 : 0;
-    const sigh = t - this.sighAt;
-    const sag = !calm && sigh >= 0 && sigh < 0.9 ? Math.sin((sigh / 0.9) * Math.PI) : 0;
-    this.guests.forEach(({ root, paws }, index) => {
-      const beat = t * 9 + index * 1.7;
-      const lift = Math.abs(Math.sin(beat * 0.5)) * 0.16 * joy;
-      const rise =
-        clamp01((bored - 0.35 - ((index * 3) % 7) * 0.07) * 5) * (this.tight ? 0.16 : 0.3);
-      const stamp = Math.abs(Math.sin(t * 7 + index * 1.1)) * 0.16 * over;
-      root.position.y = this.guestY + (index % 2 ? 0.1 : 0) + lift - sag * 0.06 + rise + stamp;
-      root.rotation.y =
-        (index % 2 ? -1 : 1) * bored * (calm ? 0.5 : 0.9 * Math.sin(t * 1.1 + index));
-      root.rotation.z = calm
-        ? 0
-        : Math.sin(t * 0.8 + index * 2.1) * 0.025 +
-          Math.sin(t * (2.5 + bored * 4) + index * 1.3) * 0.12 * wriggle +
-          Math.sin(sigh * 9) * 0.05 * sag;
-      paws.forEach((paw, at) => {
-        const side = at ? 1 : -1;
-        const target = joy ? 0.42 : over && index % 2 ? 0.3 : -0.75;
-        paw.position.y = calm ? -0.75 : approach(paw.position.y, target, 10, dt);
-        paw.position.x = side * (0.62 - joy * 0.3 - joy * 0.16 * Math.sin(beat * 1.6));
-      });
-    });
   }
 
   // ---- Applause ------------------------------------------------------------------------------------
@@ -774,7 +720,7 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
     this.faceShape.dispose();
     this.stripes.dispose();
     this.buttons.dispose();
-    this.crowd.dispose();
+    this.audience.dispose();
     super.dispose();
     this.house.dispose();
     this.kit.dispose();

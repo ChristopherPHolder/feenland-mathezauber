@@ -31,6 +31,8 @@ export interface MazeFrame {
   readonly far: readonly number[];
   /** Help: something in this line has to move. */
   readonly line: Gate | null;
+  /** How much of the candle is left, 1 to 0; null without one. */
+  readonly light: number | null;
   /** The candle has burned down. */
   readonly dark: boolean;
   /** How often somebody wanted to go where no way leads. */

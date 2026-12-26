@@ -341,6 +341,8 @@ export const makeShelf = (kit: Kit): Mesh =>
       bit('box', '#ffffff', [0.45, 0.88, 0.62, 0.24], 0.04, { deep: 0.02, z: 0.3 }),
     ]),
   );
+/** How bright the lamp's cone is. */
+export const BEAM = 0.13;
 /** The lamp over the bench, hanging from above; its light is a soft cone. */
 export function makeLamp(kit: Kit) {
   const root = new Group();
@@ -365,14 +367,14 @@ export function makeLamp(kit: Kit) {
     new MeshBasicMaterial({
       color: '#fff3c0',
       transparent: true,
-      opacity: 0.13,
+      opacity: BEAM,
       depthWrite: false,
       toneMapped: false,
     }),
   );
   beam.position.z = -3;
   root.add(beam);
-  return root;
+  return { root, beam };
 }
 
 /** The alarm clock: when its hand is up, the robot hiccups. */

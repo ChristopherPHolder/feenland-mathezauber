@@ -230,9 +230,12 @@ export class MusicBox {
   protected readonly layout = computed(() =>
     cogLayout(this.size().width, this.size().height, this.play().board, { timed: this.tracked() }),
   );
-  protected readonly evening = computed(() =>
-    this.timed() && this.clock.total() > 0 ? 1 - this.timeShare() : 0,
-  );
+  /** How far the candles have burned down. When the machine runs, there are new ones at once. */
+  protected readonly evening = computed(() => {
+    const { late, phase } = this.round();
+    if (!this.timed() || !this.clock.total() || phase === 'party') return 0;
+    return late ? 1 : phase === 'play' ? 1 - this.timeShare() : 0;
+  });
   protected readonly view = computed<CogState>(() => ({
     frame: this.frame(),
     timed: this.tracked(),

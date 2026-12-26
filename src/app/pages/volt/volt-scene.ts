@@ -1,5 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { Bits } from '../../shared/bits/bits-art';
+import { dripLength, waxLeft } from '../../shared/three/candle-wax';
+import { candleSpot, lightReach } from './volt-candle';
 import type { VoltFrame } from './volt-frame';
 import { ATTIC, type Face, LOOK, residentBits, ROOMS, wattiBits } from './volt-house';
 import { behind, EAVES, RESIDENT_Z, ROOF, UNIT, type VoltLayout } from './volt-layout';
@@ -8,6 +10,8 @@ import { CELLAR, CELLAR_HIGH, houseOf, roomBox, SLAB } from './volt-plans';
 /** How dark a room is: a weak lamp leaves half of it. */
 export const veilOf = (glow: number): number => (glow > 0.8 ? 0 : glow > 0 ? 0.38 : 0.8);
 export const faceOf = (mood: string): Face => (mood === 'sleeps' ? 'shut' : mood === 'grumpy' ? 'cross' : 'glad'); // prettier-ignore
+
+let scenes = 0;
 
 /** The doll's house without WebGL: the same rooms, drawn flat. The cables are drawn over it. */
 @Component({
@@ -105,6 +109,61 @@ export const faceOf = (mood: string): Face => (mood === 'sleeps' ? 'shut' : mood
           [attr.fill]="look.cellarFloor"
         />
       </g>
+      @let candle = this.candle();
+      <defs>
+        <radialGradient
+          [attr.id]="id"
+          gradientUnits="userSpaceOnUse"
+          [attr.cx]="candle.x"
+          [attr.cy]="candle.y - candle.high"
+          [attr.r]="candle.reach"
+        >
+          <stop offset="0" stop-color="#ffb35c" [attr.stop-opacity]="candle.warm" />
+          <stop offset="0.4" [attr.stop-color]="look.veil" stop-opacity="0" />
+          <stop offset="1" [attr.stop-color]="look.veil" [attr.stop-opacity]="evening() * 0.55" />
+        </radialGradient>
+      </defs>
+      <rect [attr.width]="at.width" [attr.height]="at.height" [attr.fill]="'url(#' + id + ')'" />
+      <g
+        [attr.transform]="
+          'translate(' + candle.x + ' ' + candle.y + ') scale(' + candle.radius + ')'
+        "
+      >
+        <ellipse rx="1.700" ry="0.400" fill="#c98a2e" />
+        <ellipse cy="-0.150" [attr.rx]="candle.puddle" ry="0.260" fill="#fff6e0" />
+        <rect
+          x="-1"
+          [attr.y]="-candle.tall"
+          width="2"
+          [attr.height]="candle.tall"
+          rx="0.300"
+          fill="#fff6e0"
+        />
+        @for (drip of candle.drips; track $index) {
+          <rect
+            [attr.x]="drip.x"
+            [attr.y]="-candle.tall"
+            width="0.380"
+            [attr.height]="drip.long"
+            rx="0.190"
+            fill="#ffe6bd"
+          />
+        }
+        <path
+          [attr.transform]="'translate(0 ' + -candle.tall + ')'"
+          d="M0 0V-.5"
+          stroke="#4a3040"
+          stroke-width="0.180"
+        />
+        @if (!frame().late) {
+          <path
+            [attr.transform]="'translate(0 ' + (-candle.tall - 0.3) + ')'"
+            d="M0 0C-.9-.5-.4-1.300 0-2.100 .4-1.300 .9-.5 0 0z"
+            fill="#ffb02e"
+          />
+          <circle [attr.cy]="-candle.tall - 0.75" r="0.280" fill="#fffbe8" />
+        }
+      </g>
     </svg>
   `,
   styles: `
@@ -124,6 +183,27 @@ export const faceOf = (mood: string): Face => (mood === 'sleeps' ? 'shut' : mood
 export class VoltScene {
   readonly layout = input.required<VoltLayout>();
   readonly frame = input.required<VoltFrame>();
+  /** 0: the candle beside the house is new, at 1 it goes out; without a clock it stays new. */
+  readonly evening = input(0);
+  protected readonly id = `volt-light-${++scenes}`;
+  /** The candle on the table, as high as it still is, and how far its light reaches. */
+  protected readonly candle = computed(() => {
+    const at = this.layout();
+    const gone = this.evening();
+    const { x, y, radius, tall } = candleSpot(at, this.frame().rooms);
+    const wax = tall / radius;
+    return {
+      x,
+      y,
+      radius,
+      high: tall * waxLeft(gone) + radius,
+      tall: wax * waxLeft(gone),
+      puddle: 1 + gone * 0.7,
+      drips: [-0.8, 0.35, -0.2].map((at, n) => ({ x: at, long: Math.max(0.4, dripLength(gone, n) * wax) })), // prettier-ignore
+      reach: Math.max(1, Math.max(at.width, at.height) * 1.5 * Math.max(0.2, lightReach(gone))),
+      warm: this.frame().late ? 0 : 0.5,
+    };
+  });
   protected readonly look = LOOK;
   protected readonly unit = UNIT;
   protected readonly attic = ATTIC;
