@@ -144,3 +144,24 @@
   font-weight: 600;
   line-height: 1.2;
 }
+/* An upright tablet: the sum beside the bunnies and the pad, so the mountain keeps its room. */
+@media (orientation: portrait) and (min-width: 700px) {
+  /* As tall as the bunnies need it, so the scene stays where it is when the pad comes. */
+  .game {
+    --card-room: 310px;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+    gap: 8px 24px;
+  }
+  .split-zone,
+  .answer-zone {
+    grid-area: 1 / 2 / span 2 / 3;
+    align-self: center;
+  }
+  .taps.is-many {
+    --across: var(--half);
+  }
+}

@@ -1,0 +1,21 @@
+/* An upright tablet: the order beside the work, so the cave keeps its room. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    gap: 8px 20px;
+  }
+  .scroll {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .scroll-copy {
+    display: grid;
+    justify-items: center;
+  }
+  .scroll-treasure {
+    width: 64px;
+    height: 64px;
+  }
+}

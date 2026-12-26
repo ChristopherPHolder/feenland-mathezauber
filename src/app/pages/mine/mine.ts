@@ -208,7 +208,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
   ],
   providers: [GameMusic, MineSounds],
   templateUrl: './mine.html',
-  styleUrls: ['./mine.css', './mine-play.css'],
+  styleUrls: ['./mine.css', './mine-play.css', './mine-wide.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
