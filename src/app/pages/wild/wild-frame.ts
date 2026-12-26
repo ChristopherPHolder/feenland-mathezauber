@@ -85,11 +85,29 @@ const waterOf = (kinds: readonly KindId[]) =>
   );
 export const sizeOf = (kind: KindId): number => SIZES[kind] ?? 0.92;
 
+/** How far everybody grows at most, and how tall the tallest may get. */
+const MOST = 1.5;
+const TALLEST = 1.95;
+/**
+ * While only a few live here, everybody is bigger: as far as the fullest row has room. When more
+ * move in, they get smaller together.
+ */
+export function growthOf(kinds: readonly KindId[], counts: Counts): number {
+  let most = Math.min(MOST, ...kinds.map((kind) => TALLEST / sizeOf(kind)));
+  for (let tier = 0; tier < tiersOf(kinds); tier++) {
+    const here = kinds.filter((kind) => tierOf(kind, kinds) === tier);
+    const wide = here.reduce((sum, kind) => sum + many(counts, kind) * sizeOf(kind), 0);
+    most = Math.min(most, (ROW - 0.35 * (here.length - 1)) / Math.max(1, wide));
+  }
+  return Math.max(1, most);
+}
+
 /** The places of a row: everybody of a kind beside each other, and in two lines when it gets narrow. */
 export function rowOf(
   kinds: readonly KindId[],
   counts: Counts,
   tier: number,
+  growth = 1,
 ): ReadonlyMap<KindId, readonly Point[]> {
   const here = kinds.filter((kind) => tierOf(kind, kinds) === tier);
   const units = here.flatMap((kind, group) =>
@@ -97,13 +115,13 @@ export function rowOf(
   );
   let x = 0;
   const xs = units.map(({ kind, first }, n) => {
-    if (n) x += (sizeOf(units[n - 1]!.kind) + sizeOf(kind)) / 2 + (first ? 0.35 : 0);
+    if (n) x += ((sizeOf(units[n - 1]!.kind) + sizeOf(kind)) / 2) * growth + (first ? 0.35 : 0);
     return x;
   });
   // A few have more space around them.
   const loose = Math.min(1.3, Math.max(1, (ROW - 1) / Math.max(1, x)));
   x *= loose;
-  const wide = x + (units.length ? sizeOf(units.at(-1)!.kind) : 0);
+  const wide = x + (units.length ? sizeOf(units.at(-1)!.kind) * growth : 0);
   const squeeze = Math.min(1, ROW / Math.max(ROW, wide));
   const { y, z } = groundOf(tier);
   // Side by side while there is room; closer together, every second one stands further back.
@@ -115,10 +133,10 @@ export function rowOf(
   });
   return rows;
 }
-const places = (kinds: readonly KindId[], counts: Counts) => {
+const places = (kinds: readonly KindId[], counts: Counts, growth: number) => {
   const all = new Map<KindId, readonly Point[]>();
   for (let tier = 0; tier < tiersOf(kinds); tier++)
-    for (const [kind, spots] of rowOf(kinds, counts, tier)) all.set(kind, spots);
+    for (const [kind, spots] of rowOf(kinds, counts, tier, growth)) all.set(kind, spots);
   return all;
 };
 
@@ -160,7 +178,9 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
   const { number, step = 0, mood = 'calm', rain = false, day = null, meal = -1 } = moment;
   const { kinds, land } = task;
   const counts = countsOf(play);
-  const rows = places(kinds, counts);
+  // A chain has the size of the whole answer from the start.
+  const growth = growthOf(kinds, task.kind === 'chain' ? chainCounts(task) : counts);
+  const rows = places(kinds, counts, growth);
   const over = !!day && meal >= day.meals.length;
   const past = day ? day.meals.slice(0, Math.max(0, meal)).flatMap(({ bites }) => bites) : [];
   const now = day && day.meals[meal] ? timed(day, meal) : [];
@@ -173,7 +193,7 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
   for (const [kind, spots] of rows)
     spots.forEach((at, n) => {
       const key = `${number} ${kind} ${n}`;
-      const one = { key, kind, at, size: sizeOf(kind), when: 0, to: [] };
+      const one = { key, kind, at, size: sizeOf(kind) * growth, when: 0, to: [] };
       if (task.kind === 'gone' && kind === task.lost) {
         if (moment.before) creatures.push({ ...one, does: play.solved ? 'glad' : 'waits', when: n * 0.15 }); // prettier-ignore
         return;
@@ -207,7 +227,7 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
     spots.forEach(([x, y, z], n) => {
       const at: Point = [x + (n % 2 ? 0.3 : -0.3), y, z + 0.34];
       const key = `${number} ${task.answer} new ${n}`;
-      creatures.push({ key, kind: task.answer, at, size: sizeOf(task.answer) * 0.7, does: 'glad', when: 0.3 + n * 0.22, to: [] }); // prettier-ignore
+      creatures.push({ key, kind: task.answer, at, size: sizeOf(task.answer) * growth * 0.7, does: 'glad', when: 0.3 + n * 0.22, to: [] }); // prettier-ignore
     });
   }
   return {

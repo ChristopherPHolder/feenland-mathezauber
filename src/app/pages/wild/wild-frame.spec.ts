@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { fewest } from './wild-day';
-import { frameOf, mealSeconds } from './wild-frame';
+import { frameOf, growthOf, mealSeconds } from './wild-frame';
 import { isLiving, startDay, startPlay, type WildPlay } from './wild-game';
 import { onScreen, wildLayout } from './wild-layout';
 import { openRound, wildStages } from './wild-stages';
@@ -38,6 +38,17 @@ describe('the land', () => {
           expect(foot, name).toBeLessThan(height);
         }
       }
+  });
+
+  it('shows a few bigger than many, and nobody smaller than ever', () => {
+    const kinds = ['clover', 'hare', 'fox'] as const;
+    const few = growthOf(kinds, { clover: 0, hare: 0, fox: 1 });
+    const some = growthOf(kinds, { clover: 5, hare: 2, fox: 1 });
+    const many = growthOf(kinds, { clover: 12, hare: 4, fox: 1 });
+    expect(few).toBeGreaterThan(1.2);
+    expect(few).toBeGreaterThanOrEqual(some);
+    expect(some).toBeGreaterThan(many);
+    expect(many).toBe(1);
   });
 
   it('never has two at the same spot, and a key of its own for everybody', () => {
