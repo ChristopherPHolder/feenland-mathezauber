@@ -14,7 +14,7 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three';
-import type { Visitor } from './meadow-levels';
+import type { Visitor } from './meadow-stages';
 import { step, STRIDES, strides } from './meadow-walks';
 
 /**

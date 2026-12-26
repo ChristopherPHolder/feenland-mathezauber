@@ -321,6 +321,7 @@
   font-variant-numeric: tabular-nums;
 }
 .choices {
+  margin-top: 4px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
@@ -355,6 +356,25 @@
 }
 .choice[disabled] {
   opacity: 0.6;
+}
+/* Tapped in the right order: its place stays on it. */
+.choice.placed {
+  opacity: 1;
+  background: #e3f1d8;
+}
+.place,
+.verdict {
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: #2f6b2a;
+  color: #fff;
+  font-weight: 700;
+}
+.verdict.no {
+  background: #b3261e;
 }
 
 /* "Use one of these": a gold halo on the whole group, never on one answer, and a little hop. */
@@ -413,7 +433,7 @@
 }
 
 /* Wide screens: the chart card stands beside the meadow, and the signs in one row. */
-@media (orientation: landscape) and (min-width: 640px) {
+@media (orientation: landscape) and (min-width: 540px) {
   .play-area:not([data-phase='count']) {
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
@@ -445,8 +465,8 @@
     justify-content: flex-start;
   }
 }
-/* A phone on its side: less chrome, so the controls stay in view. */
-@media (orientation: landscape) and (max-height: 520px) {
+/* A phone on its side, or a low window: less chrome, so the controls stay in view. */
+@media (orientation: landscape) and (max-height: 640px) {
   .playing app-game-header {
     padding-block: 4px;
   }
@@ -463,29 +483,6 @@
     grid-template-rows: minmax(90px, 1fr) auto;
     gap: 6px;
     padding: 4px 8px 8px;
-  }
-  .play-area[data-phase='count'] .controls {
-    gap: 5px;
-    margin: 0 -8px -8px;
-    padding: 8px 8px 10px;
-  }
-  .play-area[data-phase='count'] .status {
-    padding: 3px 14px;
-  }
-  .play-area[data-phase='count'] .tally-button {
-    gap: 0 8px;
-    grid-template-rows: auto minmax(20px, 1fr);
-    min-height: 62px;
-    padding: 2px 8px;
-    border-width: 4px;
-    font-size: 15px;
-  }
-  .play-area[data-phase='count'] .tally-who app-meadow-critter {
-    font-size: 28px;
-  }
-  .play-area[data-phase='count'] .bundle {
-    width: 24px;
-    height: 20px;
   }
   /* No room for the meadow beside the chart and the pad: the chart takes its place. */
   .play-area:not([data-phase='count']) {
@@ -525,6 +522,34 @@
   }
   .status {
     font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .play-area[data-phase='count'] {
+    grid-template-rows: minmax(60px, 1fr) auto;
+  }
+  .play-area[data-phase='count'] .controls {
+    gap: 5px;
+    margin: 0 -8px -8px;
+    padding: 8px 8px 10px;
+  }
+  .play-area[data-phase='count'] .status {
+    padding: 3px 14px;
+  }
+  .play-area[data-phase='count'] .tally-button {
+    gap: 0 8px;
+    grid-template-rows: auto minmax(20px, 1fr);
+    min-height: 62px;
+    padding: 2px 8px;
+    border-width: 4px;
+    font-size: 15px;
+  }
+  .play-area[data-phase='count'] .tally-who app-meadow-critter {
+    font-size: 28px;
+  }
+  .play-area[data-phase='count'] .bundle {
+    width: 24px;
+    height: 20px;
   }
 }
 /* Upright phones */

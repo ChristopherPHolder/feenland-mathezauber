@@ -22,7 +22,7 @@
         @for (row of rows(); track row.kind) {
           <tr>
             <th scope="row">{{ row.label }}</th>
-            <td>{{ format(row.value) }}</td>
+            <td>{{ row.covered ? t('underLeaf') : format(row.value) }}</td>
           </tr>
         }
       </tbody>
@@ -48,6 +48,7 @@
               @for (row of rows(); track row.kind) {
                 <div
                   class="column"
+                  [class.covered]="row.covered"
                   [class.lit]="row.lit"
                   [class.wrong]="row.wrong"
                   [attr.data-index]="row.index"
@@ -84,6 +85,21 @@
                       </span>
                     </div>
                   } @else {
+                    @if (row.covered) {
+                      <svg
+                        class="leaf"
+                        animate.leave="leaf-off"
+                        viewBox="0 0 60 100"
+                        preserveAspectRatio="none"
+                      >
+                        <path class="blade" d="M30 98C4 78-6 34 30 2c36 32 26 76 0 96z" />
+                        <path
+                          class="veins"
+                          d="M30 96V12M30 74 12 58M30 74l18-16M30 50 14 36M30 50l16-14"
+                        />
+                      </svg>
+                      <span class="leaf-mark" animate.leave="leaf-off">?</span>
+                    }
                     <div class="track">
                       <span class="stem" [style.height.%]="row.share * 100">
                         <svg class="flower" viewBox="-12 -12 24 24" aria-hidden="true">

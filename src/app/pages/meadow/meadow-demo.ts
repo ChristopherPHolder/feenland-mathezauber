@@ -2,7 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
-import { ChartKind } from './meadow-levels';
+import { ChartKind } from './meadow-stages';
 import { meadowText, MeadowMessageKey } from './meadow-messages';
 
 /** The film's pictures: someone crosses, the button is tapped, the bundle closes, the chart, the question. */

@@ -36,7 +36,7 @@ import {
   createRound as meadowRound,
   makeQuestions,
   meadowStage,
-} from '../../pages/meadow/meadow-levels';
+} from '../../pages/meadow/meadow-stages';
 import { createRound as mineRound, mineLevel, target } from '../../pages/mine/mine-math';
 import { generateWorld, isWallLevel } from '../../pages/number-wall/number-wall';
 import { createRound as scalesRound, scalesStage, Load } from '../../pages/scales/scales-levels';

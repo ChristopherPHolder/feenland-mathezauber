@@ -9,7 +9,7 @@ import {
   tapTally,
   walkerProgress,
 } from './meadow-count';
-import { meadowStages, Sheet } from './meadow-levels';
+import { meadowStages, Sheet } from './meadow-stages';
 
 const sheet = (order: number[], moth = -1): Sheet => ({
   plan: meadowStages[0].sheets[0],

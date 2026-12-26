@@ -1,4 +1,4 @@
-import type { Sheet, Visitor } from './meadow-levels';
+import type { Sheet, Visitor } from './meadow-stages';
 
 /**
  * The count: creatures cross the meadow path one after another and the child taps the matching

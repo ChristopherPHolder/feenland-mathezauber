@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import type { Visitor } from './meadow-levels';
+import type { Visitor } from './meadow-stages';
 
 /**
  * A meadow creature as a small flat picture: on the tally buttons, the picture chart, the field

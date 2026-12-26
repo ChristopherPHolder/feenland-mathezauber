@@ -601,6 +601,22 @@ export const curriculumDe: CurriculumMessages = {
   meadow12: 'Zwei Schritte',
   meadow12Help:
     'Wie viele mehr sind zwei Tiere zusammen als ein drittes? Achsen in 2er-, 5er- und 10er-Schritten.',
+  meadow13: 'Von wenig zu viel',
+  meadow13Help: 'Die Tiere der Reihe nach antippen: von den wenigsten zu den meisten.',
+  meadow14: 'Große Herden',
+  meadow14Help: 'Ein Bild steht für 10 Tiere, ein halbes Bild für 5.',
+  meadow15: 'Hat Fern recht?',
+  meadow15Help: 'Fern sagt etwas über das Diagramm. Stimmt es oder nicht?',
+  meadow16: 'Wer sind wir?',
+  meadow16Help: 'Rätsel: mehr als die einen, weniger als die anderen.',
+  meadow17: 'Hinter dem Blatt',
+  meadow17Help: 'Eine Säule ist versteckt. Rechne sie aus allen Tieren zusammen aus.',
+  meadow18: 'Über der Linie',
+  meadow18Help: 'Von wie vielen Tierarten gibt es mehr als 10?',
+  meadow19: 'Wievielmal so viele?',
+  meadow19Help: 'Wie oft passt die kurze Säule in die lange?',
+  meadow20: 'Alle gleich viele',
+  meadow20Help: 'Von jeder Tierart gleich viele, und insgesamt so viele wie vorher.',
   // Edelsteinmine
   mineChapter: 'Die Edelsteinmine',
   mineChapterHelp:

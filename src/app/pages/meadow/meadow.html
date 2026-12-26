@@ -39,7 +39,7 @@
           <p class="sr-only">{{ t('story') }}</p>
           <div class="tip-card">
             <h3>
-              {{ t('tipTitle') }} <span class="example">{{ stage().example }}</span>
+              {{ t('tipTitle') }} <span class="example">{{ example() }}</span>
             </h3>
             <p>{{ t(tipKey()) }}</p>
           </div>
@@ -326,6 +326,7 @@
               [top]="top()"
               [highlight]="round().help?.highlight ?? []"
               [gap]="!!round().help?.gap"
+              [covered]="covered()"
             />
             <div class="ask">
               <p class="question">
@@ -344,10 +345,30 @@
                     <button
                       type="button"
                       class="choice"
-                      [disabled]="!!round().reward"
+                      [class.placed]="round().ordered.includes(index)"
+                      [disabled]="!!round().reward || round().ordered.includes(index)"
                       (click)="pick(index)"
                     >
+                      @if (round().ordered.includes(index)) {
+                        <span class="place">{{ round().ordered.indexOf(index) + 1 }}</span>
+                      }
                       <app-meadow-critter [kind]="kind" /><span>{{ names()[index] }}</span>
+                    </button>
+                  }
+                </div>
+              } @else if (judging()) {
+                <div class="choices" role="group" [attr.aria-label]="questionText()">
+                  @for (choice of claimChoices; track choice.answer) {
+                    <button
+                      type="button"
+                      class="choice"
+                      [disabled]="!!round().reward"
+                      (click)="judge(choice.answer)"
+                    >
+                      <span class="verdict" [class.no]="!choice.answer" aria-hidden="true">{{
+                        choice.sign
+                      }}</span
+                      ><span>{{ t(choice.label) }}</span>
                     </button>
                   }
                 </div>
