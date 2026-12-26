@@ -597,6 +597,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'ray-1',
+    'rayChapter',
+    [
+      'Der Sonnenstrahl-Palast',
+      'The Sunbeam Palace',
+      'Le palais du rayon de soleil',
+      'El palacio del rayo de sol',
+    ],
+    [
+      'wie sich Licht ausbreitet: geradeaus, bis etwas im Weg ist, und am Spiegel um die Ecke. Erst vermuten, dann das Licht hereinlassen und nachsehen',
+      'how light travels: straight on until something is in its way, and round the corner at a mirror. First guess, then let the light in and look',
+      'comment la lumière se déplace : tout droit jusqu’à un obstacle, et en tournant sur un miroir. D’abord deviner, puis laisser entrer la lumière et regarder',
+      'cómo viaja la luz: recta hasta que algo se interpone, y doblando en un espejo. Primero suponer, luego dejar entrar la luz y mirar',
+    ],
+  ),
+  game(
     'paint-1',
     'paintChapter',
     ['Frisch gestrichen!', 'Wet Paint!', 'Peinture fraîche !', '¡Recién pintado!'],

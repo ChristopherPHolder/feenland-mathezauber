@@ -50,6 +50,7 @@ const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   'time-museum': [1.2, 4.3],
   'ghost-hotel': [1.4, 4.2],
   'wet-paint': [1.3, 4],
+  'sunbeam-palace': [1.2, 4.2],
   scales: [1.6, 3.6],
   'wishing-fair': [1.6, 3.6],
   potions: [1.8, 3.4],

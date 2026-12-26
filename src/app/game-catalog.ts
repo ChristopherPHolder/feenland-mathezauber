@@ -89,6 +89,8 @@ import { wildLevels } from './pages/wild/wild-levels';
 import { WildScores } from './pages/wild/wild-scores';
 import { voltLevels } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';
+import { rayLevels } from './pages/ray/ray-levels';
+import { RayScores } from './pages/ray/ray-scores';
 import { paintLevels } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';
 import { hotelLevels } from './pages/hotel/hotel-levels';
@@ -529,6 +531,13 @@ export const worlds: readonly World[] = [
         levels: voltLevels,
       },
       {
+        id: 'sunbeam-palace',
+        title: 'rayChapter',
+        description: 'rayChapterHelp',
+        emblem: '🪞',
+        levels: rayLevels,
+      },
+      {
         id: 'ghost-hotel',
         title: 'hotelChapter',
         description: 'hotelChapterHelp',
@@ -616,6 +625,7 @@ export function provideLevelBests(): Provider {
       inject(VoltScores).best,
       inject(HotelScores).best,
       inject(PaintScores).best,
+      inject(RayScores).best,
       inject(MuseumScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
