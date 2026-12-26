@@ -8,7 +8,7 @@ import { TurtleLandGame } from './turtle';
 import { readLand } from './turtle-album';
 import type { TurtleFrame } from './turtle-frame';
 import type { Ask, LandGame } from './turtle-game';
-import { isField, type Place } from './turtle-land';
+import { animalsOn, isField, type Place, regionsOf } from './turtle-land';
 import { turtleTranslations } from './turtle-messages';
 import { think } from './turtle-mind';
 import { turtleStages } from './turtle-stages';
@@ -142,7 +142,11 @@ describe('Turtle Land', () => {
       await land.wait(5000);
       expect(land.game.round().complete).toBe(true);
       const kept = JSON.parse(localStorage.getItem('feenland.turtle.v1')!);
-      expect(readLand(kept.lands[`turtle-${stage}`])).toEqual(shell);
+      expect(readLand(kept.lands[`turtle-${stage}`])).toEqual({
+        cols: shell.cols,
+        rows: shell.rows,
+        spots: shell.spots,
+      });
       expect(rounds()).toHaveLength(1);
       expect(rounds()[0]).toMatchObject({
         levelId: `turtle-${stage}`,
@@ -151,6 +155,53 @@ describe('Turtle Land', () => {
       });
     },
   );
+
+  it('counts the levels as they stand in the strip, whatever number their id has', () => {
+    const land = setup('turtle-15');
+    const links = land.all('a.ui-level');
+    expect(links).toHaveLength(20);
+    const here = links.find((link) => link.getAttribute('aria-current') === 'page');
+    expect(here?.textContent?.trim()).toBe('4');
+    expect(here?.getAttribute('aria-label')).toContain('Level 4 of 20');
+  });
+
+  it('lets a guest build its house, first over the shell and then on it', () => {
+    const land = setup('turtle-16');
+    land.begin();
+    const { game } = land.game.round();
+    const { shell } = game;
+    const [at, wanted] = Object.entries(shell.guests!)[0]!;
+    const spot = Number(at);
+    expect(land.all('.spot')[spot]!.getAttribute('aria-label')).toContain(en[wanted]);
+    const index = 0;
+    const tile = {
+      id: 99,
+      halves: [
+        { land: wanted, houses: 0 },
+        { land: wanted, houses: 0 },
+      ],
+    } as const;
+    land.game.round.update((round) => ({ ...round, game: { ...game, offer: [tile, tile, tile] } }));
+    land.refresh();
+    land.click('.tile', index);
+    land.click('.spot', spot);
+    expect(land.game.frame().held!.tile.halves[0].houses).toBe(1);
+    land.click('.lay');
+    expect(land.game.round().game.shell.spots[spot]).toEqual({ land: wanted, houses: 1 });
+  });
+
+  it('shows the animals of all its landscapes on the rainbow, and none twice', async () => {
+    const land = setup('turtle-17');
+    land.begin();
+    await land.build();
+    await land.count();
+    const { shell, animals, visitors } = land.game.frame();
+    const at = shell.spots.indexOf('rainbow');
+    const lands = regionsOf(shell).filter(({ fields }) => fields.includes(at));
+    expect(visitors[at] ?? []).toHaveLength(animals[at]!);
+    expect(animals[at]).toBe(lands.reduce((sum, { houses }) => sum + houses, 0));
+    expect(animals.reduce((a, b) => a + b, 0)).toBe(animalsOn(shell));
+  });
 
   it('asks for a tile first, lets it hover, turns it and lays it', async () => {
     const land = setup('turtle-1');

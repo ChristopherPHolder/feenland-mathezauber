@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { animalsOf, animalsOn, lay, regionsOf, worthOf } from './turtle-land';
+import { animalsOf, animalsOn, hasWish, lay, regionsOf, worthOf } from './turtle-land';
 import { type Mind, playOut, think } from './turtle-mind';
 import { OFFER, openShell, seaOf, type TurtleStage, turtleStages } from './turtle-stages';
 
@@ -62,8 +62,11 @@ const GAMES = process.env['BALANCE'] ? 60 : 20;
 const seeds = Array.from({ length: GAMES }, (_, n) => n * 17 + 3);
 
 describe('Turtle Land balance', () => {
-  it.runIf(process.env['BALANCE'])('prints its table', () => {
+  // `BALANCE=1` prints every level, `BALANCE=15,16` only these two.
+  const wanted = (process.env['BALANCE'] ?? '').split(',').map(Number);
+  it.runIf(process.env['BALANCE'])('prints its table', { timeout: 120_000 }, () => {
     for (const stage of turtleStages) {
+      if (!wanted.includes(1) && !wanted.includes(stage.stage)) continue;
       const row = Object.entries({ ANY, CHILD, GREEDY, PLANNER }).map(([name, mind]) => {
         const games = seeds.map((seed) => game(stage, mind, seed));
         const won = games.filter(({ mine, theirs }) => mine >= theirs).length / GAMES;
@@ -94,10 +97,24 @@ describe('Turtle Land balance', () => {
       );
     }
   });
+  it('wishes for rivers that somebody who looks can mostly have', () => {
+    const rivers = turtleStages.filter(({ wishes }) => wishes.some(({ kind }) => kind === 'river'));
+    expect(rivers.length).toBeGreaterThan(0);
+    for (const stage of rivers) {
+      const river = stage.wishes.find(({ kind }) => kind === 'river')!;
+      const share = (mind: Mind) =>
+        seeds.filter((seed) => hasWish(game(stage, mind, seed).shell, river)).length / GAMES;
+      expect(share(GREEDY), `${stage.stage}`).toBeGreaterThan(0.7);
+      expect(share(CHILD), `${stage.stage}`).toBeGreaterThan(0.4);
+      expect(share(ANY), `${stage.stage}`).toBeLessThan(0.3);
+    }
+  });
   it('rewards looking, and planning even more', () => {
     for (const stage of turtleStages) {
+      // On the biggest shell one land differs so much from the next that it takes more of them.
+      const many = stage.stage === 20 ? Array.from({ length: 80 }, (_, n) => n * 17 + 3) : seeds;
       const mean = (mind: Mind) =>
-        seeds.reduce((sum, seed) => sum + game(stage, mind, seed).mine, 0) / GAMES;
+        many.reduce((sum, seed) => sum + game(stage, mind, seed).mine, 0) / many.length;
       expect(mean(CHILD), `${stage.stage}`).toBeGreaterThan(mean(ANY) * 1.15);
       // Level 1 is so small that looking a little is enough.
       const least = mean(CHILD) * (stage.stage === 1 ? 0.97 : 1);

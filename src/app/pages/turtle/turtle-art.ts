@@ -127,6 +127,42 @@ export class TurtleField {
   ];
 }
 
+/** The bands of the rainbow, from the outside in. */
+export const BANDS = ['#f0503f', '#ff9d2e', '#ffd93b', '#4cb85c', '#3f9ff0', '#9a6be0'] as const;
+
+/** The field that belongs to every landscape, 100 by 100. */
+@Component({
+  selector: 'g[appTurtleRainbow]',
+  template: `
+    <svg:rect width="100" height="100" rx="12" fill="#fff4fb" stroke="#b98ad0" stroke-width="4" />
+    @for (band of bands; track band; let n = $index) {
+      <svg:path
+        [attr.d]="
+          'M' +
+          (12 + n * 5.5) +
+          ' 74a' +
+          (38 - n * 5.5) +
+          ' ' +
+          (44 - n * 5.5) +
+          ' 0 0 1 ' +
+          (76 - n * 11) +
+          ' 0'
+        "
+        fill="none"
+        [attr.stroke]="band"
+        stroke-width="6.500"
+      />
+    }
+    <svg:g fill="#ffffff" stroke="#b9c6e6" stroke-width="2.500">
+      <svg:path d="M8 86a9 9 0 0 1 3-17 11 11 0 0 1 20-2 10 10 0 0 1 9 19z" />
+      <svg:path d="M60 86a9 9 0 0 1 3-17 11 11 0 0 1 20-2 10 10 0 0 1 9 19z" />
+    </svg:g>
+  `,
+})
+export class TurtleRainbow {
+  protected readonly bands = BANDS;
+}
+
 /** Where the second half lies beside the first, in fields. */
 const STEP = [
   [1, 0],
@@ -177,7 +213,7 @@ export class TurtleTile {
 /** A finished land in small, on the back of its turtle: for the album and the finish card. */
 @Component({
   selector: 'app-turtle-picture',
-  imports: [TurtleField],
+  imports: [TurtleField, TurtleRainbow],
   template: `<svg [attr.viewBox]="box()" aria-hidden="true">
     @let at = size();
     <g fill="#5fb36a" stroke="#2f6b45" stroke-width="8">
@@ -215,6 +251,9 @@ export class TurtleTile {
         [outlined]="false"
         [attr.transform]="'translate(' + cell.x + ' ' + cell.y + ')'"
       />
+    }
+    @for (cell of rainbows(); track cell.at) {
+      <g appTurtleRainbow [attr.transform]="'translate(' + cell.x + ' ' + cell.y + ')'" />
     }
     <g [attr.transform]="'translate(' + at.w / 2 + ' ' + (at.h + 74) + ')'">
       <circle cx="-22" r="9" fill="#1d1a33" />
@@ -266,6 +305,12 @@ export class TurtlePicture {
       isField(spot)
         ? [{ at, field: spot, x: (at % cols) * 100, y: Math.floor(at / cols) * 100 }]
         : [],
+    );
+  });
+  protected readonly rainbows = computed(() => {
+    const { cols, spots } = this.shell();
+    return spots.flatMap((spot, at) =>
+      spot === 'rainbow' ? [{ at, x: (at % cols) * 100, y: Math.floor(at / cols) * 100 }] : [],
     );
   });
 }

@@ -25,7 +25,7 @@ import { DESIGN_IDS } from './pages/carpet/carpet-designs';
 import { CarpetScores } from './pages/carpet/carpet-scores';
 import { CREATURE_IDS } from './pages/dive/dive-creatures';
 import { DiveScores } from './pages/dive/dive-scores';
-import { TOTAL_STAGES as TURTLE_LANDS } from './pages/turtle/turtle-levels';
+import { TOTAL_STAGES as TURTLE_LANDS } from './pages/turtle/turtle-cards';
 import { TurtleScores } from './pages/turtle/turtle-scores';
 import { TOTAL_STAGES as BUTTERFLIES } from './pages/jam/jam-cards';
 import { JamScores } from './pages/jam/jam-scores';

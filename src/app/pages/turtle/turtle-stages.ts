@@ -1,4 +1,7 @@
+import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
 import type { Random } from '../../core/random';
+import { turtleLevels } from './turtle-cards';
 import {
   type Field,
   type Land,
@@ -23,10 +26,14 @@ export type Harvest =
   | 'find';
 
 export interface TurtleStage {
+  /** The number of its id, not its place in the list. */
   readonly stage: number;
+  readonly group: MessageKey;
+  readonly example: string;
   /**
-   * The shell, row by row: "." is free, "o" a stone, and a letter a field that is there from the
-   * start with its house (m f l s h: meadow, forest, lake, sand, mountain).
+   * The shell, row by row: "." is free, "o" a stone, "r" a rainbow, and a letter a field that is
+   * there from the start with its house (m f l s h: meadow, forest, lake, sand, mountain). On a
+   * free spot with a big letter an animal waits for that landscape.
    */
   readonly shell: readonly string[];
   readonly sea: Sea;
@@ -34,6 +41,8 @@ export interface TurtleStage {
   readonly wishes: readonly Wish[];
   /** Who builds beside the child from the same tiles. */
   readonly rival: Mind | null;
+  /** The film that shows what is new here, where the harvest or the neighbour does not say it. */
+  readonly film?: 'join' | 'guest' | 'rainbow' | 'river';
 }
 
 const LETTERS: Readonly<Record<string, Land>> = {
@@ -54,7 +63,7 @@ const MANY = [0.36, 0.3, 0.22, 0.12];
 
 export const OFFER = 3;
 
-export const turtleStages: readonly TurtleStage[] = [
+const RULES: readonly Omit<TurtleStage, 'group' | 'example'>[] = [
   {
     stage: 1,
     shell: ['....', 'f..l', '....'],
@@ -168,7 +177,65 @@ export const turtleStages: readonly TurtleStage[] = [
     wishes: [{ kind: 'full' }],
     rival: MINDS.clever,
   },
+  {
+    // Every landscape is there twice: whoever joins the two gets two animals on every field.
+    stage: 15,
+    film: 'join',
+    shell: ['f...f', '.....', '.....', 'l...l'],
+    sea: { lands: THREE, houses: BARE, twins: 0.3 },
+    harvest: 'add',
+    wishes: [],
+    rival: null,
+  },
+  {
+    stage: 16,
+    film: 'guest',
+    shell: ['.F...', '...m.', '.....', '.L.S.'],
+    sea: { lands: FOUR, houses: FEW, twins: 0.2 },
+    harvest: 'shown',
+    wishes: [],
+    rival: null,
+  },
+  {
+    stage: 17,
+    film: 'rainbow',
+    shell: ['.....', '.f...', '..r..', '...l.', '.....'],
+    sea: { lands: FOUR, houses: SOME, twins: 0.2 },
+    harvest: 'find',
+    wishes: [],
+    rival: null,
+  },
+  {
+    stage: 18,
+    film: 'river',
+    shell: ['.....', 'l....', '....m', '.....'],
+    // Lake drifts by twice as often as anything else, so the river is a matter of planning.
+    sea: { lands: [...FOUR, 'lake'], houses: SOME, twins: 0.2 },
+    harvest: 'find',
+    wishes: [{ kind: 'river', land: 'lake' }],
+    rival: null,
+  },
+  {
+    stage: 19,
+    shell: ['.....', '.F.M.', '..r..', '.....'],
+    sea: { lands: FOUR, houses: SOME, twins: 0.2 },
+    harvest: 'find',
+    wishes: [],
+    rival: MINDS.watchful,
+  },
+  {
+    stage: 20,
+    film: 'river',
+    shell: ['......', 'l..F..', '..r...', '...H..', '......'],
+    sea: { lands: [...LANDS, 'lake'], houses: SOME, twins: 0.2 },
+    harvest: 'find',
+    wishes: [{ kind: 'river', land: 'lake' }, { kind: 'full' }],
+    rival: null,
+  },
 ];
+
+/** The levels in the order they are played; what they are called is in `turtle-cards.ts`. */
+export const turtleStages = stagesFrom<TurtleStage>(turtleLevels, RULES);
 
 export const turtleStage = (id: string | null | undefined): TurtleStage | undefined =>
   turtleStages.find(({ stage }) => id === `turtle-${stage}`);
@@ -177,11 +244,19 @@ export const turtleStage = (id: string | null | undefined): TurtleStage | undefi
 export function openShell({ shell }: Pick<TurtleStage, 'shell'>): Shell {
   const spots = shell.flatMap((row) =>
     [...row].map((one): Spot => {
-      if (one === '.') return null;
-      return one === 'o' ? 'stone' : ({ land: LETTERS[one]!, houses: 1 } satisfies Field);
+      if (one === 'o') return 'stone';
+      if (one === 'r') return 'rainbow';
+      const land = LETTERS[one];
+      return land ? ({ land, houses: 1 } satisfies Field) : null;
     }),
   );
-  return { cols: shell[0]!.length, rows: shell.length, spots };
+  const guests = Object.fromEntries(
+    [...shell.join('')].flatMap((one, at) =>
+      one >= 'A' && one <= 'Z' ? [[at, LETTERS[one.toLowerCase()]!]] : [],
+    ),
+  );
+  const open = { cols: shell[0]!.length, rows: shell.length, spots };
+  return Object.keys(guests).length ? { ...open, guests } : open;
 }
 /** More tiles than anybody can lay. */
 export const seaOf = (stage: TurtleStage, random: Random): readonly Tile[] =>

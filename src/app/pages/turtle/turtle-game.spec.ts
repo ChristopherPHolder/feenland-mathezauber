@@ -134,13 +134,22 @@ describe('the harvest', () => {
   });
   it('tells slips apart without saying the number', () => {
     const [woods, total] = harvestOf(shell, { harvest: 'find', wishes: [] });
-    expect(helpFor(woods!, 6)).toBe('plus');
-    expect(helpFor(woods!, 4)).toBe('oneHouse');
-    expect(helpFor(woods!, 10)).toBe('count');
-    expect(helpFor(woods!, 12)).toBe('count');
-    expect(helpFor(woods!, 9)).toBe('near');
-    expect(helpFor(total!, 21)).toBe('near');
-    expect(helpFor(total!, 12)).toBe('addUp');
+    expect(helpFor(woods!, 6, shell)).toBe('plus');
+    expect(helpFor(woods!, 4, shell)).toBe('oneHouse');
+    expect(helpFor(woods!, 10, shell)).toBe('count');
+    expect(helpFor(woods!, 12, shell)).toBe('count');
+    expect(helpFor(woods!, 9, shell)).toBe('near');
+    expect(helpFor(total!, 21, shell)).toBe('near');
+    expect(helpFor(total!, 12, shell)).toBe('addUp');
+  });
+  it('asks after a forgotten rainbow', () => {
+    const over = land('3x3:f1rf1f0m0m0...');
+    const [woods] = harvestOf(over, { harvest: 'find', wishes: [] });
+    expect(woods).toMatchObject({ answer: 8, region: { fields: [0, 1, 2, 3], houses: 2 } });
+    expect(helpFor(woods!, 6, over)).toBe('plus');
+    const wide = land('3x3:f1rf2f0m0m0...');
+    const [more] = harvestOf(wide, { harvest: 'find', wishes: [] });
+    expect(helpFor(more!, 9, wide)).toBe('rainbow');
   });
   it('gives stars for the land, or for a bigger one than the neighbour', () => {
     expect([5, 10, 20].map((worth) => starsFor(worth, [8, 15], null))).toEqual([1, 2, 3]);

@@ -17,12 +17,14 @@ export interface Tile {
   readonly id: number;
   readonly halves: readonly [Field, Field];
 }
-/** Nothing yet, a stone where nothing can grow, or a field. */
-export type Spot = Field | 'stone' | null;
+/** Nothing yet, a stone where nothing can grow, a rainbow that belongs to everybody, or a field. */
+export type Spot = Field | 'stone' | 'rainbow' | null;
 export interface Shell {
   readonly cols: number;
   readonly rows: number;
   readonly spots: readonly Spot[];
+  /** An animal that waits on a free spot for its landscape, to build a house there. */
+  readonly guests?: Readonly<Record<number, Land>>;
 }
 
 /** Which way the second half lies from the first one: right, down, left, up. */
@@ -33,7 +35,7 @@ export interface Place {
   readonly turn: Turn;
 }
 
-export const isField = (spot: Spot): spot is Field => spot !== null && spot !== 'stone';
+export const isField = (spot: Spot): spot is Field => spot !== null && typeof spot === 'object';
 
 /** The spot beside another one, or null past the edge. */
 export function beside({ cols, rows }: Pick<Shell, 'cols' | 'rows'>, at: number, turn: Turn) {
@@ -58,17 +60,30 @@ export function placesOn(shell: Shell): readonly Place[] {
     TURNS.map((turn) => ({ at, turn })).filter((place) => coveredBy(shell, place)),
   );
 }
+/** A tile as it is once it lies here: a guest who gets its landscape builds a house on it. */
+export function settled({ guests }: Shell, tile: Tile, covered: readonly [number, number]): Tile {
+  if (!guests || !covered.some((at) => guests[at])) return tile;
+  const [one, two] = covered.map((at, half) => {
+    const field = tile.halves[half]!;
+    return guests[at] === field.land ? { ...field, houses: field.houses + 1 } : field;
+  });
+  return { ...tile, halves: [one!, two!] };
+}
 export function lay(shell: Shell, tile: Tile, place: Place): Shell {
   const covered = coveredBy(shell, place);
   if (!covered) return shell;
   const spots = [...shell.spots];
-  covered.forEach((spot, half) => (spots[spot] = tile.halves[half]!));
+  const { halves } = settled(shell, tile, covered);
+  covered.forEach((spot, half) => (spots[spot] = halves[half]!));
   return { ...shell, spots };
 }
 
 // ---- What it is worth ------------------------------------------------------------------------------
 
-/** Fields of one landscape that hang together. From every house one animal moves to each field. */
+/**
+ * Fields of one landscape that hang together. From every house one animal moves to each field. A
+ * rainbow counts for every landscape that touches it, and joins what lies on its other sides.
+ */
 export interface Region {
   readonly land: Land;
   readonly fields: readonly number[];
@@ -77,20 +92,23 @@ export interface Region {
 export const animalsOf = ({ fields, houses }: Region): number => fields.length * houses;
 
 export function regionsOf(shell: Shell): readonly Region[] {
-  const seen = new Set<number>();
+  // A rainbow is seen once by every landscape.
+  let seen = new Set<number>();
   const regions: Region[] = [];
   shell.spots.forEach((spot, start) => {
     if (!isField(spot) || seen.has(start)) return;
     const fields: number[] = [];
     const open = [start];
-    seen.add(start);
+    seen = new Set([...seen].filter((at) => shell.spots[at] !== 'rainbow')).add(start);
     let houses = 0;
     for (let at = open.pop(); at !== undefined; at = open.pop()) {
       fields.push(at);
-      houses += (shell.spots[at] as Field).houses;
+      const here = shell.spots[at]!;
+      if (isField(here)) houses += here.houses;
       for (const next of around(shell, at)) {
         const other = shell.spots[next]!;
-        if (seen.has(next) || !isField(other) || other.land !== spot.land) continue;
+        if (seen.has(next)) continue;
+        if (other !== 'rainbow' && (!isField(other) || other.land !== spot.land)) continue;
         seen.add(next);
         open.push(next);
       }
@@ -106,9 +124,10 @@ export const animalsOn = (shell: Shell): number =>
 export function gainOf(
   shell: Shell,
   regions: readonly Region[],
-  tile: Tile,
+  laid: Tile,
   covered: readonly [number, number],
 ): number {
+  const tile = settled(shell, laid, covered);
   const joined = covered.map((spot, half) => {
     const beside = around(shell, spot);
     const { land } = tile.halves[half]!;
@@ -116,15 +135,22 @@ export function gainOf(
       (region) => region.land === land && region.fields.some((at) => beside.includes(at)),
     );
   });
+  // A rainbow beside a half counts too, unless a landscape it joins has it already.
+  const rainbows = covered.map((spot) =>
+    around(shell, spot).filter((at) => shell.spots[at] === 'rainbow'),
+  );
+  const part = (halves: readonly number[]) => {
+    const regions = new Set(halves.flatMap((half) => joined[half]!));
+    const fresh = new Set(halves.flatMap((half) => rainbows[half]!));
+    for (const { fields } of regions) for (const at of fields) fresh.delete(at);
+    return {
+      regions,
+      fields: halves.length + fresh.size,
+      houses: halves.reduce((sum, half) => sum + tile.halves[half]!.houses, 0),
+    };
+  };
   const [one, two] = tile.halves;
-  const parts =
-    one.land === two.land
-      ? [{ regions: new Set(joined.flat()), fields: 2, houses: one.houses + two.houses }]
-      : tile.halves.map(({ houses }, half) => ({
-          regions: new Set(joined[half]),
-          fields: 1,
-          houses,
-        }));
+  const parts = one.land === two.land ? [part([0, 1])] : [part([0]), part([1])];
   return parts.reduce((sum, part) => {
     let { fields, houses } = part;
     let before = 0;
@@ -143,20 +169,37 @@ export function gainOf(
 export type Wish =
   /** One landscape with at least so many fields. */
   | { readonly kind: 'big'; readonly land: Land; readonly fields: number }
-  /** So many landscapes with a house in them. */
-  | { readonly kind: 'homes'; readonly count: number }
+  /** One landscape from the left edge of the shell to the right one. */
+  | { readonly kind: 'river'; readonly land: Land }
   /** No free spot is left. */
   | { readonly kind: 'full' };
 export const WISH_PRIZE = 10;
 
+/** The fields of a landscape that reaches from the left edge to the right one. */
+export function riverOf(shell: Shell, land: Land): readonly number[] {
+  const { cols } = shell;
+  return (
+    regionsOf(shell).find(
+      (region) =>
+        region.land === land &&
+        region.fields.some((at) => at % cols === 0) &&
+        region.fields.some((at) => at % cols === cols - 1),
+    )?.fields ?? []
+  );
+}
+/** Where a river that was wished for falls over the edges of the shell. */
+export const fallsOf = (shell: Shell, wishes: readonly Wish[]): readonly number[] =>
+  wishes
+    .flatMap((wish) => (wish.kind === 'river' ? riverOf(shell, wish.land) : []))
+    .filter((at) => isField(shell.spots[at]!) && (at + 1) % shell.cols < 2);
 export function hasWish(shell: Shell, wish: Wish): boolean {
   switch (wish.kind) {
     case 'big':
       return regionsOf(shell).some(
         ({ land, fields }) => land === wish.land && fields.length >= wish.fields,
       );
-    case 'homes':
-      return regionsOf(shell).filter(({ houses }) => houses).length >= wish.count;
+    case 'river':
+      return riverOf(shell, wish.land).length > 0;
     case 'full':
       return !shell.spots.includes(null);
   }

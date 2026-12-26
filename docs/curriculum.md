@@ -51,7 +51,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Penguin Ferry     | 4–5 crowds and the special passenger's, plus up to 2 kinds again                                     | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
 | The Flying Carpets    | 4–6 carpets, the last one the special one, plus up to 2 kinds again                                  | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
 | The Deep Dive         | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again                      | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
-| Turtle Land           | one land of 3–12 tiles, then 1–6 sums; from level 12 in turns with a neighbour                       | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate)  |
+| Turtle Land           | one land of 3–12 tiles, then 1–6 sums; on the last four levels with a neighbour                      | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate)  |
 | Caterpillar Jam       | 3–4 leaves, each solved in 1–13 moves                                                                | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                        |
 | Washing Day           | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang                                  | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                    |
 | Who Is Still Awake?   | 2–3 searches, each 4–7 questions and up to 19 lights to put out                                      | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                    |
@@ -675,26 +675,27 @@ Numbers up to 10,000, rounding and estimating (issue #798). The other games stop
 
 A slip says how to look ("how far is it from one mark to the next?"), never the number. A kind that needed more than one try comes back once before the last dive (`MAX_COMEBACKS` 2). Rounding and guessing count as `about` in the skill report, everything else as `large-numbers`.
 
-### Turtle Land: 14 levels (`pages/turtle/turtle-stages.ts`)
+### Turtle Land: 20 levels (`pages/turtle/turtle-stages.ts`)
 
-| Topic               | Levels, easiest first                                                                                             |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Making it bigger    | two landscapes on 4 × 3 · three on 4 × 4 · four between stones; the houses stand on the shell already             |
-| Fields times houses | the sum is written out: two houses to join · houses come from the sea · a shell of 5 × 5                          |
-| Look for yourself   | the child counts fields and houses · five landscapes and stones · up to three houses on a field                   |
-| Matilda's wishes    | no free spot (+10) · a lake of seven fields and no free spot                                                      |
-| Against Hector      | in turns from the same three tiles, against a playful, a careful and a clever turtle (the last needs three stars) |
+| Topic               | Levels, easiest first                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Making it bigger    | two landscapes on 4 × 3 · three on 4 × 4 · four between stones · every landscape is there twice, to be joined; the houses stand on the shell already                                   |
+| Fields times houses | the sum is written out: two houses to join · houses come from the sea · animals wait for their landscape and build a house there · a shell of 5 × 5                                    |
+| Look for yourself   | the child counts fields and houses · five landscapes and stones · a rainbow that counts for every landscape beside it · up to three houses on a field                                  |
+| Matilda's wishes    | no free spot (+10) · a river of lake from the left edge to the right one (+10) · a lake of seven fields and no free spot · a river, no free spot, a rainbow and two who wait, on 6 × 5 |
+| Against Hector      | in turns from the same three tiles, against a playful, a careful, a watchful (with rainbow and guests) and a clever turtle (the last needs three stars)                                |
 
 A game about laying double tiles, after board games like Kingdomino and Dragomino (issue #801), with names, pictures and level rules of our own. It is not a row of tasks: one round is one land, and what the child decides early decides the sums at the end. It trains planning ahead (keeping an edge open, giving up a small gain for a big one), seeing which fields hang together, and why it pays to multiply: every house sends one animal to every field of its landscape, so a landscape is worth fields × houses.
 
 - **Every tile that fits may be laid.** There is no wrong place, only better ones. The film and the light round the fields a tile would join show what it does before it is laid.
-- **Multiplying grows out of the picture.** On levels 1–3 the animals hop out while the land grows and are only added up at the end. Levels 4–6 say "4 fields × 2 houses", from level 7 the child finds both numbers in its own land. Landscapes with one house are never asked, and the total only where at most four numbers are added.
-- **Joining two landscapes joins their houses too.** 3 × 1 and 2 × 2 become 5 × 3, which is the discovery of the game.
+- **Multiplying grows out of the picture.** In the first topic the animals hop out while the land grows and are only added up at the end. The second topic says "4 fields × 2 houses", from the third on the child finds both numbers in its own land. Landscapes with one house are never asked, and the total only where at most four numbers are added.
+- **Joining two landscapes joins their houses too.** 3 × 1 and 2 × 2 become 5 × 3, which is the discovery of the game. The fourth level is made for it: two woods and two lakes with a house each lie at the corners, and the animals double the moment two of them meet.
+- **What is new can be seen before it counts.** A guest's house already stands on the tile while it hovers over the right spot, the rainbow lights up with every landscape it belongs to, and a finished river falls over both edges of the shell into the sea. `turtle-balance.spec.ts` checks that somebody who looks gets the river in most lands, and that nobody gets it by chance.
 - **Stars are fair for every sea.** The goals are measured with the very tiles of the round: a computer that always takes the best next tile plays them four times, and 90 % of its land brings three stars (`THREE_STARS`). Against Hector the bigger land counts.
 
-A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first three levels and as `times` after that. The optional gull takes one of the loose tiles away when time is up, never the one in the child's hand, and only its bonus is gone.
+A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first four levels and as `times` after that. The optional gull takes one of the loose tiles away when time is up, never the one in the child's hand, and only its bonus is gone.
 
-`turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful and 43 % against the clever one, and planning ahead wins most.
+`turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful, half against the watchful and 43 % against the clever one, and planning ahead wins most.
 
 ### Caterpillar Jam: 20 levels (`pages/jam/jam-stages.ts`)
 

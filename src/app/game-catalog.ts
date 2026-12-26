@@ -59,7 +59,7 @@ import { carpetLevels } from './pages/carpet/carpet-cards';
 import { CarpetScores } from './pages/carpet/carpet-scores';
 import { diveLevels } from './pages/dive/dive-cards';
 import { DiveScores } from './pages/dive/dive-scores';
-import { turtleLevels } from './pages/turtle/turtle-levels';
+import { turtleLevels } from './pages/turtle/turtle-cards';
 import { TurtleScores } from './pages/turtle/turtle-scores';
 import { jamLevels } from './pages/jam/jam-cards';
 import { JamScores } from './pages/jam/jam-scores';

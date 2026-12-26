@@ -1,6 +1,7 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './turtle-levels';
+import { isLevelOf } from '../../core/level-cards';
+import { turtleLevels } from './turtle-cards';
 
 const KEY = 'feenland.turtle.v1';
 
@@ -12,15 +13,14 @@ export interface TurtleRecord {
   readonly lands: Readonly<Record<string, string>>;
 }
 
-const LEVEL_IDS = Array.from({ length: TOTAL_STAGES }, (_, n) => `turtle-${n + 1}`);
-/** Columns and rows, then every spot: free, a stone, or a landscape with its houses. */
-const LAND = /^[3-6]x[3-6]:(?:[.o]|[mflsh][0-3]){9,36}$/;
+/** Columns and rows, then every spot: free, a stone, a rainbow, or a landscape with its houses. */
+const LAND = /^[3-6]x[3-6]:(?:[.or]|[mflsh][0-3]){9,36}$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const kept = <T>(value: unknown, fits: (one: unknown) => one is T): Record<string, T> =>
   Object.fromEntries(
     Object.entries(isRecord(value) ? value : {}).filter(
-      (entry): entry is [string, T] => LEVEL_IDS.includes(entry[0]) && fits(entry[1]),
+      (entry): entry is [string, T] => isLevelOf(turtleLevels, entry[0]) && fits(entry[1]),
     ),
   );
 
@@ -46,8 +46,7 @@ export class TurtleScores {
   readonly built = computed(() => Object.keys(this.lands()).length);
   readonly saveFailed = this.state.saveFailed;
 
-  finish(position: number, score: number, land: string): { best: boolean; first: boolean } {
-    const levelId = LEVEL_IDS[position - 1]!;
+  finish(levelId: string, score: number, land: string): { best: boolean; first: boolean } {
     const { best, lands } = this.state();
     const better = (best[levelId] ?? -1) < score;
     const first = !(levelId in lands);

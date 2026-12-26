@@ -5,6 +5,7 @@ import {
   animalsOf,
   animalsOn,
   coveredBy,
+  fallsOf,
   gainOf,
   hasWish,
   lay,
@@ -76,9 +77,44 @@ describe('the rules of the land', () => {
     expect(hasWish(shell, big)).toBe(true);
     expect(hasWish(shell, { ...big, fields: 5 })).toBe(false);
     expect(hasWish(shell, { kind: 'full' })).toBe(true);
-    expect(hasWish(shell, { kind: 'homes', count: 3 })).toBe(true);
-    expect(hasWish(shell, { kind: 'homes', count: 4 })).toBe(false);
     expect(worthOf(shell, [big, { kind: 'full' }])).toBe(animalsOn(shell) + 20);
+  });
+
+  it('counts the rainbow for every landscape that touches it, and joins over it', () => {
+    // Wood on both sides of the rainbow, a lake below it, and a meadow that touches nothing.
+    const shell = land('3x3:m1..f2rf0.l1.');
+    expect(regionsOf(shell)).toEqual([
+      { land: 'meadow', fields: [0], houses: 1 },
+      { land: 'forest', fields: [3, 4, 5], houses: 2 },
+      { land: 'lake', fields: [4, 7], houses: 1 },
+    ]);
+    expect(animalsOn(shell)).toBe(1 + 6 + 2);
+  });
+
+  it('lets a guest build a house on its own landscape only', () => {
+    const shell: Shell = { ...land('3x3:.........'), guests: { 1: 'lake' } };
+    const lake = { id: 1, halves: [{ land: 'lake', houses: 1 }, FIELD] } as const;
+    expect(lay(shell, lake, { at: 1, turn: 0 }).spots[1]).toEqual({ land: 'lake', houses: 2 });
+    expect(lay(shell, lake, { at: 0, turn: 0 }).spots.slice(0, 2)).toEqual([...lake.halves]);
+  });
+
+  it('never puts more than three houses on a field, and guests only where a tile can come', () => {
+    for (const stage of turtleStages) {
+      const { guests = {}, spots } = openShell(stage);
+      if (Object.keys(guests).length) expect(stage.sea.houses.length).toBeLessThanOrEqual(3);
+      for (const [at, land] of Object.entries(guests)) {
+        expect(spots[Number(at)]).toBe(null);
+        expect(stage.sea.lands).toContain(land);
+      }
+    }
+  });
+
+  it('lets a river flow from edge to edge, and fall into the sea on both sides', () => {
+    const river = { kind: 'river', land: 'lake' } as const;
+    expect(fallsOf(land('3x3:l0m0.l0l1l0..l0'), [river])).toEqual([0, 3, 5, 8]);
+    expect(hasWish(land('3x3:l0m0.l0l1m0..l0'), river)).toBe(false);
+    expect(hasWish(land('3x3:...l1rl0...'), river)).toBe(true);
+    expect(fallsOf(land('3x3:...l1l1l0...'), [])).toEqual([]);
   });
 
   it('only wishes for a full shell where tiles can fill it', () => {
@@ -100,7 +136,7 @@ describe('the rules of the land', () => {
     for (const { sea } of turtleStages) {
       const tiles = tilesFrom(sea, 40, seeded(5));
       const lands = new Set(tiles.flatMap(({ halves }) => halves.map((half) => half.land)));
-      expect([...lands].sort()).toEqual([...sea.lands].sort());
+      expect([...lands].sort()).toEqual([...new Set(sea.lands)].sort());
       for (const { halves } of tiles) expect(Math.min(...halves.map((h) => h.houses))).toBe(0);
     }
   });

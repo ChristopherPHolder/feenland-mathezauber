@@ -39,7 +39,7 @@ import { readLand, writeLand } from './turtle-album';
 import { TurtlePicture } from './turtle-art';
 import { demoOf, TurtleDemo } from './turtle-demo';
 import { type Drag, TurtleDesk } from './turtle-desk';
-import { DROP, type TurtleFrame, WALK } from './turtle-frame';
+import { DROP, settlers, type TurtleFrame, WALK } from './turtle-frame';
 import {
   ANIMAL_POINTS,
   type Ask,
@@ -70,18 +70,21 @@ import {
   animalsOf,
   animalsOn,
   coveredBy,
+  fallsOf,
   hasWish,
   isField,
   type Place,
   type Region,
   regionsOf,
+  settled,
   type Shell,
   type Turn,
+  type Wish,
   WISH_PRIZE,
   worthOf,
 } from './turtle-land';
 import { layoutFor, spotBox, spotUnder } from './turtle-layout';
-import { TOTAL_STAGES } from './turtle-levels';
+import { TOTAL_STAGES } from './turtle-cards';
 import { turtleText, type TurtleMessageKey } from './turtle-messages';
 import { TURTLE_MUSIC } from './turtle-music';
 import { TurtleScene } from './turtle-scene';
@@ -148,6 +151,12 @@ const POP_TIME = 1500;
 /** The band speeds up for the gull's last seconds (at most its last third). */
 const HURRY_SECONDS = 5;
 
+const WISHES = {
+  big: 'wishBigLake',
+  river: 'wishRiver',
+  full: 'wishFull',
+} as const satisfies Record<Wish['kind'], TurtleMessageKey>;
+
 let lands = 0;
 
 @Component({
@@ -194,15 +203,17 @@ export class TurtleLandGame {
   protected readonly stage = computed(
     () => turtleStage(this.params()?.get('id')) ?? turtleStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `turtle-${this.position()}`);
-  protected readonly levelLinks = turtleStages.map(({ stage }) => ({
+  /** The number of its id: scores, tips and lands are kept by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where the level stands in the strip. */
+  protected readonly position = computed(() => turtleStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `turtle-${this.number()}`);
+  protected readonly levelLinks = turtleStages.map(({ stage }, index) => ({
     stage,
+    position: index + 1,
     route: ['/adventure', `turtle-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `turtle-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => demoOf(this.stage()));
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -279,8 +290,8 @@ export class TurtleLandGame {
         kind: wish.kind,
         fields: wish.kind === 'big' ? wish.fields : null,
         done: hasWish(this.shell(), wish),
-        short: this.t(wish.kind === 'big' ? 'wishBigLake' : 'wishFull', values),
-        long: this.t(wish.kind === 'big' ? 'wishBigLakeLong' : 'wishFullLong', values),
+        short: this.t(WISHES[wish.kind], values),
+        long: this.t(`${WISHES[wish.kind]}Long`, values),
       };
     }),
   );
@@ -332,15 +343,20 @@ export class TurtleLandGame {
     const { shell, rival, offer } = round.game;
     const { picked, place, phase } = round;
     const tile = picked === null ? undefined : offer[picked];
+    const covered = place && coveredBy(shell, place);
     const ask = this.ask();
     return {
       game: round.number,
       shell,
       rival,
-      held: tile && place ? { tile, place, joins: joinsOf(shell, tile, place) } : null,
+      held:
+        tile && covered
+          ? { tile: settled(shell, tile, covered), place, joins: joinsOf(shell, tile, place) }
+          : null,
       last: round.last,
       rivalLast: round.rivalLast,
-      animals: this.animals(),
+      ...this.settlers(),
+      falls: fallsOf(shell, this.stage().wishes),
       counting: ask?.kind === 'region' ? ask.region : null,
       laid: round.laid,
       misses: round.misses,
@@ -350,14 +366,21 @@ export class TurtleLandGame {
     };
   });
   /** Animals on every field: all of them while they hop out live, else those already counted. */
-  private readonly animals = computed(() => {
-    const { spots } = this.shell();
+  private readonly settlers = computed(() => {
+    const shell = this.shell();
     const { out } = this.round();
-    const counts = spots.map(() => 0);
-    for (const { fields, houses } of regionsOf(this.shell()))
-      for (const at of fields) if (this.live() || out.includes(at)) counts[at] = houses;
-    return counts;
+    const moved = (region: Region) => out.indexOf(this.homeOf(region));
+    return settlers(
+      shell,
+      regionsOf(shell)
+        .filter((region) => this.live() || moved(region) >= 0)
+        .sort((a, b) => moved(a) - moved(b)),
+    );
   });
+  /** A field that this landscape shares with no other: never a rainbow. */
+  private homeOf({ fields }: Region): number {
+    return fields.find((at) => isField(this.shell().spots[at]!))!;
+  }
   protected readonly view = computed<TurtleState>(() => ({
     frame: this.frame(),
     timed: this.timed(),
@@ -369,12 +392,13 @@ export class TurtleLandGame {
   /** A button on every spot, for the keyboard and for screen readers; fingers go by the scene. */
   protected readonly cells = computed(() => {
     const at = this.layout();
-    const { spots, cols } = this.shell();
+    const { spots, cols, guests } = this.shell();
     const { place, picked } = this.round();
     const covered = picked !== null && place ? coveredBy(this.shell(), place) : null;
     const free = spots.findIndex((spot) => spot === null);
     return spots.map((spot, index) => {
       const values = { row: Math.floor(index / cols) + 1, col: (index % cols) + 1 };
+      const guest = spot === null && guests?.[index];
       return {
         index,
         box: spotBox(at, index),
@@ -383,7 +407,12 @@ export class TurtleLandGame {
           ? this.t('spotHeld', values)
           : isField(spot)
             ? this.t('spotField', { ...values, field: fieldName(this.i.locale(), spot) })
-            : this.t(spot === 'stone' ? 'spotStone' : 'spotFree', values),
+            : guest
+              ? this.t('spotGuest', { ...values, land: this.t(guest) })
+              : this.t(
+                  spot === null ? 'spotFree' : spot === 'stone' ? 'spotStone' : 'spotRainbow',
+                  values,
+                ),
       };
     });
   });
@@ -684,7 +713,7 @@ export class TurtleLandGame {
     const asks = harvestOf(shell, stage);
     const asked = asks.flatMap((ask) => (ask.kind === 'region' ? ask.region.fields : []));
     const free = regionsOf(shell).filter(
-      ({ houses, fields }) => houses && !asked.includes(fields[0]!),
+      (region) => region.houses && !asked.includes(this.homeOf(region)),
     );
     const wished = stage.wishes.filter((wish) => hasWish(shell, wish)).length * WISH_PRIZE;
     this.gull.clear();
@@ -718,7 +747,7 @@ export class TurtleLandGame {
       const help =
         slips > 1 && ask.kind === 'region' && ask.region.houses > 1
           ? 'oneField'
-          : helpFor(ask, value);
+          : helpFor(ask, value, this.shell());
       this.patch({ busy: true, slips, help, misses: round.misses + 1 });
       this.later(MISS, () => {
         this.patch({ busy: false });
@@ -764,7 +793,7 @@ export class TurtleLandGame {
     if (round.phase !== 'walk' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score, writeLand(this.shell()));
+    const result = this.scores.finish(this.levelId(), round.score, writeLand(this.shell()));
     this.newBest.set(result.best);
     this.newLand.set(result.best || result.first);
     // The winner's fanfare by stars, then the new best and the new land in the album.
@@ -899,9 +928,9 @@ export class TurtleLandGame {
   /** The best land of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const mine = this.scores.lands();
-    return turtleStages.map(({ stage }) => {
+    return this.levelLinks.map(({ stage, position: n }) => {
       const land: Shell | null = readLand(mine[`turtle-${stage}`]);
-      return { land, stage, label: this.t(land ? 'albumMine' : 'albumFree', { n: stage }) };
+      return { land, position: n, label: this.t(land ? 'albumMine' : 'albumFree', { n }) };
     });
   });
 

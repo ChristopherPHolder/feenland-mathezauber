@@ -213,12 +213,14 @@ export function harvestOf(
 }
 
 /** What a wrong number says about how it came about. */
-export type Help = 'plus' | 'oneHouse' | 'count' | 'near' | 'addUp';
-export function helpFor(ask: Ask, value: number): Help {
+export type Help = 'plus' | 'oneHouse' | 'rainbow' | 'count' | 'near' | 'addUp';
+export function helpFor(ask: Ask, value: number, shell: Shell): Help {
   if (ask.kind === 'total') return Math.abs(value - ask.answer) === 10 ? 'near' : 'addUp';
   const { fields, houses } = ask.region;
   if (value === fields.length + houses) return 'plus';
   if (value === fields.length && houses > 1) return 'oneHouse';
+  const rainbows = fields.filter((at) => shell.spots[at] === 'rainbow').length;
+  if (rainbows && value === (fields.length - rainbows) * houses) return 'rainbow';
   // One field or one house too many or too few.
   return Math.abs(value - ask.answer) === houses || Math.abs(value - ask.answer) === fields.length
     ? 'count'

@@ -439,3 +439,15 @@
     --card-room: 262px;
   }
 }
+/* On a very low phone the shell lies right under the wishes: small ones, side by side. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .wishes {
+    grid-auto-flow: column;
+  }
+  .wish .wide {
+    display: none;
+  }
+  .wish .small {
+    display: inline;
+  }
+}

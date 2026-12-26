@@ -26,6 +26,12 @@ const en = {
   tip12: 'Hector takes a tile after you. Leave him the ones that do not suit him!',
   tip13: 'Look at Hector’s shell too: which tile would he like to have?',
   tip14: 'Houses, big landscapes and no gaps: now you need all of it.',
+  tip15: 'Two woods with a house each? Join them! Then two animals live on every field.',
+  tip16: 'An animal waits on the shell. Lay its landscape there, and it builds a house.',
+  tip17: 'The rainbow belongs to every landscape that touches it. Let many of them touch it!',
+  tip18: 'Think of the way first: where can the river still get through?',
+  tip19: 'Every tile you take is one that Hector cannot have.',
+  tip20: 'First the river, then the gaps. And do not forget who is waiting.',
   start: 'Start building!',
   paceTitle: 'Do you want the gull?',
   paceHelp:
@@ -55,6 +61,8 @@ const en = {
   wishFullLong: 'A shell without a free spot brings {n} more.',
   wishBigLake: 'Lake: {n} fields',
   wishBigLakeLong: 'A lake with {n} fields brings {m} more.',
+  wishRiver: 'River: edge to edge',
+  wishRiverLong: 'A lake from the left edge to the right edge brings {m} more.',
   wishDone: 'done',
   askPick: 'Which tile would you like?',
   askLay: 'Where should it go? Tap the shell.',
@@ -67,6 +75,8 @@ const en = {
   spotFree: 'Row {row}, column {col}: free',
   spotField: 'Row {row}, column {col}: {field}',
   spotStone: 'Row {row}, column {col}: stone',
+  spotRainbow: 'Row {row}, column {col}: rainbow',
+  spotGuest: 'Row {row}, column {col}: free. Wanted here: {land}',
   spotHeld: 'Row {row}, column {col}: your tile',
   spots: 'The shell',
   field0: '{land}',
@@ -99,6 +109,7 @@ const en = {
   helpplus: 'Every house sends an animal to every field. Do not add them, multiply!',
   helponeHouse: 'That would be right for one house. How many houses are there?',
   helpcount: 'Nearly! Count the fields and the houses once more.',
+  helprainbow: 'Nearly! Did you count the rainbow too?',
   helpnear: 'Close! Work it out once more, in small steps.',
   helpaddUp: 'Add them one after the other. Start with the biggest number.',
   helpOneField: 'One field has {h} animals. Now all of the fields!',
@@ -154,12 +165,32 @@ const en = {
   capRival: 'Hector takes one too',
   capBigger: 'Whose land will be bigger?',
   capWalk: 'And off she goes!',
+  capJoin: 'Join the two woods!',
+  capGuest: 'A squirrel waits for a wood',
+  capGuestPlace: 'Wood for the squirrel!',
+  capBuilds: 'It builds a house!',
+  capRainbow: 'The rainbow belongs to everybody',
+  capIsWood: 'It counts as wood …',
+  capIsLake: '… and as lake too!',
+  capSumWood: '3 × 2 = 6',
+  capSumLake: '3 × 1 = 3',
+  capWish: 'Matilda wishes for a river',
+  capRiver: 'From one edge to the other',
+  capPrize: 'That brings ten more!',
+  capTen: '+10',
   summaryAdd:
     'Take one of the three tiles and lay it on the shell. Where the same landscapes touch, more animals move in.',
   summaryTimes:
     'Take one of the three tiles and lay it on the shell. In the end every house sends an animal to every field of its landscape: fields times houses.',
   summaryRival:
     'You and Hector take tiles from the same row, one after the other. The land with more animals wins.',
+  summaryJoin:
+    'Two woods with one house each grow together. Now both houses send an animal to every field.',
+  summaryGuest:
+    'An animal waits on a free spot. If you lay its landscape there, it builds a house on it.',
+  summaryRainbow: 'The rainbow counts as a field of every landscape that touches it.',
+  summaryRiver:
+    'If a lake reaches from the left edge of the shell to the right edge, it brings ten more.',
 };
 export type TurtleMessageKey = keyof typeof en;
 type Messages = Readonly<Record<TurtleMessageKey, string>>;
@@ -188,6 +219,12 @@ const de: Messages = {
   tip12: 'Hektor nimmt nach dir ein Plättchen. Lass ihm die, die ihm nicht passen!',
   tip13: 'Schau auch auf Hektors Panzer: Welches Plättchen hätte er gern?',
   tip14: 'Häuser, große Landschaften und keine Lücken: Jetzt brauchst du alles.',
+  tip15: 'Zwei Wälder mit je einem Haus? Verbinde sie! Dann wohnen auf jedem Feld zwei Tiere.',
+  tip16: 'Auf dem Panzer wartet ein Tier. Leg ihm seine Landschaft hin, dann baut es ein Haus.',
+  tip17: 'Der Regenbogen gehört zu jeder Landschaft, die ihn berührt. Leg viele daran!',
+  tip18: 'Denk zuerst an den Weg: Wo kommt der Fluss noch durch?',
+  tip19: 'Jedes Plättchen, das du nimmst, kann Hektor nicht mehr haben.',
+  tip20: 'Erst der Fluss, dann die Lücken. Und vergiss nicht, wer da wartet.',
   start: 'Losbauen!',
   paceTitle: 'Soll die Möwe kommen?',
   paceHelp:
@@ -217,6 +254,8 @@ const de: Messages = {
   wishFullLong: 'Ein Panzer ohne freies Feld bringt {n} dazu.',
   wishBigLake: 'See: {n} Felder',
   wishBigLakeLong: 'Ein See mit {n} Feldern bringt {m} dazu.',
+  wishRiver: 'Fluss: Rand zu Rand',
+  wishRiverLong: 'Ein See vom linken bis zum rechten Rand bringt {m} dazu.',
   wishDone: 'geschafft',
   askPick: 'Welches Plättchen möchtest du?',
   askLay: 'Wohin damit? Tippe auf den Panzer.',
@@ -229,6 +268,8 @@ const de: Messages = {
   spotFree: 'Reihe {row}, Spalte {col}: frei',
   spotField: 'Reihe {row}, Spalte {col}: {field}',
   spotStone: 'Reihe {row}, Spalte {col}: Stein',
+  spotRainbow: 'Reihe {row}, Spalte {col}: Regenbogen',
+  spotGuest: 'Reihe {row}, Spalte {col}: frei. Hier gewünscht: {land}',
   spotHeld: 'Reihe {row}, Spalte {col}: dein Plättchen',
   spots: 'Der Panzer',
   field0: '{land}',
@@ -261,6 +302,7 @@ const de: Messages = {
   helpplus: 'Jedes Haus schickt ein Tier auf jedes Feld. Nicht plus, sondern mal!',
   helponeHouse: 'Das stimmt für ein Haus. Wie viele Häuser stehen da?',
   helpcount: 'Fast! Zähl die Felder und die Häuser noch einmal.',
+  helprainbow: 'Fast! Hast du den Regenbogen mitgezählt?',
   helpnear: 'Knapp daneben! Rechne noch einmal, in kleinen Schritten.',
   helpaddUp: 'Rechne eine Zahl nach der anderen dazu. Fang mit der größten an.',
   helpOneField: 'Auf einem Feld sind {h} Tiere. Und jetzt auf allen Feldern!',
@@ -317,12 +359,31 @@ const de: Messages = {
   capRival: 'Hektor nimmt auch eins',
   capBigger: 'Wessen Land wird größer?',
   capWalk: 'Und los geht’s!',
+  capJoin: 'Verbinde die zwei Wälder!',
+  capGuest: 'Ein Eichhörnchen wartet auf Wald',
+  capGuestPlace: 'Wald für das Eichhörnchen!',
+  capBuilds: 'Es baut ein Haus!',
+  capRainbow: 'Der Regenbogen gehört allen',
+  capIsWood: 'Er zählt als Wald …',
+  capIsLake: '… und auch als See!',
+  capSumWood: '3 · 2 = 6',
+  capSumLake: '3 · 1 = 3',
+  capWish: 'Matilda wünscht sich einen Fluss',
+  capRiver: 'Von einem Rand zum anderen',
+  capPrize: 'Das bringt zehn dazu!',
+  capTen: '+10',
   summaryAdd:
     'Nimm eins der drei Plättchen und leg es auf den Panzer. Wo sich gleiche Landschaften berühren, ziehen mehr Tiere ein.',
   summaryTimes:
     'Nimm eins der drei Plättchen und leg es auf den Panzer. Am Ende schickt jedes Haus ein Tier auf jedes Feld seiner Landschaft: Felder mal Häuser.',
   summaryRival:
     'Du und Hektor nehmt abwechselnd Plättchen aus derselben Reihe. Das Land mit mehr Tieren gewinnt.',
+  summaryJoin:
+    'Zwei Wälder mit je einem Haus wachsen zusammen. Jetzt schicken beide Häuser ein Tier auf jedes Feld.',
+  summaryGuest:
+    'Auf einem freien Feld wartet ein Tier. Legst du ihm seine Landschaft hin, baut es dort ein Haus.',
+  summaryRainbow: 'Der Regenbogen zählt als Feld für jede Landschaft, die ihn berührt.',
+  summaryRiver: 'Reicht ein See vom linken bis zum rechten Rand des Panzers, bringt das zehn dazu.',
 };
 
 const es: Messages = {
@@ -349,6 +410,12 @@ const es: Messages = {
   tip12: 'Héctor coge una ficha después de ti. ¡Déjale las que no le sirven!',
   tip13: 'Mira también el caparazón de Héctor: ¿qué ficha le gustaría?',
   tip14: 'Casas, paisajes grandes y nada de huecos: ahora lo necesitas todo.',
+  tip15: '¿Dos bosques con una casa cada uno? ¡Únelos! Así viven dos animales en cada casilla.',
+  tip16: 'En el caparazón espera un animal. Ponle allí su paisaje y construirá una casa.',
+  tip17: 'El arcoíris es de todos los paisajes que lo tocan. ¡Haz que lo toquen muchos!',
+  tip18: 'Piensa primero en el camino: ¿por dónde puede pasar todavía el río?',
+  tip19: 'Cada ficha que coges es una que Héctor ya no puede tener.',
+  tip20: 'Primero el río, luego los huecos. Y no olvides a quien está esperando.',
   start: '¡A construir!',
   paceTitle: '¿Quieres que venga la gaviota?',
   paceHelp:
@@ -378,6 +445,8 @@ const es: Messages = {
   wishFullLong: 'Un caparazón sin huecos trae {n} más.',
   wishBigLake: 'Lago: {n} casillas',
   wishBigLakeLong: 'Un lago de {n} casillas trae {m} más.',
+  wishRiver: 'Río: de borde a borde',
+  wishRiverLong: 'Un lago desde el borde izquierdo hasta el derecho trae {m} más.',
   wishDone: 'conseguido',
   askPick: '¿Qué ficha quieres?',
   askLay: '¿Dónde la pones? Toca el caparazón.',
@@ -390,6 +459,8 @@ const es: Messages = {
   spotFree: 'Fila {row}, columna {col}: libre',
   spotField: 'Fila {row}, columna {col}: {field}',
   spotStone: 'Fila {row}, columna {col}: piedra',
+  spotRainbow: 'Fila {row}, columna {col}: arcoíris',
+  spotGuest: 'Fila {row}, columna {col}: libre. Aquí quieren: {land}',
   spotHeld: 'Fila {row}, columna {col}: tu ficha',
   spots: 'El caparazón',
   field0: '{land}',
@@ -422,6 +493,7 @@ const es: Messages = {
   helpplus: 'Cada casa manda un animal a cada casilla. ¡No sumes, multiplica!',
   helponeHouse: 'Eso sería con una sola casa. ¿Cuántas casas hay?',
   helpcount: '¡Casi! Cuenta otra vez las casillas y las casas.',
+  helprainbow: '¡Casi! ¿Has contado también el arcoíris?',
   helpnear: '¡Muy cerca! Calcúlalo otra vez, paso a paso.',
   helpaddUp: 'Súmalos uno tras otro. Empieza por el número más grande.',
   helpOneField: 'En una casilla hay {h} animales. ¡Y ahora en todas!',
@@ -478,12 +550,31 @@ const es: Messages = {
   capRival: 'Héctor también coge una',
   capBigger: '¿Qué tierra será más grande?',
   capWalk: '¡Y en marcha!',
+  capJoin: '¡Une los dos bosques!',
+  capGuest: 'Una ardilla espera un bosque',
+  capGuestPlace: '¡Bosque para la ardilla!',
+  capBuilds: '¡Construye una casa!',
+  capRainbow: 'El arcoíris es de todos',
+  capIsWood: 'Cuenta como bosque …',
+  capIsLake: '… ¡y también como lago!',
+  capSumWood: '3 × 2 = 6',
+  capSumLake: '3 × 1 = 3',
+  capWish: 'Matilda desea un río',
+  capRiver: 'De un borde al otro',
+  capPrize: '¡Eso trae diez más!',
+  capTen: '+10',
   summaryAdd:
     'Coge una de las tres fichas y ponla en el caparazón. Donde se tocan paisajes iguales, llegan más animales.',
   summaryTimes:
     'Coge una de las tres fichas y ponla en el caparazón. Al final cada casa manda un animal a cada casilla de su paisaje: casillas por casas.',
   summaryRival:
     'Héctor y tú cogéis fichas de la misma fila, por turnos. Gana la tierra con más animales.',
+  summaryJoin:
+    'Dos bosques con una casa cada uno crecen hasta unirse. Ahora las dos casas mandan un animal a cada casilla.',
+  summaryGuest: 'En un hueco espera un animal. Si pones allí su paisaje, construye una casa.',
+  summaryRainbow: 'El arcoíris cuenta como casilla de cada paisaje que lo toca.',
+  summaryRiver:
+    'Si un lago llega del borde izquierdo al borde derecho del caparazón, trae diez más.',
 };
 
 const fr: Messages = {
@@ -510,6 +601,13 @@ const fr: Messages = {
   tip12: 'Hector prend une tuile après toi. Laisse-lui celles qui ne lui vont pas !',
   tip13: 'Regarde aussi la carapace d’Hector : quelle tuile aimerait-il avoir ?',
   tip14: 'Des maisons, de grands paysages et pas de trou : maintenant, il te faut tout.',
+  tip15:
+    'Deux forêts avec une maison chacune ? Relie-les ! Alors deux animaux vivent sur chaque case.',
+  tip16: 'Un animal attend sur la carapace. Pose-lui son paysage, et il y construit une maison.',
+  tip17: 'L’arc-en-ciel appartient à tous les paysages qui le touchent. Fais-en venir beaucoup !',
+  tip18: 'Pense d’abord au chemin : par où la rivière peut-elle encore passer ?',
+  tip19: 'Chaque tuile que tu prends, Hector ne peut plus l’avoir.',
+  tip20: 'D’abord la rivière, ensuite les trous. Et n’oublie pas ceux qui attendent.',
   start: 'Construire !',
   paceTitle: 'Veux-tu la mouette ?',
   paceHelp:
@@ -539,6 +637,8 @@ const fr: Messages = {
   wishFullLong: 'Une carapace sans case libre rapporte {n} de plus.',
   wishBigLake: 'Lac : {n} cases',
   wishBigLakeLong: 'Un lac de {n} cases rapporte {m} de plus.',
+  wishRiver: 'Rivière : d’un bord à l’autre',
+  wishRiverLong: 'Un lac du bord gauche au bord droit rapporte {m} de plus.',
   wishDone: 'réussi',
   askPick: 'Quelle tuile veux-tu ?',
   askLay: 'Où la poses-tu ? Touche la carapace.',
@@ -551,6 +651,8 @@ const fr: Messages = {
   spotFree: 'Ligne {row}, colonne {col} : libre',
   spotField: 'Ligne {row}, colonne {col} : {field}',
   spotStone: 'Ligne {row}, colonne {col} : pierre',
+  spotRainbow: 'Ligne {row}, colonne {col} : arc-en-ciel',
+  spotGuest: 'Ligne {row}, colonne {col} : libre. Souhaité ici : {land}',
   spotHeld: 'Ligne {row}, colonne {col} : ta tuile',
   spots: 'La carapace',
   field0: '{land}',
@@ -583,6 +685,7 @@ const fr: Messages = {
   helpplus: 'Chaque maison envoie un animal sur chaque case. N’additionne pas, multiplie !',
   helponeHouse: 'Ce serait juste avec une seule maison. Combien y a-t-il de maisons ?',
   helpcount: 'Presque ! Compte encore une fois les cases et les maisons.',
+  helprainbow: 'Presque ! As-tu compté l’arc-en-ciel aussi ?',
   helpnear: 'Tout près ! Calcule encore une fois, pas à pas.',
   helpaddUp: 'Ajoute les nombres l’un après l’autre. Commence par le plus grand.',
   helpOneField: 'Sur une case, il y a {h} animaux. Et maintenant sur toutes les cases !',
@@ -639,12 +742,32 @@ const fr: Messages = {
   capRival: 'Hector en prend une aussi',
   capBigger: 'Quelle île sera la plus grande ?',
   capWalk: 'Et la voilà partie !',
+  capJoin: 'Relie les deux forêts !',
+  capGuest: 'Un écureuil attend une forêt',
+  capGuestPlace: 'Une forêt pour l’écureuil !',
+  capBuilds: 'Il construit une maison !',
+  capRainbow: 'L’arc-en-ciel est à tout le monde',
+  capIsWood: 'Il compte comme forêt …',
+  capIsLake: '… et aussi comme lac !',
+  capSumWood: '3 × 2 = 6',
+  capSumLake: '3 × 1 = 3',
+  capWish: 'Matilda souhaite une rivière',
+  capRiver: 'D’un bord à l’autre',
+  capPrize: 'Ça rapporte dix de plus !',
+  capTen: '+10',
   summaryAdd:
     'Prends une des trois tuiles et pose-la sur la carapace. Là où les mêmes paysages se touchent, plus d’animaux s’installent.',
   summaryTimes:
     'Prends une des trois tuiles et pose-la sur la carapace. À la fin, chaque maison envoie un animal sur chaque case de son paysage : cases fois maisons.',
   summaryRival:
     'Hector et toi prenez des tuiles dans la même rangée, chacun à son tour. L’île avec le plus d’animaux gagne.',
+  summaryJoin:
+    'Deux forêts avec une maison chacune se rejoignent. Maintenant, les deux maisons envoient un animal sur chaque case.',
+  summaryGuest:
+    'Un animal attend sur une case libre. Si tu y poses son paysage, il y construit une maison.',
+  summaryRainbow: 'L’arc-en-ciel compte comme une case de chaque paysage qui le touche.',
+  summaryRiver:
+    'Si un lac va du bord gauche au bord droit de la carapace, il rapporte dix de plus.',
 };
 
 export const turtleTranslations: Readonly<Record<Locale, Messages>> = {
