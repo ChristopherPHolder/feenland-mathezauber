@@ -713,9 +713,11 @@ export function wildText(
   key: WildMessageKey,
   values: Readonly<Record<string, string | number>> = {},
 ): string {
-  const text = wildTranslations[locale][key].replace(/\{(\w+)\}/g, (slot, name: string) =>
+  const filled = wildTranslations[locale][key].replace(/\{(\w+)\}/g, (slot, name: string) =>
     String(values[name] ?? slot),
   );
+  // French: "plus d’écureuils", but "plus de hérons".
+  const text = locale === 'fr' ? filled.replace(/\bde (?=[aeiouéèê]|herbe)/g, 'd’') : filled;
   // A name at the beginning: "The frogs", "¡El zorro".
   return text.replace(
     /^([¡¿]?)(\p{Ll})/u,

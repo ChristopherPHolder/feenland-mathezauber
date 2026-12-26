@@ -85,6 +85,8 @@ import { popupLevels } from './pages/popup/popup-levels';
 import { PopupScores } from './pages/popup/popup-scores';
 import { xrayLevels } from './pages/xray/xray-levels';
 import { XrayScores } from './pages/xray/xray-scores';
+import { wildLevels } from './pages/wild/wild-levels';
+import { WildScores } from './pages/wild/wild-scores';
 import { snowLevels } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
@@ -497,6 +499,13 @@ export const worlds: readonly World[] = [
         emblem: '🩻',
         levels: xrayLevels,
       },
+      {
+        id: 'little-wilderness',
+        title: 'wildChapter',
+        description: 'wildChapterHelp',
+        emblem: '🦊',
+        levels: wildLevels,
+      },
     ],
   },
   {
@@ -567,6 +576,7 @@ export function provideLevelBests(): Provider {
       inject(PickyScores).best,
       inject(PopupScores).best,
       inject(XrayScores).best,
+      inject(WildScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

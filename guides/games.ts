@@ -570,6 +570,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'wild-1',
+    'wildChapter',
+    ['Die kleine Wildnis', 'The Little Wilderness', 'Le petit coin sauvage', 'El rincón salvaje'],
+    [
+      'das Wissen über die Natur: Nahrungsketten legen, vorausdenken und verstehen, was passiert, wenn eine Art fehlt',
+      'knowing nature: putting food chains in order, thinking ahead and understanding what happens when one kind is missing',
+      'la connaissance de la nature : reconstituer des chaînes alimentaires, prévoir et comprendre ce qui arrive quand une espèce disparaît',
+      'el conocimiento de la naturaleza: ordenar cadenas alimentarias, pensar por adelantado y entender qué pasa cuando falta una especie',
+    ],
+  ),
+  game(
     'picky-1',
     'pickyChapter',
     [

@@ -36,3 +36,21 @@ export class WildPicture {
     return `${(column / (SHEET_COLUMNS - 1)) * 100}% ${(row / (SHEET_ROWS - 1)) * 100}%`;
   });
 }
+
+/** The nature photo that every level brings home. */
+export const PHOTOS: readonly KindId[] = [
+  'hare',
+  'flea',
+  'grasshopper',
+  'stickleback',
+  'heron',
+  'squirrel',
+  'frog',
+  'caterpillar',
+  'owl',
+  'otter',
+  'zebra',
+  'penguin',
+  'fox',
+  'orca',
+];

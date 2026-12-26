@@ -1,4 +1,4 @@
-import { type Mesh, type Object3D, Shape } from 'three';
+import { type Mesh, Shape } from 'three';
 import type { Kit } from '../../shared/three/toy-kit';
 import { at, bird, eyes, fourLegs, frog, smile } from '../../shared/three/toy-animals';
 import { box, hoop, outline, slab, tube, turned } from '../../shared/three/toy-shapes';

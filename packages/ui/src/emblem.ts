@@ -721,6 +721,19 @@ import { Component, input } from '@angular/core';
         <circle cx="29" cy="33" r="19" fill="none" stroke="#ffd23e" stroke-width="4" />
       </svg>
     }
+    @case ('little-wilderness') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M3 41q29-13 58 0v14q-29 9-58 0z" fill="#4e9a3d" />
+        <path d="M3 41q29-13 58 0-29 9-58 0z" fill="#8fd05a" />
+        <path d="M9 40c-1-8 0-12 3-17 1 6 2 9 2 13 2-4 4-6 8-7-1 6-3 9-6 12z" fill="#2f7d3a" />
+        <path d="M27 25l-3-15q5-1 9 9l6 0q4-10 9-9l-3 15z" fill="#e8792f" />
+        <path d="M22 28q0-11 14-11t14 11q0 12-14 17-14-5-14-17z" fill="#ef8a3c" />
+        <path d="M22 30q9-1 14 14 5-15 14-14-2 11-14 15-12-4-14-15z" fill="#fff6ea" />
+        <circle cx="30" cy="28" r="2.6" fill="#3a2a20" />
+        <circle cx="42" cy="28" r="2.6" fill="#3a2a20" />
+        <circle cx="36" cy="42" r="3" fill="#3a2a20" />
+      </svg>
+    }
     @case ('popup-book') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M6 8h52v32H6z" fill="#8e2f4b" />
