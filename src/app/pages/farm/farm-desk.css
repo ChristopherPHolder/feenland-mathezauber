@@ -13,6 +13,12 @@
   grid-template-columns: repeat(var(--cards), minmax(0, 300px));
   justify-content: center;
   gap: 8px;
+  margin-top: 5px;
+}
+/* The frame of the chosen card stays clear of the question above it. */
+.card:focus-visible {
+  outline-width: 3px;
+  outline-offset: 1px;
 }
 button,
 .sold {
@@ -528,9 +534,6 @@ small {
 }
 /* The lowest upright windows: less of everything, so the farm keeps its room. */
 @media (max-height: 560px) and (orientation: portrait) {
-  .stall {
-    margin-top: 4px;
-  }
   .card {
     min-height: 58px;
   }
