@@ -612,22 +612,24 @@ The levels under “The right ferry” run the sum backwards, and in the fleet s
 
 A slip leaves the crowd where it is and says what to look at, never the number. A crowd that needed more than one try brings another of its kind back before the last one (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. All levels practise the skill `remainder`, which the parents' report counts with sharing.
 
-### The Flying Carpets: 14 levels (`pages/carpet/carpet-levels.ts`)
+### The Flying Carpets: 20 levels (`pages/carpet/carpet-levels.ts`)
 
-| Topic           | Levels, easiest first                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| Fold it!        | small tables in two pieces · fold at five · fold at the ten, 11 to 13, to 19, with 6 to 9 |
-| Clever ways     | which two pieces make the carpet · one strip short of whole tens (19 × 6 = 20 × 6 − 6)    |
-| Big carpets     | whole tens from the small sum (30 × 4) · 34 × 5 · up to 98 × 9                            |
-| How long is it? | dividing past the table, with ten strips first (84 : 6) · with the tens the child chooses |
-| Folded twice    | four pieces (14 × 13) · all the tricks mixed (three stars)                                |
+| Topic           | Levels, easiest first                                                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fold it!        | small tables in two pieces · fold at five · fold at the ten, 11 to 13, to 19, with 6 to 9                                                                                                                      |
+| Clever ways     | which two pieces make the carpet · two carpets sewn together (17 × 4 + 3 × 4 = 20 × 4) · one strip short of whole tens (19 × 6 = 20 × 6 − 6)                                                                   |
+| Big carpets     | whole tens from the small sum (30 × 4) · two or three strips off whole tens, on either side (18 × 6, 22 × 6) · half under half (16 × 5 = 8 × 10) · 34 × 5 · up to 98 × 9 · carpets with holes (20 × 8 − 3 × 2) |
+| How long is it? | dividing past the table, with ten strips first (84 : 6) · with the tens the child chooses · with knots left over (87 = 14 · 6 + 3)                                                                             |
+| Folded twice    | blocks of a hundred (30 × 20) · four pieces (14 × 13) · all the tricks mixed (three stars)                                                                                                                     |
 
 Multiplying and dividing past the small table (issue #796), which no other game taught. A carpet is the array itself: 14 × 6 are 14 strips of 6 knots, and folding it is the distributive law.
 
 - **Every fold is right.** 14 × 6 can be 10 × 6 + 4 × 6 or 7 × 6 + 7 × 6; the game never says that a place is wrong. The ten is just the easiest one, and a golden thread marks it on every carpet. Up to 20 strips a carpet folds after every strip, longer ones only between the tens.
 - **The numbers belong to pieces.** Each piece wears its own sum, the piece that is asked for comes forward, and the pad says the sum again (`10 × 6 =`). The two colours are the same on the carpet, on the buttons and on the answer cards.
 - **The wrong pairs of level 6 are real slips:** the rest was not multiplied (10 × 6 + 4 × 1), a strip is missing or there twice, or a piece is too short.
-- **Dividing is the same picture backwards.** The knots are known and the strips are still rolled up. Any number of tens that fits may be hung up first; too many are the only slip.
+- **Dividing is the same picture backwards.** The knots are known and the strips are still rolled up. Any number of tens that fits may be hung up first; too many are the only slip. In level 19 (id) the knots that fill no strip hang beside the others as a strip that is too short.
+- **A carpet can change its shape.** In level 17 (id) the right half really moves under the left one, with its own pattern, so a child sees that no knot is lost while 16 × 5 becomes 8 × 10. Sewing two carpets together (id 15) is folding backwards.
+- **Holes are areas to take away.** The numbers at the edges of a hole say how many strips and knots are gone. There is wool all round every hole, and two holes never touch, so nothing is taken away twice.
 
 A slip lets the corners of the carpet droop and brings the rule for that step, never the number. A kind that needed more than one try comes back once before the last carpet, with other numbers (`MAX_COMEBACKS` 2). Folding at the ten practises `long-times`, the two dividing levels `long-share`; both count as `partial-products` in the parents' report.
 

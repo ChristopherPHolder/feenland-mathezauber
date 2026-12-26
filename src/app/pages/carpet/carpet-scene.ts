@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { knotColor, woolsOf } from './carpet-designs';
-import type { CarpetFrame } from './carpet-frame';
-import { cityOf, layoutFor, pieceBox, rollBox, type Tower } from './carpet-layout';
+import { patternOf, weaveOf, type CarpetFrame } from './carpet-frame';
+import { cityOf, holeBox, layoutFor, pieceBox, rollBox, type Tower } from './carpet-layout';
 import { CarpetMoth } from './carpet-moth';
 
 interface Run {
@@ -28,6 +28,12 @@ const WOOD = '#8a5a34';
           <stop offset=".55" [attr.stop-color]="evening().low" />
           <stop offset="1" stop-color="#ffd9b0" />
         </linearGradient>
+        <!-- Everything but the holes -->
+        @if (holes(); as path) {
+          <clipPath [attr.id]="sky + '-wool'">
+            <path [attr.d]="path.wool" clip-rule="evenodd" />
+          </clipPath>
+        }
       </defs>
       <rect
         [attr.width]="at().width"
@@ -86,7 +92,10 @@ const WOOD = '#8a5a34';
       <!-- The carpet: hung up, or on its way over the city -->
       <g [attr.transform]="flown()">
         @for (piece of pieces(); track piece.key) {
-          <g [attr.opacity]="piece.spare ? 0.6 : 1">
+          <g
+            [attr.opacity]="piece.spare ? 0.6 : 1"
+            [attr.clip-path]="holes() ? 'url(#' + sky + '-wool)' : null"
+          >
             <path [attr.d]="piece.fringes" [attr.stroke]="edge()" stroke-width="2" />
             @for (run of piece.runs; track $index) {
               <rect
@@ -110,6 +119,15 @@ const WOOD = '#8a5a34';
               stroke-width="1.500"
             />
           </g>
+        }
+        @if (holes(); as path) {
+          <path
+            [attr.d]="path.rims"
+            fill="none"
+            stroke="#2b1d4a"
+            stroke-opacity=".6"
+            stroke-width="2"
+          />
         }
         @if (frame().mood === 'happy') {
           <g
@@ -252,24 +270,34 @@ export class CarpetScene {
     });
   });
 
+  /** The rims of the holes, and everything that is left of the wool, fringes included. */
+  protected readonly holes = computed(() => {
+    const at = this.at();
+    const { holes } = this.frame().loom;
+    if (!holes) return null;
+    const ring = (x: number, y: number, width: number, height: number) =>
+      `M${x} ${y}h${width}v${height}h${-width}z`;
+    const { x, y, width, height } = at.loom;
+    const rims = holes
+      .map((hole) => holeBox(at, hole))
+      .map((box) => ring(box.x, box.y, box.width, box.height))
+      .join('');
+    return { rims, wool: ring(x - 6, y - 1, width + 12, height + 2) + rims };
+  });
   protected readonly pieces = computed(() => {
     const frame = this.frame();
     const at = this.at();
+    const weave = weaveOf(frame.loom);
     const { width: w, height: h } = at.knot;
     return frame.pieces.map((piece, index) => {
       const box = pieceBox(at, piece, frame);
+      const start = patternOf(piece);
       const runs: Run[] = [];
       let lines = '';
       let tens = '';
       for (let r = 0; r < piece.knots; r++) {
         for (let c = 0; c < piece.strips; c++) {
-          const fill = knotColor(
-            frame.design,
-            piece.c + c,
-            piece.r + r,
-            frame.loom.room,
-            frame.loom.knots,
-          );
+          const fill = knotColor(frame.design, start.c + c, start.r + r, weave.strips, weave.knots);
           const last = runs.at(-1);
           if (c && last?.fill === fill) runs[runs.length - 1] = { ...last, width: last.width + w };
           else
@@ -284,7 +312,8 @@ export class CarpetScene {
         if (r) lines += `M${box.x} ${box.y + r * h}h${box.width}`;
       }
       for (let c = 1; c < piece.strips; c++) {
-        if ((piece.c + c) % 10 === 0) tens += `M${box.x + c * w} ${box.y}v${box.height}`;
+        if ((start.c + c) % 10 === 0 && !frame.loom.weave)
+          tens += `M${box.x + c * w} ${box.y}v${box.height}`;
         else lines += `M${box.x + c * w} ${box.y}v${box.height}`;
       }
       return {
@@ -297,8 +326,8 @@ export class CarpetScene {
         // Folded is not cut: only the ends of the whole carpet have fringes.
         fringes: Array.from({ length: piece.knots }, (_, r) => {
           const y = box.y + (r + 0.5) * h;
-          const left = piece.c === 0 ? `M${box.x - 5} ${y}h5` : '';
-          const ends = piece.c + piece.strips === frame.loom.room;
+          const left = start.c === 0 ? `M${box.x - 5} ${y}h5` : '';
+          const ends = start.c + piece.strips === weave.strips;
           return left + (ends ? `M${box.x + box.width} ${y}h5` : '');
         }).join(''),
       };

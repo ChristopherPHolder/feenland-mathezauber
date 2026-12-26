@@ -37,7 +37,7 @@ export class CarpetLoaderWorld extends Stage implements StateWorld<null> {
   private readonly cloth = new Mesh(
     clothGeometry({ c: 0, r: 0, strips: 12, knots: 7 }, { strips: 12, knots: 7 }, CLOTH),
     new MeshStandardMaterial({
-      map: carpetTexture('sunrise', 12, 7),
+      map: carpetTexture('sunrise', { strips: 12, knots: 7 }),
       roughness: 0.95,
       alphaTest: 0.5,
       side: DoubleSide,

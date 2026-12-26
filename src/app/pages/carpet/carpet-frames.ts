@@ -1,9 +1,12 @@
 import type { CarpetFrame, Loom, Piece } from './carpet-frame';
 import {
+  allKnots,
   answerTo,
   askOf,
+  bigStrips,
   firstStrips,
   foldLines,
+  knotsIn,
   type Answers,
   type Ask,
   type Task,
@@ -18,11 +21,20 @@ export interface Work {
 }
 export const NO_WORK: Work = { hold: 1, answered: {}, solved: false };
 
-export function loomOf({ kind, strips, knots }: Task): Loom {
+export function loomOf(task: Task): Loom {
+  const { kind, strips, knots, loose, holes } = task;
   switch (kind) {
     case 'share':
       // The room says no more than the choice of tens does.
-      return { kind, room: Math.ceil(strips / 10) * 10, knots, across: 2, down: 1 };
+      return { kind, room: Math.ceil(strips / 10) * 10, knots, across: loose ? 3 : 2, down: 1 };
+    case 'round':
+      return { kind, room: Math.max(strips, bigStrips(task)), knots, across: 2, down: 1 };
+    case 'swap':
+      return { kind, room: strips, knots: knots * 2, across: 2, down: 2, weave: { strips, knots } };
+    case 'hole':
+      return { kind, room: strips, knots, across: 1, down: 1, holes };
+    case 'blocks':
+      return { kind, room: strips, knots, across: strips / 10, down: knots / 10 };
     case 'nearly':
       return { kind, room: strips + 1, knots, across: 2, down: 1 };
     case 'tens':
@@ -44,6 +56,7 @@ interface Cut {
   readonly ask?: Ask;
   readonly text?: string;
   readonly spare?: boolean;
+  readonly from?: number;
 }
 
 /** The pieces on the frame, and what is still rolled up. `times`: how the language writes ×. */
@@ -69,6 +82,7 @@ export function loomView(
       known,
       active: now !== null && cut.ask === now,
       spare: cut.spare ?? false,
+      from: cut.from,
     };
   };
   const view = { loom, cut: true, fold: null, roll: null } as const;
@@ -96,6 +110,94 @@ export function loomView(
         pieces: [piece({ c: 0, strips: at }), piece({ c: at, strips: strips - at, column: 1 })],
       };
     }
+    case 'join': {
+      const first = task.first!;
+      const sewn = answered.together !== undefined;
+      // Sewn together it is one carpet, and the sum over the pad says how big.
+      const text = sewn ? '' : undefined;
+      return {
+        ...view,
+        cut: !sewn,
+        pieces: [
+          piece({ c: 0, strips: first, text }),
+          piece({ c: first, strips: strips - first, column: 1, text }),
+        ],
+      };
+    }
+    case 'swap': {
+      const half = strips / 2;
+      if (answered.half === undefined)
+        return {
+          ...view,
+          pieces: [
+            piece({ c: 0, strips: half, from: 0, text: '' }),
+            piece({ c: half, strips: half, from: half, column: 1, text: '' }),
+          ],
+        };
+      return {
+        ...view,
+        cut: !solved,
+        pieces: [
+          piece({ c: half / 2, strips: half, from: 0 }),
+          piece({ c: half / 2, r: knots, strips: half, from: half, row: 1 }),
+        ],
+      };
+    }
+    case 'round': {
+      const tens = bigStrips(task);
+      const [asksBig, asksOff] = [answered.big === undefined, answered.off === undefined];
+      if (tens < strips)
+        return {
+          ...view,
+          cut: !solved,
+          pieces: [
+            piece({ c: 0, strips: tens, ask: 'big' }),
+            piece({ c: tens, strips: strips - tens, column: 1, ask: 'off' }),
+          ],
+        };
+      const whole = piece({
+        c: 0,
+        strips,
+        ask: asksBig ? 'big' : undefined,
+        text: `${asksBig ? tens : strips} ${times} ${knots}`,
+      });
+      if (solved) return { ...view, cut: false, pieces: [whole] };
+      return {
+        ...view,
+        cut: !asksBig,
+        pieces: [
+          whole,
+          piece({
+            c: strips,
+            strips: tens - strips,
+            column: 1,
+            ask: asksBig ? undefined : 'off',
+            text: asksBig || !asksOff ? (asksBig ? '' : `${answered.off}`) : undefined,
+            spare: true,
+          }),
+        ],
+      };
+    }
+    case 'hole':
+      return { ...view, cut: false, pieces: [piece({ c: 0, strips })] };
+    case 'blocks':
+      return {
+        ...view,
+        cut: !solved,
+        pieces: Array.from({ length: knotsIn(task) / 100 }, (_, n) => {
+          const column = n % (strips / 10);
+          const row = Math.floor(n / (strips / 10));
+          return piece({
+            c: column * 10,
+            r: row * 10,
+            strips: 10,
+            knots: 10,
+            column,
+            row,
+            text: '100',
+          });
+        }),
+      };
     case 'nearly': {
       const big = answered.big !== undefined;
       const whole = piece({
@@ -130,7 +232,23 @@ export function loomView(
         return {
           ...view,
           cut: !solved,
-          pieces: [...pieces, piece({ c: first, strips: answered.more, column: 1 })],
+          pieces: [
+            ...pieces,
+            piece({ c: first, strips: answered.more, column: 1 }),
+            // What fills no strip hangs beside them, too short.
+            ...(task.loose
+              ? [
+                  piece({
+                    c: strips,
+                    strips: 1,
+                    knots: task.loose,
+                    column: 2,
+                    ask: 'loose',
+                    text: answered.loose === undefined ? '?' : undefined,
+                  }),
+                ]
+              : []),
+          ],
         };
       return {
         ...view,
@@ -140,7 +258,7 @@ export function loomView(
             ? answered.rest === undefined
               ? '?'
               : `${answered.rest}`
-            : `${strips * knots}`,
+            : `${allKnots(task)}`,
         },
       };
     }
@@ -193,16 +311,30 @@ export function sumLine(
         kind !== 'quarters' ? knots : ask === 'left2' || ask === 'right2' ? knots - 10 : 10;
       return `${second ? strips - first : first} ${times} ${high}`;
     }
+    case 'together':
+      return `${first} + ${strips - first}`;
+    case 'half':
+      return `${strips} ${divide} 2`;
     case 'big':
-      return `${strips + 1} ${times} ${knots}`;
+      return `${bigStrips(task)} ${times} ${knots}`;
+    case 'off':
+      return kind === 'hole'
+        ? task.holes!.map((hole) => `${hole.strips} ${times} ${hole.knots}`).join(' + ')
+        : `${Math.abs(task.gap!)} ${times} ${knots}`;
     case 'small':
-      return `${strips / 10} ${times} ${knots}`;
+      return `${strips / 10} ${times} ${kind === 'blocks' ? knots / 10 : knots}`;
     case 'rest':
-      return `${strips * knots} − ${first} ${times} ${knots}`;
+      return `${allKnots(task)} − ${first} ${times} ${knots}`;
+    case 'loose':
+      return `${answered.rest} − ${answered.more} ${times} ${knots}`;
     case 'more':
       return `${answerTo(task, 'rest', answered)} ${divide} ${knots}`;
     case 'sum': {
-      if (kind === 'share') return `${strips * knots} ${divide} ${knots}`;
+      if (kind === 'share')
+        return task.loose ? `${first} + ${answered.more}` : `${strips * knots} ${divide} ${knots}`;
+      if (kind === 'swap') return `${strips / 2} ${times} ${knots * 2}`;
+      if (kind === 'hole' || kind === 'round')
+        return `${answered.big} ${task.gap! > 0 ? '+' : '−'} ${answered.off}`;
       const parts = (['left', 'right', 'left2', 'right2'] as const)
         .map((one) => answered[one])
         .filter((one) => one !== undefined);

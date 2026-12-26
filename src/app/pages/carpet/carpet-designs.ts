@@ -17,17 +17,25 @@ export const DESIGN_IDS = [
   'rose',
   'comet',
   'crown',
+  'autumn',
+  'lemon',
+  'zebra',
+  'coral',
+  'lavender',
+  'thunder',
 ] as const;
 export type DesignId = (typeof DESIGN_IDS)[number];
 
 export const isDesign = (value: unknown): value is DesignId =>
   DESIGN_IDS.includes(value as DesignId);
-/** The pattern of the last carpet of the level in this position, 1 to 14. */
-export const designOf = (position: number): DesignId =>
-  DESIGN_IDS[(position - 1) % DESIGN_IDS.length]!;
+/**
+ * The pattern of the last carpet of a level. It goes by the number in the level's id, which never
+ * changes: a level may move to another place in the row, and collected carpets stay right.
+ */
+export const designOf = (stage: number): DesignId => DESIGN_IDS[(stage - 1) % DESIGN_IDS.length]!;
 /** The carpets before the last one of a level wear the patterns of other levels. */
-export const everydayDesign = (position: number, turn: number): DesignId =>
-  DESIGN_IDS[(position + 3 + turn * 3) % DESIGN_IDS.length]!;
+export const everydayDesign = (stage: number, turn: number): DesignId =>
+  DESIGN_IDS[(stage + 3 + turn * 3) % DESIGN_IDS.length]!;
 
 /** Where a knot is: counted from the nearer edge, and in halves from the middle. */
 interface Knot {
@@ -107,6 +115,34 @@ const DESIGNS: Readonly<Record<DesignId, Design>> = {
     wool: ['#8f2447', '#f3c23c', '#fff1c0', '#5f1433'],
     weave: ({ fromMiddle, up, c }) =>
       Math.abs(fromMiddle - up) < 1 ? 1 : every(c + Math.floor(up), 4) ? 2 : 0,
+  },
+  autumn: {
+    wool: ['#c9622a', '#f2a93b', '#7c8f2f', '#7d3517'],
+    // Leaves that fall to the right.
+    weave: ({ c, r }) => (every(c - r * 2, 7) ? 2 : every(c + r * 2, 5) ? 1 : 0),
+  },
+  lemon: {
+    wool: ['#fff3b0', '#f6d02f', '#6fae3e', '#d9a916'],
+    weave: ({ c, r }) => (every(c, 4) && every(r, 4) ? 2 : (c % 4 === 2) !== (r % 4 === 2) ? 1 : 0),
+  },
+  zebra: {
+    wool: ['#f7f3ec', '#2f2b3a', '#e2574c', '#5b5470'],
+    weave: ({ c, r }) => (every(c + (r % 4 < 2 ? 0 : 1), 3) ? 1 : every(c * 2 + r, 13) ? 2 : 0),
+  },
+  coral: {
+    wool: ['#ff8a75', '#ffd3c4', '#2fa7a0', '#d4553f'],
+    // Little branches.
+    weave: ({ c, r }) => (every(c, 5) ? 1 : every(r + (c % 5), 4) ? 2 : 0),
+  },
+  lavender: {
+    wool: ['#b9a2e3', '#7f5fc0', '#e9f0c9', '#5d4296'],
+    weave: ({ c, r }) => (every(c, 3) ? (every(r, 3) ? 2 : 1) : 0),
+  },
+  thunder: {
+    wool: ['#45536e', '#8ea3c4', '#ffe04a', '#28324a'],
+    // Lightning goes down the carpet in zigzags.
+    weave: ({ c, r }) =>
+      every(c + Math.abs((r % 4) - 2), 6) ? 2 : every(c + Math.abs((r % 4) - 2), 3) ? 1 : 0,
   },
 };
 

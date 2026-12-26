@@ -36,6 +36,8 @@ import {
   HANG,
   LIFT,
   MISS_SECONDS,
+  patternOf,
+  weaveOf,
   type CarpetFrame,
   type Piece,
 } from './carpet-frame';
@@ -88,6 +90,8 @@ interface Cloth {
   apart: Box;
   bornAt: number;
   bright: number;
+  /** How far it still is from its place, while half a carpet moves under the other half. */
+  readonly slide: { x: number; y: number };
 }
 interface Home extends Tower {
   readonly root: Group;
@@ -249,7 +253,11 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     if (this.falling) this.drop(this.falling.mesh);
     this.falling = undefined;
     this.texture?.dispose();
-    this.texture = carpetTexture(frame.design, frame.loom.room, frame.loom.knots);
+    this.texture = carpetTexture(frame.design, weaveOf(frame.loom), {
+      holes: frame.loom.holes,
+      // Halves that change places have no ten to look for.
+      thread: !frame.loom.weave,
+    });
     if (this.roll) scene.remove(this.roll);
     this.roll = undefined;
     this.bar.material = this.kit.mat(woolsOf(frame.design)[3]!);
@@ -281,6 +289,7 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     const boxes = pieces.map((piece) => pieceBox(at, piece, whole));
     const left = Math.min(...boxes.map(({ x }) => x));
     const top = Math.min(...boxes.map(({ y }) => y));
+    const was = this.middle;
     if (pieces.length) {
       const right = Math.max(...boxes.map(({ x, width }) => x + width));
       const bottom = Math.max(...boxes.map(({ y, height }) => y + height));
@@ -310,7 +319,7 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
       const box = boxes[n]!;
       const same =
         before &&
-        before.piece.c === piece.c &&
+        patternOf(before.piece).c === patternOf(piece).c &&
         before.piece.strips === piece.strips &&
         before.piece.knots === piece.knots;
       const mesh =
@@ -326,20 +335,26 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
         );
       if (!same) {
         mesh.geometry.dispose();
-        mesh.geometry = clothGeometry(
-          piece,
-          { strips: loom.room, knots: loom.knots },
-          { width: this.long(box.width), height: this.long(box.height) },
-        );
+        mesh.geometry = clothGeometry({ ...piece, ...patternOf(piece) }, weaveOf(loom), {
+          width: this.long(box.width),
+          height: this.long(box.height),
+        });
       }
       if (!before) rug.add(mesh);
       mesh.material.transparent = piece.spare;
       mesh.material.opacity = piece.spare ? 0.72 : 1;
+      const apart = from(pieceBox(at, piece, { cut: true, pieces }));
+      const slide = { x: 0, y: 0 };
+      if (before && loom.kind === 'swap' && before.piece.c !== piece.c) {
+        slide.x = before.apart.x + this.long(was.x - this.middle.x) - apart.x;
+        slide.y = before.apart.y - this.long(was.y - this.middle.y) - apart.y;
+      }
       return {
         mesh,
         piece,
         whole: from(box),
-        apart: from(pieceBox(at, piece, { cut: true, pieces })),
+        apart,
+        slide,
         // A piece that was not there a moment ago unrolls.
         bornAt: before ? before.bornAt : loom.kind === 'share' ? bornAt : -10,
         bright: before?.bright ?? 1,
@@ -593,8 +608,11 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     for (const cloth of cloths) {
       const { mesh, piece, whole: one, apart } = cloth;
       const k = this.apart;
-      const x = one.x + (apart.x - one.x) * k;
-      const y = one.y + (apart.y - one.y) * k;
+      const { slide } = cloth;
+      slide.x = calm ? 0 : approach(slide.x, 0, 5, dt);
+      slide.y = calm ? 0 : approach(slide.y, 0, 5, dt);
+      const x = one.x + (apart.x - one.x) * k + slide.x;
+      const y = one.y + (apart.y - one.y) * k + slide.y;
       const dim = asks && !piece.active ? 0.74 : 1;
       cloth.bright = calm ? dim : approach(cloth.bright, dim, 9, dt);
       mesh.material.color.setScalar(cloth.bright);

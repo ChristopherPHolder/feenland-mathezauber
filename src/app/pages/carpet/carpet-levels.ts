@@ -22,13 +22,38 @@ export type Recipe =
   | { readonly kind: 'nearly'; readonly tens: Span; readonly knots: Span }
   /** Whole tens: 30 × 4 from 3 × 4. */
   | { readonly kind: 'tens'; readonly tens: Span; readonly knots: Span }
-  /** All the knots are known: how many strips? */
-  | { readonly kind: 'share'; readonly strips: Span; readonly knots: Span }
+  /** Two carpets with strips of the same length, sewn together to whole tens: 17 × 4 + 3 × 4. */
+  | { readonly kind: 'join'; readonly tens: Span; readonly part: Span; readonly knots: Span }
+  /** Two or three strips off whole tens, on either side: 18 × 6 is 20 × 6 without two strips. */
+  | {
+      readonly kind: 'round';
+      readonly tens: Span;
+      readonly gaps: readonly number[];
+      readonly knots: Span;
+    }
+  /** Half the carpet hangs under the other half: 16 × 5 is 8 × 10. */
+  | { readonly kind: 'swap'; readonly half: Span; readonly knots: Span }
+  /** Somebody nibbled holes into it: all the knots without the ones that are missing. */
+  | {
+      readonly kind: 'hole';
+      readonly strips: readonly number[];
+      readonly knots: Span;
+      readonly holes: 1 | 2;
+    }
+  /** All the knots are known: how many strips? With `loose`, some knots fill no strip. */
+  | {
+      readonly kind: 'share';
+      readonly strips: Span;
+      readonly knots: Span;
+      readonly loose?: true;
+    }
+  /** Tens times tens: blocks of a hundred knots. */
+  | { readonly kind: 'blocks'; readonly across: Span; readonly down: Span }
   /** Folded both ways, four pieces. */
   | { readonly kind: 'quarters'; readonly strips: Span; readonly knots: Span };
 export type TaskKind = Recipe['kind'];
 /** The films: one for each kind, one before the tens come in, and one for long carpets. */
-export type DemoKind = TaskKind | 'small' | 'long' | 'chunk';
+export type DemoKind = TaskKind | 'small' | 'long' | 'chunk' | 'loose';
 
 export interface CarpetStage {
   readonly stage: number;
@@ -51,6 +76,32 @@ const pair = (strips: Span, knots: Span): Recipe => ({ kind: 'pair', strips, kno
 const nearly = (tens: Span, knots: Span): Recipe => ({ kind: 'nearly', tens, knots });
 const tens = (span: Span, knots: Span): Recipe => ({ kind: 'tens', tens: span, knots });
 const share = (strips: Span, knots: Span): Recipe => ({ kind: 'share', strips, knots });
+const loose = (strips: Span, knots: Span): Recipe => ({
+  kind: 'share',
+  strips,
+  knots,
+  loose: true,
+});
+const join = (span: Span, part: Span, knots: Span): Recipe => ({
+  kind: 'join',
+  tens: span,
+  part,
+  knots,
+});
+const round = (span: Span, gaps: readonly number[], knots: Span): Recipe => ({
+  kind: 'round',
+  tens: span,
+  gaps,
+  knots,
+});
+const swap = (half: Span, knots: Span): Recipe => ({ kind: 'swap', half, knots });
+const hole = (strips: readonly number[], knots: Span, holes: 1 | 2 = 1): Recipe => ({
+  kind: 'hole',
+  strips,
+  knots,
+  holes,
+});
+const blocks = (across: Span, down: Span): Recipe => ({ kind: 'blocks', across, down });
 const quarters = (strips: Span, knots: Span): Recipe => ({ kind: 'quarters', strips, knots });
 
 export const carpetStages = stagesFrom<CarpetStage>(carpetLevels, [
@@ -202,6 +253,18 @@ export const carpetStages = stagesFrom<CarpetStage>(carpetLevels, [
     masteryStars: 2,
   },
   {
+    stage: 15,
+    turns: [
+      join([1, 1], [2, 4], [6, 8]),
+      join([2, 2], [3, 8], [3, 5]),
+      join([2, 2], [3, 9], [6, 9]),
+      join([3, 3], [4, 8], [3, 6]),
+      join([3, 4], [12, 18], [4, 7]),
+    ],
+    demo: 'join',
+    masteryStars: 2,
+  },
+  {
     stage: 7,
     turns: [
       nearly([1, 1], [4, 6]),
@@ -224,6 +287,31 @@ export const carpetStages = stagesFrom<CarpetStage>(carpetLevels, [
       tens([6, 9], [6, 9]),
     ],
     demo: 'tens',
+    masteryStars: 2,
+  },
+  {
+    stage: 16,
+    turns: [
+      round([2, 2], [-2], [4, 6]),
+      round([2, 2], [2, 3], [5, 8]),
+      round([3, 3], [-2], [4, 7]),
+      round([3, 4], [-3], [4, 6]),
+      round([4, 5], [2, 3], [6, 8]),
+      round([4, 6], [-2, -3], [6, 9]),
+    ],
+    demo: 'round',
+    masteryStars: 2,
+  },
+  {
+    stage: 17,
+    turns: [
+      swap([7, 8], [5, 5]),
+      swap([9, 12], [5, 5]),
+      swap([13, 16], [5, 5]),
+      swap([17, 24], [5, 5]),
+      swap([6, 9], [15, 15]),
+    ],
+    demo: 'swap',
     masteryStars: 2,
   },
   {
@@ -281,6 +369,18 @@ export const carpetStages = stagesFrom<CarpetStage>(carpetLevels, [
     masteryStars: 2,
   },
   {
+    stage: 18,
+    turns: [
+      hole([20], [5, 7]),
+      hole([12, 15], [6, 8]),
+      hole([30], [6, 8]),
+      hole([20, 30], [7, 9], 2),
+      hole([14, 16, 25], [7, 9], 2),
+    ],
+    demo: 'hole',
+    masteryStars: 2,
+  },
+  {
     stage: 11,
     turns: [
       share([12, 13], [3, 4]),
@@ -305,6 +405,30 @@ export const carpetStages = stagesFrom<CarpetStage>(carpetLevels, [
     masteryStars: 2,
   },
   {
+    stage: 19,
+    turns: [
+      loose([12, 13], [5, 6]),
+      loose([14, 16], [4, 6]),
+      loose([15, 18], [6, 8]),
+      loose([22, 25], [3, 5]),
+      loose([26, 38], [6, 8]),
+    ],
+    demo: 'loose',
+    masteryStars: 2,
+  },
+  {
+    stage: 20,
+    turns: [
+      blocks([3, 3], [2, 2]),
+      blocks([2, 2], [3, 3]),
+      blocks([4, 5], [2, 2]),
+      blocks([3, 4], [3, 3]),
+      blocks([5, 6], [3, 3]),
+    ],
+    demo: 'blocks',
+    masteryStars: 2,
+  },
+  {
     stage: 13,
     turns: [
       quarters([11, 13], [12, 12]),
@@ -320,10 +444,10 @@ export const carpetStages = stagesFrom<CarpetStage>(carpetLevels, [
     mixed: true,
     turns: [
       fold([14, 18], [6, 8]),
-      nearly([2, 4], [6, 8]),
-      share([13, 18], [5, 8]),
+      round([3, 5], [-2, 2], [6, 8]),
+      hole([15, 20, 30], [6, 8]),
       fold([36, 78], [4, 7]),
-      share([23, 38], [4, 7]),
+      loose([23, 38], [4, 7]),
       quarters([13, 17], [12, 16]),
     ],
     demo: 'fold',

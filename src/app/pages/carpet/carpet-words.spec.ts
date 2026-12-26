@@ -1,13 +1,23 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { loomView, NO_WORK, sumLine } from './carpet-frames';
 import { carpetTranslations } from './carpet-messages';
-import type { Task } from './carpet-tasks';
+import { answerTo, asksOf, type Answers, type Task } from './carpet-tasks';
 import { CarpetWords } from './carpet-words';
 
 const en = new CarpetWords('en', '÷');
 const de = new CarpetWords('de', ':');
 const fold: Task = { kind: 'fold', strips: 14, knots: 6 };
 const share: Task = { kind: 'share', strips: 24, knots: 4 };
+const loose: Task = { kind: 'share', strips: 14, knots: 6, loose: 3 };
+const hole: Task = {
+  kind: 'hole',
+  strips: 20,
+  knots: 8,
+  holes: [
+    { c: 2, r: 1, strips: 3, knots: 2 },
+    { c: 12, r: 4, strips: 2, knots: 2 },
+  ],
+};
 
 describe('the words of the carpets', () => {
   it('writes the sums as each country does', () => {
@@ -24,6 +34,41 @@ describe('the words of the carpets', () => {
     );
     expect(de.equation({ kind: 'tens', strips: 30, knots: 4 }, {})).toBe('30 · 4 = 120');
     expect(en.equation({ kind: 'quarters', strips: 14, knots: 13 }, {})).toBe('14 × 13 = 182');
+  });
+  it('ends the clever turns with their own way', () => {
+    const line = (task: Task) => en.equation(task, {});
+    expect(line({ kind: 'join', strips: 20, knots: 4, first: 17 })).toBe(
+      '17 × 4 + 3 × 4 = 20 × 4 = 80',
+    );
+    expect(line({ kind: 'round', strips: 18, knots: 6, gap: -2 })).toBe('18 × 6 = 120 − 12 = 108');
+    expect(line({ kind: 'round', strips: 22, knots: 6, gap: 2 })).toBe('22 × 6 = 120 + 12 = 132');
+    expect(line({ kind: 'swap', strips: 16, knots: 5 })).toBe('16 × 5 = 8 × 10 = 80');
+    expect(line(hole)).toBe('160 − 10 = 150');
+    expect(de.equation(loose, {})).toBe('87 = 14 · 6 + 3');
+    expect(line({ kind: 'blocks', strips: 30, knots: 20 })).toBe('30 × 20 = 600');
+    expect(en.sign(hole)).toBe('20 × 8 − 3 × 2 − 2 × 2');
+    expect(de.sign(loose)).toBe('87 : 6');
+  });
+  it('says every step of the clever turns over the pad', () => {
+    const signs = { times: '×', divide: '÷' };
+    const lines = (task: Task) => {
+      let answered: Answers = {};
+      return asksOf(task).map((ask) => {
+        const line = sumLine(task, answered, signs);
+        answered = { ...answered, [ask]: answerTo(task, ask, answered)! };
+        return line;
+      });
+    };
+    expect(lines({ kind: 'join', strips: 20, knots: 4, first: 17 })).toEqual(['17 + 3', '20 × 4']);
+    expect(lines({ kind: 'swap', strips: 16, knots: 5 })).toEqual(['16 ÷ 2', '8 × 10']);
+    expect(lines({ kind: 'round', strips: 18, knots: 6, gap: -2 })).toEqual([
+      '20 × 6',
+      '2 × 6',
+      '120 − 12',
+    ]);
+    expect(lines(hole)).toEqual(['20 × 8', '3 × 2 + 2 × 2', '160 − 10']);
+    expect(lines(loose)).toEqual(['87 − 10 × 6', '27 ÷ 6', '27 − 4 × 6', '10 + 4']);
+    expect(lines({ kind: 'blocks', strips: 30, knots: 20 })).toEqual(['3 × 2', '30 × 20']);
   });
   it('says over the pad what the number is for', () => {
     const signs = { times: '×', divide: '÷' };

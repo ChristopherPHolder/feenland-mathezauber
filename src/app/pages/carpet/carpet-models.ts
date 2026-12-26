@@ -14,6 +14,7 @@ import {
 } from 'three';
 import type { Kit } from '../../shared/three/toy-kit';
 import { knotColor, woolsOf, type DesignId } from './carpet-designs';
+import type { Hole, Patch } from './carpet-tasks';
 
 const WOOD = '#9a6338';
 const DARK = '#6b4226';
@@ -25,7 +26,11 @@ const BRASS = '#f2c14e';
 export const FRINGE = 0.55;
 
 /** A whole carpet as a picture, every knot a little pillow; fringes down both sides. */
-export function carpetTexture(design: DesignId, strips: number, knots: number): CanvasTexture {
+export function carpetTexture(
+  design: DesignId,
+  { strips, knots }: Patch,
+  { holes = [], thread = true }: { holes?: readonly Hole[]; thread?: boolean } = {},
+): CanvasTexture {
   const k = Math.max(12, Math.min(40, Math.floor(1500 / strips)));
   const side = Math.round(FRINGE * k);
   const canvas = document.createElement('canvas');
@@ -68,11 +73,40 @@ export function carpetTexture(design: DesignId, strips: number, knots: number): 
         g.strokeRect(x, y, k, k);
       }
     // A golden thread after every tenth strip.
-    for (let c = 10; c < strips; c += 10) {
+    for (let c = 10; thread && c < strips; c += 10) {
       g.fillStyle = '#5a3a10';
       g.fillRect(side + c * k - k * 0.13, 0, k * 0.26, height);
       g.fillStyle = '#ffe9a0';
       g.fillRect(side + c * k - k * 0.08, 0, k * 0.16, height);
+    }
+    // The world shows through where the wool is gone, with a few bitten threads round it.
+    for (const { c, r, strips: across, knots: down } of holes) {
+      const [x, y, w, h] = [side + c * k, r * k, across * k, down * k];
+      g.clearRect(x, y, w, h);
+      g.lineWidth = k * 0.2;
+      g.strokeStyle = '#1b1030';
+      g.strokeRect(x, y, w, h);
+      g.lineWidth = k * 0.09;
+      g.strokeStyle = woolsOf(design)[2]!;
+      for (let n = 0; n < (across + down) * 6; n++) {
+        const s = (n + 0.5) / 6 / (across + down);
+        const over = s * (across + down) - across;
+        const deep = k * (0.12 + 0.16 * Math.abs(Math.sin(n * 2.3)));
+        g.beginPath();
+        if (over < 0) {
+          const at = x + w + over * k;
+          g.moveTo(at, y);
+          g.lineTo(at + k * 0.05, y + deep);
+          g.moveTo(at, y + h);
+          g.lineTo(at - k * 0.05, y + h - deep);
+        } else {
+          g.moveTo(x, y + over * k);
+          g.lineTo(x + deep, y + over * k);
+          g.moveTo(x + w, y + over * k);
+          g.lineTo(x + w - deep, y + over * k);
+        }
+        g.stroke();
+      }
     }
   }
   const texture = new CanvasTexture(canvas);

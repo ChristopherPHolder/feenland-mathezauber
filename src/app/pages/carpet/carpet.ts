@@ -36,7 +36,7 @@ import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
 import { CarpetDemo } from './carpet-demo';
-import { designOf, everydayDesign, DESIGN_IDS } from './carpet-designs';
+import { designOf, everydayDesign } from './carpet-designs';
 import { CarpetDesk, type Move } from './carpet-desk';
 import { flightSeconds, MISS_SECONDS, type CarpetFrame } from './carpet-frame';
 import { loomView, nearestLine, NO_WORK, type Work } from './carpet-frames';
@@ -216,7 +216,7 @@ export class FlyingCarpets {
     () => this.round().comebackOf[this.round().index] !== null,
   );
   /** The special carpet of this level. */
-  protected readonly design = computed(() => designOf(this.position()));
+  protected readonly design = computed(() => designOf(this.stage().stage));
 
   /** Turns right first time; a second chance won stands in for the turn it came back for. */
   protected readonly firstTries = computed(
@@ -289,7 +289,7 @@ export class FlyingCarpets {
     return {
       ...this.work(),
       turn: round.index,
-      design: finale ? this.design() : everydayDesign(this.position(), round.index),
+      design: finale ? this.design() : everydayDesign(this.stage().stage, round.index),
       mood: round.solved ? 'happy' : round.busy ? 'oops' : 'wait',
       misses: round.misses,
       towers: round.tasks.length,
@@ -455,7 +455,7 @@ export class FlyingCarpets {
       this.solve({ answered });
       return;
     }
-    const folds = ask === 'fold' || ask === 'pair' || ask === 'chunk' || ask === 'more';
+    const folds = ['fold', 'pair', 'chunk', 'more', 'together', 'half'].includes(ask);
     this.sounds.play(folds ? 'fold' : 'piece', Object.keys(answered).length);
     this.patch({ answered, help: null });
     this.focus('.tools button');
@@ -668,11 +668,15 @@ export class FlyingCarpets {
   /** One carpet per level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const mine = this.scores.carpets();
-    return DESIGN_IDS.map((design, index) => ({
-      design: mine.includes(design) ? design : null,
-      position: index + 1,
-      label: mine.includes(design) ? this.t(design) : this.t('albumFree', { n: index + 1 }),
-    }));
+    return carpetStages.map(({ stage }, index) => {
+      const design = designOf(stage);
+      const have = mine.includes(design);
+      return {
+        design: have ? design : null,
+        position: index + 1,
+        label: have ? this.t(design) : this.t('albumFree', { n: index + 1 }),
+      };
+    });
   });
 
   // ---- Helpers ------------------------------------------------------------------------------------

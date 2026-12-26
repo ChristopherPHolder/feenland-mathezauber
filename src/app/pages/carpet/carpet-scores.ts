@@ -46,7 +46,7 @@ export class CarpetScores {
   /** Records a finished round: the special carpet of this level is the child's. */
   finish(position: number, score: number): { best: boolean; first: boolean } {
     const levelId = LEVEL_IDS[position - 1]!;
-    const who = designOf(position);
+    const who = designOf(Number(levelId.split('-')[1]));
     const { best, carpets } = this.state();
     const better = (best[levelId] ?? -1) < score;
     const first = !carpets.includes(who);

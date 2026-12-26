@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import type { CarpetFrame } from './carpet-frame';
-import { layoutFor, pieceBox, rollBox } from './carpet-layout';
+import { holeBox, layoutFor, pieceBox, rollBox } from './carpet-layout';
 
 /** Pieces narrower than this write their sum downwards. */
 const NARROW = 66;
@@ -32,6 +32,10 @@ const NARROW = 66;
         }
       </span>
     }
+    <!-- How big a hole is stands at its edges, so that it stays a hole. -->
+    @for (size of holes(); track $index) {
+      <span class="size" [style.left.px]="size.x" [style.top.px]="size.y">{{ size.text }}</span>
+    }
     @if (roll(); as roll) {
       <span class="roll" [style.left.px]="roll.x" [style.top.px]="roll.y">{{ roll.text }}</span>
     }
@@ -46,6 +50,7 @@ const NARROW = 66;
     }
     .sign,
     .piece,
+    .size,
     .roll {
       position: absolute;
       translate: -50% -50%;
@@ -87,6 +92,15 @@ const NARROW = 66;
     .piece.spare {
       background: #ffe1e6f5;
       box-shadow: 0 0 0 2px #c2486a;
+    }
+    .size {
+      min-width: 1.5em;
+      padding: 0.18em 0;
+      border-radius: 1em;
+      background: var(--paper);
+      box-shadow: 0 0 0 2px #c2486a;
+      font-size: clamp(13px, 3.4cqmin, 20px);
+      text-align: center;
     }
     .piece.active {
       box-shadow:
@@ -137,12 +151,15 @@ export class CarpetLabels {
 
   protected readonly pieces = computed(() => {
     const frame = this.frame();
+    // The numbers do not fly along.
+    if (frame.mood === 'happy') return [];
     const at = this.at();
     const single = frame.pieces.length < 2;
     return frame.pieces.flatMap((piece, n) => {
       // One carpet in one piece: the sign says it all.
       if (!piece.text || (single && frame.loom.kind !== 'share')) return [];
       const box = pieceBox(at, piece, frame);
+      const left = frame.loom.kind === 'share' && piece.column === 2;
       const down = !piece.known && box.width < NARROW && piece.text.includes(' ');
       const words = piece.text.split(' ');
       const size = down
@@ -162,8 +179,23 @@ export class CarpetLabels {
           second: (piece.column + piece.row) % 2 === 1,
           size: Math.max(12, size),
           x: box.x + box.width / 2,
-          y: box.y + box.height / 2,
+          // Under the knots that fill no strip: they are few, and they are to be counted.
+          y: box.y + (left ? box.height + size * 0.95 : box.height / 2),
         },
+      ];
+    });
+  });
+
+  protected readonly holes = computed(() => {
+    const at = this.at();
+    // Beside the hole, on the wool, and never past the edge of the carpet.
+    const off = Math.max(9, Math.min(at.width, at.height) * 0.024);
+    const { loom, mood } = this.frame();
+    return (mood === 'happy' ? [] : (loom.holes ?? [])).flatMap((hole) => {
+      const { x, y, width, height } = holeBox(at, hole);
+      return [
+        { x: x + width / 2, y: y - off, text: hole.strips },
+        { x: x - off, y: y + height / 2, text: hole.knots },
       ];
     });
   });

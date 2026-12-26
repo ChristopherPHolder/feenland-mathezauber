@@ -1,4 +1,5 @@
 import type { CarpetFrame, Loom, Piece } from './carpet-frame';
+import type { Hole } from './carpet-tasks';
 
 /**
  * Where everything lies, in pixels of the scene's box: the wooden frame with the carpet, the sign
@@ -107,6 +108,13 @@ export function pieceBox(
     height: knots * knot.height,
   };
 }
+/** Where a hole is, while the carpet hangs in one piece. */
+export const holeBox = ({ loom, knot }: Layout, { c, r, strips, knots }: Hole): Box => ({
+  x: loom.x + c * knot.width,
+  y: loom.y + r * knot.height,
+  width: strips * knot.width,
+  height: knots * knot.height,
+});
 /** Where the roll stands: right after the strips that hang. */
 export function rollBox(at: Layout, frame: Pick<CarpetFrame, 'pieces' | 'loom'>): Box {
   const { loom, knot, gap, unit } = at;
