@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 706 selectable levels across fifty games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 720 selectable levels across fifty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -68,6 +68,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Little Wilderness | 4–5 places: who has to live here, one or two changes, a food chain, or what happens without a kind   | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
 | The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong    | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                     |
 | The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows        | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
+| The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                         | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -845,6 +846,36 @@ A game about simple electric circuits (issue #869), after building games in whic
 - **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.
 
 With the optional clock a candle burns down. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
+
+### The Ghost Hotel: 14 levels (`pages/hotel/hotel-stages.ts`)
+
+| Level | Topic                | What the letters say                                           |
+| ----- | -------------------- | -------------------------------------------------------------- |
+| 1     | What the guest wants | One or two things: on, under or in something                   |
+| 2     | What the guest wants | There are two of a kind: the colour or the size says which one |
+| 3     | What the guest wants | Next to and between                                            |
+| 4     | Read closely         | Left and right of something; "not on the chair, but under it"  |
+| 5     | Read closely         | "but not the red one", and things that have to go              |
+| 6     | Read closely         | "My ball is red. It goes …": what "it" stands for              |
+| 7     | Between the lines    | "something to read": the guest does not name the thing         |
+| 8     | Between the lines    | All the cups, everything red, nothing under the bed            |
+| 9     | Between the lines    | The wish is hidden among sentences that ask for nothing        |
+| 10    | Something is wrong   | The room is ready, with one mistake in it                      |
+| 11    | Read closely         | "Is there a bed in the room? Then … If not, …"                 |
+| 12    | Something is wrong   | Two mistakes                                                   |
+| 13    | Between the lines    | What a guest cannot stand, and what they need                  |
+| 14    | Something is wrong   | A bit of everything                                            |
+
+A game about reading for meaning (issue #877), after games in which a home is furnished to conditions ([Decorum](https://geekdad.com/2022/04/everyone-needs-a-bit-of-decorum/)) and the read-and-draw sheets of primary schools ([Mildenberger](https://www.mildenberger-verlag.de/fileadmin/downloads/leseproben/notfallpakete/deutsch/2405-11_ABC_der_Tiere_Lesen_Verstehen_Malen_Auswahl_mit_Loesungen_Klasse_2.pdf)). The guests, letters, pictures and rules are our own. By the end of the second year children should read simple texts silently and grasp what they say ([Universität Leipzig](https://www.zls.uni-leipzig.de/fileadmin/Einrichtung_ZLS/StartTraining/StartTraining-Preis_2022/Beitrag_Leseverstehen_2022.pdf)).
+
+- **The picture never gives the answer away.** Whoever does not read can only guess among about twelve places, so the room shows what has been understood.
+- **A letter can mean only one thing.** What is named without a colour is the only one of its kind, no two lines want the same place, and riddles never fit two things in the room (`writeLetter`, checked over many seeds in `hotel-stages.spec.ts`).
+- **A mistake sends the child back to the text.** The guest marks the lines, not the places. Help underlines the words that matter.
+- **Small words come first.** On, under, in, next to, between, left, right, not, all, nothing, it, if: each has its own level, and each is a place in the room or a thing to choose.
+- **Every language has its own sentences.** `hotel-words-*.ts` build them with the right article, gender and ending; `hotel-words.spec.ts` keeps one of every kind in all four languages.
+- **No reading aloud.** The game is for children who already read words; younger ones have the Pop-up Book.
+
+With the optional clock the moon climbs in the window. At midnight the guest comes in and waits, yawning. The bonus is gone then and not the star.
 
 ### The Time Museum: 14 levels (`pages/museum/museum-stages.ts`)
 

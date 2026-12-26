@@ -114,6 +114,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'little-wilderness': 'Your nature photos',
     'dark-dollhouse': 'Your lamps',
     'time-museum': 'Your skeleton',
+    'ghost-hotel': 'Your guest book',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -166,6 +167,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'little-wilderness': 'Deine Naturfotos',
     'dark-dollhouse': 'Deine Lampen',
     'time-museum': 'Dein Skelett',
+    'ghost-hotel': 'Dein Gästebuch',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -218,6 +220,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'little-wilderness': 'Tus fotos de la naturaleza',
     'dark-dollhouse': 'Tus lámparas',
     'time-museum': 'Tu esqueleto',
+    'ghost-hotel': 'Tu libro de visitas',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -270,6 +273,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'little-wilderness': 'Tes photos de nature',
     'dark-dollhouse': 'Tes lampes',
     'time-museum': 'Ton squelette',
+    'ghost-hotel': 'Ton livre d’or',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };
