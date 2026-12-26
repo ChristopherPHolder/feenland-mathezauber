@@ -18,7 +18,18 @@ import {
   turnTo,
   whiteAt,
 } from './paint-game';
-import { openStreets, paintLeft, solve, startOf, type Town } from './paint-net';
+import {
+  canBeDone,
+  colorNow,
+  hasKey,
+  openStreets,
+  paintLeft,
+  planksLeft,
+  solve,
+  startOf,
+  type Town,
+  waits,
+} from './paint-net';
 
 const town = (streets: readonly (readonly [number, number])[], more: Partial<Town> = {}): Town => ({
   cols: 3,
@@ -103,6 +114,65 @@ describe('the rules of Wet Paint!', () => {
     expect(paint(second, 0).result).toBe('on');
     expect(go(second, 0, 2).solved).toBe(true);
     expect(back(go(second, 0))).toMatchObject({ turn: 0, at: [0, 4] });
+  });
+
+  it('keeps the last street for the very end', () => {
+    const play = startPlay({ ...SQUARE, last: 4 });
+    expect(openStreets(play, 0)).toEqual([0, 1]);
+    expect(waits(play, 4)).toBe('last');
+    expect(go(play, 0, 3, 2, 1, 4).solved).toBe(true);
+  });
+
+  it('ends at the flag, or it has to begin somewhere else', () => {
+    const plan = { ...SQUARE, starts: [null], goal: 1 };
+    const wrong = go(standAt(startPlay(plan), 1), 0, 3, 2, 1, 4);
+    expect(wrong).toMatchObject({ stuck: true, solved: false });
+    expect(go(standAt(startPlay(plan), 2), 4, 0, 3, 2, 1).solved).toBe(true);
+    expect(canBeDone(standAt(startPlay(plan), 1))).toBe(false);
+  });
+
+  it('changes the paint after every street', () => {
+    const play = startPlay({ ...SQUARE, colors: [0, 1, 0, 1, 0] });
+    expect(colorNow(play)).toBe(0);
+    expect(openStreets(play, 0)).toEqual([0, 4]);
+    expect(waits(play, 1)).toBe('color');
+    const one = go(play, 0);
+    expect(colorNow(one)).toBe(1);
+    expect(go(one, 3, 2, 1, 4).solved).toBe(true);
+    expect(colorNow(back(one))).toBe(0);
+  });
+
+  it('opens the gate only for whoever has the key', () => {
+    const play = startPlay({ ...SQUARE, gate: { street: 1, key: 3 } });
+    expect(openStreets(play, 0)).toEqual([0, 4]);
+    expect(waits(play, 1)).toBe('gate');
+    const got = go(play, 0, 3);
+    expect([hasKey(play), hasKey(got), hasKey(back(got))]).toEqual([false, true, false]);
+    expect(go(got, 2, 1, 4).solved).toBe(true);
+  });
+
+  it('comes out at the other end of the tunnel', () => {
+    // Two streets on this side of the river, and two on the other one.
+    const plan = town([[0, 1], [0, 3], [2, 5], [1, 0]], { tunnel: [0, 5], starts: [1] }); // prettier-ignore
+    const play = go(startPlay(plan), 0);
+    expect(play.at).toEqual([0]);
+    expect(openStreets(play, 0)).toEqual([1, 2, 3]);
+    expect(whiteAt(play)).toEqual([3, 1, 1, 1, 0, 3]);
+    expect(go(play, 2)).toMatchObject({ at: [2], stuck: true });
+    expect(back(go(play, 2)).at).toEqual([0]);
+  });
+
+  it('lays the plank over one painted street, just once', () => {
+    const streets = [...SQUARE.streets, { a: 4, b: 5 }];
+    const play = go(startPlay({ ...SQUARE, streets, starts: [2], planks: 1 }), 4, 0, 3, 2, 1);
+    expect(planksLeft(play)).toBe(1);
+    expect(play.stuck).toBe(false);
+    const over = go(play, 1);
+    expect(planksLeft(over)).toBe(0);
+    expect(planksLeft(back(over))).toBe(1);
+    expect(go(over, 5).solved).toBe(true);
+    // The same painted street again: the plank is gone.
+    expect(paint(over, 1).result).toBe('none');
   });
 
   it('builds one street or closes one, and takes it back again', () => {

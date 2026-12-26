@@ -1,5 +1,7 @@
 import {
-  otherEnd,
+  entry,
+  goesTo,
+  isPainted,
   type Point,
   type Standing,
   openStreets,
@@ -121,8 +123,10 @@ export function streetAt(at: PaintLayout, now: Standing, turn: number, x: number
     for (const n of openStreets(now, truck)) {
       const street = now.town.streets[n]!;
       // Near the truck all streets are close, so only the further part counts.
-      const [start, end] = street.a === from ? [0.35, 1] : [0, 0.65];
-      const d = distanceTo(at, street, x, y, start, end) + wait;
+      const [start, end] = street.a === entry(now.town, n, from) ? [0.35, 1] : [0, 0.65];
+      // White streets come first; nobody lays a plank by accident.
+      const plank = isPainted(now, n) ? at.unit * 0.1 : 0;
+      const d = distanceTo(at, street, x, y, start, end) + wait + plank;
       if (d < least) [best, least] = [n, d];
     }
   });
@@ -161,7 +165,7 @@ export function drawnTo(
   let least = Infinity;
   for (const n of openStreets(now, truck)) {
     const street = now.town.streets[n]!;
-    if (otherEnd(street, from) !== corner) continue;
+    if (goesTo(now, truck, n) !== corner) continue;
     const d = way.reduce((sum, { x, y }) => sum + distanceTo(at, street, x, y), 0) / way.length;
     if (d < least) [best, least] = [n, d];
   }
@@ -186,8 +190,9 @@ const HIDES = { house: [0.44, 0.44], tree: [0.36, 0.24], bush: [0.1, 0.12] } as 
  * of them hides a street.
  */
 export function plotsOf(town: Town, turned = false): readonly Plot[] {
-  const { cols, rows, streets, corners, lake } = town;
+  const { cols, rows, streets, corners, lake, river } = town;
   const own = { corners } as PaintLayout;
+  const signs = [...(town.tunnel ?? []), town.goal, town.gate?.key].filter((n) => n !== undefined);
   const near = (x: number, y: number) => streets.map((street) => distanceTo(own, street, x, y));
   const out: Plot[] = [];
   const free = (x: number, y: number, room: number) =>
@@ -208,6 +213,9 @@ export function plotsOf(town: Town, turned = false): readonly Plot[] {
   const spots: { x: number; y: number; d: number; near: readonly number[] }[] = [];
   for (let y = -0.5; y <= rows - 0.5; y += 0.125)
     for (let x = -0.5; x <= cols - 0.5; x += 0.125) {
+      if (river !== undefined && Math.abs(x - river) < 0.34) continue;
+      // A tunnel, a flag and a key can be seen from afar.
+      if (signs.some((n) => Math.hypot(corners[n]!.x - x, corners[n]!.y - y) < 0.42)) continue;
       const all = near(x, y);
       const d = Math.min(...all);
       if (d > 0.2 && d < 0.72)
@@ -232,4 +240,13 @@ export function plotsOf(town: Town, turned = false): readonly Plot[] {
   settle('tree', 0.26, 0.3, 0.42, 9);
   settle('bush', 0.21, 0.24, 0.36, 9);
   return out;
+}
+
+/** The middle of the river, from one side of the picture to the other; null where there is none. */
+export function riverLine({ place }: PaintLayout, { river, rows }: Town): readonly Point[] | null {
+  if (river === undefined) return null;
+  return Array.from({ length: 41 }, (_, n) => {
+    const y = -2.2 + (n / 40) * (rows + 3.4);
+    return place({ x: river + Math.sin(y * 3.1) * 0.05, y });
+  });
 }

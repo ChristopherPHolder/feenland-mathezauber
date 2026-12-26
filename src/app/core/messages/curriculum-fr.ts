@@ -2171,6 +2171,18 @@ export const curriculumFr: CurriculumMessages = {
   paint13Help: 'Des sens uniques et très peu de peinture.',
   paint14: 'Maître peintre',
   paint14Help: 'Tout ce que tu sais déjà faire.',
+  paint15: 'La rue dorée',
+  paint15Help: 'Elle passe en tout dernier.',
+  paint16: 'Finir au drapeau',
+  paint16Help: 'Où commencer pour arriver là-bas ?',
+  paint17: 'Rouge, bleu, rouge, bleu',
+  paint17Help: 'La peinture change après chaque rue.',
+  paint18: 'La clé du portail',
+  paint18Help: 'Va la chercher pour pouvoir passer.',
+  paint19: 'Le tunnel sous la rivière',
+  paint19Help: 'Deux moitiés de ville et un seul passage.',
+  paint20: 'La planche',
+  paint20Help: 'Une seule fois, tu peux passer sur la peinture fraîche.',
 
   // La bibliothèque baladeuse : pousser les étagères et penser un coup d’avance
   mazeChapter: 'La bibliothèque baladeuse',

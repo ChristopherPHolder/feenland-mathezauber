@@ -1143,30 +1143,40 @@ A game about light (issue #881), after puzzles with a laser and mirrors that exi
 
 With the optional clock the sun goes down. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
 
-### Wet Paint!: 14 levels (`pages/paint/paint-stages.ts`)
+### Wet Paint!: 20 levels (`pages/paint/paint-stages.ts`)
 
-| Level | Topic              | What is new                                                            |
-| ----- | ------------------ | ---------------------------------------------------------------------- |
-| 1     | Every street once  | Four to seven streets, and one of them leads into a trap               |
-| 2     | Every street once  | A dead end: it has to come last                                        |
-| 3     | Every street once  | The way ends where it began                                            |
-| 4     | Where do we start? | The child chooses the corner: two of them work, the others never do    |
-| 5     | Where do we start? | The house of Santa Claus, a fish, a crown, a kite, a boat, a butterfly |
-| 6     | Where do we start? | Ten to thirteen streets                                                |
-| 7     | Special streets    | One-way streets                                                        |
-| 8     | Special streets    | The tank is good for four streets, and there is one shop               |
-| 9     | Special streets    | Two trucks, and neither can do it alone                                |
-| 10    | Plan the town      | One street is missing: which of three has to be built?                 |
-| 11    | Plan the town      | One street is too many: which of three has to be closed?               |
-| 12    | Plan the town      | Islands and bridges, some of them side by side                         |
-| 13    | Special streets    | A small tank and one-way streets                                       |
-| 14    | Plan the town      | A bit of everything                                                    |
+Levels 1–14 keep the ids they were born with, so a card’s place in the game and its id are not always the same number.
+
+| Level | Topic              | What is new                                                                                   |
+| ----- | ------------------ | --------------------------------------------------------------------------------------------- |
+| 1     | Every street once  | Four to seven streets, and one of them leads into a trap                                      |
+| 2     | Every street once  | A dead end: it has to come last                                                               |
+| 3     | Every street once  | The way ends where it began                                                                   |
+| 4     | Every street once  | `paint-15`: the golden street comes last of all, so the way there has to be thought backwards |
+| 5     | Where do we start? | `paint-4`: the child chooses the corner: two of them work, the others never do                |
+| 6     | Where do we start? | `paint-5`: the house of Santa Claus, a fish, a crown, a kite, a boat, a butterfly             |
+| 7     | Where do we start? | `paint-16`: a flag says where to end; only one corner leads there                             |
+| 8     | Where do we start? | `paint-6`: ten to thirteen streets                                                            |
+| 9     | Special streets    | `paint-7`: one-way streets                                                                    |
+| 10    | Special streets    | `paint-17`: red and blue in turn, and every street wants one of them                          |
+| 11    | Special streets    | `paint-8`: the tank is good for four streets, and there is one shop                           |
+| 12    | Special streets    | `paint-18`: a gate that opens only once the key has been fetched                              |
+| 13    | Special streets    | `paint-9`: two trucks, and neither can do it alone                                            |
+| 14    | Special streets    | `paint-13`: a small tank and one-way streets                                                  |
+| 15    | Plan the town      | `paint-10`: one street is missing: which of three has to be built?                            |
+| 16    | Plan the town      | `paint-11`: one street is too many: which of three has to be closed?                          |
+| 17    | Plan the town      | `paint-12`: islands and bridges, some of them side by side                                    |
+| 18    | Plan the town      | `paint-19`: a river, and a tunnel whose two ends count as one corner                          |
+| 19    | Plan the town      | `paint-20`: a town that cannot be done without driving one street twice, and one plank for it |
+| 20    | Plan the town      | `paint-14`: a bit of everything                                                               |
 
 A game about networks (issue #879): every street of a town exactly once. The puzzle is old and belongs to everybody. Children in Germany draw the [house of Santa Claus](https://mathematische-basteleien.de/house.html) without lifting the pencil, and Euler wrote about the bridges of Königsberg in 1736. NRICH has it for ages seven to eleven as [Networks and Nodes](https://nrich.maths.org/1068), with the question "Is there a node we can start at that won't work?". The town, the chameleon, the levels and all rules around them are our own.
 
-- **The rule is to be found, not told.** Where an odd number of streets meet, the way has to begin or end. No text says so. Help writes the number of white streets on every corner, and levels 4, 10 and 11 only make sense to whoever has begun to notice it.
+- **The rule is to be found, not told.** Where an odd number of streets meet, the way has to begin or end. No text says so. Help writes the number of white streets on every corner, and `paint-4`, `paint-10`, `paint-11` and `paint-16` only make sense to whoever has begun to notice it.
 - **Every town can be done, and none by driving anywhere.** `buildTown` walks a way first and draws the town from it. Then it counts how often somebody who drives at random gets stuck, and takes only towns in the range of the level (`paint-stages.spec.ts` checks many seeds).
 - **Looking ahead is worth it.** Going back is free until the truck is stuck, so a child who notices in time still gets the star for that town.
+- **Every special rule matters.** A town with a golden street, a flag, two colours, a gate, a tunnel or a plank is taken only if that rule changes something: without the tunnel or the plank it cannot be done at all, and with the others some ways that would do without the rule fail (`paint-stages.spec.ts`).
+- **A street that has to wait says why** when it is tapped: it is the last one, it wants the other colour, or the key is still lying somewhere. Colours have shapes, too: a circle for red, a diamond for blue.
 - **Exactly one right choice.** Of the three streets to build or to close, one makes the town possible (`paint-stages.spec.ts`).
 - **No help shows the way**, and no hint points at a street or a corner.
 

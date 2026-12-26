@@ -1,3 +1,5 @@
+import type { Step, Town } from './paint-net';
+
 /** The colours of the colouring book: everything is paper and pencil until it has been painted. */
 export const LOOK = {
   paper: '#e9e7e0',
@@ -15,6 +17,13 @@ export const LOOK = {
   ring: '#ff5f8f',
   shop: '#ffc21a',
   works: '#f07c1e',
+  gold: '#ffd34d',
+  star: '#a86a00',
+  river: '#9fd6ee',
+  plank: '#c98f4e',
+  key: '#f0b020',
+  tunnel: '#3f3a56',
+  stone: '#a7a3b6',
 } as const;
 
 /** One truck paints all the colours of the rainbow, street by street. */
@@ -55,3 +64,22 @@ export const HOUSES = [
   ['#d9c6f2', '#e08a2c'],
   ['#c2ebc0', '#c94f7c'],
 ] as const;
+
+/** The streets that want a certain colour: as they are on paper, and their paint and their signs. */
+export const TWO = [
+  { pale: '#ffdad4', paint: '#e8433f', sign: '#a51f1b' },
+  { pale: '#d3e5fb', paint: '#3f8fe8', sign: '#174f92' },
+] as const;
+/** The colour of the paint on this step, the `n`-th of its truck. */
+export const laneOf = (
+  { colors }: Town,
+  { street, truck, over }: Step,
+  n: number,
+  trucks: number,
+): string => (over ? LOOK.plank : colors ? TWO[colors[street]!].paint : paintOf(n, truck, trucks));
+/** What is in the drum after `n` streets. */
+export const drumOf = ({ colors }: Town, n: number, truck: number, trucks: number): string =>
+  colors ? TWO[n % 2 ? 1 : 0].paint : paintOf(n, truck, trucks);
+/** How a street looks before it is painted. */
+export const roadOf = ({ colors, last }: Town, street: number): string =>
+  last === street ? LOOK.gold : colors ? TWO[colors[street]!].pale : LOOK.road;

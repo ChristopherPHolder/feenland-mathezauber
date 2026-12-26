@@ -1,34 +1,54 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { levelsFrom } from '../../core/level-cards';
 
 // The level list is in the start bundle, for the catalog. What the towns of every level are like is
 // in `paint-stages.ts`, which loads with the game.
 
-const CARDS: readonly (readonly [group: MessageKey, example: string])[] = [
-  ['paintAllTopic', '🖌️ 🛣️'],
-  ['paintAllTopic', '🛣️ 🚧'],
-  ['paintAllTopic', '🏠 🔄 🏠'],
-  ['paintStartTopic', '📍 ?'],
-  ['paintStartTopic', '🏠 ✏️'],
-  ['paintStartTopic', '🏙️ 🌈'],
-  ['paintRulesTopic', '➡️ ➡️'],
-  ['paintRulesTopic', '🪣 4'],
-  ['paintRulesTopic', '🚚 🚚'],
-  ['paintPlanTopic', '🛣️ + 1'],
-  ['paintPlanTopic', '🛣️ − 1'],
-  ['paintPlanTopic', '🏝️ 🌉 🏝️'],
-  ['paintRulesTopic', '🪣 ➡️'],
-  ['paintPlanTopic', '👑 🌈'],
-];
-export const TOTAL_STAGES = CARDS.length;
-
 /** The game's levels in the catalog. */
-export const paintLevels: readonly Level[] = CARDS.map(([group, example], index) => ({
-  id: `paint-${index + 1}`,
-  title: `paint${index + 1}` as MessageKey,
-  description: `paint${index + 1}Help` as MessageKey,
-  skills: ['networks'],
-  format: 'wet-paint',
-  group,
-  example,
-}));
+export const paintLevels = levelsFrom(
+  'paint',
+  'wet-paint',
+  [
+    [
+      'paintAllTopic',
+      [
+        [1, '🖌️ 🛣️'],
+        [2, '🛣️ 🚧'],
+        [3, '🏠 🔄 🏠'],
+        [15, '🛣️ 🛣️ ⭐'],
+      ],
+    ],
+    [
+      'paintStartTopic',
+      [
+        [4, '📍 ?'],
+        [5, '🏠 ✏️'],
+        [16, '📍 ? 🏁'],
+        [6, '🏙️ 🌈'],
+      ],
+    ],
+    [
+      'paintRulesTopic',
+      [
+        [7, '➡️ ➡️'],
+        [17, '🔴 🔷 🔴 🔷'],
+        [8, '🪣 4'],
+        [18, '🔑 🚧'],
+        [9, '🚚 🚚'],
+        [13, '🪣 ➡️'],
+      ],
+    ],
+    [
+      'paintPlanTopic',
+      [
+        [10, '🛣️ + 1'],
+        [11, '🛣️ − 1'],
+        [12, '🏝️ 🌉 🏝️'],
+        [19, '🏘️ 🌊 🏘️'],
+        [20, '🛣️ × 2'],
+        [14, '👑 🌈'],
+      ],
+    ],
+  ],
+  () => ['networks'],
+);
+export const TOTAL_STAGES = paintLevels.length;

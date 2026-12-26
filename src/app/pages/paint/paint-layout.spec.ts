@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { cornerAt, drawnTo, oneOf, paintLayout, pointOn, streetAt } from './paint-layout';
-import { openStreets, startOf } from './paint-net';
-import { paintStages } from './paint-stages';
+import { entry, openStreets, startOf } from './paint-net';
+import { paintStage, paintStages } from './paint-stages';
 
 const SIZES = [
   [310, 180],
@@ -38,7 +38,8 @@ describe('the places of a town', () => {
       starts.forEach((from, truck) => {
         for (const n of openStreets(now, truck)) {
           const street = town.streets[n]!;
-          const on = (t: number) => pointOn(at, street, street.a === from ? t : 1 - t);
+          const on = (t: number) =>
+            pointOn(at, street, street.a === entry(town, n, from) ? t : 1 - t);
           const far = on(0.62);
           expect(streetAt(at, now, truck, far.x, far.y)).toBe(n);
           const way = Array.from({ length: 11 }, (_, k) => on(k / 10));
@@ -54,7 +55,7 @@ describe('the places of a town', () => {
   });
 
   it('lays a wide town on its side on an upright screen, but never a house', () => {
-    const [house] = paintStages[4]!.townsOf(seeded(1));
+    const [house] = paintStage('paint-5')!.townsOf(seeded(1));
     for (const [width, height] of SIZES)
       expect(paintLayout(width, height, house!).turned).toBe(false);
     const wide = TOWNS.find(({ cols, rows, upright }) => cols > rows && !upright)!;

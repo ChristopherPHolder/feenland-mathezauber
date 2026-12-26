@@ -1,9 +1,10 @@
 import {
-  allPainted,
   drive,
+  isDone,
   isPainted,
   isStuck,
   isThere,
+  mouths,
   openStreets,
   type Standing,
   startOf,
@@ -58,7 +59,7 @@ export function paint(play: PaintPlay, street: number): Outcome {
   if (truck === undefined) return { play, result: 'none' };
   const now = drive(play, truck, street);
   const moved: PaintPlay = { ...play, ...now, turn: truck };
-  if (allPainted(moved)) return { play: { ...moved, solved: true }, result: 'done' };
+  if (isDone(moved)) return { play: { ...moved, solved: true }, result: 'done' };
   return isStuck(moved)
     ? { play: { ...moved, stuck: true, stucks: play.stucks + 1 }, result: 'stuck' }
     : { play: moved, result: 'on' };
@@ -70,14 +71,13 @@ export const turnTo = (play: PaintPlay, truck: number): PaintPlay =>
 export function back(play: PaintPlay): PaintPlay {
   if (play.solved) return play;
   const last = play.trail.at(-1);
-  if (last)
-    return {
-      ...play,
-      stuck: false,
-      turn: last.truck,
-      trail: play.trail.slice(0, -1),
-      at: play.at.map((at, n) => (n === last.truck ? last.from : at)),
-    };
+  if (last) {
+    const trail = play.trail.slice(0, -1);
+    // Not always where the last street began: that may be the other end of a tunnel.
+    const stood = trail.filter(({ truck }) => truck === last.truck).at(-1)?.to ?? play.town.starts[last.truck]; // prettier-ignore
+    const at = play.at.map((at, n) => (n === last.truck ? (stood ?? last.from) : at));
+    return { ...play, stuck: false, turn: last.truck, trail, at };
+  }
   if (play.town.starts.some((start, n) => start !== play.at[n]))
     return { ...play, at: play.town.starts };
   return play.chosen === null ? play : { ...play, chosen: null };
@@ -90,12 +90,14 @@ export const canGoBack = (play: PaintPlay): boolean => back(play) !== play;
 /** Something to go on with: how many white streets meet at every corner. Never the way. */
 export const helpFor = (play: PaintPlay): PaintPlay => ({ ...play, helped: true });
 export const whiteAt = (play: PaintPlay): readonly number[] =>
-  play.town.corners.map(
-    (_, corner) =>
-      play.town.streets.filter(
-        ({ a, b }, n) => (a === corner || b === corner) && isThere(play, n) && !isPainted(play, n),
-      ).length,
-  );
+  play.town.corners.map((_, corner) => {
+    // Both ends of a tunnel are one corner.
+    const here = mouths(play.town, corner);
+    return play.town.streets.filter(
+      ({ a, b }, n) =>
+        (here.includes(a) || here.includes(b)) && isThere(play, n) && !isPainted(play, n),
+    ).length;
+  });
 
 // ---- Points, stars and the clock -------------------------------------------------------------------------
 
@@ -121,7 +123,11 @@ export const parsePaintPace = (value: unknown): PaintPace =>
   PAINT_PACES.find(({ id }) => id === value)?.id ?? 'off';
 
 /** The seconds a town needs at the normal pace: a look round, and then every street with a try or two. */
-const usual = ({ streets, choice, tank, starts }: Town): number =>
-  10 + streets.length * 4 + (choice ? 14 : 0) + (tank ? 10 : 0) + (starts.length > 1 ? 8 : 0);
+const usual = ({ streets, choice, tank, starts, colors, planks }: Town): number =>
+  10 +
+  streets.length * 4 +
+  (choice || planks ? 14 : 0) +
+  (tank || colors ? 10 : 0) +
+  (starts.length > 1 ? 8 : 0);
 export const townSeconds = (pace: PaintPace, town: Town): number =>
   Math.round((PAINT_PACES.find(({ id }) => id === pace)!.share * usual(town)) / 5) * 5;

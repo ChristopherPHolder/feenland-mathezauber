@@ -16,6 +16,12 @@ export const POTS = [
   '#1fb5a8',
   '#f4f6fa',
   '#e3ad3f',
+  '#ffb089',
+  '#2c6b3c',
+  '#5e2a80',
+  '#b9e34a',
+  '#25232f',
+  '#bdf0df',
 ] as const;
 /** The truck as it comes from the shop. */
 export const PLAIN = POTS[0];

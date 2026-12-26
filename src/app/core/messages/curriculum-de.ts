@@ -2138,6 +2138,18 @@ export const curriculumDe: CurriculumMessages = {
   paint13Help: 'Einbahnstraßen, und nur wenig Farbe.',
   paint14: 'Malermeister',
   paint14Help: 'Alles, was du schon kannst.',
+  paint15: 'Die goldene Straße',
+  paint15Help: 'Sie kommt ganz zum Schluss.',
+  paint16: 'Ziel ist die Fahne',
+  paint16Help: 'Wo fährst du los, um dort anzukommen?',
+  paint17: 'Rot, blau, rot, blau',
+  paint17Help: 'Nach jeder Straße wechselt die Farbe.',
+  paint18: 'Der Schlüssel zum Tor',
+  paint18Help: 'Hol ihn, sonst kommst du nicht durch.',
+  paint19: 'Der Tunnel unter dem Fluss',
+  paint19Help: 'Zwei halbe Städte und ein Weg hindurch.',
+  paint20: 'Das Brett',
+  paint20Help: 'Einmal darfst du über nasse Farbe.',
 
   // Die wandernde Bibliothek: Regale verschieben und einen Zug vorausdenken
   mazeChapter: 'Die wandernde Bibliothek',

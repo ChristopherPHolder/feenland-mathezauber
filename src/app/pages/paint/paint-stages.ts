@@ -1,13 +1,27 @@
 import { shuffle } from '../../core/random';
-import { TOTAL_STAGES } from './paint-levels';
+import { TOTAL_STAGES, paintLevels } from './paint-levels';
 import type { Town } from './paint-net';
 import { buildTown, FIGURES, type TownPlan } from './paint-towns';
 
 /** Which film shows how it is played. */
-export type FilmKind = 'all' | 'start' | 'arrows' | 'tank' | 'trucks' | 'build' | 'close' | 'lake';
+export type FilmKind =
+  | 'all'
+  | 'start'
+  | 'arrows'
+  | 'tank'
+  | 'trucks'
+  | 'build'
+  | 'close'
+  | 'lake'
+  | 'last'
+  | 'goal'
+  | 'colors'
+  | 'key'
+  | 'tunnel'
+  | 'plank';
 
 export interface PaintStage {
-  /** Counted from 1. */
+  /** The number of the level. It stays, wherever the level stands in the game. */
   readonly stage: number;
   readonly film: FilmKind;
   readonly townsOf: (random: () => number) => readonly Town[];
@@ -32,7 +46,14 @@ const two = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...B
 const build = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...SQUARE, streets, slanted: true, choice: 'build', traps: [0.6, 1], ...more }); // prettier-ignore
 const close = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...build(streets, more), choice: 'close' }); // prettier-ignore
 const lake = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...SMALL, streets, free: true, lake: true, traps: [0.5, 0.97], ...more }); // prettier-ignore
+const last = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...SQUARE, streets, slanted: true, last: true, traps: [0.25, 0.97], ...more }); // prettier-ignore
+const goal = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...free(streets, more), goal: true, traps: [0.5, 1] }); // prettier-ignore
+const colors = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...SQUARE, streets, slanted: true, colors: true, traps: [0.3, 0.97], ...more }); // prettier-ignore
+const gate = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...SQUARE, streets, slanted: true, gate: true, traps: [0.45, 0.97], ...more }); // prettier-ignore
+const tunnel = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...BIG, streets, slanted: true, tunnel: true, traps: [0.4, 0.97], ...more }); // prettier-ignore
+const plank = (streets: number, more: Partial<TownPlan> = {}): TownPlan => ({ ...SQUARE, streets, slanted: true, plank: true, traps: [0.5, 0.98], ...more }); // prettier-ignore
 
+/** The levels by their numbers. The catalog says in which order they are played. */
 const STAGES: readonly Omit<PaintStage, 'stage'>[] = [
   {
     film: 'all',
@@ -77,12 +98,32 @@ const STAGES: readonly Omit<PaintStage, 'stage'>[] = [
       lake(11, { ...SQUARE, traps: [0.6, 0.99] }),
     ),
   },
+  // 15: the golden street
+  {
+    film: 'last',
+    townsOf: plans(
+      last(6),
+      last(7),
+      last(9, { ...BIG, round: true, traps: [0.2, 0.97] }),
+      last(10, BIG),
+    ),
+  },
+  // 16: the flag. Where the way comes round, the flag is the start, too.
+  { film: 'goal', townsOf: plans(goal(6), goal(7), goal(8, { round: true }), goal(9)) },
+  // 17: two colours in turn
+  { film: 'colors', townsOf: plans(colors(6), colors(7), colors(8), colors(9)) },
+  // 18: the key and the gate
+  { film: 'key', townsOf: plans(gate(6), gate(7), gate(8), gate(10, BIG)) },
+  // 19: the tunnel
+  { film: 'tunnel', townsOf: plans(tunnel(7, WIDE), tunnel(8), tunnel(9), tunnel(11)) },
+  // 20: the plank
+  { film: 'plank', townsOf: plans(plank(6), plank(7), plank(8), plank(9)) },
 ];
+if (STAGES.length !== TOTAL_STAGES) throw new Error('A level without towns');
 
-export const paintStages: readonly PaintStage[] = STAGES.map((stage, n) => ({
-  ...stage,
-  stage: n + 1,
-}));
+export const paintStages: readonly PaintStage[] = paintLevels.map(({ id }) => {
+  const stage = Number(id.slice('paint-'.length));
+  return { ...STAGES[stage - 1]!, stage };
+});
 export const paintStage = (id: string | null | undefined): PaintStage | undefined =>
   paintStages.find(({ stage }) => id === `paint-${stage}`);
-if (paintStages.length !== TOTAL_STAGES) throw new Error('A level without towns');

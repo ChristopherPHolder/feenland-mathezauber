@@ -2109,6 +2109,18 @@ export const curriculumEn = {
   paint13Help: 'One-way streets, and only a little paint.',
   paint14: 'Master painter',
   paint14Help: 'Everything you can do by now.',
+  paint15: 'The golden street',
+  paint15Help: 'It comes last of all.',
+  paint16: 'Finish at the flag',
+  paint16Help: 'Where do you start to end up there?',
+  paint17: 'Red, blue, red, blue',
+  paint17Help: 'The paint changes after every street.',
+  paint18: 'The key to the gate',
+  paint18Help: 'Fetch it before you can drive through.',
+  paint19: 'The tunnel under the river',
+  paint19Help: 'Two halves of a town, and one way through.',
+  paint20: 'The plank',
+  paint20Help: 'Just once, you may cross wet paint.',
 
   // The Wandering Library: push the shelves and think a move ahead
   mazeChapter: 'The Wandering Library',

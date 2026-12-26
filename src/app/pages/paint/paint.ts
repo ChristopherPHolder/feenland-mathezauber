@@ -65,7 +65,23 @@ import { cornerAt, drawnTo, ON_TRUCK, oneOf, paintLayout, pointOn, streetAt } fr
 import { TOTAL_STAGES } from './paint-levels';
 import { type PaintMessageKey, paintText } from './paint-messages';
 import { PAINT_MUSIC } from './paint-music';
-import { isPainted, openStreets, otherEnd, paintLeft, type Point, type Town, whiteStreets } from './paint-net'; // prettier-ignore
+import {
+  allPainted,
+  colorNow,
+  entry,
+  goesTo,
+  hasKey,
+  isPainted,
+  mouths,
+  openStreets,
+  otherEnd,
+  paintLeft,
+  planksLeft,
+  type Point,
+  type Town,
+  waits,
+  whiteStreets,
+} from './paint-net';
 import { PLAIN, potBits, potOf } from './paint-pots';
 import { PaintScene } from './paint-scene';
 import { PaintScores } from './paint-scores';
@@ -107,6 +123,9 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 1],
   ArrowUp: [0, -1],
 };
+
+/** What is said when somebody taps a street that has to wait. */
+const WAITS = { last: 'askLast', color: 'otherColor', gate: 'gateShut' } as const;
 
 let numbers = 0;
 
@@ -151,15 +170,16 @@ export class WetPaint {
   protected readonly stage = computed(
     () => paintStage(this.params()?.get('id')) ?? paintStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `paint-${this.position()}`);
-  protected readonly levelLinks = paintStages.map(({ stage }) => ({
+  /** The number of the level, which its pot has, too; and its place in the game. */
+  protected readonly level = computed(() => this.stage().stage);
+  protected readonly position = computed(() => paintStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `paint-${this.level()}`);
+  protected readonly levelLinks = paintStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `paint-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `paint-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -260,17 +280,36 @@ export class WetPaint {
     const left = paintLeft(play, play.turn);
     return { left, all: Array.from({ length: tank }, (_, n) => n < left) };
   });
+  /** The next of the two colours, where the paint changes after every street. */
+  protected readonly color = computed(() => {
+    const play = this.play();
+    return play.town.colors && !play.solved ? colorNow(play) : null;
+  });
+  protected readonly planks = computed(() => {
+    const play = this.play();
+    return play.town.planks ? planksLeft(play) : null;
+  });
+  protected readonly key = computed(() => {
+    const play = this.play();
+    return play.town.gate ? hasKey(play) : null;
+  });
   protected readonly canBack = computed(() => !this.locked() && canGoBack(this.play()));
   /** What stands on the desk. */
   protected readonly note = computed((): string => {
     const { phase, said, play } = this.round();
     if (phase === 'party') return this.t('statusParty');
     if (phase === 'glad' || play.solved) return this.t('right');
-    if (play.stuck) return this.t('stuck');
+    if (play.stuck) return this.t(allPainted(play) ? 'notFlag' : 'stuck');
     if (said) return said;
     if (picksStreet(play)) return this.t(play.town.choice!.kind === 'build' ? 'askBuild' : 'askClose'); // prettier-ignore
-    if (picksStart(play)) return this.t('askStart');
-    if (!play.trail.length) return this.t(play.at.length > 1 ? 'askTrucks' : 'askGo');
+    const { goal, last, colors, gate, tunnel, planks } = play.town;
+    if (picksStart(play)) return this.t(goal === undefined ? 'askStart' : 'askFlag');
+    if (!play.trail.length) {
+      const rules = [play.at.length > 1 && 'askTrucks', last !== undefined && 'askLast', colors && 'askColors', gate && 'askKey', tunnel && 'askTunnel', planks && 'askPlank'] as const; // prettier-ignore
+      return this.t(rules.find((rule) => !!rule) || 'askGo');
+    }
+    if (planks && openStreets(play, play.turn).every((n) => isPainted(play, n)))
+      return this.t('plankNow');
     return this.t('status', { n: whiteStreets(play).length });
   });
 
@@ -296,15 +335,19 @@ export class WetPaint {
     }
     if (picksStart(play))
       return at.corners.map((corner, n) => ({ key: `start ${n}`, label: this.t('startAt', { n: n + 1 }), ...corner, go: () => this.stand(n) })); // prettier-ignore
-    const from = play.at[turn]!;
     const moves = play.stuck ? [] : openStreets(play, turn);
-    const ends = moves.map((n) => otherEnd(town.streets[n]!, from));
+    const ends = moves.map((n) => goesTo(play, turn, n));
     return [
       ...moves.map((n, k) => {
         const to = ends[k]!;
         const twins = ends.filter((one) => one === to).length > 1;
         const way = ends.slice(0, k + 1).filter((one) => one === to).length;
-        const label = twins ? this.t('driveWay', { n: to + 1, k: way }) : this.t('driveTo', { n: to + 1 }); // prettier-ignore
+        const name: PaintMessageKey = isPainted(play, n)
+          ? 'plankTo'
+          : twins
+            ? 'driveWay'
+            : 'driveTo';
+        const label = this.t(name, twins ? { n: to + 1, k: way } : { n: to + 1 });
         const place = twins ? middle(n, 0.5) : at.corners[to]!;
         return { key: `street ${n}`, label, ...place, go: () => this.drive(n) };
       }),
@@ -521,14 +564,19 @@ export class WetPaint {
     this.armIdle();
     const from = play.at[play.turn];
     if (corner === null || from === null || from === undefined || corner === from || play.stuck) return; // prettier-ignore
-    const between = play.town.streets.flatMap(({ a, b }, n) => ((a === from && b === corner) || (b === from && a === corner) ? [n] : [])); // prettier-ignore
+    const here = mouths(play.town, from);
+    const between = play.town.streets.flatMap(({ a, b }, n) => ((here.includes(a) && b === corner) || (here.includes(b) && a === corner) ? [n] : [])); // prettier-ignore
+    const white = between.find((n) => !isPainted(play, n));
+    const wait = white === undefined ? null : waits(play, white);
     const said: PaintMessageKey = !between.length
       ? 'notThere'
-      : between.every((n) => isPainted(play, n))
+      : white === undefined
         ? 'wetPaint'
         : paintLeft(play, play.turn) < 1
           ? 'tankEmpty'
-          : 'oneWay';
+          : wait
+            ? WAITS[wait]
+            : 'oneWay';
     this.patch({ said: this.t(said) });
   }
   private stand(corner: number) {
@@ -556,8 +604,9 @@ export class WetPaint {
     if (result === 'none') return this.sounds.play('nothing');
     this.sounds.play('roll', play.trail.length - 1);
     const last = play.trail.at(-1)!;
-    if (play.town.shops.includes(last.to)) this.sounds.play('fill');
-    this.patch({ play, said: null });
+    const got = hasKey(play) && !hasKey(this.play());
+    if (got || play.town.shops.includes(last.to)) this.sounds.play('fill');
+    this.patch({ play, said: got ? this.t('keyGot') : null });
     this.armIdle();
     if (result === 'stuck') this.sounds.play('stuck');
     if (result === 'done') this.solved(play);
@@ -649,7 +698,7 @@ export class WetPaint {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.level(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new pot.
@@ -675,12 +724,16 @@ export class WetPaint {
     const from = play.at[play.turn];
     if (arrow && !this.locked() && from !== null && from !== undefined && !picksStreet(play)) {
       const { corners } = this.layout();
+      const { town } = play;
       let best: number | null = null;
       let least = 0.75;
       for (const n of openStreets(play, play.turn)) {
-        const to = corners[otherEnd(play.town.streets[n]!, from)]!;
-        const [dx, dy] = [to.x - corners[from]!.x, to.y - corners[from]!.y];
-        const same = (dx * arrow[0] + dy * arrow[1]) / Math.hypot(dx, dy);
+        // Out of a tunnel the way begins at its other end.
+        const start = entry(town, n, from)!;
+        const to = corners[otherEnd(town.streets[n]!, start)]!;
+        const [dx, dy] = [to.x - corners[start]!.x, to.y - corners[start]!.y];
+        const plank = isPainted(play, n) ? 0.2 : 0;
+        const same = (dx * arrow[0] + dy * arrow[1]) / Math.hypot(dx, dy) - plank;
         if (same > least) [best, least] = [n, same];
       }
       event.preventDefault();
@@ -711,17 +764,18 @@ export class WetPaint {
   /** The pot of every level, or its number. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return paintStages.map(({ stage }) => {
+    return paintStages.map(({ stage }, n) => {
       const mine = found.includes(stage);
       return {
         stage,
+        position: n + 1,
         mine,
         bits: potBits(stage),
-        label: this.t(mine ? 'albumMine' : 'albumFree', { n: stage, name: this.name(stage) }),
+        label: this.t(mine ? 'albumMine' : 'albumFree', { n: n + 1, name: this.name(stage) }),
       };
     });
   });
-  protected readonly wonPot = computed(() => potBits(this.position()));
+  protected readonly wonPot = computed(() => potBits(this.level()));
   /** The pot that has just been tapped. */
   protected readonly openCard = linkedSignal<number | null>(() => {
     this.stage();

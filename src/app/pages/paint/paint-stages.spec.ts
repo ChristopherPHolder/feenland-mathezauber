@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { paintLayout, plotsOf } from './paint-layout';
-import { canBeDone, isThere, startOf, type Town, trapShare } from './paint-net';
+import {
+  allPainted,
+  canBeDone,
+  drift,
+  isDone,
+  isThere,
+  meeting,
+  solve,
+  startOf,
+  type Town,
+  trapShare,
+} from './paint-net';
 import { paintStage, paintStages } from './paint-stages';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -61,6 +72,75 @@ describe('the towns of Wet Paint!', () => {
     for (const town of townsOf(9))
       for (const start of town.starts)
         expect(canBeDone(startOf({ ...town, starts: [start] }))).toBe(false);
+  });
+
+  it('ends with the golden street, and it could be painted too early', () => {
+    for (const town of townsOf(15)) {
+      const { trail } = solve(startOf(town))!;
+      expect(trail.at(-1)!.street).toBe(town.last);
+      const plain = { ...town, last: undefined };
+      const ends = Array.from({ length: 200 }, (_, n) => drift(plain, seeded(n))).filter(isDone);
+      expect(ends.some((one) => one.trail.at(-1)!.street !== town.last)).toBe(true);
+    }
+  });
+
+  it('has a flag that only one corner leads to', () => {
+    const towns = townsOf(16);
+    for (const town of towns) {
+      expect(goodStarts(town)).toHaveLength(1);
+      expect(solve(startOf(town))!.at).toEqual([town.goal]);
+    }
+    // Sometimes that is the flag itself, but not always.
+    const home = towns.filter((town) => goodStarts(town)[0] === town.goal).length;
+    expect(home).toBeGreaterThan(0);
+    expect(home).toBeLessThan(towns.length);
+  });
+
+  it('paints in two colours, always one after the other', () => {
+    for (const town of townsOf(17)) {
+      const { trail } = solve(startOf(town))!;
+      trail.forEach(({ street }, n) => expect(town.colors![street]).toBe(n % 2));
+      // Without the colours somebody would have been done another way.
+      const { colors } = town;
+      const plain = { ...town, colors: undefined };
+      const others = Array.from({ length: 200 }, (_, n) => drift(plain, seeded(n))).filter(isDone);
+      expect(others.some((one) => one.trail.some(({ street }, n) => colors![street] !== n % 2))).toBe(true); // prettier-ignore
+    }
+  });
+
+  it('fetches the key before it goes through the gate', () => {
+    for (const town of townsOf(18)) {
+      const { key, street } = town.gate!;
+      expect(town.starts).not.toContain(key);
+      const { trail } = solve(startOf(town))!;
+      const got = trail.findIndex(({ to }) => to === key);
+      expect(got).toBeGreaterThanOrEqual(0);
+      expect(trail.findIndex((step) => step.street === street)).toBeGreaterThan(got);
+    }
+  });
+
+  it('has two halves that only the tunnel joins', () => {
+    for (const town of townsOf(19)) {
+      const { tunnel } = town;
+      const west = (corner: number) => town.corners[corner]!.x < town.river!;
+      for (const { a, b } of town.streets) expect(west(a)).toBe(west(b));
+      expect(west(tunnel![0])).toBe(true);
+      expect(west(tunnel![1])).toBe(false);
+      expect(canBeDone(startOf({ ...town, tunnel: undefined }))).toBe(false);
+    }
+  });
+
+  it('needs the plank, and one is enough', () => {
+    for (const town of townsOf(20)) {
+      expect(town.planks).toBe(1);
+      expect(canBeDone(startOf({ ...town, planks: 0 }))).toBe(false);
+      const done = solve(startOf(town))!;
+      expect(allPainted(done)).toBe(true);
+      expect(done.trail.filter(({ over }) => over)).toHaveLength(1);
+      // Four odd corners, or two with the wrong start: that is why one street is driven twice.
+      const odd = meeting(town.streets, town.corners.length).filter((n) => n % 2).length;
+      expect([2, 4]).toContain(odd);
+    }
   });
 
   it('never lets a house stand in the street or before it', () => {

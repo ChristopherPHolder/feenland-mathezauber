@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, Vector3 } from 'three';
+import { BoxGeometry, CylinderGeometry, Group, Mesh, TorusGeometry, Vector3 } from 'three';
 import type { Kit } from '../../shared/three/toy-kit';
 import type { Plot } from './paint-layout';
 import { HOUSES, LOOK } from './paint-look';
@@ -83,5 +83,63 @@ export function buildCone(kit: Kit): Group {
   all.add(kit.rod(orange, v(0, 0.02, 0), v(0, 0.08, 0), 0.058, 0.044));
   all.add(kit.rod(kit.mat('#ffffff'), v(0, 0.08, 0), v(0, 0.13, 0), 0.044, 0.03));
   all.add(kit.rod(orange, v(0, 0.13, 0), v(0, 0.2, 0), 0.03, 0.012));
+  return all;
+}
+
+/** The end of the way: a chequered flag beside its corner. */
+export function buildFlag(kit: Kit): Group {
+  const all = new Group();
+  const [dark, light] = [kit.mat('#2b2942'), kit.mat('#ffffff')];
+  all.add(kit.can(dark, 0.23, 0.02, 0, 0.01, 0), kit.can(light, 0.17, 0.024, 0, 0.012, 0));
+  all.add(kit.rod(dark, v(0.2, 0, -0.1), v(0.2, 0.62, -0.1), 0.017));
+  all.add(kit.blob(kit.mat(LOOK.shop), 0.032, 0.032, 0.032, 0.2, 0.64, -0.1));
+  for (let n = 0; n < 12; n++) {
+    const [col, row] = [n % 4, Math.floor(n / 4)];
+    const patch = new Mesh(new BoxGeometry(0.085, 0.085, 0.02), (col + row) % 2 ? light : dark);
+    patch.position.set(0.26 + col * 0.085, 0.56 - row * 0.085, -0.1 + Math.sin(col * 1.4) * 0.02);
+    all.add(patch);
+  }
+  return all;
+}
+/** The key to the gate, golden, about a third of a unit long. */
+export function buildKey(kit: Kit): Group {
+  const all = new Group();
+  const gold = kit.mat(LOOK.key, { roughness: 0.35 });
+  const bow = new Mesh(new TorusGeometry(0.075, 0.026, 8, 20), gold);
+  bow.position.x = -0.13;
+  all.add(bow, kit.rod(gold, v(-0.055, 0, 0), v(0.2, 0, 0), 0.024));
+  for (const x of [0.11, 0.18]) all.add(kit.rod(gold, v(x, 0, 0), v(x, -0.085, 0), 0.022));
+  return all;
+}
+/** The two posts of the gate; the bar between them is another part, because it goes up. */
+export function buildPosts(kit: Kit): Group {
+  const all = new Group();
+  for (const z of [-0.18, 0.18]) {
+    all.add(kit.rod(kit.mat(LOOK.ink), v(0, 0, z), v(0, 0.2, z), 0.032));
+    all.add(kit.blob(kit.mat(LOOK.shop), 0.04, 0.04, 0.04, 0, 0.21, z));
+  }
+  return all;
+}
+/** A striped bar as long as the gate is wide. It turns around its beginning. */
+export function buildBar(kit: Kit): Group {
+  const all = new Group();
+  for (let n = 0; n < 6; n++) {
+    const part = new Mesh(
+      new BoxGeometry(0.045, 0.055, 0.06),
+      kit.mat(n % 2 ? '#ffffff' : '#d8302a'),
+    );
+    part.position.z = 0.03 + n * 0.06;
+    all.add(part);
+  }
+  return all;
+}
+/** One end of the tunnel: a round hole in the ground under an arch of stone. */
+export function buildMouth(kit: Kit): Group {
+  const all = new Group();
+  all.add(kit.can(kit.mat(LOOK.stone), 0.245, 0.02, 0, 0.01, 0));
+  all.add(kit.can(kit.mat(LOOK.tunnel), 0.185, 0.024, 0, 0.012, 0));
+  const arch = new Mesh(new TorusGeometry(0.2, 0.05, 8, 18, Math.PI), kit.mat(LOOK.stone));
+  arch.position.set(0, 0.02, -0.12);
+  all.add(arch);
   return all;
 }

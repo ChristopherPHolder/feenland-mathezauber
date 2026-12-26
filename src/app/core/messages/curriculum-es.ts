@@ -2126,6 +2126,18 @@ export const curriculumEs: CurriculumMessages = {
   paint13Help: 'Sentido único y muy poca pintura.',
   paint14: 'Maestro pintor',
   paint14Help: 'Todo lo que ya sabes hacer.',
+  paint15: 'La calle dorada',
+  paint15Help: 'Va la última de todas.',
+  paint16: 'La meta es la bandera',
+  paint16Help: '¿Dónde empiezas para acabar allí?',
+  paint17: 'Rojo, azul, rojo, azul',
+  paint17Help: 'La pintura cambia después de cada calle.',
+  paint18: 'La llave de la puerta',
+  paint18Help: 'Búscala antes de poder pasar.',
+  paint19: 'El túnel bajo el río',
+  paint19Help: 'Dos mitades de una ciudad y un solo paso.',
+  paint20: 'La tabla',
+  paint20Help: 'Una sola vez puedes pasar por la pintura fresca.',
 
   // La biblioteca andante: mover estanterías y pensar una jugada por delante
   mazeChapter: 'La biblioteca andante',
