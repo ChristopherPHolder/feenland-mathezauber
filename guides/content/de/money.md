@@ -46,6 +46,6 @@ Wer die [verliebten Zahlen](guide:make-ten) kann, hat hier einen großen Vorspru
 
 ## Spiel: Der Feenmarkt
 
-Auf dem [Feenmarkt](play:/adventure/market-1) hat der Otter Olli seinen kleinen Laden in einem hohlen Baum. Sechzehn Level in sieben Themen führen von 1- und 2-€-Münzen bis zum Rückgeld von 20 €. Dazwischen steht dein Kind selbst an der Kasse, plant ein Fest und spart im Wunschglas. Am Ende kommen die Cent dazu: Preis 1,40 €, im Beutel 1 € und 4 c. Reicht das?
+Auf dem [Feenmarkt](play:/adventure/market-1) hat der Otter Olli seinen kleinen Laden in einem hohlen Baum. Zwanzig Level in sieben Themen führen von 1- und 2-€-Münzen bis zum Rückgeld von 20 €. Dazwischen steht dein Kind selbst an der Kasse, plant ein Fest und spart im Wunschglas. Am Ende kommen die Cent dazu: Preis 1,40 €, im Beutel 1 € und 4 c. Reicht das?
 
 Liegt zu wenig auf dem Tresen, sagt Olli, dass er noch etwas braucht, aber nicht wie viel.

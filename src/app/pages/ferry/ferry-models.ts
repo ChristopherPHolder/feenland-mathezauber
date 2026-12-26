@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   type BufferGeometry,
   CanvasTexture,
   Color,
@@ -106,7 +107,10 @@ export class Flock {
 /** Somebody special: a penguin with what it is known by. */
 export function makePassenger(kit: Kit, who: PassengerId, scarf: string): Mesh {
   return kit.bake(`passenger-${who}`, () => {
-    const body = penguinParts(kit, who === 'grandma' ? '#5b6787' : '#33406b');
+    const body = penguinParts(
+      kit,
+      who === 'grandma' ? '#5b6787' : who === 'chick' ? '#a7b1c4' : '#33406b',
+    );
     const own = scarfParts(kit);
     own.traverse((part) => {
       if (part instanceof Mesh) part.material = kit.mat(scarf);
@@ -242,14 +246,108 @@ export function makePassenger(kit: Kit, who: PassengerId, scarf: string): Mesh {
         add(ball('#dfe5ee', 0.15), 0, 1.3, -0.05);
         for (const side of [-1, 1]) add(ring('#a34a78', 0.105, 0.02), side * 0.115, 0.965, 0.34);
         break;
+      case 'firefighter': {
+        add(ball('#d8342b', 0.32, 0.25, 0.32), 0, 1.13, -0.02);
+        add(ball('#b32620', 0.43, 0.05, 0.43), 0, 1.1, -0.03, 0).rotation.x = -0.12;
+        add(ball('#b32620', 0.05, 0.27, 0.32), 0, 1.15, -0.02);
+        add(ball('#ffd23f', 0.11, 0.12, 0.05), 0, 1.23, 0.27);
+        add(can('#ffd23f', 0.05, 0.22, 0.085), 0.5, 0.86, 0.2, -0.3);
+        add(can('#d8342b', 0.04, 0.5), 0.45, 0.52, 0.18, 0.12);
+        break;
+      }
+      case 'knight':
+        add(ball('#c3cedd', 0.33, 0.24, 0.32), 0, 1.12, -0.04);
+        add(can('#9fadc2', 0.325, 0.08), 0, 1.09, -0.01);
+        for (const side of [-1, 1]) add(ball('#c3cedd', 0.07, 0.2, 0.2), side * 0.28, 0.93, 0.05);
+        add(ball('#e8556d', 0.07, 0.2, 0.2), 0, 1.43, -0.08);
+        add(ball('#ffffff', 0.25, 0.29, 0.05), 0.46, 0.45, 0.24);
+        add(ball('#4f8fe6', 0.21, 0.25, 0.06), 0.46, 0.45, 0.25);
+        add(ball('#ffd23f', 0.035, 0.17, 0.07), 0.46, 0.45, 0.26);
+        add(ball('#ffd23f', 0.13, 0.035, 0.07), 0.46, 0.49, 0.26);
+        break;
+      case 'drummer': {
+        add(can('#c23a6a', 0.25, 0.32), 0, 1.29);
+        add(can('#ffd23f', 0.262, 0.06), 0, 1.15);
+        add(can('#ffd23f', 0.262, 0.04), 0, 1.44);
+        add(ball('#ffffff', 0.07, 0.17, 0.07), 0, 1.58, 0.1);
+        add(can('#e2574c', 0.27, 0.26), 0, 0.38, 0.42);
+        add(can('#fff7e6', 0.28, 0.04), 0, 0.52, 0.42);
+        add(can('#ffd23f', 0.28, 0.04), 0, 0.26, 0.42);
+        for (const side of [-1, 1])
+          add(can('#a87b4a', 0.028, 0.42), side * 0.28, 0.68, 0.46, side * -0.95);
+        break;
+      }
+      case 'postie':
+        add(can('#ffc531', 0.27, 0.17, 0.29), 0, 1.2);
+        add(can('#26304d', 0.295, 0.06), 0, 1.11);
+        add(ball('#26304d', 0.24, 0.035, 0.18), 0, 1.09, 0.2);
+        add(ball('#ffffff', 0.27, 0.19, 0.03), 0.42, 0.46, 0.3);
+        add(ball('#8b98ad', 0.2, 0.018, 0.035), 0.34, 0.51, 0.31, -0.6);
+        add(ball('#8b98ad', 0.2, 0.018, 0.035), 0.5, 0.51, 0.31, 0.6);
+        add(ball('#e8556d', 0.05), 0.42, 0.44, 0.33);
+        break;
+      case 'beekeeper': {
+        add(can('#f3dfa4', 0.46, 0.045), 0, 1.13);
+        add(can('#f3dfa4', 0.22, 0.2, 0.25), 0, 1.24);
+        add(can('#a87b4a', 0.262, 0.06), 0, 1.17);
+        for (let n = 0; n < 9; n++) {
+          const angle = (n / 9) * Math.PI * 2 + 0.17;
+          add(can('#fff7e0', 0.014, 0.42), Math.cos(angle) * 0.39, 0.92, Math.sin(angle) * 0.39);
+        }
+        const hem = add(ring('#fff7e0', 0.39, 0.03), 0, 0.72);
+        hem.rotation.x = Math.PI / 2;
+        add(ball('#ffd23f', 0.12, 0.09, 0.09), 0.5, 1.36, 0.12);
+        add(ball('#26304d', 0.025, 0.095, 0.095), 0.5, 1.36, 0.12);
+        add(ball('#d9f3ff', 0.06, 0.11, 0.03), 0.48, 1.48, 0.1, 0.3);
+        break;
+      }
+      case 'chick':
+        for (const side of [-1, 0, 1])
+          add(ball('#c6cedb', 0.03, 0.12, 0.03), side * 0.07, 1.25, 0, side * -0.4);
+        for (const side of [-1, 1]) add(ball('#f7a8cc', 0.05, 0.035, 0.03), side * 0.2, 0.86, 0.25);
+        add(can('#fff3d8', 0.46, 0.34, 0.32), 0, 0.2);
+        for (let n = 0; n < 10; n++) {
+          const angle = (n / 10) * Math.PI * 2;
+          add(cone('#fff3d8', 0.14, 0.2, 5), Math.cos(angle) * 0.41, 0.45, Math.sin(angle) * 0.41);
+        }
+        break;
     }
     return lean(body);
   });
 }
 
+/** A crate of fish: it stands on a seat, so nobody sits there. */
+function fishCrate(kit: Kit, x: number, y: number, z: number): Group {
+  const crate = new Group();
+  const wood = kit.mat('#b9824c');
+  const dark = kit.mat('#7d532c');
+  const box = (material: MeshStandardMaterial, size: readonly number[], at: readonly number[]) => {
+    const mesh = new Mesh(new BoxGeometry(size[0], size[1], size[2]), material);
+    mesh.position.set(at[0]!, at[1]!, at[2]!);
+    crate.add(mesh);
+  };
+  box(wood, [0.74, 0.5, 0.74], [0, 0.25, 0]);
+  for (const side of [-1, 1]) {
+    box(dark, [0.09, 0.54, 0.8], [side * 0.35, 0.27, 0]);
+    box(dark, [0.8, 0.07, 0.78], [0, 0.25 + side * 0.17, 0.01]);
+  }
+  box(kit.mat('#dff1fb'), [0.6, 0.05, 0.6], [0, 0.52, 0]);
+  // Two fish look out at the top.
+  for (const side of [-1, 1]) {
+    const color = kit.mat(side < 0 ? '#f28a5b' : '#4f8fe6');
+    crate.add(
+      kit.blob(color, 0.25, 0.12, 0.11, -0.03, 0.62, side * 0.15),
+      kit.blob(color, 0.05, 0.14, 0.12, 0.25, 0.64, side * 0.15),
+      kit.blob(kit.mat('#26202c'), 0.03, 0.03, 0.03, -0.17, 0.67, side * 0.15 + 0.07),
+    );
+  }
+  crate.position.set(x, y, z);
+  return crate;
+}
+
 /** A ferry with its seats, 1 apart: the bow points right, the deck lies `DECK` over the water. */
-export function makeFerry(kit: Kit, seats: number, open: boolean): Mesh {
-  return kit.bake(`ferry${seats}${open ? 'o' : ''}`, () => {
+export function makeFerry(kit: Kit, seats: number, open: boolean, cargo = 0): Mesh {
+  return kit.bake(`ferry${seats}${open ? 'o' : ''}${cargo ? `c${cargo}` : ''}`, () => {
     const { hull, trim } = hullOf(open ? 0 : seats);
     const cols = colsOf(seats);
     const rows = rowsOf(seats);
@@ -298,6 +396,10 @@ export function makeFerry(kit: Kit, seats: number, open: boolean): Mesh {
     else
       for (let seat = 0; seat < seats; seat++) {
         const { x, z } = seatDeep(seats, seat);
+        if (seat >= seats - cargo) {
+          group.add(fishCrate(kit, x, DECK + 0.03, z));
+          continue;
+        }
         group.add(kit.can(kit.mat('#c98f4e'), 0.41, 0.035, x, DECK + 0.022, z));
         group.add(kit.can(kit.mat('#8a5a34'), 0.3, 0.035, x, DECK + 0.034, z));
       }

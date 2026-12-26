@@ -1,6 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 import type { DiveFrame } from './dive-frame';
-import { boatPlace, depthY, layoutFor, swimmerPlace } from './dive-layout';
+import { boatPlace, depthY, layoutFor, swimmerPlace, wayPlace } from './dive-layout';
+
+/** A number on the rope makes room for a station that hangs so close to it, in pixels. */
+const CLOSE_LABELS = 28;
 
 /**
  * The numbers over the scene: on the rope, on the boat, on the stations and on the animals. The
@@ -14,6 +17,7 @@ import { boatPlace, depthY, layoutFor, swimmerPlace } from './dive-layout';
         class="mark"
         [class.beside]="mark.lit !== null"
         [class.lit]="mark.lit"
+        [class.wanted]="mark.wanted"
         [style.left.px]="at().rope.x - at().unit * 0.5"
         [style.top.px]="mark.y"
         >{{ mark.text }}</span
@@ -27,13 +31,20 @@ import { boatPlace, depthY, layoutFor, swimmerPlace } from './dive-layout';
         {{ goal }}
       </span>
     }
+    @if (way(); as way) {
+      <span class="way" [style.left.px]="way.x" [style.top.px]="way.y">{{ way.text }}</span>
+    }
     @if (tag(); as tag) {
       <span class="tag" [style.left.px]="tag.x" [style.top.px]="tag.y">{{ tag.text }}</span>
     }
     @for (one of swimmers(); track one.key) {
-      <span class="name" [class.home]="one.home" [style.left.px]="one.x" [style.top.px]="one.y">{{
-        one.text
-      }}</span>
+      <span
+        class="name"
+        [class.home]="one.home && !one.other"
+        [style.left.px]="one.x"
+        [style.top.px]="one.y"
+        >{{ one.text }}</span
+      >
     }
   `,
   styles: `
@@ -59,6 +70,18 @@ import { boatPlace, depthY, layoutFor, swimmerPlace } from './dive-layout';
       background: var(--paper);
       box-shadow: 0 0 0 2px #14436e;
       font-size: clamp(16px, 4.6cqmin, 24px);
+    }
+    .mark.wanted {
+      background: #ffd9e6;
+      box-shadow: 0 0 0 3px var(--pink);
+    }
+    .way {
+      translate: 0 -50%;
+      padding: 0.16em 0.42em 0.2em;
+      border-radius: 0.5em;
+      background: var(--paper);
+      box-shadow: 0 0 0 3px var(--pink);
+      font-size: clamp(16px, 5cqmin, 27px);
     }
     .mark.lit {
       background: #ffe27a;
@@ -140,9 +163,24 @@ export class DiveLabels {
     const y = (depth: number) => depthY(at, rope, depth);
     return [
       ...marks
-        .filter(({ at: depth, text }) => text !== null && !stations.some((one) => one.at === depth))
-        .map(({ at: depth, text }) => ({ at: depth, text, y: y(depth), lit: null })),
-      ...stations.map(({ at: depth, text, lit }) => ({ at: depth, text, y: y(depth), lit })),
+        .filter(
+          ({ at: depth, text }) =>
+            text !== null && !stations.some((one) => Math.abs(y(one.at) - y(depth)) < CLOSE_LABELS),
+        )
+        .map(({ at: depth, text }) => ({
+          at: depth,
+          text,
+          y: y(depth),
+          lit: null,
+          wanted: false,
+        })),
+      ...stations.map(({ at: depth, text, lit, wanted }) => ({
+        at: depth,
+        text,
+        y: y(depth),
+        lit,
+        wanted,
+      })),
     ];
   });
 
@@ -152,8 +190,15 @@ export class DiveLabels {
     if (!frame.tag) return null;
     const at = this.at();
     const boat = boatPlace(at, frame);
-    const down = boat.y > at.height - at.unit * 2.4 ? -1 : 1;
+    const { way } = frame;
+    // On the other side of the boat than the way to go.
+    const down = way ? Math.sign(way.from - way.to) : boat.y > at.height - at.unit * 2.4 ? -1 : 1;
     return { text: frame.tag, x: boat.x + at.unit * 0.1, y: boat.y + down * at.unit * 1.25 };
+  });
+
+  protected readonly way = computed(() => {
+    const { way, rope } = this.frame();
+    return way && { text: way.text, ...wayPlace(this.at(), rope, way).text };
   });
 
   protected readonly swimmers = computed(() => {
@@ -165,6 +210,7 @@ export class DiveLabels {
         key: `${n}${one.home}`,
         text: one.text,
         home: one.home,
+        other: one.other,
         x: place.x,
         y: place.y + at.unit * (one.home ? 0.7 : 0.95),
       };

@@ -40,6 +40,9 @@
   text-anchor: middle;
   fill: #16264f;
 }
+.scroll text.is-long {
+  font-size: 15px;
+}
 .tap text {
   font-size: 15px;
   fill: #fff;

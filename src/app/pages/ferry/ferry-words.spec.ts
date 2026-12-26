@@ -36,7 +36,7 @@ describe.each(LOCALES)('the sentences of the harbour in %s', (locale) => {
         expect(text, text).not.toMatch(/\b[01]\b/);
         asked.add(text.replace(/\d+/g, '#'));
       }
-    expect(asked.size).toBe(12);
+    expect(asked.size).toBe(21);
   });
 
   it('never tells the answer in the question', () => {
@@ -55,11 +55,14 @@ describe.each(LOCALES)('the sentences of the harbour in %s', (locale) => {
     for (const task of TASKS) {
       const sent = task.kind === 'fleet' ? [task.boats[0]!, task.boats[1]!, task.boats[0]!] : [];
       const [n, sum] = words.equation(task, sent).split(' = ');
-      expect(Number(n)).toBe(task.n);
-      const value = sum!
-        .split(' + ')
-        .map((part) => part.split(/ [·×] /).reduce((a, b) => a * Number(b), 1))
-        .reduce((a, b) => a + b, 0);
+      const worth = (side: string) =>
+        side
+          .replaceAll(' − ', ' + -')
+          .split(' + ')
+          .map((part) => part.split(/ [·×] /).reduce((a, b) => a * Number(b), 1))
+          .reduce((a, b) => a + b, 0);
+      expect(n!.split(' + ')[0]).toBe(`${task.n}`);
+      const value = worth(sum!) - (worth(n!) - task.n);
       if (task.kind === 'fleet') expect(value).toBe(sent.reduce((a, b) => a + b, 0));
       else expect(value).toBe(task.n);
       clean(words.proof(task), task.kind);

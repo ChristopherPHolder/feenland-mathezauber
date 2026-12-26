@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { FlyingCarpets } from './carpet';
-import { carpetStages } from './carpet-levels';
+import { carpetStage, carpetStages } from './carpet-levels';
 import { carpetTranslations } from './carpet-messages';
 import {
   answerTo,
@@ -164,7 +164,7 @@ describe('the Flying Carpets', () => {
       expect(loom.all('.rug.mine')).toHaveLength(0);
       loom.begin();
       await loom.playOut();
-      const { turns } = carpetStages[stage - 1]!;
+      const { turns } = carpetStage(`carpet-${stage}`)!;
       expect(loom.game.round().complete).toBe(true);
       expect(loom.game.stars()).toBe(3);
       // Ten for the carpet and ten for the first try, and the last one twice.
@@ -252,6 +252,57 @@ describe('the Flying Carpets', () => {
     ['4', 'Enter'].forEach(loom.press);
     ['2', '4', 'Enter'].forEach(loom.press);
     expect(loom.text('.sum')).toBe('96 ÷ 4 = 20 + 4 = 24');
+  });
+
+  it('hangs half the carpet under the other half', async () => {
+    const loom = setup('carpet-17');
+    loom.begin();
+    loom.deal({ kind: 'swap', strips: 16, knots: 5 });
+    expect(loom.text('.sign')).toBe('16 × 5');
+    // Nothing on the halves says how many strips they have.
+    expect(loom.all('app-carpet-labels .piece')).toHaveLength(0);
+    expect(loom.text('.line')).toContain('16 ÷ 2 =');
+    ['8', 'Enter'].forEach(loom.press);
+    expect(loom.all('app-carpet-labels .piece')).toHaveLength(2);
+    expect(loom.text('.line')).toContain('8 × 10 =');
+    ['8', '0', 'Enter'].forEach(loom.press);
+    expect(loom.text('.sum')).toBe('16 × 5 = 8 × 10 = 80');
+  });
+
+  it('shows how big the holes are, and takes four digits for hundreds', async () => {
+    const loom = setup('carpet-18');
+    loom.begin();
+    loom.deal({
+      kind: 'hole',
+      strips: 20,
+      knots: 8,
+      holes: [{ c: 4, r: 2, strips: 3, knots: 2 }],
+    });
+    expect(loom.all('.size').map((size) => size.textContent)).toEqual(['3', '2']);
+    ['1', '6', '0', 'Enter'].forEach(loom.press);
+    ['5', 'Enter'].forEach(loom.press);
+    expect(loom.text('.hint')).toContain(en.helpHole);
+    await loom.wait(1000);
+    ['6', 'Enter'].forEach(loom.press);
+    ['1', '5', '4', 'Enter'].forEach(loom.press);
+    expect(loom.text('.sum')).toBe('160 − 6 = 154');
+    loom.click('.after .primary');
+    loom.deal({ kind: 'blocks', strips: 60, knots: 30 });
+    ['1', '8', 'Enter'].forEach(loom.press);
+    ['1', '8', '0', '0', 'Enter'].forEach(loom.press);
+    expect(loom.text('.sum')).toBe('60 × 30 = 1800');
+  });
+
+  it('puts the collected carpets in the order of the levels', () => {
+    // Collected when there were fourteen levels: the comet belongs to level id 13.
+    localStorage.setItem(
+      'feenland.carpet.v1',
+      JSON.stringify({ version: 1, best: { 'carpet-13': 90 }, carpets: ['comet'] }),
+    );
+    const loom = setup('carpet-13');
+    expect(loom.all('.rug')).toHaveLength(carpetStages.length);
+    const place = carpetStages.findIndex(({ stage }) => stage === 13);
+    expect(loom.all('.rug').findIndex((rug) => rug.classList.contains('mine'))).toBe(place);
   });
 
   it('brings a missed kind back once, before the last carpet', async () => {

@@ -41,4 +41,4 @@ Rounding is worth it when a rough number is enough. “Do 20 € cover 4.90, 7.2
 
 ## Play it: The Deep Dive
 
-In [The Deep Dive](play:/adventure/dive-1) a submarine sinks along a rope with stations at every hundred or thousand. Your child reads the depth, steers to the right place and finds the nearest station. Sixteen levels go up to 10,000. To begin with, the rope shows the way between two stations. Later it is worked out in the head.
+In [The Deep Dive](play:/adventure/dive-1) a submarine sinks along a rope with stations at every hundred or thousand. Your child reads the depth, steers to the right place and finds the nearest station. Twenty levels go up to 10,000. To begin with, the rope shows the way between two stations. Later it is worked out in the head.

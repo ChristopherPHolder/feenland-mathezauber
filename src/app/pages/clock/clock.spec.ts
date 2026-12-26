@@ -127,10 +127,10 @@ describe('the clock tower', () => {
   it('shows the rule, the candle choice and the empty balcony on the intro', () => {
     const fixture = setup('clock-2');
     const text = element(fixture).textContent!;
-    expect(text).toContain('Level 2 of 16');
+    expect(text).toContain('Level 2 of 20');
     expect(text).toContain(en.half);
     expect(text).toContain(en.balconyEmpty);
-    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(16);
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(20);
     expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
   });
 
@@ -459,6 +459,76 @@ describe('the clock tower', () => {
     typeKeys(fixture, '80');
     ok(fixture);
     expect(status(fixture)).toContain('Ding dong!');
+  });
+
+  it('reads the short hand alone, and a clock in the mirror, each with its own rule', () => {
+    const fixture = setup('clock-17');
+    start(fixture);
+    const pick = (label: string) => {
+      const choices = [...element(fixture).querySelectorAll<HTMLButtonElement>('.choice')];
+      choices.find((button) => button.textContent!.trim() === label)!.click();
+      fixture.detectChanges();
+    };
+    const wrong = (right: string) =>
+      [...element(fixture).querySelectorAll('.choice')]
+        .map((button) => button.textContent!.trim())
+        .find((label) => label !== right)!;
+    useItem(fixture, { task: 'pick', show: 'digital', time: at(4, 30), lone: true });
+    expect(status(fixture)).not.toContain('long hand');
+    pick(wrong('4:30'));
+    expect(status(fixture)).toContain(en.wrongLone);
+    pick('4:30');
+    expect(status(fixture)).toContain('Ding dong!');
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    useItem(fixture, {
+      task: 'pick',
+      show: 'digital',
+      time: at(4, 10),
+      rule: 'five',
+      lone: undefined,
+      mirror: true,
+    });
+    // What the clock says to a child who forgets the mirror.
+    pick('7:50');
+    expect(status(fixture)).toContain(en.wrongMirror);
+    pick('4:10');
+    expect(status(fixture)).toContain('Ding dong!');
+  });
+
+  it('winds back to when to start, and never says the time', () => {
+    const fixture = setup('clock-19');
+    start(fixture);
+    const turn = { start: at(16, 15), length: 40, time: at(15, 35), before: true };
+    useItem(fixture, { event: 'swim', task: 'set', show: 'digital', ...turn });
+    expect(card(fixture)).toBe('At 4:15. Getting ready takes 40 minutes.');
+    ring(fixture);
+    expect(status(fixture)).toContain(en.wrongBefore);
+    expect(status(fixture)).not.toContain('3:35');
+    press(fixture, en.longBack.replace('{n}', '5'), 8);
+    ring(fixture);
+    expect(status(fixture)).toContain('Start at 3:35');
+  });
+
+  it('sets a slow clock on and a fast clock back', () => {
+    const fixture = setup('clock-20');
+    start(fixture);
+    const slow = { start: at(14, 55), time: at(15, 5), off: -10 };
+    useItem(fixture, { event: 'tea', task: 'set', show: 'digital', ...slow });
+    expect(card(fixture)).toBe('It is 10 minutes slow.');
+    press(fixture, en.longBack.replace('{n}', '5'), 2);
+    ring(fixture);
+    expect(status(fixture)).toContain(en.wrongSlow);
+    press(fixture, en.longOn.replace('{n}', '5'), 4);
+    ring(fixture);
+    expect(status(fixture)).toContain('Ding dong!');
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    const fast = { start: at(17, 10), time: at(16, 55), off: 15 };
+    useItem(fixture, { event: 'bath', task: 'set', show: 'digital', ...fast });
+    expect(card(fixture)).toBe('It is 15 minutes fast.');
+    ring(fixture);
+    expect(status(fixture)).toContain(en.wrongFast);
   });
 
   it('winds the clock on to the end of an event', () => {

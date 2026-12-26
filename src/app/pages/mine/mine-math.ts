@@ -1,4 +1,4 @@
-import { randomInt, seeded, shuffle, type Random } from '../../core/random';
+import { pick, randomInt, seeded, shuffle, type Random } from '../../core/random';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
 export { seeded, type Random } from '../../core/random';
 import { type MineCard, mineCard as card, type TreasureKind, TREASURES } from './mine-levels';
@@ -116,18 +116,43 @@ export function cracksFor(a: number, b: number): Place[] {
 
 // Orders
 
-/** What an order asks: build a number, change it by 10 or 100, add, take away, round, or put numbers in a line. */
-export type OrderKind = 'build' | 'step' | 'add' | 'sub' | 'round' | 'line';
+/**
+ * What an order asks: build a number, change it by 10 or 100, add, take away, round, put numbers
+ * in a line, tidy a cart with ten and more in its piles, build what is missing in a sum, build
+ * the number of a riddle, or find the wrong digit of a finished sum.
+ */
+export type OrderKind =
+  | 'build'
+  | 'step'
+  | 'add'
+  | 'sub'
+  | 'round'
+  | 'line'
+  | 'tidy'
+  | 'missing'
+  | 'riddle'
+  | 'check';
 
 /** The twelve things the fairies order; the royal order is always the crown. */
 export interface Order {
   readonly kind: OrderKind;
-  /** build: the number; step: the start; add/sub: the first number; round: the number; line: the first in line. */
+  /**
+   * build: the number; step: the start; add/sub, missing and check: the first number; round: the
+   * number; line: the first in line; tidy and riddle: the number it all comes to.
+   */
   readonly a: number;
-  /** step: +10, −10, +100 or −100; add/sub: the second number; round: 10 or 100; build: 0; line: 1 for the smallest first, −1 for the biggest first. */
+  /**
+   * step: +10, −10, +100 or −100; add/sub: the second number; missing and check: what is added,
+   * below zero what is taken away; round: 10 or 100; build and tidy: 0; line: 1 for the smallest
+   * first, −1 for the biggest first; riddle: how far apart its two fences are, 10 or 100.
+   */
   readonly b: number;
   /** line: the numbers as they stand on the shelves, not yet in order. */
   readonly numbers?: readonly number[];
+  /** tidy: the piles as they stand in the cart. */
+  readonly piles?: Piles;
+  /** check: the answer somebody wrote, one digit wrong or none. */
+  readonly shown?: number;
 }
 
 /** The numbers of a `line` order the way it wants them: smallest first, or biggest first. */
@@ -140,8 +165,13 @@ export function target(order: Order): number {
   switch (order.kind) {
     case 'build':
     case 'line':
+    case 'tidy':
+    case 'riddle':
       return order.a;
+    case 'missing':
+      return Math.abs(order.b);
     case 'step':
+    case 'check':
     case 'add':
       return order.a + order.b;
     case 'sub':
@@ -184,8 +214,22 @@ export function farShelf(order: Order, shelf: number) {
 
 /** The cart an order starts with: empty to build, the start number to step or take from. */
 export function startPiles(order: Order): Piles {
-  return order.kind === 'build' || order.kind === 'line' ? EMPTY : pilesOf(order.a);
+  switch (order.kind) {
+    case 'build':
+    case 'line':
+    case 'missing':
+    case 'riddle':
+      return EMPTY;
+    case 'tidy':
+      return order.piles ?? pilesOf(order.a);
+    case 'check':
+      return pilesOf(order.shown ?? target(order));
+    default:
+      return pilesOf(order.a);
+  }
 }
+
+const signed = (a: number, b: number) => `${a} ${b > 0 ? '+' : '−'} ${Math.abs(b)}`;
 
 /** The order as the scroll shows it, with the school's minus sign; a line as it ends up. */
 export function orderText(order: Order) {
@@ -194,14 +238,77 @@ export function orderText(order: Order) {
     case 'round':
       return String(order.a);
     case 'step':
-      return `${order.a} ${order.b > 0 ? '+' : '−'} ${Math.abs(order.b)}`;
+      return signed(order.a, order.b);
+    case 'check':
+      return signed(order.a, order.b);
     case 'add':
       return `${order.a} + ${order.b}`;
     case 'sub':
       return `${order.a} − ${order.b}`;
     case 'line':
       return inLine(order).join(order.b > 0 ? ' < ' : ' > ');
+    case 'tidy':
+      return (order.piles ?? pilesOf(order.a))
+        .map((count, place) => count * 10 ** place)
+        .reverse()
+        .filter((part) => part > 0)
+        .join(' + ');
+    case 'missing':
+      return `${order.a} ${order.b > 0 ? '+' : '−'} ? = ${order.a + order.b}`;
+    case 'riddle': {
+      const [low, high] = fences(order);
+      return `${low} < ? < ${high}`;
+    }
   }
+}
+
+/** The order once it is done, for the order book: a gap is filled in. */
+export function doneText(order: Order) {
+  return order.kind === 'missing' || order.kind === 'riddle'
+    ? orderText(order).replace('?', String(target(order)))
+    : orderText(order);
+}
+
+// Riddles
+
+/** The two round numbers a riddle's number stands between. */
+export function fences(order: Order): readonly [number, number] {
+  const low = Math.floor(order.a / order.b) * order.b;
+  return [low, low + order.b];
+}
+
+/** How many pieces a cart holds: 3 blocks, 4 bars and 3 gems are ten. */
+export const pieces = (piles: Piles) => piles.reduce((sum, count) => sum + count, 0);
+
+export type RiddleClue = 'noBars' | 'noGems' | 'same';
+
+/** The third clue of a riddle with a whole hundred between its fences. */
+export function riddleClue(order: Order): RiddleClue | null {
+  if (order.b < 100) return null;
+  const [gems, bars] = pilesOf(order.a);
+  return bars === 0 ? 'noBars' : gems === 0 ? 'noGems' : 'same';
+}
+
+/** What is wrong with a cart sent for a riddle: outside the fences, the pieces, or the clue. */
+export function riddleSlip(order: Order, cart: Piles): 'fence' | 'pieces' | 'clue' | null {
+  const value = valueOf(cart);
+  const [low, high] = fences(order);
+  if (value <= low || value >= high) return 'fence';
+  if (pieces(cart) !== pieces(pilesOf(order.a))) return 'pieces';
+  return value === order.a ? null : 'clue';
+}
+
+// Finding the mistake
+
+/** The finished sum of a `check` order as a plain sum; any other order as it is. */
+export function sumOf(order: Order): Order {
+  if (order.kind !== 'check') return order;
+  return { kind: order.b > 0 ? 'add' : 'sub', a: order.a, b: Math.abs(order.b) };
+}
+
+/** The column with the wrong digit in the sum somebody wrote, or null when it is all right. */
+export function wrongColumn(order: Order): Place | null {
+  return order.shown === undefined ? null : wrongPile(pilesOf(order.shown), target(order));
 }
 
 // Levels
@@ -362,6 +469,97 @@ const lineOrder = (random: Random, index: number): Order => {
   return { kind: 'line', a: b > 0 ? rank[0] : rank[SHELVES - 1], b, numbers };
 };
 
+/**
+ * A cart that comes back in a mess: ten or more in one pile (index 0 to 2) or in both, never
+ * twenty. It holds 121 to 598.
+ */
+const messyCart = (random: Random, index: number): Order => {
+  const full = index === ROYAL ? 3 : index < 3 ? 1 + (index % 2) : index === 3 ? 1 : 3;
+  const gems = full & 1 ? randomInt(random, 11, 18) : randomInt(random, 1, 8);
+  const bars = full & 2 ? randomInt(random, 10, 18) : randomInt(random, 1, 8);
+  const piles: Piles = [gems, bars, randomInt(random, 1, 4), 0];
+  return { kind: 'tidy', a: valueOf(piles), b: 0, piles };
+};
+
+/**
+ * What is missing: 38 + ? = 63 and 63 − ? = 38, always over a ten. Two-digit numbers first,
+ * then three-digit ones, and up to a round hundred on the royal order.
+ */
+const missingCart = (random: Random, index: number): Order => {
+  const plus = index % 2 === 0;
+  const big = index >= 2;
+  const small = index === ROYAL ? 0 : undefined;
+  const order = draw(
+    random,
+    () => {
+      const a = big ? randomInt(random, 112, 689) : randomInt(random, 12, 69);
+      const b = big ? randomInt(random, 15, index < 4 ? 89 : 289) : randomInt(random, 12, 69);
+      return add(a, small === undefined ? b : 100 * Math.ceil((a + 20) / 100) - a);
+    },
+    (o) =>
+      o.a + o.b <= (big ? 999 : 99) &&
+      (index === ROYAL ? o.a % 10 > 0 && o.b > 20 : fusesFor(o.a, o.b)[0] === 0) &&
+      fusesFor(o.a, o.b).length <= (index === ROYAL ? 2 : 1),
+  );
+  return plus
+    ? { kind: 'missing', a: order.a, b: order.b }
+    : { kind: 'missing', a: order.a + order.b, b: -order.b };
+};
+
+/**
+ * A number riddle with one answer: the two tens it stands between and how many pieces make it
+ * (between 340 and 350, ten pieces: 343), then the two hundreds with one more clue: no bars, no
+ * gems, or as many bars as gems.
+ */
+const riddle = (random: Random, index: number): Order => {
+  if (index < 4)
+    return {
+      kind: 'riddle',
+      a:
+        (index < 2 ? 10 * randomInt(random, 2, 9) : 10 * randomInt(random, 11, 98)) +
+        randomInt(random, 1, 9),
+      b: 10,
+    };
+  const hundreds = 100 * randomInt(random, 1, 9);
+  const n = randomInt(random, 1, 9);
+  const rest = index === ROYAL ? 11 * n : random() < 0.5 ? n : 10 * n;
+  return { kind: 'riddle', a: hundreds + rest, b: 100 };
+};
+
+/**
+ * A finished sum with one wrong digit, from the usual slips: the small 1 not counted, the taken
+ * ten forgotten, or the ones taken away the wrong way round. About one in six is all right,
+ * never the royal one.
+ */
+const checkSum = (random: Random, index: number): Order => {
+  const plus = index % 2 === 0;
+  const { a, b } = plus
+    ? bigCarts(random, index === ROYAL ? '0,1' : PAPER_FUSES[index % 3])
+    : paperSub(random, PAPER_CRACKS[index % 3]);
+  const order: Order = { kind: 'check', a, b: plus ? b : -b };
+  const right = target(order);
+  if (index !== ROYAL && random() < 1 / 6) return { ...order, shown: right };
+  const regroups = plus ? fusesFor(a, b) : cracksFor(a, b).map((place) => place - 1);
+  // The column a ten went into (or came out of) is one short, or one too many.
+  const slips = regroups.map((place) => right + (plus ? -1 : 1) * 10 ** (place + 1));
+  // 452 − 128: "8 take away 2" makes 6, where 4 belongs.
+  if (!plus && regroups.includes(0)) {
+    const flipped = (b % 10) - (a % 10);
+    slips.push(right - (right % 10) + flipped);
+  }
+  const wrong = slips.filter((n) => differs(n, right) === 1);
+  return { ...order, shown: wrong.length ? pick(random, wrong) : nextTo(right) };
+};
+
+/** One ten off, with only the tens changed. */
+const nextTo = (n: number) => (pilesOf(n)[1] ? n - 10 : n + 10);
+
+/** In how many digits two numbers differ. */
+const differs = (x: number, y: number) => {
+  const other = pilesOf(y);
+  return pilesOf(x).filter((digit, place) => digit !== other[place]).length;
+};
+
 /** A number to round, never already on a shelf. */
 const roundOrder = (random: Random, to: 10 | 100, max: number): Order =>
   draw(
@@ -431,6 +629,12 @@ export const mineLevels: readonly MineLevel[] = [
     make: lineOrder,
   },
   {
+    ...card(19),
+    places: 3,
+    answer: 'choices',
+    make: riddle,
+  },
+  {
     ...card(5),
     places: 2,
     answer: 'choices',
@@ -449,6 +653,12 @@ export const mineLevels: readonly MineLevel[] = [
     // One fuse in the ones, one in the tens, or both; the royal order always fuses twice.
     make: (random, index) =>
       bigCarts(random, index === ROYAL ? '0,1' : ['0', '1', '0,1'][index % 3]),
+  },
+  {
+    ...card(17),
+    places: 3,
+    answer: 'pad',
+    make: messyCart,
   },
   {
     ...card(8),
@@ -470,6 +680,12 @@ export const mineLevels: readonly MineLevel[] = [
     make: (random, index) => crackBlock(random, index % 2 === 0),
   },
   {
+    ...card(18),
+    places: 3,
+    answer: 'pad',
+    make: missingCart,
+  },
+  {
     ...card(13),
     places: 4,
     answer: 'pad',
@@ -486,6 +702,12 @@ export const mineLevels: readonly MineLevel[] = [
     places: 3,
     answer: 'paper',
     make: (random, index) => paperSub(random, index === ROYAL ? '2,1' : PAPER_CRACKS[index % 4]),
+  },
+  {
+    ...card(20),
+    places: 3,
+    answer: 'choices',
+    make: checkSum,
   },
   {
     ...card(11),
@@ -833,6 +1055,33 @@ export function orderMoves(order: Order, places: number, answer: MineLevel['answ
       moves.tap += pilesOf(order.b).filter((count) => count > 0).length;
       moves.regroup += cracksFor(order.a, order.b).length;
       answerMoves();
+      break;
+    case 'tidy': {
+      let piles = startPiles(order);
+      for (const place of PLACES)
+        while (canFuse(piles, place)) {
+          piles = fuse(piles, place);
+          moves.regroup += 1;
+        }
+      moves.tap += 1;
+      answerMoves();
+      break;
+    }
+    case 'missing':
+      // Working out every pile of the missing number takes as long as building it.
+      moves.regroup += 1;
+      moves.think += 2 * digits;
+      moves.tap += pieces(pilesOf(result)) + 1;
+      break;
+    case 'riddle':
+      moves.think += order.b === 10 ? 4 : 6;
+      moves.tap += pieces(pilesOf(result)) + 1;
+      break;
+    case 'check':
+      moves.count += digits;
+      moves.regroup += 1;
+      moves.think += 1;
+      moves.tap += 1;
       break;
     case 'round':
       moves.think += 3;

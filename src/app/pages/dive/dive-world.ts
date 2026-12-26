@@ -27,7 +27,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { Bubbles } from './dive-bubbles';
 import type { CreatureId } from './dive-creatures';
-import { DIVE, MISS_SECONDS, REVEAL, SINK, type DiveFrame } from './dive-frame';
+import { DIVE, gathers, MISS_SECONDS, REVEAL, SINK, type DiveFrame } from './dive-frame';
 import {
   boatPlace,
   boatSize,
@@ -36,6 +36,7 @@ import {
   layoutFor,
   scaleOf,
   swimmerPlace,
+  wayPlace,
   type Layout,
 } from './dive-layout';
 import { sunAt, waterAt } from './dive-light';
@@ -46,6 +47,7 @@ import {
   makePointer,
   makeRope,
   makeStation,
+  makeWay,
   strip,
   type Animal,
 } from './dive-models';
@@ -306,6 +308,12 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
       root.add(station.root);
       return { at: depth, ...station };
     });
+    if (frame.way) {
+      const { x, from, to } = wayPlace(at, frame.rope, frame.way);
+      const way = makeWay(kit, this.y(to) - this.y(from), unit);
+      way.position.set(this.x(x), this.y(from), 0.2);
+      root.add(way);
+    }
     this.reef(root, frame, at);
     scene.add(root);
     this.stretch = { root, stations };
@@ -313,7 +321,7 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
     // Who waits in the dark here, or is to be brought into order.
     if (this.animal) this.drop(this.animal);
     this.animal = undefined;
-    if (frame.kind !== 'order' || frame.special) {
+    if (!gathers(frame.kind) || frame.special) {
       this.animal = { ...makeAnimal(kit, frame.creature), id: frame.creature };
       scene.add(this.animal.root);
     }
@@ -592,9 +600,10 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
       flag.scale.setScalar(this.long(at.unit) * easeOutBack(pop));
     }
     for (const { at: depth, dome } of this.stretch?.stations ?? []) {
-      const lit = frame.stations.some((one) => one.at === depth && one.lit) && happy > DIVE * 0.8;
+      const one = frame.stations.find((station) => station.at === depth);
+      const lit = !!one?.lit && happy > DIVE * 0.8;
       const mat = dome.material as Mesh['material'] & { color: Color; emissive: Color };
-      mat.color.set(lit ? '#ffe27a' : '#9fd8ea');
+      mat.color.set(lit ? '#ffe27a' : one?.wanted ? '#ff9dc1' : '#9fd8ea');
       mat.emissive.set(lit ? '#c98a1a' : '#000000');
     }
     // Bubbles from the screw, more of them when it goes fast.
@@ -622,7 +631,7 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
       if (happy >= DIVE && !this.found) this.celebrate(at, frame);
       return;
     }
-    const alone = frame.kind === 'order';
+    const alone = gathers(frame.kind);
     const place = alone ? at.creature : creaturePlace(at, frame);
     const travel = calm ? 1 : happy < 0 ? 0 : smooth(happy / DIVE);
     const px = at.creature.x + (place.x - at.creature.x) * travel;

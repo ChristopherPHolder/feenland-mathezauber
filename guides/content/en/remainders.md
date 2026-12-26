@@ -45,4 +45,4 @@ Dividing with remainders needs the times tables. A child who has to work out 3 Ã
 
 ## Play it: The Penguin Ferry
 
-In [The Penguin Ferry](play:/adventure/ferry-1) your child sends off the full ferries and says who has to wait. At night nobody stays on the ice, and suddenly the same sum has a different answer. Fourteen levels go up to dividing by 6 to 9 and to fleets with two sizes of ferry.
+In [The Penguin Ferry](play:/adventure/ferry-1) your child sends off the full ferries and says who has to wait. At night nobody stays on the ice, and suddenly the same sum has a different answer. Twenty levels go up to dividing by 6 to 9 and to fleets with two sizes of ferry.

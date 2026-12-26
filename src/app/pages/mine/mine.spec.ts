@@ -102,6 +102,94 @@ function fillCart(fixture: ComponentFixture<Mine>) {
   press(fixture, en.send);
 }
 
+describe('Messy carts, gaps, riddles and mistakes', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts a messy cart only once every pile of ten is fused', () => {
+    const fixture = setup('mine-17');
+    start(fixture);
+    useOrder(fixture, { kind: 'tidy', a: 245, b: 0, piles: [15, 13, 1, 0] });
+    expect(cart(fixture)).toEqual([15, 13, 1, 0]);
+    press(fixture, en.countCart);
+    expect(status(fixture)).toBe(en.forgotFuseGems);
+    press(fixture, en.fuseGems);
+    press(fixture, en.fuseBars);
+    press(fixture, en.countCart);
+    expect(internals(fixture).round().phase).toBe('answer');
+    for (const digit of '245') press(fixture, digit);
+    press(fixture, en.ok);
+    expect(status(fixture)).toContain('100 + 130 + 15 = 245');
+  });
+
+  it('takes the missing number, and shows the pile only after a second try', () => {
+    const fixture = setup('mine-18');
+    start(fixture);
+    useOrder(fixture, { kind: 'missing', a: 38, b: 25 });
+    press(fixture, en.addBars, 3);
+    press(fixture, en.send);
+    expect(status(fixture)).toContain(en.missingSlip);
+    expect(internals(fixture).round().help.kind).toBe('none');
+    press(fixture, en.send);
+    expect(internals(fixture).round().help).toEqual({ kind: 'wobble', place: 1 });
+    press(fixture, en.takeBars);
+    press(fixture, en.addGems, 5);
+    press(fixture, en.send);
+    expect(status(fixture)).toContain('38 + 25 = 63');
+    expect(element(fixture).querySelector('.unknown')!.textContent).toBe('25');
+  });
+
+  it('gives a riddle its clues in words and says which one a cart misses', () => {
+    const fixture = setup('mine-19');
+    start(fixture);
+    useOrder(fixture, { kind: 'riddle', a: 122, b: 100 });
+    expect(element(fixture).querySelector('.clue')!.textContent).toBe(`5 pieces · ${en.clue_same}`);
+    press(fixture, en.send);
+    expect(status(fixture)).toContain(en.riddleFence);
+    press(fixture, en.addBlocks);
+    press(fixture, en.addGems, 3);
+    press(fixture, en.send);
+    expect(status(fixture)).toContain(en.riddleCount);
+    press(fixture, en.addBars);
+    press(fixture, en.send);
+    expect(status(fixture)).toContain(en.riddleClueSlip);
+    press(fixture, en.addBars);
+    press(fixture, en.takeGems);
+    press(fixture, en.send);
+    expect(status(fixture)).toContain('100 < 122 < 200');
+  });
+
+  it('finds the wrong digit of a finished sum and puts it right', () => {
+    const fixture = setup('mine-20');
+    start(fixture);
+    useOrder(fixture, { kind: 'check', a: 148, b: 235, shown: 373 });
+    const written = () =>
+      [...element(fixture).querySelectorAll('.written .answer')].map((cell) => cell.textContent);
+    expect(written()).toEqual(['3', '7', '3']);
+    press(fixture, en.unitGems);
+    expect(status(fixture)).toContain(en.columnFine);
+    press(fixture, en.allRight);
+    expect(status(fixture)).toContain(en.checkSlip);
+    press(fixture, en.unitBars);
+    expect(status(fixture)).toContain('148 + 235 = 383');
+    expect(written()).toEqual(['3', '8', '3']);
+    expect(element(fixture).querySelector('.written .carry')!.textContent).toBe('1');
+  });
+
+  it('lets a sum that is right stand', () => {
+    const fixture = setup('mine-20');
+    start(fixture);
+    useOrder(fixture, { kind: 'check', a: 452, b: -128, shown: 324 });
+    press(fixture, en.allRight);
+    expect(status(fixture)).toContain('452 − 128 = 324');
+  });
+});
+
 describe('The Gem Mine', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -130,8 +218,8 @@ describe('The Gem Mine', () => {
   it('opens on the level card with the film, the lantern choice and the treasure room', () => {
     const fixture = setup('mine-5');
     const host = element(fixture);
-    expect(host.querySelectorAll('.ui-level')).toHaveLength(16);
-    expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('6');
+    expect(host.querySelectorAll('.ui-level')).toHaveLength(20);
+    expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('7');
     expect(host.querySelector('app-mine-demo')).not.toBeNull();
     expect(host.querySelectorAll('.ui-pace-card')).toHaveLength(4);
     expect(host.querySelectorAll('.room-slot')).toHaveLength(12);

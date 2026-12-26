@@ -22,7 +22,9 @@ export interface DiveFrame {
   readonly goal: string | null;
   /** The stations on this piece of rope. */
   readonly stations: readonly Station[];
-  /** The animals to bring into order. */
+  /** The way from the boat to the station that is asked for. */
+  readonly way: Way | null;
+  /** The animals to bring into order, or to a station. */
   readonly swimmers: readonly Swimmer[];
   /** The animal in the dark; its light goes on with the right answer. */
   readonly creature: CreatureId;
@@ -46,8 +48,15 @@ export interface Mark {
 export interface Station {
   readonly at: number;
   readonly text: string;
-  /** The boat is there. */
+  /** The boat is there, or everybody who belongs there. */
   readonly lit: boolean;
+  /** The one the question is about. */
+  readonly wanted: boolean;
+}
+export interface Way {
+  readonly from: number;
+  readonly to: number;
+  readonly text: string;
 }
 export interface Swimmer {
   readonly id: CreatureId;
@@ -55,7 +64,11 @@ export interface Swimmer {
   readonly depth: number;
   /** It has found its place on the rope. */
   readonly home: boolean;
+  /** It lives nearer to another station. */
+  readonly other: boolean;
 }
+/** Dives about several animals; the boat makes room for them. */
+export const gathers = (kind: TaskKind): boolean => kind === 'order' || kind === 'visit';
 
 /** After a slip the round waits this long, in seconds. */
 export const MISS_SECONDS = 0.9;

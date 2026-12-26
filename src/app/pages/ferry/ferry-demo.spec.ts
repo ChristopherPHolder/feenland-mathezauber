@@ -30,6 +30,12 @@ describe('the film of the ferry', () => {
       leave: 2,
       crowd: 2,
       fleet: 0,
+      fill: 0,
+      cargo: 1,
+      moon: 0,
+      fair: 0,
+      gaps: 0,
+      docks: 0,
     }[kind];
     expect(frame.n - aboardIn(frame)).toBe(waiting);
     expect(steps.reduce((ms, step) => ms + step.ms, 0)).toBeLessThan(16_000);

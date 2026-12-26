@@ -1,6 +1,6 @@
 import type { CreatureId } from './dive-creatures';
 import type { DiveFrame, Mark } from './dive-frame';
-import { nearestTo, type Rope, type Task, type Work } from './dive-tasks';
+import { guestsOf, nearestTo, typedAnswer, type Rope, type Task, type Work } from './dive-tasks';
 
 type Write = (n: number) => string;
 
@@ -27,6 +27,12 @@ export function marksOf(rope: Rope, write: Write, middle = false): readonly Mark
     });
   }
   return marks;
+}
+
+/** Three stations, and the middles between them with their numbers. */
+function betweenMarks(rope: Rope, write: Write): readonly Mark[] {
+  const quarter = (rope.to - rope.from) / 4;
+  return marksOf({ ...rope, tick: quarter, named: quarter }, write);
 }
 
 /** Everything about a turn that the scene shows; mood and animal come from the round. */
@@ -57,6 +63,7 @@ export function diveView(
     sea,
     marks: marksOf(rope, write, work.middle || (kind === 'guess' && solved)),
     stations: [],
+    way: null,
     swimmers: [],
     goal: null,
     tag: null,
@@ -64,6 +71,14 @@ export function diveView(
     strokes: work.strokes,
     truth: null,
   };
+  const { unit } = task;
+  const swimmers = (task.depths ?? []).map((depth, n) => ({
+    id: crew[n % crew.length]!,
+    text: write(depth),
+    depth,
+    home: work.placed.includes(n),
+    other: kind === 'visit' && !guestsOf(task).includes(n),
+  }));
   switch (kind) {
     case 'read':
       return { ...base, boat: at, tag: solved ? metres(at) : '? m' };
@@ -73,18 +88,45 @@ export function diveView(
       return { ...base, boat: solved ? at : null, tag: solved ? metres(at) : '? m' };
     case 'pumps':
       return { ...base, boat: hold, goal: metres(at), tag: metres(hold) };
+    case 'way':
+      return {
+        ...base,
+        boat: solved ? at : task.start!,
+        // When it is there, the station says how deep it is.
+        tag: solved ? null : metres(task.start!),
+        stations: [{ at, text: write(at), lit: solved, wanted: true }],
+        way: {
+          from: task.start!,
+          to: at,
+          text: solved ? metres(typedAnswer(task)) : '? m',
+        },
+      };
+    case 'visit':
+      return {
+        ...base,
+        marks: work.middle ? betweenMarks(rope, write) : base.marks,
+        boat: null,
+        stations: [at - unit!, at, at + unit!].map((depth) => ({
+          at: depth,
+          text: write(depth),
+          lit: solved && depth === at,
+          wanted: depth === at,
+        })),
+        swimmers,
+      };
     case 'near': {
-      const right = nearestTo(at, task.unit!);
+      const right = nearestTo(at, unit!);
       // The rope shows a station at every step that is rounded to, but only the near two talk.
-      const low = Math.floor(at / task.unit!) * task.unit!;
+      const low = Math.floor(at / unit!) * unit!;
       return {
         ...base,
         boat: solved ? right : at,
         tag: metres(solved ? right : at),
-        stations: [low, low + task.unit!].map((depth) => ({
+        stations: [low, low + unit!].map((depth) => ({
           at: depth,
           text: write(depth),
           lit: solved && depth === right,
+          wanted: false,
         })),
       };
     }
@@ -92,12 +134,7 @@ export function diveView(
       return {
         ...base,
         boat: null,
-        swimmers: task.depths!.map((depth, n) => ({
-          id: crew[n % crew.length]!,
-          text: write(depth),
-          depth,
-          home: work.placed.includes(n),
-        })),
+        swimmers,
       };
     case 'guess':
       return { ...base, boat: hold, goal: metres(at), truth: solved ? at : null };

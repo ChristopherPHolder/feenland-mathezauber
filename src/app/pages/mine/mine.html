@@ -262,7 +262,8 @@
       <div
         class="controls stage-card"
         [class.is-paper]="paper()"
-        [class.is-line]="kind() === 'line'"
+        [class.is-line]="kind() === 'line' || kind() === 'check'"
+        [class.is-check]="kind() === 'check'"
       >
         <div
           class="scroll"
@@ -285,6 +286,17 @@
               <p class="sum is-words">{{ lineText() }}</p>
             } @else if (paper()) {
               <p class="sum">{{ orderLine() }}</p>
+            } @else if (gapLine(); as gap) {
+              <p class="sum is-gap">
+                {{ gap.before
+                }}<span class="unknown" [class.solved]="round().phase === 'sent'">{{
+                  round().phase === 'sent' ? answerText() : '?'
+                }}</span
+                >{{ gap.after }}
+              </p>
+              @if (clueLine(); as clue) {
+                <p class="clue">{{ clue }}</p>
+              }
             } @else if (written(); as columns) {
               <p class="sr-only">
                 {{ orderLine() }} =
@@ -294,7 +306,7 @@
                 class="written"
                 aria-hidden="true"
                 [columns]="columns"
-                [op]="kind() === 'add' ? '+' : '−'"
+                [op]="kind() === 'add' || (kind() === 'check' && order().b > 0) ? '+' : '−'"
                 [answer]="writtenAnswer()"
                 [solved]="round().phase === 'sent'"
               />
@@ -337,7 +349,7 @@
           </p>
 
           @if (showsWork()) {
-            @switch (paper() ? 'paper' : kind()) {
+            @switch (workKind()) {
               @case ('paper') {
                 <div class="work-zone">
                   <app-mine-sheet
@@ -390,6 +402,24 @@
                 @if (round().phase === 'sent') {
                   <ng-container *ngTemplateOutlet="nextButton" />
                 }
+              }
+              @case ('check') {
+                <div
+                  class="work-zone shelves is-names"
+                  [class.is-guided]="guide()"
+                  [style.--n]="4"
+                  role="group"
+                  [attr.aria-label]="t('stepCheck')"
+                >
+                  @for (place of checkColumns; track place) {
+                    <button type="button" class="shelf-button" (click)="pickColumn(place)">
+                      {{ t(pileKey(place, 'unit')) }}
+                    </button>
+                  }
+                  <button type="button" class="shelf-button is-fine" (click)="pickColumn(null)">
+                    {{ t('allRight') }}
+                  </button>
+                </div>
               }
               @case ('round') {
                 <div

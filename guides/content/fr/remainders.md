@@ -45,4 +45,4 @@ La division avec reste a besoin des tables. Un enfant qui doit recalculer 3 × 5
 
 ## Le jeu : Le ferry des manchots
 
-Dans [Le ferry des manchots](play:/adventure/ferry-1), votre enfant fait partir les ferrys pleins et dit qui doit attendre. La nuit, personne ne reste sur la glace, et le même calcul a soudain une autre réponse. Quatorze niveaux vont jusqu’aux divisions par 6 à 9 et aux flottes avec deux tailles de ferry.
+Dans [Le ferry des manchots](play:/adventure/ferry-1), votre enfant fait partir les ferrys pleins et dit qui doit attendre. La nuit, personne ne reste sur la glace, et le même calcul a soudain une autre réponse. Vingt niveaux vont jusqu’aux divisions par 6 à 9 et aux flottes avec deux tailles de ferry.

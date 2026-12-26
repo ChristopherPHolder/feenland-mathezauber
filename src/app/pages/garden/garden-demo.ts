@@ -2,13 +2,17 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
+import { type GridFilm, gridShots } from './garden-demo-more';
 import { GardenDemoKey, gardenDemoText } from './garden-demo-text';
 
-/** Which kind of turn a film shows: a cut-out, one of Momo's ways, a stone or a family to find. */
-export type GardenDemoKind = 'fill' | 'way' | 'find' | 'family';
+/**
+ * Which film: a cut-out, one of Momo's ways, a stone or a family to find, a way walked back, or
+ * one of the twists on the whole garden (`garden-demo-more.ts`).
+ */
+export type GardenDemoKind = 'fill' | 'way' | 'find' | 'family' | 'back' | GridFilm;
 
 /** A stepping stone of the film, in the film's own units (320 × 180). */
-interface FilmStone {
+export interface FilmStone {
   readonly id: string;
   readonly x: number;
   readonly y: number;
@@ -27,7 +31,7 @@ interface FilmStone {
 }
 
 /** One picture of a film: everything on screen while its caption shows. */
-interface Shot {
+export interface Shot {
   readonly caption: GardenDemoKey;
   readonly ms: number;
   readonly stones: readonly FilmStone[];
@@ -250,6 +254,81 @@ function wayShots(start: number): Shot[] {
     picture('wayRule', 600, { walked: 2, typed, run: 1, finger: [262, 112], key: 'ok', jump: 1 }),
     picture('wayRule', 2200, { walked: 2, run: 2, jump: 2 }),
     picture('wayRule', 0, { walked: 2, run: 2 }),
+  );
+  return list;
+}
+
+/**
+ * Where did Momo start? She sits at the end of the arrows; the last arrow is walked back first,
+ * then the one before it, and the number of the first stone is typed.
+ */
+function backShots(start: number): Shot[] {
+  const mid = start + 1;
+  const land = start + 11;
+  const picture = (
+    caption: GardenDemoKey,
+    ms: number,
+    state: {
+      /** Arrows walked back so far: 0, 1 or 2. */
+      walked: number;
+      typed?: string;
+      /** Stones she has run back over: 0 none, 1 the middle, 2 both. */
+      run?: number;
+      finger?: readonly [number, number];
+      key?: number | 'ok';
+      jump?: 1 | 2;
+    },
+  ): Shot => {
+    const run = state.run ?? 0;
+    const asking = state.walked === 2 && run < 2;
+    return {
+      caption,
+      ms,
+      stones: [
+        big('start', WAY.start, run >= 2 ? String(start) : asking ? state.typed || '?' : '', {
+          known: run >= 2,
+          selected: asking,
+        }),
+        big('mid', WAY.mid, run >= 1 ? String(mid) : '', { known: run >= 1 }),
+        big('land', WAY.land, String(land), { known: true }),
+      ],
+      finger: state.finger ?? WAY_REST,
+      key: state.key ?? null,
+      rules:
+        run >= 2
+          ? [
+              { x: 95, y: 16, text: '−1' },
+              { x: 99, y: 89, text: '−10' },
+            ]
+          : [],
+      arrows: [DOWN, ACROSS].slice(0, state.walked),
+      chips: [
+        { text: '?', on: false },
+        { text: '→', on: state.walked === 2 && run === 0 && !state.typed },
+        { text: '↓', on: state.walked === 1 && run === 0 },
+        { text: String(land), on: false },
+      ],
+      clue: null,
+      momo: perch(run >= 2 ? WAY.start : run === 1 ? WAY.mid : WAY.land),
+      momoScale: 1,
+      jump: state.jump ?? 0,
+    };
+  };
+  const list: Shot[] = [
+    picture('backLook', 2100, { walked: 0 }),
+    picture('backUp', 1900, { walked: 1 }),
+    picture('backLeft', 1700, { walked: 2 }),
+  ];
+  let typed = '';
+  for (const digit of digitsOf(start)) {
+    typed += digit;
+    const [x, y] = keyPlace(digit);
+    list.push(picture('demoType', 700, { walked: 2, typed, finger: [x - 1, y + 8], key: digit }));
+  }
+  list.push(
+    picture('backRule', 600, { walked: 2, typed, run: 1, finger: [262, 112], key: 'ok', jump: 1 }),
+    picture('backRule', 2200, { walked: 2, run: 2, jump: 2 }),
+    picture('backRule', 0, { walked: 2, run: 2 }),
   );
   return list;
 }
@@ -503,8 +582,10 @@ function familyShots(ones: number): Shot[] {
       @if (shot().clue; as clue) {
         <g class="clue">
           <rect class="pad-back" x="198" y="22" width="110" height="92" rx="14" />
-          <text class="clue-number" x="253" y="62">{{ clue }}</text>
-          @if (kind() === 'find') {
+          <text class="clue-number" [class.is-long]="clue.length > 4" x="253" y="62">
+            {{ clue }}
+          </text>
+          @if (kind() === 'find' || kind() === 'sums') {
             <text class="clue-ask" x="253" y="96">?</text>
           }
         </g>
@@ -564,13 +645,24 @@ export class GardenDemo {
   readonly kind = input<GardenDemoKind>('fill');
   /** The ones of the family in its film. */
   private readonly ones = computed(() => (this.alternate() ? 6 : 4));
-  protected readonly whole = computed(() => this.kind() === 'find' || this.kind() === 'family');
+  protected readonly whole = computed(() => !['fill', 'way', 'back'].includes(this.kind()));
   private readonly film = computed(() => {
     const other = this.alternate();
-    if (this.kind() === 'way') return wayShots(other ? 62 : 34);
-    if (this.kind() === 'find') return findShots(other ? 35 : 24);
-    if (this.kind() === 'family') return familyShots(this.ones());
-    return fillShots(other ? 62 : 34);
+    const kind = this.kind();
+    switch (kind) {
+      case 'way':
+        return wayShots(other ? 62 : 34);
+      case 'back':
+        return backShots(other ? 62 : 34);
+      case 'find':
+        return findShots(other ? 35 : 24);
+      case 'family':
+        return familyShots(this.ones());
+      case 'fill':
+        return fillShots(other ? 62 : 34);
+      default:
+        return gridShots(kind, other);
+    }
   });
   private readonly player = demoFilm(() => this.film().map((shot) => shot.ms));
   protected readonly playing = this.player.playing;
@@ -581,7 +673,7 @@ export class GardenDemo {
   );
   /** Blank garden stones around the cut-out, so it reads as a piece of something bigger. */
   protected readonly ghosts = computed(() =>
-    this.kind() === 'way'
+    this.kind() === 'way' || this.kind() === 'back'
       ? [
           [34, 96],
           [-32, 30],

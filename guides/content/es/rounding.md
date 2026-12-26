@@ -41,4 +41,4 @@ Redondear vale la pena cuando basta con un número aproximado. «¿Alcanzan 20 �
 
 ## A jugar: La gran inmersión
 
-En [La gran inmersión](play:/adventure/dive-1) un submarino baja por una cuerda con estaciones en cada centena o en cada millar. Hay que leer la profundidad, llevarlo al lugar correcto y encontrar la estación más cercana. Dieciséis niveles llegan hasta el 10 000. Al principio, la cuerda muestra el camino entre dos estaciones. Después se calcula de cabeza.
+En [La gran inmersión](play:/adventure/dive-1) un submarino baja por una cuerda con estaciones en cada centena o en cada millar. Hay que leer la profundidad, llevarlo al lugar correcto y encontrar la estación más cercana. Veinte niveles llegan hasta el 10 000. Al principio, la cuerda muestra el camino entre dos estaciones. Después se calcula de cabeza.

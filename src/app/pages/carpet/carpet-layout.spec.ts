@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { DESIGN_IDS, designOf, everydayDesign, knotColor, woolsOf } from './carpet-designs';
+import { patternOf } from './carpet-frame';
 import { loomOf, loomView, nearestLine, NO_WORK, type Work } from './carpet-frames';
-import { cityOf, foldX, layoutFor, pieceBox, rollBox } from './carpet-layout';
+import { cityOf, foldX, holeBox, layoutFor, pieceBox, rollBox } from './carpet-layout';
 import { carpetStages } from './carpet-levels';
 import { answerTo, asksOf, createRound, foldLines, type Answers, type Task } from './carpet-tasks';
 
@@ -52,6 +53,12 @@ describe('the frame on every screen', () => {
           expect(at.loom.x + at.loom.width, where).toBeLessThanOrEqual(at.posts[1]);
           expect(at.loom.y + at.loom.height, where).toBeLessThanOrEqual(at.deck + 1);
           expect(at.lantern.x + at.unit / 2, where).toBeLessThanOrEqual(width + 1);
+          // Blocks of a hundred are counted, and so is what lies one half under the other.
+          if (loom.knots > 16) {
+            expect(at.knot.height * 10, where).toBeGreaterThan(18);
+            expect(at.knot.width * 10, where).toBeGreaterThan(34);
+            continue;
+          }
           const key = `${width}x${height}`;
           smallest[key] = Math.min(smallest[key] ?? 99, at.knot.height);
         }
@@ -68,7 +75,8 @@ describe('the frame on every screen', () => {
           const knots = view.pieces
             .filter(({ spare }) => !spare)
             .reduce((sum, piece) => sum + piece.strips * piece.knots, 0);
-          if (task.kind !== 'share' || work.solved) expect(knots).toBe(task.strips * task.knots);
+          if (task.kind !== 'share' || work.solved)
+            expect(knots).toBe(task.strips * task.knots + (task.loose ?? 0));
           const boxes = view.pieces.map((piece) => pieceBox(at, piece, view));
           boxes.forEach((one, n) => {
             expect(one.x).toBeGreaterThanOrEqual(at.posts[0]);
@@ -97,6 +105,32 @@ describe('the frame on every screen', () => {
       const all = moments(task).map((work) => JSON.stringify(loomView(task, work, '×').loom));
       expect(new Set(all).size).toBe(1);
     }
+  });
+
+  it('keeps every hole inside its carpet', () => {
+    for (const [width, height] of BOXES)
+      for (const task of TASKS.filter(({ kind }) => kind === 'hole')) {
+        const view = loomView(task, NO_WORK, '×');
+        const at = layoutFor(width, height, view.loom, true);
+        const carpet = pieceBox(at, view.pieces[0]!, view);
+        for (const hole of task.holes!) {
+          const box = holeBox(at, hole);
+          expect(box.x).toBeGreaterThan(carpet.x);
+          expect(box.y).toBeGreaterThan(carpet.y);
+          expect(box.x + box.width).toBeLessThan(carpet.x + carpet.width);
+          expect(box.y + box.height).toBeLessThan(carpet.y + carpet.height);
+        }
+      }
+  });
+
+  it('hangs one half under the other with its own pattern', () => {
+    const task: Task = { kind: 'swap', strips: 16, knots: 5 };
+    const [left, right] = loomView(task, { ...NO_WORK, answered: { half: 8 } }, '×').pieces;
+    expect([left!.c, right!.c, left!.r, right!.r]).toEqual([4, 4, 0, 5]);
+    expect([patternOf(left!), patternOf(right!)]).toEqual([
+      { c: 0, r: 0 },
+      { c: 8, r: 0 },
+    ]);
   });
 
   it('puts the crease where the finger is', () => {
@@ -143,8 +177,10 @@ describe('the patterns', () => {
     expect(new Set(pictures).size).toBe(DESIGN_IDS.length);
   });
   it('keep the pattern of a level for its last carpet', () => {
-    expect(new Set(carpetStages.map((_, n) => designOf(n + 1))).size).toBe(carpetStages.length);
-    for (let position = 1; position <= 14; position++)
+    expect(new Set(carpetStages.map(({ stage }) => designOf(stage))).size).toBe(
+      carpetStages.length,
+    );
+    for (let position = 1; position <= 20; position++)
       for (let turn = 0; turn < 7; turn++) {
         expect(DESIGN_IDS).toContain(everydayDesign(position, turn));
         if (turn)

@@ -37,7 +37,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
-import { GardenDemo } from './garden-demo';
+import { GardenDemo, GardenDemoKind } from './garden-demo';
 import { familySign } from './garden-families';
 import { GardenFrame, RUN_HOP } from './garden-frame';
 import { GUIDE_KEY, GUIDED_TIMES } from './garden-guide';
@@ -53,6 +53,7 @@ import {
   GARDEN_PACES,
   GardenItem,
   GardenPace,
+  GardenTrick,
   gardenPosition,
   gardenStage,
   gardenStages,
@@ -67,6 +68,7 @@ import {
   onWholeGarden,
   paceRange,
   parseGardenPace,
+  pathTo,
   roundStars,
   rowOf,
   rulerStones,
@@ -76,6 +78,7 @@ import {
   turnPoints,
   turnSeconds,
   turnWork,
+  walkOf,
   Way,
   wayTo,
   wholeRule,
@@ -171,6 +174,14 @@ const SOLVED = {
   find: 'solvedFind',
   family: 'solvedFamily',
 } as const satisfies Record<GardenTask, GardenMessageKey>;
+/** The levels whose twist has a film of its own. */
+const TWISTS: Partial<Record<GardenTrick, GardenDemoKind>> = {
+  gaps: 'gaps',
+  back: 'back',
+  sums: 'sums',
+  trails: 'trail',
+  twoRules: 'rules',
+};
 const ARROWS: Record<string, readonly [row: number, col: number]> = {
   ArrowRight: [0, 1],
   ArrowLeft: [0, -1],
@@ -289,7 +300,13 @@ export class Garden {
   /** A level that mixes its kinds of turn keeps the controls one size all round. */
   protected readonly mixed = computed(() => new Set(this.stage().tasks ?? ['fill']).size > 1);
   /** The film on the level card shows the level's first kind of turn. */
-  protected readonly demoKind = computed(() => (this.stage().tasks ?? ['fill'])[0]);
+  protected readonly demoKind = computed<GardenDemoKind>(
+    () => TWISTS[this.stage().trick] ?? (this.stage().tasks ?? ['fill'])[0],
+  );
+  /** The film of the turn on screen: a mixed level has several kinds. */
+  protected readonly helpKind = computed<GardenDemoKind>(() =>
+    this.mixed() ? this.task() : this.demoKind(),
+  );
   protected readonly finale = computed(() => this.item().finale);
   protected readonly playing = computed(() => this.started() && this.round().phase === 'play');
   /** The stones lit by the turns already finished this round. */
@@ -317,7 +334,8 @@ export class Garden {
     }
     if (item.family) {
       const rulers = rulerStones(wholeRule(this.stage())!);
-      return [...new Set([...rulers, ...(item.family.ends ?? []), ...round.tapped])];
+      const ends = item.family.kind === 'between' ? item.family.ends! : [];
+      return [...new Set([...rulers, ...ends, ...round.tapped])];
     }
     if (item.task === 'way') return play ? item.given : item.route!;
     return play ? [...item.given, ...round.filled] : item.cells;
@@ -422,9 +440,12 @@ export class Garden {
   });
   /** A way's arrows as words: "Right, right, down". */
   private readonly stepWords = computed(() => {
-    const words = (this.item().steps ?? []).map((way) => this.t(`dir_${way}`)).join(', ');
+    const words = this.wordsOf(this.item().steps ?? []);
     return words.charAt(0).toLocaleUpperCase(this.i.locale()) + words.slice(1);
   });
+  private wordsOf(steps: readonly Way[]) {
+    return steps.map((way) => this.t(`dir_${way}`)).join(', ');
+  }
   /** A way's arrows as chips; the tens steps (up and down) are tinted apart from the ones. */
   protected readonly waySteps = computed(() =>
     (this.item().steps ?? []).map((way) => ({
@@ -434,7 +455,10 @@ export class Garden {
   );
   /** A way read out: "Start at 32. Right, right, down." */
   protected readonly waySentence = computed(() =>
-    this.t('waySentence', { n: this.item().given[0], steps: this.stepWords() }),
+    this.t(this.item().back ? 'backSentence' : 'waySentence', {
+      n: this.item().given[0],
+      steps: this.stepWords(),
+    }),
   );
   /** A find turn's clue in words: "3 rows above 74". */
   protected readonly clueText = computed(() => {
@@ -457,6 +481,11 @@ export class Garden {
       case 'rowEnd':
       case 'rowStart':
         return this.t(`clue_${clue.kind}`, { count: clue.count! });
+      case 'plus':
+      case 'minus':
+        return `${n} ${clue.kind === 'plus' ? '+' : '−'} ${clue.count}`;
+      case 'partner':
+        return `${n} + ? = 100`;
       default:
         return this.t(`clue_${clue.kind}`, { n });
     }
@@ -475,7 +504,7 @@ export class Garden {
     const family = this.item().family;
     if (!family) return '';
     const [a, b] = family.ends ?? [0, 0];
-    return this.t(`family_${family.kind}`, { n: family.value, a, b });
+    return this.t(`family_${family.kind}`, { n: family.value, a: family.limit ?? a, b });
   });
   /** The same as a pattern for a child who does not read yet: "▢7". */
   protected readonly familyPattern = computed(() => {
@@ -491,12 +520,15 @@ export class Garden {
   /** The film would show the family being asked for: it takes another one. */
   protected readonly filmClash = computed(() => {
     const family = this.item().family;
-    return family?.kind === 'ones' && family.value === 4;
+    if (this.demoKind() === 'trail') return family?.value === 9;
+    if (family) return family.value === 4 && family.kind !== 'diff';
+    // Counting over gaps from 12, or adding to it.
+    return this.item().given[0] === 12;
   });
   protected readonly askText = computed(() => {
     const task = this.task();
     if (task === 'family') return this.familyText();
-    if (task === 'way') return this.t('askWay');
+    if (task === 'way') return this.t(this.item().back ? 'askBack' : 'askWay');
     if (task === 'find') return this.clueText();
     return this.t(this.blanksLeft() === 1 ? 'askOne' : 'ask');
   });
@@ -516,9 +548,17 @@ export class Garden {
       const way = wayTo(stone, known);
       return way
         ? this.t(`stone_${way.link}` as GardenMessageKey, { n: way.from })
-        : this.t('stone_apart');
+        : this.gapName(stone, known);
     };
   });
+
+  /** A stone of a cut-out with gaps: "from 34: right, right, down". */
+  private gapName(stone: number, known: readonly number[]) {
+    const path = this.item().shape.startsWith('gap') ? pathTo(stone, known) : null;
+    return path
+      ? this.t('stone_gap', { n: path.from, steps: this.wordsOf(path.steps) })
+      : this.t('stone_apart');
+  }
 
   /**
    * The cheer card sits over the top of the board. When what is in view is four rows or more
@@ -641,7 +681,7 @@ export class Garden {
       item.task === 'way'
         ? {
             quiet: true,
-            key: 'sceneWay',
+            key: item.back ? 'sceneBack' : 'sceneWay',
             values: { n: item.given[0], count: item.steps!.length, steps: this.stepWords() },
           }
         : item.task === 'family'
@@ -811,7 +851,7 @@ export class Garden {
     });
     const [from, to] = family.ends ?? [0, 0];
     this.status.set({
-      ...(family.ends
+      ...(family.kind === 'between'
         ? stone < from
           ? { key: 'familyBefore', values: { n: stone, a: from } }
           : { key: 'familyAfter', values: { n: stone, b: to } }
@@ -874,9 +914,9 @@ export class Garden {
       stoneSlips < 2
         ? null
         : onWay
-          ? { from: item.route![0], link: item.steps![0], to: item.route![1] }
+          ? { from: item.route![0], link: walkOf(item)[0], to: item.route![1] }
           : wayTo(stone, known);
-    const rule = slipRule(stone, typed, known);
+    const rule = slipRule(stone, typed, known, item.shape);
     this.round.set({
       ...round,
       items: queued ?? round.items,
@@ -892,8 +932,8 @@ export class Garden {
     this.status.set(
       onWay && rule !== 'swapped'
         ? {
-            key: 'waySlip',
-            values: { rules: this.wayRules(item.steps!) },
+            key: item.back ? 'backSlip' : 'waySlip',
+            values: { rules: this.wayRules(walkOf(item)) },
             extras: queued ? [{ key: 'comeBackWay' }] : [],
           }
         : {
@@ -954,7 +994,7 @@ export class Garden {
       solves: round.solves + 1,
     });
     this.status.set({
-      key: SOLVED[item.task],
+      key: item.back ? 'solvedBack' : SOLVED[item.task],
       values: { n: item.family?.members.length ?? goal(item) ?? 0 },
       extras: [
         ...(flawless && !round.repeat ? [{ key: 'cleanBonus' as const }] : []),

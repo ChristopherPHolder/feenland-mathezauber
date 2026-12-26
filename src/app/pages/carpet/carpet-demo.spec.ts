@@ -34,7 +34,7 @@ describe('the film of the carpets', () => {
   });
 
   it('never shows a carpet of its own level', () => {
-    for (const stage of carpetStages.slice(0, 13))
+    for (const stage of carpetStages.slice(0, -1))
       for (let n = 0; n < 200; n++)
         for (const { strips, knots } of createRound(stage, seeded(n)).tasks)
           expect(`${strips} ${knots}`).not.toBe(

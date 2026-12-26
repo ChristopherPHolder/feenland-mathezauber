@@ -45,7 +45,7 @@ import { ferrySize, layoutFor } from './ferry-layout';
 import { ferryPosition, ferryStage, ferryStages, TOTAL_STAGES } from './ferry-levels';
 import { ferryText, type FerryMessageKey } from './ferry-messages';
 import { FERRY_MUSIC } from './ferry-music';
-import { PASSENGERS, passengerOf } from './ferry-passengers';
+import { passengerOf } from './ferry-passengers';
 import { FerryPortrait } from './ferry-penguin';
 import { FerryScene } from './ferry-scene';
 import { FerryScores } from './ferry-scores';
@@ -220,7 +220,7 @@ export class PenguinFerry {
   protected readonly comeback = computed(
     () => this.round().comebackOf[this.round().index] !== null,
   );
-  protected readonly passenger = computed(() => passengerOf(this.position()));
+  protected readonly passenger = computed(() => passengerOf(this.stage().stage));
   protected readonly passengerName = computed(() => this.t(this.passenger()));
 
   /** Turns right first time; a second chance won stands in for the turn it came back for. */
@@ -467,7 +467,7 @@ export class PenguinFerry {
   private answer(value: number) {
     const task = this.task();
     const ask = this.ask();
-    const berth = ask === 'ferry' && task.kind === 'pick' ? task.boats.indexOf(value) : null;
+    const berth = ask === 'ferry' && 'boats' in task ? task.boats.indexOf(value) : null;
     if (value !== answerTo(task, ask)) {
       this.patch({ called: berth });
       this.missed(helpFor(task, ask, value));
@@ -493,14 +493,20 @@ export class PenguinFerry {
     const seats = boats[berth];
     if (!seats || (task.kind !== 'board' && task.kind !== 'fleet')) return;
     const left = task.n - sent.reduce((sum, one) => sum + one, 0);
+    const docks = task.kind === 'fleet' ? task.docks : undefined;
+    const most = docks ?? MOST_FERRIES;
     this.patch({ called: berth });
+    if (sent.length >= most) {
+      this.refused(docks ? 'helpDocks' : 'helpStuck');
+      return;
+    }
     if (seats > left) {
       if (task.kind === 'board') this.missed('helpEmptySeats');
       else this.refused('helpEmptySeats');
       return;
     }
     const now = { sent: [...sent, seats], help: null, oops: false };
-    if (seats === left) {
+    if (seats === left && (!docks || now.sent.length === docks)) {
       this.solve(now);
       return;
     }
@@ -508,11 +514,13 @@ export class PenguinFerry {
     this.patch(now);
     if (task.kind !== 'fleet') return;
     const rest = left - seats;
-    if (boats.some((one) => one <= rest) && now.sent.length < MOST_FERRIES) return;
-    // Nobody can sail now, but somebody still stands there. Trying is part of it, so the first
-    // time in a turn is free.
-    if (stuck) this.missed('helpStuck');
-    else this.patch({ stuck: true, help: 'helpStuck' });
+    const full = now.sent.length === most;
+    if (!full && boats.some((one) => one <= rest)) return;
+    const help: Help = !rest ? 'helpDockFree' : full && docks ? 'helpDocks' : 'helpStuck';
+    // Nobody can sail now, but somebody still stands there, or a landing place is empty. Trying
+    // is part of it, so the first time in a turn is free.
+    if (stuck) this.missed(help);
+    else this.patch({ stuck: true, help });
   }
 
   private fetchBack() {
@@ -723,11 +731,15 @@ export class PenguinFerry {
   /** One floe per level: who came home there, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const home = this.scores.passengers();
-    return PASSENGERS.map((who, index) => ({
-      who: home.includes(who) ? who : null,
-      position: index + 1,
-      label: home.includes(who) ? this.t(who) : this.t('albumFree', { n: index + 1 }),
-    }));
+    return ferryStages.map(({ stage }, index) => {
+      const who = passengerOf(stage);
+      const there = home.includes(who);
+      return {
+        who: there ? who : null,
+        position: index + 1,
+        label: there ? this.t(who) : this.t('albumFree', { n: index + 1 }),
+      };
+    });
   });
 
   // ---- Helpers ------------------------------------------------------------------------------------

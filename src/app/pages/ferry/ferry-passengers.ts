@@ -14,11 +14,17 @@ export const PASSENGERS = [
   'skier',
   'detective',
   'grandma',
+  'firefighter',
+  'knight',
+  'drummer',
+  'postie',
+  'beekeeper',
+  'chick',
 ] as const;
 export type PassengerId = (typeof PASSENGERS)[number];
 
 export const isPassenger = (value: unknown): value is PassengerId =>
   PASSENGERS.includes(value as PassengerId);
-/** Who waits at the end of the level in this position, 1 to 14. */
-export const passengerOf = (position: number): PassengerId =>
-  PASSENGERS[(position - 1) % PASSENGERS.length]!;
+/** Who waits at the end of the level with this number, which is not always its position. */
+export const passengerOf = (stage: number): PassengerId =>
+  PASSENGERS[(stage - 1) % PASSENGERS.length]!;

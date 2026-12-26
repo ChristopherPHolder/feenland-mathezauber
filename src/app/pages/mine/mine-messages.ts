@@ -317,6 +317,52 @@ const en = {
     'A short film: {a} − {b} is written on paper. {o1} ones are too few to take {o2} away. A finger taps the {t1}: it turns into {tx}, and there are {ox} ones. Then every column is taken away, ones first.',
   demoSummaryLine:
     'A short film: three numbers stand on shelves and go in line, smallest first. The one with no blocks comes first. The other two have the same blocks, so the bars decide.',
+  trick_messy: 'Ten or more in one pile? Fuse! Go on until no pile has ten left, then count.',
+  trick_missing:
+    'Go up to the next ten first, then on to the number. Both steps together are what is missing.',
+  trick_riddles: 'Put in the pieces you are sure of. Then count how many pieces are still to come.',
+  trick_mistakes: 'Work out every column yourself, ones first. Does the small 1 count in?',
+  orderTidy: 'A messy cart for {treasure}: {sum}. Fuse and count!',
+  orderMissing: 'One cart is missing for {treasure}: {sum}.',
+  orderRiddle: 'Which number is it? Build it for {treasure}.',
+  orderCheck: 'Moss did this sum in the dark. Is it right?',
+  stepTidy: 'Fuse every pile of ten, then count the cart.',
+  stepMissing: 'Build what is missing, then send it.',
+  stepRiddle: 'Build the number, then send the cart.',
+  stepCheck: 'Which column is wrong?',
+  allRight: 'All right',
+  riddlePieces: '{n} pieces',
+  clue_noBars: 'no bars',
+  clue_noGems: 'no gems',
+  clue_same: 'as many bars as gems',
+  missingSlip: 'Put your cart where the ? is. Does the sum come out?',
+  riddleFence: 'Is your number between the two?',
+  riddleCount: 'Count all the pieces in the cart: is it the right number of pieces?',
+  riddleClueSlip: 'Read the last clue again.',
+  checkSlip: 'One digit is wrong. Work out each column, ones first.',
+  columnFine: 'That column is right. Look at the others.',
+  rightGap: 'Sent! {sum}.',
+  demoTidyLook: 'What a messy cart!',
+  demoTidyRead: 'Now count: {a}.',
+  demoMissingLook: 'From {a} to {c}: what is missing?',
+  demoMissingTen: '{a} + {u} = {r}',
+  demoMissingRest: '{r} + {v} = {c}',
+  demoMissingDone: '{u} + {v} = {b}. Send it!',
+  demoRiddleLook: 'Between {low} and {high}, {n} pieces.',
+  demoRiddleSure: 'Blocks and bars: {low}.',
+  demoRiddleRest: 'Gems, up to {n} pieces.',
+  demoCheckLook: 'One digit is wrong.',
+  demoCheckOnes: '{o1} + {o2} = {os}: the {ow} is right.',
+  demoCheckTens: '1 + {t1} + {t2} = {tw}. Not {t}!',
+  demoCheckTap: 'Tap the tens!',
+  demoSummaryTidy:
+    'A short film: a cart has more than ten gems in one pile. Ten of them fuse into a bar, and now the cart reads {a}.',
+  demoSummaryMissing:
+    'A short film: what is missing from {a} to {c}? {u} gems lead to {r}, {v} more to {c}. Together that is {b}, and the cart rolls off.',
+  demoSummaryRiddle:
+    'A short film: a number between {low} and {high}, made of {n} pieces. The blocks and bars of {low} go in first, then gems until there are {n} pieces: {a}.',
+  demoSummaryCheck:
+    'A short film: a finished sum, {a} + {b}, has one wrong digit. The ones are right. In the tens the small 1 was forgotten, so a finger taps the tens, and the sum is put right: {n}.',
 };
 
 export type MineMessageKey = keyof typeof en;
@@ -646,6 +692,53 @@ const de: Messages = {
     'Ein kurzer Film: {a} − {b} steht auf Papier. {o1} Einer sind zu wenig, um {o2} wegzunehmen. Ein Finger tippt auf die {t1}: Sie wird zu {tx}, und es sind {ox} Einer. Dann wird Spalte für Spalte abgezogen, die Einer zuerst.',
   demoSummaryLine:
     'Ein kurzer Film: Drei Zahlen stehen auf Regalen und kommen in eine Reihe, die kleinste zuerst. Die ohne Blöcke kommt zuerst. Die anderen zwei haben gleich viele Blöcke, also entscheiden die Stangen.',
+  trick_messy:
+    'Zehn oder mehr auf einem Stapel? Verschmelzen! So lange, bis kein Stapel mehr zehn hat, dann zählen.',
+  trick_missing:
+    'Geh zuerst bis zum nächsten Zehner, dann weiter bis zur Zahl. Beide Schritte zusammen fehlen.',
+  trick_riddles: 'Lege zuerst hinein, was sicher ist. Zähl dann, wie viele Teile noch fehlen.',
+  trick_mistakes: 'Rechne jede Spalte selbst nach, die Einer zuerst. Ist die kleine 1 mitgezählt?',
+  orderTidy: 'Ein Wagen voller Unordnung für {treasure}: {sum}. Verschmelzen und zählen!',
+  orderMissing: 'Für {treasure} fehlt ein Wagen: {sum}.',
+  orderRiddle: 'Welche Zahl ist es? Bau sie für {treasure}.',
+  orderCheck: 'Moss hat im Dunkeln gerechnet. Stimmt das?',
+  stepTidy: 'Verschmilz jeden Zehnerstapel, dann zähl den Wagen.',
+  stepMissing: 'Bau, was fehlt, und schick es los.',
+  stepRiddle: 'Bau die Zahl und schick den Wagen los.',
+  stepCheck: 'Welche Spalte ist falsch?',
+  allRight: 'Alles richtig',
+  riddlePieces: '{n} Teile',
+  clue_noBars: 'keine Stangen',
+  clue_noGems: 'keine Steine',
+  clue_same: 'gleich viele Stangen und Steine',
+  missingSlip: 'Setz deinen Wagen für das ? ein. Geht die Rechnung auf?',
+  riddleFence: 'Liegt deine Zahl zwischen den beiden?',
+  riddleCount: 'Zähl alle Teile im Wagen: Sind es so viele, wie es sein sollen?',
+  riddleClueSlip: 'Lies den letzten Hinweis noch einmal.',
+  checkSlip: 'Eine Ziffer ist falsch. Rechne jede Spalte nach, die Einer zuerst.',
+  columnFine: 'Diese Spalte stimmt. Schau dir die anderen an.',
+  rightGap: 'Verschickt! {sum}.',
+  demoTidyLook: 'So eine Unordnung!',
+  demoTidyRead: 'Jetzt zählen: {a}.',
+  demoMissingLook: 'Von {a} bis {c}: Was fehlt?',
+  demoMissingTen: '{a} + {u} = {r}',
+  demoMissingRest: '{r} + {v} = {c}',
+  demoMissingDone: '{u} + {v} = {b}. Losschicken!',
+  demoRiddleLook: 'Zwischen {low} und {high}, {n} Teile.',
+  demoRiddleSure: 'Blöcke und Stangen: {low}.',
+  demoRiddleRest: 'Steine, bis es {n} Teile sind.',
+  demoCheckLook: 'Eine Ziffer ist falsch.',
+  demoCheckOnes: '{o1} + {o2} = {os}: Die {ow} stimmt.',
+  demoCheckTens: '1 + {t1} + {t2} = {tw}. Nicht {t}!',
+  demoCheckTap: 'Tippe auf die Zehner!',
+  demoSummaryTidy:
+    'Ein kurzer Film: In einem Wagen liegen mehr als zehn Steine auf einem Stapel. Zehn davon verschmelzen zu einer Stange, und jetzt zeigt der Wagen {a}.',
+  demoSummaryMissing:
+    'Ein kurzer Film: Was fehlt von {a} bis {c}? {u} Steine führen bis {r}, {v} weitere bis {c}. Zusammen sind das {b}, und der Wagen rollt los.',
+  demoSummaryRiddle:
+    'Ein kurzer Film: eine Zahl zwischen {low} und {high} aus {n} Teilen. Zuerst kommen die Blöcke und Stangen von {low} hinein, dann Steine, bis es {n} Teile sind: {a}.',
+  demoSummaryCheck:
+    'Ein kurzer Film: In der fertigen Rechnung {a} + {b} ist eine Ziffer falsch. Die Einer stimmen. Bei den Zehnern wurde die kleine 1 vergessen, also tippt ein Finger auf die Zehner, und die Rechnung wird richtig: {n}.',
 };
 
 const es: Messages = {
@@ -969,6 +1062,53 @@ const es: Messages = {
     'Una película corta: {a} − {b} está escrito en papel. {o1} unidades son pocas para quitar {o2}. Un dedo toca el {t1}: se convierte en {tx} y quedan {ox} unidades. Luego se resta columna a columna, primero las unidades.',
   demoSummaryLine:
     'Una película corta: tres números están en estantes y se ponen en fila, primero el menor. El que no tiene bloques va primero. Los otros dos tienen los mismos bloques, así que deciden las barras.',
+  trick_messy:
+    '¿Diez o más en un montón? ¡Funde! Sigue hasta que ningún montón tenga diez, y luego cuenta.',
+  trick_missing:
+    'Sube primero hasta la próxima decena y luego hasta el número. Los dos pasos juntos son lo que falta.',
+  trick_riddles: 'Pon primero las piezas seguras. Luego cuenta cuántas piezas faltan.',
+  trick_mistakes: 'Calcula tú cada columna, primero las unidades. ¿Está contado el 1 pequeño?',
+  orderTidy: 'Una vagoneta desordenada para {treasure}: {sum}. ¡Funde y cuenta!',
+  orderMissing: 'Falta una vagoneta para {treasure}: {sum}.',
+  orderRiddle: '¿Qué número es? Constrúyelo para {treasure}.',
+  orderCheck: 'Moss hizo esta cuenta a oscuras. ¿Está bien?',
+  stepTidy: 'Funde cada montón de diez y luego cuenta la vagoneta.',
+  stepMissing: 'Construye lo que falta y envíalo.',
+  stepRiddle: 'Construye el número y envía la vagoneta.',
+  stepCheck: '¿Qué columna está mal?',
+  allRight: 'Todo bien',
+  riddlePieces: '{n} piezas',
+  clue_noBars: 'sin barras',
+  clue_noGems: 'sin gemas',
+  clue_same: 'tantas barras como gemas',
+  missingSlip: 'Pon tu vagoneta en el lugar del ?. ¿Sale la cuenta?',
+  riddleFence: '¿Está tu número entre los dos?',
+  riddleCount: 'Cuenta todas las piezas de la vagoneta: ¿son las que tienen que ser?',
+  riddleClueSlip: 'Lee otra vez la última pista.',
+  checkSlip: 'Hay una cifra mal. Calcula cada columna, primero las unidades.',
+  columnFine: 'Esa columna está bien. Mira las otras.',
+  rightGap: '¡Enviado! {sum}.',
+  demoTidyLook: '¡Qué desorden!',
+  demoTidyRead: 'Ahora cuenta: {a}.',
+  demoMissingLook: 'De {a} a {c}: ¿qué falta?',
+  demoMissingTen: '{a} + {u} = {r}',
+  demoMissingRest: '{r} + {v} = {c}',
+  demoMissingDone: '{u} + {v} = {b}. ¡Envíalo!',
+  demoRiddleLook: 'Entre {low} y {high}, {n} piezas.',
+  demoRiddleSure: 'Bloques y barras: {low}.',
+  demoRiddleRest: 'Gemas, hasta {n} piezas.',
+  demoCheckLook: 'Una cifra está mal.',
+  demoCheckOnes: '{o1} + {o2} = {os}: el {ow} está bien.',
+  demoCheckTens: '1 + {t1} + {t2} = {tw}. ¡No {t}!',
+  demoCheckTap: '¡Toca las decenas!',
+  demoSummaryTidy:
+    'Una película corta: una vagoneta tiene más de diez gemas en un montón. Diez se funden en una barra y ahora se lee {a}.',
+  demoSummaryMissing:
+    'Una película corta: ¿qué falta de {a} a {c}? {u} gemas llevan a {r} y {v} más a {c}. Juntas son {b}, y la vagoneta sale.',
+  demoSummaryRiddle:
+    'Una película corta: un número entre {low} y {high} hecho con {n} piezas. Primero entran los bloques y las barras de {low}, luego gemas hasta tener {n} piezas: {a}.',
+  demoSummaryCheck:
+    'Una película corta: una cuenta hecha, {a} + {b}, tiene una cifra mal. Las unidades están bien. En las decenas se olvidó el 1 pequeño: un dedo toca las decenas y la cuenta queda bien: {n}.',
 };
 
 const fr: Messages = {
@@ -1295,6 +1435,53 @@ const fr: Messages = {
     'Un petit film : {a} − {b} est posé sur le papier. {o1} unités, c’est trop peu pour enlever {o2}. Un doigt touche le {t1} : il devient {tx} et il y a {ox} unités. Puis on enlève colonne par colonne, les unités d’abord.',
   demoSummaryLine:
     'Un petit film : trois nombres sont sur des étagères et se rangent, le plus petit d’abord. Celui qui n’a pas de blocs vient en premier. Les deux autres ont autant de blocs : les barres décident.',
+  trick_messy:
+    'Dix ou plus dans un tas ? Fusionne ! Continue jusqu’à ce qu’aucun tas n’ait dix, puis compte.',
+  trick_missing:
+    'Monte d’abord à la dizaine suivante, puis jusqu’au nombre. Les deux pas ensemble, c’est ce qui manque.',
+  trick_riddles: 'Mets d’abord les pièces dont tu es sûr. Puis compte combien de pièces il manque.',
+  trick_mistakes: 'Recalcule chaque colonne, les unités d’abord. Le petit 1 est-il compté ?',
+  orderTidy: 'Un wagonnet en désordre pour {treasure} : {sum}. Fusionne et compte !',
+  orderMissing: 'Il manque un wagonnet pour {treasure} : {sum}.',
+  orderRiddle: 'Quel est ce nombre ? Construis-le pour {treasure}.',
+  orderCheck: 'Moss a fait ce calcul dans le noir. Est-il juste ?',
+  stepTidy: 'Fusionne chaque tas de dix, puis compte le wagonnet.',
+  stepMissing: 'Construis ce qui manque, puis envoie-le.',
+  stepRiddle: 'Construis le nombre, puis envoie le wagonnet.',
+  stepCheck: 'Quelle colonne est fausse ?',
+  allRight: 'Tout est juste',
+  riddlePieces: '{n} pièces',
+  clue_noBars: 'pas de barres',
+  clue_noGems: 'pas de gemmes',
+  clue_same: 'autant de barres que de gemmes',
+  missingSlip: 'Mets ton wagonnet à la place du ?. Le calcul tombe-t-il juste ?',
+  riddleFence: 'Ton nombre est-il entre les deux ?',
+  riddleCount: 'Compte toutes les pièces du wagonnet : y en a-t-il le bon nombre ?',
+  riddleClueSlip: 'Relis le dernier indice.',
+  checkSlip: 'Un chiffre est faux. Recalcule chaque colonne, les unités d’abord.',
+  columnFine: 'Cette colonne est juste. Regarde les autres.',
+  rightGap: 'Envoyé ! {sum}.',
+  demoTidyLook: 'Quel désordre !',
+  demoTidyRead: 'Maintenant compte : {a}.',
+  demoMissingLook: 'De {a} à {c} : que manque-t-il ?',
+  demoMissingTen: '{a} + {u} = {r}',
+  demoMissingRest: '{r} + {v} = {c}',
+  demoMissingDone: '{u} + {v} = {b}. Envoie-le !',
+  demoRiddleLook: 'Entre {low} et {high}, {n} pièces.',
+  demoRiddleSure: 'Blocs et barres : {low}.',
+  demoRiddleRest: 'Des gemmes, jusqu’à {n} pièces.',
+  demoCheckLook: 'Un chiffre est faux.',
+  demoCheckOnes: '{o1} + {o2} = {os} : le {ow} est juste.',
+  demoCheckTens: '1 + {t1} + {t2} = {tw}. Pas {t} !',
+  demoCheckTap: 'Touche les dizaines !',
+  demoSummaryTidy:
+    'Un petit film : un wagonnet a plus de dix gemmes dans un tas. Dix fusionnent en une barre, et maintenant on lit {a}.',
+  demoSummaryMissing:
+    'Un petit film : que manque-t-il de {a} à {c} ? {u} gemmes mènent à {r}, {v} de plus à {c}. Ensemble, cela fait {b}, et le wagonnet part.',
+  demoSummaryRiddle:
+    'Un petit film : un nombre entre {low} et {high} fait de {n} pièces. On met d’abord les blocs et les barres de {low}, puis des gemmes jusqu’à {n} pièces : {a}.',
+  demoSummaryCheck:
+    'Un petit film : un calcul fini, {a} + {b}, a un chiffre faux. Les unités sont justes. Aux dizaines, le petit 1 a été oublié : un doigt touche les dizaines et le calcul est corrigé : {n}.',
 };
 
 export const mineTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };

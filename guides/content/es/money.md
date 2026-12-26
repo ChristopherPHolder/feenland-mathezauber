@@ -49,6 +49,6 @@ La ficha tiene tres niveles: pagar con 10 €, pagar con 20 € y pagar con cén
 
 ## A jugar: El mercado de las hadas
 
-En [El mercado de las hadas](play:/adventure/market-1), la nutria Olli tiene una tiendecita en un árbol hueco. El juego usa euros. Son dieciséis niveles en siete temas: empiezan con monedas de 1 € y 2 € y llegan al cambio de 20 €. También se puede estar detrás del mostrador y dar el cambio, o ahorrar en un tarro.
+En [El mercado de las hadas](play:/adventure/market-1), la nutria Olli tiene una tiendecita en un árbol hueco. El juego usa euros. Son veinte niveles en siete temas: empiezan con monedas de 1 € y 2 € y llegan al cambio de 20 €. También se puede estar detrás del mostrador y dar el cambio, o ahorrar en un tarro.
 
 Al final llegan los céntimos: el precio es 1,40 € y en el monedero hay 1 € y 4 céntimos. ¿Alcanza? Si se paga de menos, el juego dice que Olli necesita un poco más, pero nunca cuánto. [Aquí explicamos por qué](guide:why-no-answers).

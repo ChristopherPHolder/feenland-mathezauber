@@ -41,4 +41,4 @@ Arrondir est utile quand un ordre de grandeur suffit. « Est-ce que 20 € suf
 
 ## Le jeu : La grande plongée
 
-Dans [La grande plongée](play:/adventure/dive-1), un sous-marin descend le long d’une corde, avec des stations à chaque centaine ou à chaque millier. Votre enfant lit la profondeur, conduit le sous-marin au bon endroit et trouve la station la plus proche. Seize niveaux vont jusqu’à 10 000. Au début, la corde montre le chemin entre deux stations. Plus tard, tout se fait de tête.
+Dans [La grande plongée](play:/adventure/dive-1), un sous-marin descend le long d’une corde, avec des stations à chaque centaine ou à chaque millier. Votre enfant lit la profondeur, conduit le sous-marin au bon endroit et trouve la station la plus proche. Vingt niveaux vont jusqu’à 10 000. Au début, la corde montre le chemin entre deux stations. Plus tard, tout se fait de tête.

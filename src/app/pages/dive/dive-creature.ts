@@ -13,6 +13,17 @@ import { creature, type CreatureId } from './dive-creatures';
     @switch (c.family) {
       @case ('fish') {
         <svg:path d="M17 0L32-13Q28 0 32 13z" [attr.fill]="c.fin" />
+        @if (c.with === 'spikes') {
+          <svg:path
+            d="M-23-9l-7-5M-17-13l-5-8M-8-16l-3-9M2-17v-9M12-14l4-8M19-9l7-6M-24 6l-8 3M-17 13l-6 7M-7 16l-3 8M4 16l1 9M14 13l5 7"
+            [attr.stroke]="c.spot"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        }
+        @if (c.with === 'sword') {
+          <svg:path d="M-18-5L-38-3L-19 2z" [attr.fill]="c.spot" />
+        }
         <svg:path d="M-6-13Q4-24 13-11zM-4 13Q3 22 10 11z" [attr.fill]="c.fin" />
         <svg:ellipse rx="22" ry="14.500" [attr.fill]="c.body" />
         <svg:path d="M-20 6Q0 20 18 7Q0 12-20 6z" [attr.fill]="c.belly" />
@@ -48,9 +59,16 @@ import { creature, type CreatureId } from './dive-creatures';
           />
         }
         <svg:path d="M0 2Q10 0 9 9Q2 9 0 2z" [attr.fill]="c.fin" />
-        <svg:circle cx="-13" cy="-4" r="4.600" fill="#fff" />
-        <svg:circle cx="-14" cy="-4" r="2.400" fill="#1d1a33" />
-        @if (c.with !== 'lamp' && c.with !== 'teeth') {
+        @if (c.with === 'hammer') {
+          <svg:rect x="-31" y="-17" width="11" height="32" rx="5" [attr.fill]="c.body" />
+          <svg:rect x="-31" y="-17" width="4" height="32" rx="2" [attr.fill]="c.spot" />
+          <svg:circle cx="-25" cy="-11" r="4.200" fill="#fff" />
+          <svg:circle cx="-26" cy="-11" r="2.200" fill="#1d1a33" />
+        } @else {
+          <svg:circle cx="-13" cy="-4" r="4.600" fill="#fff" />
+          <svg:circle cx="-14" cy="-4" r="2.400" fill="#1d1a33" />
+        }
+        @if (c.with !== 'lamp' && c.with !== 'teeth' && c.with !== 'hammer') {
           <svg:path d="M-19 4q3 3 6 1" fill="none" stroke="#1d1a33" stroke-width="1.600" />
         }
       }
@@ -141,6 +159,17 @@ import { creature, type CreatureId } from './dive-creatures';
           />
           <svg:circle cx="4" cy="1" r="1.600" [attr.fill]="c.spot" />
           <svg:circle cx="17" cy="1" r="1.400" [attr.fill]="c.spot" />
+        }
+        @if (c.with === 'patch') {
+          <svg:ellipse
+            cx="-9"
+            cy="-7"
+            rx="6"
+            ry="3.400"
+            transform="rotate(14 -9 -7)"
+            [attr.fill]="c.spot"
+          />
+          <svg:circle cx="-17" cy="-2" r="3.600" fill="#fff" />
         }
         <svg:circle cx="-17" cy="-2" r="2.400" fill="#1d1a33" />
         <svg:path d="M-25 4q5 2 9 0" fill="none" stroke="#1d1a33" stroke-width="1.500" />

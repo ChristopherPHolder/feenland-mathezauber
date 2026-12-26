@@ -12,7 +12,8 @@ export type Unit = 1000 | 100 | 10 | 1;
 
 /** How one dive of a level is made. All depths are in metres. */
 export type Recipe =
-  /** The boat hangs beside the rope: how deep is it? Every `tick` metres there is a mark. */
+  /** The boat hangs beside the rope: how deep is it? Every `tick` metres there is a mark. Four or
+      five steps instead of ten: how much is one here? */
   | {
       readonly kind: 'read';
       readonly within: Span;
@@ -26,8 +27,15 @@ export type Recipe =
       readonly span: number;
       readonly tick: number;
     }
-  /** A depth in pieces, "5 ones, 3 thousands": which number is it? `gaps`: places with nothing. */
-  | { readonly kind: 'map'; readonly digits: 3 | 4; readonly gaps: 0 | 1 | 2 }
+  /** A depth in pieces, "5 ones, 3 thousands": which number is it? `gaps`: places with nothing.
+      `many`: a piece of more than nine, on top of a bigger one ("3 hundreds, 14 tens") or in place
+      of it ("34 tens, 5 ones"). */
+  | {
+      readonly kind: 'map';
+      readonly digits: 3 | 4;
+      readonly gaps: 0 | 1 | 2;
+      readonly many?: 'over' | 'whole';
+    }
   /** Pump the boat down or up in thousands, hundreds, tens and ones. `tight`: only the clever way
       has air enough. */
   | {
@@ -37,10 +45,27 @@ export type Recipe =
       readonly units: readonly Unit[];
       readonly tight?: boolean;
     }
+  /** How far is it from the boat to the station? The rope begins somewhere in `from`; boat and
+      station hang at whole `steps` of metres. */
+  | {
+      readonly kind: 'way';
+      readonly from: Span;
+      readonly span: 1000 | 2000;
+      readonly steps: readonly [boat: 100 | 10, station: 100 | 10];
+      readonly up?: boolean;
+    }
   /** Which station is nearest? `seen`: the rope shows the way between the two stations. */
   | {
       readonly kind: 'near';
       readonly unit: 10 | 100 | 1000;
+      readonly within: Span;
+      readonly seen?: boolean;
+    }
+  /** One station and four animals: which of them live nearest to it? `seen`: the rope has a mark in
+      the middle between two stations. */
+  | {
+      readonly kind: 'visit';
+      readonly unit: 100 | 1000;
       readonly within: Span;
       readonly seen?: boolean;
     }
@@ -84,6 +109,25 @@ const steer = (within: Span, span: number, tick: number): Recipe => ({
   tick,
 });
 const map = (digits: 3 | 4, gaps: 0 | 1 | 2): Recipe => ({ kind: 'map', digits, gaps });
+const many = (many: 'over' | 'whole', digits: 3 | 4, gaps: 0 | 1 | 2): Recipe => ({
+  kind: 'map',
+  digits,
+  gaps,
+  many,
+});
+const way = (
+  from: Span,
+  span: 1000 | 2000,
+  boat: 100 | 10,
+  station: 100 | 10,
+  up = false,
+): Recipe => ({ kind: 'way', from, span, steps: [boat, station], up });
+const visit = (unit: 100 | 1000, within: Span, seen = false): Recipe => ({
+  kind: 'visit',
+  unit,
+  within,
+  seen,
+});
 const pumps = (start: Span, goal: Span, units: readonly Unit[], tight = false): Recipe => ({
   kind: 'pumps',
   start,
@@ -166,6 +210,18 @@ export const diveStages = stagesFrom<DiveStage>(diveLevels, [
     masteryStars: 2,
   },
   {
+    stage: 17,
+    turns: [
+      read(TO_1000, 1000, 250),
+      read([1000, 9000], 1000, 200),
+      steer([1000, 9000], 1000, 250),
+      read([1000, 9000], 100, 20),
+      steer([1000, 9000], 100, 25),
+      read([2000, 10000], 2000, 400),
+    ],
+    masteryStars: 2,
+  },
+  {
     stage: 6,
     turns: [map(3, 0), map(4, 0), map(3, 1), map(4, 1), map(4, 1), map(4, 2)],
     masteryStars: 2,
@@ -182,6 +238,18 @@ export const diveStages = stagesFrom<DiveStage>(diveLevels, [
     masteryStars: 2,
   },
   {
+    stage: 18,
+    turns: [
+      many('whole', 3, 1),
+      many('over', 3, 1),
+      many('whole', 4, 1),
+      many('over', 4, 2),
+      many('over', 4, 1),
+      many('over', 4, 0),
+    ],
+    masteryStars: 2,
+  },
+  {
     stage: 8,
     turns: [
       pumps([0, 0], [80, 90], [100, 10], true),
@@ -190,6 +258,18 @@ export const diveStages = stagesFrom<DiveStage>(diveLevels, [
       pumps([0, 0], [1900, 2900], [1000, 100, 10], true),
       pumps([900, 990], [1100, 1210], ALL, true),
       pumps([0, 0], [2980, 3990], ALL, true),
+    ],
+    masteryStars: 2,
+  },
+  {
+    stage: 19,
+    turns: [
+      way([0, 0], 1000, 100, 100),
+      way([1500, 8500], 1000, 100, 100),
+      way([1500, 8500], 1000, 100, 100, true),
+      way([1000, 8000], 2000, 100, 100),
+      way([1500, 8500], 1000, 10, 100),
+      way([1500, 8500], 1000, 10, 10),
     ],
     masteryStars: 2,
   },
@@ -230,6 +310,18 @@ export const diveStages = stagesFrom<DiveStage>(diveLevels, [
       near(100, [1000, 9900]),
       near(1000, [1000, 9900]),
       near(100, [1950, 9990]),
+    ],
+    masteryStars: 2,
+  },
+  {
+    stage: 20,
+    turns: [
+      visit(1000, [2000, 9000], true),
+      visit(1000, [2000, 9000], true),
+      visit(100, [1200, 9800], true),
+      visit(1000, [2000, 9000]),
+      visit(100, [1200, 9800]),
+      visit(100, [1200, 9800]),
     ],
     masteryStars: 2,
   },
@@ -284,7 +376,8 @@ export const diveStages = stagesFrom<DiveStage>(diveLevels, [
     mixed: true,
     turns: [
       read([1000, 9000], 1000, 50),
-      map(4, 1),
+      many('over', 4, 1),
+      way([1500, 8500], 1000, 10, 100),
       near(100, [1950, 9900]),
       order(4, [1000, 9900], true),
       guess(10000, true),

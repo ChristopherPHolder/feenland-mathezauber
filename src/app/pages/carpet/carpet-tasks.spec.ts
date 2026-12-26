@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { carpetStages, type CarpetStage } from './carpet-levels';
+import { carpetStage, carpetStages, type CarpetStage } from './carpet-levels';
 import {
+  allKnots,
   answerTo,
   askOf,
   asksOf,
@@ -54,9 +55,10 @@ describe('the carpets', () => {
     every((task, stage) => {
       const where = `${stage.stage} ${taskKey(task)}`;
       expect(knotsIn(task), where).toBeGreaterThan(9);
-      expect(knotsIn(task), where).toBeLessThanOrEqual(999);
+      expect(knotsIn(task), where).toBeLessThanOrEqual(task.kind === 'blocks' ? 1800 : 999);
       expect(task.strips, where).toBeLessThanOrEqual(98);
-      expect(task.knots, where).toBeLessThanOrEqual(task.kind === 'quarters' ? 16 : 9);
+      const tall: Partial<Record<Task['kind'], number>> = { quarters: 16, swap: 15, blocks: 30 };
+      expect(task.knots, where).toBeLessThanOrEqual(tall[task.kind] ?? 9);
     });
   });
 
@@ -77,13 +79,21 @@ describe('the carpets', () => {
         if (task.kind === 'tens') expect(n('small') * 10).toBe(n('sum'));
         if (task.kind === 'share') {
           expect(firstStrips(task, answered) + n('more')).toBe(n('sum'));
-          expect(n('more') * task.knots).toBe(n('rest'));
+          expect(n('more') * task.knots + n('loose')).toBe(n('rest'));
           expect(n('more')).toBeGreaterThan(0);
           expect(n('sum')).toBe(task.strips);
-        } else expect(n('sum')).toBe(knotsIn(task));
+          expect(n('sum') * task.knots + n('loose')).toBe(allKnots(task));
+          expect(n('loose')).toBeLessThan(task.knots);
+        } else expect(n('sum')).toBe(allKnots(task));
+        if (task.kind === 'join') expect(n('together') * task.knots).toBe(n('sum'));
+        if (task.kind === 'swap') expect(n('half') * task.knots * 2).toBe(n('sum'));
+        if (task.kind === 'blocks') expect(n('small') * 100).toBe(n('sum'));
+        if (task.kind === 'hole') expect(n('big') - n('off')).toBe(n('sum'));
+        if (task.kind === 'round')
+          expect(n('big') + Math.sign(task.gap!) * n('off')).toBe(n('sum'));
         for (const value of Object.values(answered)) {
           expect(Number.isInteger(value)).toBe(true);
-          expect(value).toBeLessThanOrEqual(999);
+          expect(value).toBeLessThanOrEqual(task.kind === 'blocks' ? 1800 : 999);
         }
       }
     });
@@ -110,6 +120,63 @@ describe('the carpets', () => {
     every((task) => {
       if (task.kind === 'fold' || task.kind === 'share') expect(task.strips % 10).not.toBe(0);
     });
+  });
+
+  it('are sewn, moved or rounded to whole tens', () => {
+    every((task) => {
+      const where = taskKey(task);
+      if (task.kind === 'join') {
+        expect(task.strips % 10, where).toBe(0);
+        // The words say "strips": there is never only one.
+        expect(task.first, where).toBeGreaterThan(1);
+        expect(task.strips - task.first!, where).toBeGreaterThan(1);
+      }
+      if (task.kind === 'round') {
+        expect((task.strips - task.gap!) % 10, where).toBe(0);
+        expect([2, 3], where).toContain(Math.abs(task.gap!));
+      }
+      if (task.kind === 'swap') {
+        expect(task.strips % 2, where).toBe(0);
+        expect((task.knots * 2) % 10, where).toBe(0);
+      }
+      if (task.kind === 'blocks')
+        for (const side of [task.strips, task.knots]) expect(side % 10, where).toBe(0);
+    });
+  });
+  it('need both ways to whole tens in a round of level 16', () => {
+    for (const { tasks } of rounds(carpetStage('carpet-16')!))
+      expect(new Set(tasks.map(({ gap }) => Math.sign(gap!))).size).toBe(2);
+  });
+  it('have wool all round every hole, and between two', () => {
+    let two = 0;
+    every(({ kind, holes, strips, knots }) => {
+      if (kind !== 'hole') return;
+      if (holes!.length === 2) two++;
+      const gone = new Set<string>();
+      for (const hole of holes!) {
+        expect(Math.min(hole.strips, hole.knots)).toBeGreaterThan(1);
+        for (let c = hole.c; c < hole.c + hole.strips; c++)
+          for (let r = hole.r; r < hole.r + hole.knots; r++) gone.add(`${c} ${r}`);
+      }
+      // Nothing is missing twice, so taking both sums away is right.
+      expect(gone.size).toBe(holes!.reduce((sum, hole) => sum + knotsIn(hole), 0));
+      for (const place of gone) {
+        const [c, r] = place.split(' ').map(Number) as [number, number];
+        expect(c).toBeGreaterThan(0);
+        expect(c).toBeLessThan(strips - 1);
+        expect(r).toBeGreaterThan(0);
+        expect(r).toBeLessThan(knots - 1);
+      }
+      if (holes!.length === 2) expect(holes![0]!.c + holes![0]!.strips).toBeLessThan(holes![1]!.c);
+    });
+    expect(two).toBeGreaterThan(100);
+  });
+  it('always leave a few knots over in level 19', () => {
+    for (const { tasks } of rounds(carpetStage('carpet-19')!))
+      for (const { loose, knots } of tasks) {
+        expect(loose).toBeGreaterThan(0);
+        expect(loose).toBeLessThan(knots);
+      }
   });
 
   it('do not come twice in a round', () => {
@@ -143,6 +210,43 @@ describe('answers', () => {
     const near: Task = { kind: 'nearly', strips: 19, knots: 6 };
     expect(helpFor(near, 'big', {}, 100)).toBe('helpTensPiece');
     expect(helpFor(near, 'sum', { big: 120 }, 119)).toBe('helpOneStrip');
+  });
+  it('names the step that went wrong, for every kind of carpet', () => {
+    const helps = (task: Task, given = 1) => {
+      let answered: Answers = {};
+      return asksOf(task).map((ask) => {
+        const help = helpFor(task, ask, answered, given);
+        answered = { ...answered, [ask]: answerTo(task, ask, answered) ?? 10 };
+        return help;
+      });
+    };
+    expect(helps({ kind: 'join', strips: 20, knots: 4, first: 17 })).toEqual([
+      'helpTogether',
+      'helpTensPiece',
+    ]);
+    expect(helps({ kind: 'swap', strips: 16, knots: 5 })).toEqual(['helpHalf', 'helpTen']);
+    expect(helps({ kind: 'round', strips: 18, knots: 6, gap: -2 })).toEqual([
+      'helpTensPiece',
+      'helpPiece',
+      'helpTakeOff',
+    ]);
+    expect(helps({ kind: 'round', strips: 22, knots: 6, gap: 2 }).at(-1)).toBe('helpSum');
+    const holes = [{ c: 2, r: 1, strips: 3, knots: 2 }];
+    expect(helps({ kind: 'hole', strips: 20, knots: 8, holes })).toEqual([
+      'helpTensPiece',
+      'helpHole',
+      'helpMend',
+    ]);
+    expect(helps({ kind: 'share', strips: 14, knots: 6, loose: 3 })).toEqual([
+      'helpRest',
+      'helpMore',
+      'helpLoose',
+      'helpWhole',
+    ]);
+    expect(helps({ kind: 'blocks', strips: 30, knots: 20 })).toEqual([
+      'helpBlocks',
+      'helpHundreds',
+    ]);
   });
   it('tells a pair with the wrong strips from one with the wrong knots', () => {
     const pair: Task = {
@@ -193,7 +297,7 @@ describe('a round', () => {
     expect(carpetPoints({ firstTry: true, inTime: true, finale: false })).toBe(35);
     expect(carpetPoints({ firstTry: false, inTime: false, finale: true })).toBe(20);
     expect([5, 4, 3, 2, 0].map((first) => roundStars(first, 5))).toEqual([3, 3, 2, 1, 1]);
-    expect(isMastered(carpetStages[13]!, 2)).toBe(false);
+    expect(isMastered(carpetStages.at(-1)!, 2)).toBe(false);
     expect(isMastered(carpetStages[0]!, 2)).toBe(true);
   });
   it('gives more time the calmer the pace, and none is the default', () => {

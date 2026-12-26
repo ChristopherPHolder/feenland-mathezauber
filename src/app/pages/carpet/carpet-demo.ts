@@ -23,7 +23,7 @@ import { foldX, layoutFor } from './carpet-layout';
 import type { DemoKind } from './carpet-levels';
 import { carpetText, type CarpetMessageKey } from './carpet-messages';
 import { CarpetScene } from './carpet-scene';
-import { askOf, chunksFor, type Task } from './carpet-tasks';
+import { allKnots, answerTo, askOf, bigStrips, chunksFor, type Task } from './carpet-tasks';
 import { CarpetWords } from './carpet-words';
 
 /** One picture of a film: how far the turn is, and which button the finger is on. */
@@ -58,6 +58,12 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
   share: { kind: 'share', strips: 17, knots: 3 },
   chunk: { kind: 'share', strips: 22, knots: 2 },
   quarters: { kind: 'quarters', strips: 15, knots: 12 },
+  join: { kind: 'join', strips: 20, knots: 2, first: 16 },
+  round: { kind: 'round', strips: 18, knots: 3, gap: -2 },
+  swap: { kind: 'swap', strips: 12, knots: 5 },
+  hole: { kind: 'hole', strips: 20, knots: 4, holes: [{ c: 6, r: 1, strips: 3, knots: 2 }] },
+  loose: { kind: 'share', strips: 12, knots: 4, loose: 2 },
+  blocks: { kind: 'blocks', strips: 20, knots: 20 },
 };
 const SUMMARY: Readonly<Record<DemoKind, CarpetMessageKey>> = {
   small: 'summaryFold',
@@ -69,6 +75,12 @@ const SUMMARY: Readonly<Record<DemoKind, CarpetMessageKey>> = {
   share: 'summaryShare',
   chunk: 'summaryShare',
   quarters: 'summaryQuarters',
+  join: 'summaryJoin',
+  round: 'summaryRound',
+  swap: 'summarySwap',
+  hole: 'summaryHole',
+  loose: 'summaryLoose',
+  blocks: 'summaryBlocks',
 };
 /** The button that sends a number: after the sum and the number itself. */
 const OK = 2;
@@ -127,6 +139,59 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         step('capZero', 2200, OK, { answered: { small: n / 10 } }, n),
         step('capFly', 2600, null, { answered: { small: n / 10, sum: n }, solved }),
       ];
+    case 'join':
+      return [
+        step('capJoin', 2300),
+        step('capSew', 2100, OK, {}, strips),
+        step('capEasy', 2100, OK, { answered: { together: strips } }, n),
+        step('capFly', 2600, null, { answered: { together: strips, sum: n }, solved }),
+      ];
+    case 'swap': {
+      const half = strips / 2;
+      return [
+        step('capHalf', 2000),
+        step('capHalf', 1700, OK, {}, half),
+        step('capUnder', 2300, null, { answered: { half } }),
+        step('capEasy', 2100, OK, { answered: { half } }, n),
+        step('capFly', 2600, null, { answered: { half, sum: n }, solved }),
+      ];
+    }
+    case 'round':
+    case 'hole': {
+      const [big, off] = [bigStrips(task) * knots, answerTo(task, 'off', {})!];
+      const holes = kind === 'hole';
+      const sum = holes ? big - off : n;
+      return [
+        step(holes ? 'capHole' : 'capNear', 2200),
+        step(holes ? 'capMended' : 'capTens', 2100, OK, {}, big),
+        step(holes ? 'capGone' : 'capOff', 2100, OK, { answered: { big } }, off),
+        step('capTakeOff', 2100, OK, { answered: { big, off } }, sum),
+        step('capFly', 2600, null, { answered: { big, off, sum }, solved }),
+      ];
+    }
+    case 'blocks': {
+      const small = n / 100;
+      return [
+        step('capBlocks', 2300),
+        step('capBlocks', 1900, OK, {}, small),
+        step('capHundreds', 2300, OK, { answered: { small } }, n),
+        step('capFly', 2600, null, { answered: { small, sum: n }, solved }),
+      ];
+    }
+    case 'loose': {
+      const loose = task.loose!;
+      const rest = allKnots(task) - 10 * knots;
+      const more = strips - 10;
+      return [
+        step('capShare', 1800),
+        step('capChunk', 1500),
+        step('capRest', 1900, OK, {}, rest),
+        step('capMore', 1900, OK, { answered: { rest } }, more),
+        step('capLoose', 2300, OK, { answered: { rest, more } }, loose),
+        step('capSum', 1800, OK, { answered: { rest, more, loose } }, strips),
+        step('capFly', 2600, null, { answered: { rest, more, loose, sum: strips }, solved }),
+      ];
+    }
     case 'share':
     case 'chunk': {
       const first = kind === 'chunk' ? 20 : 10;
@@ -187,6 +252,12 @@ const DEMO_DESIGN: Readonly<Record<DemoKind, DesignId>> = {
   share: 'fire',
   chunk: 'sunrise',
   quarters: 'night',
+  join: 'lemon',
+  round: 'coral',
+  swap: 'zebra',
+  hole: 'lavender',
+  loose: 'autumn',
+  blocks: 'thunder',
 };
 interface Tool {
   readonly width: number;

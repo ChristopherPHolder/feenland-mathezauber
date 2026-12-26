@@ -11,8 +11,8 @@ export type Move =
   /** Moves the fold by so many places. */
   | { readonly do: 'slide'; readonly by: number };
 
-/** Longest number a child ever types here: 98 strips of 9 knots. */
-const DIGITS = 3;
+/** Longest number a child ever types here: 60 strips of 30 knots. */
+const DIGITS = 4;
 
 /** The buttons of a turn: where to fold, which pieces, and the pad for every number. */
 @Component({

@@ -189,8 +189,12 @@ export interface GardenItem {
   readonly finale: boolean;
   /** A way: every stone Momo steps on, from her start to where she lands. */
   readonly route?: readonly number[];
-  /** A way: its arrows, one per step. */
+  /**
+   * A way: its arrows, one per step. On a way `back` they run from the last stone of `route` to
+   * its first: Momo sits where she landed and goes back to where she started.
+   */
   readonly steps?: readonly Way[];
+  readonly back?: boolean;
   /** A way: its stones rise and the arrows lie on the ground between them. */
   readonly ground?: boolean;
   /** A find: the clue. */
@@ -334,6 +338,18 @@ export function placeWay(
     const taken =
       attempt < 300 ? route.some((stone) => crowds(stone, used)) : route.some((s) => used.has(s));
     if (taken && attempt < 2000) continue;
+    if (rule.back)
+      return {
+        task: 'way',
+        shape: 'way',
+        cells: [route.at(-1)!],
+        given: [route.at(-1)!],
+        finale,
+        route: [...route].reverse(),
+        steps,
+        ground: false,
+        back: true,
+      };
     return {
       task: 'way',
       shape: 'way',
@@ -346,6 +362,10 @@ export function placeWay(
     };
   }
 }
+
+/** The steps Momo takes from the first stone of a way's `route` to its last. */
+export const walkOf = ({ steps = [], back }: GardenItem): readonly Way[] =>
+  back ? [...steps].reverse().map((way) => BACK[way]) : steps;
 
 /** What a way adds up to: +1 and +10 for each arrow right and down, less for left and up. */
 export function wayChange(steps: readonly Way[]): number {
@@ -378,6 +398,17 @@ function clueFor(kind: ClueKind, target: number, random: Random): FindClue | nul
       return col === SIDE - 1 ? { kind, target, count: row + 1 } : null;
     case 'rowStart':
       return col === 0 ? { kind, target, count: row + 1 } : null;
+    case 'plus':
+    case 'minus': {
+      // Some rows and some stones along, never over the end of a row: the way stays on the garden.
+      const up = kind === 'plus' ? row : SIDE - 1 - row;
+      const along = kind === 'plus' ? col : SIDE - 1 - col;
+      if (up < 1 || along < 1) return null;
+      const count = 10 * randomInt(random, 1, Math.min(up, 5)) + randomInt(random, 1, along);
+      return { kind, target, count, anchor: kind === 'plus' ? target - count : target + count };
+    }
+    case 'partner':
+      return target % 10 && target !== 50 ? { kind, target, anchor: STONES - target } : null;
   }
 }
 
@@ -431,7 +462,7 @@ export function placeFamily(
     task: 'family',
     shape: 'family',
     cells: [],
-    given: family.ends ?? family.start,
+    given: (family.kind === 'between' && family.ends) || family.start,
     finale,
     family,
   };
@@ -562,6 +593,29 @@ export function wayTo(
   return null;
 }
 
+/**
+ * How a stone lies from the nearest known number when none is beside it, for a child who hears
+ * the garden: first along the row, then down or up.
+ */
+export function pathTo(
+  stone: number,
+  known: readonly number[],
+): { readonly from: number; readonly steps: readonly Way[] } | null {
+  const far = (from: number) =>
+    Math.abs(rowOf(stone) - rowOf(from)) + Math.abs(colOf(stone) - colOf(from));
+  const [from] = [...known].sort((a, b) => far(a) - far(b));
+  if (from === undefined) return null;
+  const cols = colOf(stone) - colOf(from);
+  const rows = rowOf(stone) - rowOf(from);
+  return {
+    from,
+    steps: [
+      ...Array<Way>(Math.abs(cols)).fill(cols > 0 ? 'right' : 'left'),
+      ...Array<Way>(Math.abs(rows)).fill(rows > 0 ? 'down' : 'up'),
+    ],
+  };
+}
+
 /** The blank stone to write next: the easiest step from a number already there. */
 export function nextBlank(item: GardenItem, filled: readonly number[]): number | null {
   const known = [...item.given, ...filled];
@@ -575,7 +629,7 @@ export function nextBlank(item: GardenItem, filled: readonly number[]): number |
 }
 
 /** What a slip is told by: the rule of the step, never the number. */
-export type SlipRule = Link | 'apart' | 'swapped';
+export type SlipRule = Link | 'apart' | 'gap' | 'swapped';
 
 /**
  * Why a tap on the whole garden missed, as the rule to try again with: the column was right
@@ -594,11 +648,16 @@ export function findSlip(target: number, tapped: number): FindSlip {
  * their own word; otherwise it is the step from the nearest known stone, or `apart` when the
  * stone touches no known number yet.
  */
-export function slipRule(stone: number, typed: number, known: readonly number[]): SlipRule {
+export function slipRule(
+  stone: number,
+  typed: number,
+  known: readonly number[],
+  shape?: GardenItem['shape'],
+): SlipRule {
   const swapped =
     stone >= 10 && stone < 100 && typed === (stone % 10) * 10 + Math.floor(stone / 10);
   if (swapped && typed !== stone) return 'swapped';
-  return wayTo(stone, known)?.link ?? 'apart';
+  return wayTo(stone, known)?.link ?? (shape?.startsWith('gap') ? 'gap' : 'apart');
 }
 
 /**
@@ -673,7 +732,8 @@ export function turnSeconds(pace: GardenPace, blankStones: number): number {
  */
 export function turnWork(item: GardenItem): number {
   if (item.task === 'way') return Math.max(1, Math.ceil(item.steps!.length / 2));
-  // The stones of a family come quickly once its picture is seen.
+  // The stones of a family come quickly once its picture is seen; a trail is counted on.
+  if (item.family?.kind === 'trail') return Math.ceil(familyLeft(item.family).length / 2);
   if (item.task === 'family') return Math.ceil(familyLeft(item.family!).length / 3);
   return item.task === 'find' ? 1 : blanks(item).length;
 }
@@ -693,7 +753,8 @@ export function paceRange(pace: GardenPace, stage: GardenStage): readonly [numbe
   if (tasks.includes('way')) work.push(...stage.way!.steps.map((n) => Math.ceil(n / 2)));
   if (tasks.includes('find')) work.push(1);
   // Four to nine stones to light, see `turnWork`.
-  if (tasks.includes('family')) work.push(...(stage.family!.example ? [2, 3] : [3]));
+  if (stage.family?.kinds.includes('trail')) work.push(2, 3);
+  else if (tasks.includes('family')) work.push(...(stage.family!.example ? [2, 3] : [3]));
   return [turnSeconds(pace, Math.min(...work)), turnSeconds(pace, Math.max(...work))];
 }
 

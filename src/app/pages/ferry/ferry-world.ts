@@ -57,7 +57,7 @@ import {
   sandGeometry,
   seaTexture,
 } from './ferry-models';
-import { scarfOf } from './ferry-penguin';
+import { LATE_SCARF, scarfOf } from './ferry-penguin';
 import { type Afloat, halfOf, Scenery } from './ferry-scenery';
 
 /** The most penguins in one crowd. */
@@ -148,6 +148,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
   private readonly white = new Color('#ffffff');
   private readonly lamp = new Color('#ffcf5a');
   private readonly dust = new Color('#f4dca4');
+  private readonly scarf = new Color();
   private readonly misses = new EventCounter();
   private readonly noon = new Color('#fff4dc');
   private readonly moon = new Color('#a9b8f5');
@@ -271,6 +272,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
       this.special.castShadow = true;
       this.scene.add(this.special);
     }
+    this.dress(frame);
     for (let i = 0; i < frame.n; i++) {
       const bird = this.birds[i]!;
       const spot = whereIs(frame, i);
@@ -293,9 +295,27 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     }
   }
 
+  /** Everybody's scarf; the latecomers' are easy to spot. */
+  private dress({ n, late }: FerryFrame) {
+    const { scarves } = this.flock;
+    for (let i = 0; i < n; i++)
+      scarves.setColorAt(i, this.scarf.set(i >= n - late ? LATE_SCARF : scarfOf(i)));
+    if (scarves.instanceColor) scarves.instanceColor.needsUpdate = true;
+  }
+  /** Latecomers run in from the land, past the empty quay. */
+  private late(at: Layout, from: number, to: number) {
+    for (let i = from; i < to; i++) {
+      const { x, z, s } = this.placeOf(at, (i - from) % 10);
+      this.birds[i]!.key = '';
+      this.standing[i] = at.wide
+        ? { x: x - 5 * s, y: 0, z: z + s, s }
+        : { x, y: 0, z: z + 5 * s, s };
+    }
+  }
+
   private boat(seats: number, open: boolean, from: Spot3, to: Spot3, sailAt: number): Boat {
     const root = new Group();
-    const mesh = makeFerry(this.kit, seats, open);
+    const mesh = makeFerry(this.kit, seats, open, this.frame?.harbour.cargo);
     mesh.castShadow = mesh.receiveShadow = true;
     root.add(mesh);
     this.fleet.add(root);
@@ -333,7 +353,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
         if (old.seats === ferry.seats) return;
         // The seats are known now: the open deck gets its cushions.
         old.root.remove(old.mesh);
-        old.mesh = makeFerry(this.kit, seats, ferry.seats === 0);
+        old.mesh = makeFerry(this.kit, seats, ferry.seats === 0, harbour.cargo);
         old.mesh.castShadow = old.mesh.receiveShadow = true;
         old.root.add(old.mesh);
         old.seats = ferry.seats;
@@ -358,6 +378,10 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
       }
     });
     const done = boardSeconds(frame, from);
+    if (last && frame.n > last.n) {
+      this.late(at, last.n, frame.n);
+      this.dress(frame);
+    }
     for (let i = 0; i < frame.n; i++) {
       const bird = this.birds[i]!;
       const spot = whereIs(frame, i);

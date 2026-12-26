@@ -1,4 +1,4 @@
-import type { DiveFrame, Swimmer } from './dive-frame';
+import { gathers, type DiveFrame, type Swimmer, type Way } from './dive-frame';
 import type { Rope } from './dive-tasks';
 
 /**
@@ -70,14 +70,13 @@ export function depthAt({ rope }: Pick<Layout, 'rope'>, { from, to }: Rope, y: n
 
 /** The middle of the boat. Without a depth it waits at the top, out of the way of the animals. */
 export function boatPlace(at: Layout, frame: Pick<DiveFrame, 'boat' | 'rope' | 'kind'>): Point {
-  if (frame.kind === 'order') return { x: at.rope.x + at.unit * 5, y: at.rope.top };
+  if (gathers(frame.kind)) return { x: at.rope.x + at.unit * 5, y: at.rope.top };
   if (frame.boat === null) return { x: at.boat, y: at.rope.top };
   return { x: at.boat, y: depthY(at, frame.rope, frame.boat) };
 }
 
 /** The boat makes room for the animals that have to find their place. */
-export const boatSize = ({ kind }: Pick<DiveFrame, 'kind'>): number =>
-  kind === 'order' ? 0.62 : 1;
+export const boatSize = ({ kind }: Pick<DiveFrame, 'kind'>): number => (gathers(kind) ? 0.62 : 1);
 
 /** The boat's light shines past here; the animal comes to the boat when it is found. */
 export function creaturePlace(
@@ -91,6 +90,17 @@ export function creaturePlace(
     x: at.creature.x,
     y: Math.max(at.rope.top + room, Math.min(at.rope.bottom - room, y)),
   };
+}
+
+/** Beside the rope, from the boat to the station; the number stands beside its middle. */
+export function wayPlace(
+  at: Layout,
+  rope: Rope,
+  { from, to }: Pick<Way, 'from' | 'to'>,
+): { readonly x: number; readonly from: number; readonly to: number; readonly text: Point } {
+  const [start, end] = [depthY(at, rope, from), depthY(at, rope, to)];
+  const x = at.rope.x + at.unit * 0.85;
+  return { x, from: start, to: end, text: { x: x + at.unit * 0.35, y: (start + end) / 2 } };
 }
 
 /** The animals to bring into order wait on the right, and then hang on the rope at their depth. */

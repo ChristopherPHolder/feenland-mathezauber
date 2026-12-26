@@ -42,6 +42,10 @@ export interface ClockFrame {
   readonly solved?: boolean;
   /** Pixels at the foot of the board the "how long?" time line covers (0 without one). */
   readonly foot?: number;
+  /** Only the short hand is on the face. */
+  readonly lone?: boolean;
+  /** The face is seen in a mirror. */
+  readonly mirror?: boolean;
   /** The time track lies across the top: the scene leaves it free. */
   readonly timed?: boolean;
 }

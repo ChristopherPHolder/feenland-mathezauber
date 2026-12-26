@@ -14,10 +14,27 @@ export interface Task extends Patch {
   readonly kind: TaskKind;
   /** `pair`: three pairs of pieces, one of which makes the carpet. */
   readonly pairs?: readonly Pair[];
+  /** `join`: how many strips the first of the two carpets has. */
+  readonly first?: number;
+  /** `round`: strips more (+) or fewer (−) than whole tens. */
+  readonly gap?: number;
+  /** `hole`: what is missing, never at the edge. */
+  readonly holes?: readonly Hole[];
+  /** `share`: knots that do not fill a strip. */
+  readonly loose?: number;
+}
+/** A hole starts so many strips and knots from the top left corner. */
+export interface Hole extends Patch {
+  readonly c: number;
+  readonly r: number;
 }
 
 const int = (random: Random, [from, to]: Span) => randomInt(random, from, to);
 export const knotsIn = ({ strips, knots }: Patch): number => strips * knots;
+/** The knots that are missing. */
+const missing = ({ holes = [] }: Task) => holes.reduce((sum, hole) => sum + knotsIn(hole), 0);
+/** Every knot of this carpet: with the loose ones, without the holes. */
+export const allKnots = (task: Task): number => knotsIn(task) + (task.loose ?? 0) - missing(task);
 
 // ---- Making a turn ----------------------------------------------------------------------------
 
@@ -65,10 +82,44 @@ function pairsFor({ strips, knots }: Patch, random: Random): readonly Pair[] {
   return shuffle(random, [right, ...chosen.slice(0, 2)]);
 }
 
+/** One hole, or one in each half. There is always wool all the way round. */
+function holesFor({ strips, knots }: Patch, count: 1 | 2, random: Random): readonly Hole[] {
+  const room = count === 1 ? strips : Math.floor(strips / 2);
+  return Array.from({ length: count }, (_, n) => {
+    const size = { strips: int(random, [3, 5]), knots: int(random, [2, Math.min(4, knots - 3)]) };
+    return {
+      ...size,
+      c: n * room + int(random, [1, room - size.strips - 1]),
+      r: int(random, [1, knots - size.knots - 1]),
+    };
+  });
+}
+
 export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
+  if (recipe.kind === 'blocks')
+    return {
+      kind: 'blocks',
+      strips: int(random, recipe.across) * 10,
+      knots: int(random, recipe.down) * 10,
+    };
   const { kind } = recipe;
   const knots = int(random, recipe.knots);
   switch (kind) {
+    case 'join': {
+      const strips = int(random, recipe.tens) * 10;
+      const part = int(random, recipe.part);
+      return { kind, strips, knots, first: random() < 0.5 ? part : strips - part };
+    }
+    case 'round': {
+      const gap = pick(random, recipe.gaps);
+      return { kind, strips: int(random, recipe.tens) * 10 + gap, knots, gap };
+    }
+    case 'swap':
+      return { kind, strips: int(random, recipe.half) * 2, knots };
+    case 'hole': {
+      const patch = { strips: pick(random, recipe.strips), knots };
+      return { kind, ...patch, holes: holesFor(patch, recipe.holes, random) };
+    }
     case 'nearly':
       return { kind, strips: int(random, recipe.tens) * 10 - 1, knots };
     case 'tens':
@@ -81,6 +132,8 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
       let strips = int(random, recipe.strips);
       // Whole tens have a kind of their own.
       if (strips > 10 && strips % 10 === 0) strips += pick(random, [-1, 1]);
+      if (recipe.kind === 'share' && recipe.loose)
+        return { kind: 'share', strips, knots, loose: int(random, [1, knots - 1]) };
       return { kind, strips, knots };
     }
   }
@@ -113,14 +166,22 @@ export type Ask =
   | 'right2'
   /** Which two pieces? */
   | 'pair'
-  /** The carpet with the missing strip. */
+  /** Two carpets sewn together: how many strips? */
+  | 'together'
+  /** How many strips each half of the carpet has. */
+  | 'half'
+  /** The carpet of whole tens, or the one without its holes. */
   | 'big'
-  /** The tens as if they were ones. */
+  /** The knots that are too many, still missing, or nibbled away. */
+  | 'off'
+  /** The tens as if they were ones; or how many blocks of a hundred. */
   | 'small'
   /** A long carpet: how many strips first, what is left, and how many strips that makes. */
   | 'chunk'
   | 'rest'
   | 'more'
+  /** The knots that fill no strip. */
+  | 'loose'
   /** The question on the sign. */
   | 'sum';
 
@@ -134,12 +195,24 @@ export function asksOf(task: Task): readonly Ask[] {
       return ['fold', 'left', 'right', 'sum'];
     case 'pair':
       return ['pair', 'sum'];
+    case 'join':
+      return ['together', 'sum'];
+    case 'swap':
+      return ['half', 'sum'];
     case 'nearly':
       return ['big', 'sum'];
+    case 'round':
+    case 'hole':
+      return ['big', 'off', 'sum'];
     case 'tens':
+    case 'blocks':
       return ['small', 'sum'];
-    case 'share':
-      return task.strips < ONE_TEN ? ['rest', 'more', 'sum'] : ['chunk', 'rest', 'more', 'sum'];
+    case 'share': {
+      const asks: readonly Ask[] = task.loose
+        ? ['rest', 'more', 'loose', 'sum']
+        : ['rest', 'more', 'sum'];
+      return task.strips < ONE_TEN ? asks : ['chunk', ...asks];
+    }
     case 'quarters':
       return ['left', 'right', 'left2', 'right2', 'sum'];
   }
@@ -155,6 +228,7 @@ export function firstStrips(task: Task, answered: Answers): number {
   if (task.kind === 'fold') return answered.fold ?? 1;
   if (task.kind === 'pair') return task.pairs!.find((pair) => makes(pair, task))![0].strips;
   if (task.kind === 'share') return answered.chunk ?? 10;
+  if (task.kind === 'join') return task.first!;
   return 10;
 }
 /** The piece a question is about. */
@@ -163,6 +237,11 @@ export function patchOf(task: Task, ask: Ask, answered: Answers): Patch {
   const strips = ask === 'right' || ask === 'right2' ? task.strips - first : first;
   if (task.kind !== 'quarters') return { strips, knots: task.knots };
   return { strips, knots: ask === 'left2' || ask === 'right2' ? task.knots - 10 : 10 };
+}
+
+/** The strips of the easy carpet: the next whole tens, or this one before it had holes. */
+export function bigStrips({ kind, strips, gap = 0 }: Task): number {
+  return kind === 'nearly' ? strips + 1 : strips - gap;
 }
 
 /** The one right number; null for a fold or a number of tens, where more than one is right. */
@@ -178,16 +257,24 @@ export function answerTo(task: Task, ask: Ask, answered: Answers): number | null
       return knotsIn(patchOf(task, ask, answered));
     case 'pair':
       return task.pairs!.findIndex((pair) => makes(pair, task));
+    case 'together':
+      return task.strips;
+    case 'half':
+      return task.strips / 2;
     case 'big':
-      return (task.strips + 1) * task.knots;
+      return bigStrips(task) * task.knots;
+    case 'off':
+      return task.kind === 'hole' ? missing(task) : Math.abs(task.gap!) * task.knots;
     case 'small':
-      return (task.strips / 10) * task.knots;
+      return knotsIn(task) / (task.kind === 'blocks' ? 100 : 10);
     case 'rest':
-      return knotsIn(task) - firstStrips(task, answered) * task.knots;
+      return allKnots(task) - firstStrips(task, answered) * task.knots;
+    case 'loose':
+      return task.loose ?? 0;
     case 'more':
       return task.strips - firstStrips(task, answered);
     case 'sum':
-      return task.kind === 'share' ? task.strips : knotsIn(task);
+      return task.kind === 'share' ? task.strips : allKnots(task);
   }
 }
 export function isRight(task: Task, ask: Ask, answered: Answers, given: number): boolean {
@@ -211,7 +298,15 @@ export type Help =
   | 'helpTooMany'
   | 'helpRest'
   | 'helpMore'
-  | 'helpWhole';
+  | 'helpWhole'
+  | 'helpTogether'
+  | 'helpHalf'
+  | 'helpTakeOff'
+  | 'helpHole'
+  | 'helpMend'
+  | 'helpLoose'
+  | 'helpBlocks'
+  | 'helpHundreds';
 
 export function helpFor(task: Task, ask: Ask, answered: Answers, given: number): Help {
   switch (ask) {
@@ -228,10 +323,21 @@ export function helpFor(task: Task, ask: Ask, answered: Answers, given: number):
       const [a, b] = task.pairs![given] ?? task.pairs![0]!;
       return a.strips + b.strips === task.strips ? 'helpKnots' : 'helpStrips';
     }
-    case 'big':
-      return task.strips === 9 ? 'helpTen' : 'helpTensPiece';
+    case 'together':
+      return 'helpTogether';
+    case 'half':
+      return 'helpHalf';
+    case 'big': {
+      const strips = bigStrips(task);
+      if (strips === 10) return 'helpTen';
+      return strips % 10 ? 'helpBigPiece' : 'helpTensPiece';
+    }
+    case 'off':
+      return task.kind === 'hole' ? 'helpHole' : 'helpPiece';
+    case 'loose':
+      return 'helpLoose';
     case 'small':
-      return 'helpSmall';
+      return task.kind === 'blocks' ? 'helpBlocks' : 'helpSmall';
     case 'fold':
     case 'chunk':
       return 'helpTooMany';
@@ -242,6 +348,12 @@ export function helpFor(task: Task, ask: Ask, answered: Answers, given: number):
     case 'sum':
       if (task.kind === 'nearly') return 'helpOneStrip';
       if (task.kind === 'tens') return 'helpZero';
+      if (task.kind === 'blocks') return 'helpHundreds';
+      if (task.kind === 'hole') return 'helpMend';
+      if (task.kind === 'round' && task.gap! < 0) return 'helpTakeOff';
+      // One easy sum is left: ten, or whole tens.
+      if (task.kind === 'join') return task.strips === 10 ? 'helpTen' : 'helpTensPiece';
+      if (task.kind === 'swap') return task.knots === 5 ? 'helpTen' : 'helpTensPiece';
       return task.kind === 'share' ? 'helpWhole' : 'helpSum';
   }
 }
@@ -322,15 +434,23 @@ export type CarpetPace = (typeof CARPET_PACES)[number]['id'];
 const SHARE: Readonly<Record<TaskKind, number>> = {
   fold: 1,
   pair: 0.9,
+  join: 0.8,
   nearly: 0.8,
+  round: 1.1,
   tens: 0.7,
+  swap: 0.8,
+  hole: 1.2,
   share: 1.2,
+  blocks: 0.7,
   quarters: 1.8,
 };
-export function candleSeconds(pace: CarpetPace, { kind, strips }: Task): number {
+/** Whole tens are quick, however many there are. */
+const EVEN: readonly TaskKind[] = ['tens', 'join', 'blocks'];
+export function candleSeconds(pace: CarpetPace, { kind, strips, loose }: Task): number {
   const base = CARPET_PACES.find((item) => item.id === pace)?.base ?? 0;
   // Bigger numbers take longer.
-  return Math.round(base * SHARE[kind] * (strips > 20 && kind !== 'tens' ? 1.25 : 1));
+  const size = strips > 20 && !EVEN.includes(kind) ? 1.25 : 1;
+  return Math.round(base * SHARE[kind] * size * (loose ? 1.2 : 1));
 }
 export function parseCarpetPace(value: unknown): CarpetPace {
   return CARPET_PACES.find((pace) => pace.id === value)?.id ?? 'off';

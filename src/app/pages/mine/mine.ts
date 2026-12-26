@@ -48,42 +48,50 @@ import {
   classifyAnswer,
   comeBack,
   comebackOrder,
-  ORDERS,
   COMEBACKS,
   crack,
+  cracksFor,
   createRound,
+  doneText,
   EMPTY,
   farShelf,
-  inLine,
   fuse,
+  fusesFor,
+  inLine,
   isMastered,
   LODE_STREAK,
   MINE_PACES,
-  MinePace,
-  minePosition,
   mineLevel,
   mineLevels,
+  MinePace,
+  minePosition,
   nextPay,
   nextPour,
   oilSeconds,
   orderPoints,
+  ORDERS,
   orderText,
   parseMinePace,
-  pilesOf,
+  pieces,
   Piles,
+  pilesOf,
   Place,
   PLACES,
+  riddleClue,
+  riddleSlip,
   RoundOrder,
   roundStars,
   ROYAL,
   shelvesFor,
   startPiles,
+  sumOf,
   target,
   TOTAL_LEVELS,
   typicalOil,
   unfused,
-  wrongPile,
   writtenColumns,
+  wrongColumn,
+  wrongPile,
 } from './mine-math';
 import { TREASURES, TreasureKind } from './mine-levels';
 import { mineText, MineMessageKey } from './mine-messages';
@@ -292,7 +300,30 @@ export class Mine {
   });
   protected readonly working = computed(() => this.started() && this.round().phase === 'work');
   protected readonly answering = computed(() => this.started() && this.round().phase === 'answer');
-  protected readonly orderLine = computed(() => orderText(this.order()));
+  protected readonly orderLine = computed(() =>
+    this.round().phase === 'sent' ? doneText(this.order()) : orderText(this.order()),
+  );
+  /** A sum or a riddle with a gap: what stands before and after the "?". */
+  protected readonly gapLine = computed(() => {
+    const order = this.order();
+    if (order.kind !== 'missing' && order.kind !== 'riddle') return null;
+    const [before, after] = orderText(order).split('?');
+    return { before, after };
+  });
+  /** A riddle: how many pieces make the number, and the third clue. */
+  protected readonly clueLine = computed(() => {
+    const order = this.order();
+    if (order.kind !== 'riddle') return null;
+    const clue = riddleClue(order);
+    return [
+      this.t('riddlePieces', { n: pieces(pilesOf(order.a)) }),
+      ...(clue ? [this.t(`clue_${clue}`)] : []),
+    ].join(' · ');
+  });
+  /** Which controls the order needs: a messy cart is fused and counted like a sum. */
+  protected readonly workKind = computed(() =>
+    this.paper() ? 'paper' : this.kind() === 'tidy' ? 'add' : this.kind(),
+  );
   protected readonly shelves = computed(() => {
     const order = this.order();
     return order.kind === 'round' ? shelvesFor(order) : (order.numbers ?? null);
@@ -333,7 +364,7 @@ export class Mine {
   });
   /** Adding and taking away: the sum as a written column that follows the fuses and cracks. */
   protected readonly written = computed(() => {
-    const order = this.order();
+    const order = sumOf(this.order());
     if (order.kind !== 'add' && order.kind !== 'sub') return null;
     const round = this.round();
     return writtenColumns(order, round.fusedAt, round.crackedAt);
@@ -343,6 +374,7 @@ export class Mine {
     const round = this.round();
     if (round.phase === 'sent') return this.answerText();
     if (this.paper()) return [...round.written].reverse().join('');
+    if (this.kind() === 'check') return String(this.order().shown);
     return this.answering() ? round.typed : '';
   });
   protected readonly turns = computed(() => this.round().orders.length);
@@ -515,6 +547,14 @@ export class Mine {
         return this.t('stepStep');
       case 'add':
         return this.t(this.pourPlace() === null ? 'stepCount' : 'stepPour');
+      case 'tidy':
+        return this.t('stepTidy');
+      case 'missing':
+        return this.t('stepMissing');
+      case 'riddle':
+        return this.t('stepRiddle');
+      case 'check':
+        return this.t('stepCheck');
       case 'sub':
         return this.t('stepPay');
       // The scroll says which end comes first.
@@ -530,7 +570,7 @@ export class Mine {
   }
   protected mainLabel() {
     const pour = this.pourPlace();
-    if (this.kind() === 'add')
+    if (this.workKind() === 'add')
       return pour === null ? this.t('countCart') : this.t(this.pileKey(pour, 'pour'));
     const pay = this.payPlace();
     if (this.kind() === 'sub' && pay !== null) return this.payText(pay);
@@ -591,6 +631,10 @@ export class Mine {
       sub: 'orderSub',
       round: order.b === 10 ? 'orderRoundTen' : 'orderRoundHundred',
       line: order.b > 0 ? 'orderLineUp' : 'orderLineDown',
+      tidy: 'orderTidy',
+      missing: 'orderMissing',
+      riddle: 'orderRiddle',
+      check: 'orderCheck',
     };
     this.status.set({
       key: this.paper() ? 'orderPaper' : keys[order.kind],
@@ -634,10 +678,12 @@ export class Mine {
     if (!this.working()) return;
     switch (this.kind()) {
       case 'add':
+      case 'tidy':
         return this.pour();
       case 'sub':
         return this.pay();
       case 'round':
+      case 'check':
         return;
       default:
         return this.sendBuilt();
@@ -648,6 +694,17 @@ export class Mine {
     const round = this.round();
     const wrong = wrongPile(round.cart, target(this.order()));
     if (wrong === null) return this.send();
+    // The pile only wobbles once the clue alone has not helped.
+    const help: MineHelp = round.slips > 0 ? { kind: 'wobble', place: wrong } : NO_HELP;
+    if (this.kind() === 'missing') return this.slip(help, 'missingSlip', true);
+    if (this.kind() === 'riddle') {
+      const keys = {
+        fence: 'riddleFence',
+        pieces: 'riddleCount',
+        clue: 'riddleClueSlip',
+      } as const;
+      return this.slip(help, keys[riddleSlip(this.order(), round.cart) ?? 'clue'], true);
+    }
     this.slip({ kind: 'wobble', place: wrong }, this.pileKey(wrong, 'look'), true);
   }
 
@@ -879,6 +936,37 @@ export class Mine {
     else this.status.set({ key: 'lineNext' });
   }
 
+  // Finding the mistake
+
+  /** The columns a child can point at, biggest first like the digits. */
+  protected readonly checkColumns: readonly Place[] = [2, 1, 0];
+
+  /** The column with the wrong digit, or null for a sum that is all right. */
+  protected pickColumn(place: Place | null) {
+    const round = this.round();
+    if (!this.working() || this.kind() !== 'check') return;
+    const order = this.order();
+    if (place !== wrongColumn(order)) {
+      this.slip(NO_HELP, place === null ? 'checkSlip' : 'columnFine');
+      return;
+    }
+    this.touch();
+    // The sum is put right, with the small numbers above it that somebody forgot.
+    const sum = sumOf(order);
+    const marks = (places: readonly Place[]) =>
+      places.reduce<Piles>((piles, at) => this.withPile(piles, at, piles[at] + 1), EMPTY);
+    this.round.set({
+      ...round,
+      cart: pilesOf(target(order)),
+      fusedAt: sum.kind === 'add' ? marks(fusesFor(sum.a, sum.b)) : EMPTY,
+      crackedAt: sum.kind === 'sub' ? marks(cracksFor(sum.a, sum.b)) : EMPTY,
+      help: NO_HELP,
+      taps: round.taps + 1,
+      lastPlace: place ?? 0,
+    });
+    this.send();
+  }
+
   // Answering
 
   private toAnswer() {
@@ -1012,7 +1100,7 @@ export class Mine {
         ...round.log,
         {
           treasure: order.treasure,
-          text: orderText(order),
+          text: doneText(order),
           firstTry,
           royal: order.royal,
           comeback: order.comeback,
@@ -1037,10 +1125,12 @@ export class Mine {
             ? 'rightRound'
             : kind === 'line'
               ? 'rightLine'
-              : 'rightSum',
+              : kind === 'missing' || kind === 'riddle'
+                ? 'rightGap'
+                : 'rightSum',
       values: {
         n: order.a,
-        sum: orderText(order),
+        sum: doneText(order),
         answer: target(order),
         treasure: this.treasureName(order.treasure),
       },

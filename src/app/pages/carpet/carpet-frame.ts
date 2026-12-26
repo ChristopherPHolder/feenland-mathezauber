@@ -1,6 +1,6 @@
 import type { DesignId } from './carpet-designs';
 import type { TaskKind } from './carpet-levels';
-import type { Patch } from './carpet-tasks';
+import type { Hole, Patch } from './carpet-tasks';
 
 /**
  * Everything a scene needs to draw one moment of the harbour in the clouds. The 3D world and the
@@ -41,7 +41,12 @@ export interface Loom {
   /** The most pieces side by side, and one above the other. */
   readonly across: number;
   readonly down: number;
+  /** The size of the pattern, where it is not the room: pieces that move take theirs with them. */
+  readonly weave?: Patch;
+  readonly holes?: readonly Hole[];
 }
+/** The strips and knots the pattern is made for. */
+export const weaveOf = ({ weave, room, knots }: Loom): Patch => weave ?? { strips: room, knots };
 
 export interface Piece extends Patch {
   /** Where it starts, in strips and knots from the top left corner. */
@@ -55,9 +60,14 @@ export interface Piece extends Patch {
   readonly known: boolean;
   /** The question is about this one. */
   readonly active: boolean;
-  /** One strip too many: it is only basted on, and falls off in the end. */
+  /** Strips too many: they are only basted on, and fall off in the end. */
   readonly spare: boolean;
+  /** Its first strip in the pattern, where that is not `c`: this piece can hang elsewhere. */
+  readonly from?: number;
 }
+/** Where a piece starts in the pattern. */
+export const patternOf = ({ c, r, from }: Pick<Piece, 'c' | 'r' | 'from'>) =>
+  from === undefined ? { c, r } : { c: from, r: 0 };
 
 /** After a slip the round waits this long, in seconds. */
 export const MISS_SECONDS = 0.9;

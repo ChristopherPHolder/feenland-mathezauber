@@ -43,10 +43,10 @@ export class DiveScores {
   readonly creatures = computed(() => this.state().creatures);
   readonly saveFailed = this.state.saveFailed;
 
-  /** Records a finished round: the animal of this level is in the logbook. */
-  finish(position: number, score: number): { best: boolean; first: boolean } {
-    const levelId = LEVEL_IDS[position - 1]!;
-    const who = creatureOf(position);
+  /** Records a finished round of `dive-<stage>`: the animal of this level is in the logbook. */
+  finish(stage: number, score: number): { best: boolean; first: boolean } {
+    const levelId = `dive-${stage}`;
+    const who = creatureOf(stage);
     const { best, creatures } = this.state();
     const better = (best[levelId] ?? -1) < score;
     const first = !creatures.includes(who);

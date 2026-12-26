@@ -1,5 +1,13 @@
 import { aboardIn, OPEN_DECK, type FerryFrame, type Harbour } from './ferry-frame';
-import { answerTo, roomFor, sailed, type Ask, type Ferry, type Task } from './ferry-tasks';
+import {
+  answerTo,
+  latecomers,
+  roomFor,
+  sailed,
+  type Ask,
+  type Ferry,
+  type Task,
+} from './ferry-tasks';
 
 /** What the child has done in this turn so far. */
 export interface Work {
@@ -23,17 +31,30 @@ export function harbourOf(task: Task): Harbour {
         room,
         decks: task.boats,
         busy: true,
+        ...(task.docks ? { docks: true } : {}),
       };
     case 'trips':
-    case 'home':
-      return { ashore: task.n, berths: [task.seats], room, decks: [task.seats], busy: false };
+    case 'fill':
+    case 'home': {
+      const cargo = task.kind === 'trips' ? task.cargo : undefined;
+      return {
+        ashore: task.n,
+        berths: [task.seats],
+        room,
+        decks: [task.seats],
+        busy: false,
+        ...(cargo ? { cargo } : {}),
+      };
+    }
     case 'pick':
+    case 'moon':
       return {
         ashore: task.n,
         berths: task.boats,
         room,
         decks: [answerTo(task, 'ferry')],
         busy: false,
+        ...(task.kind === 'moon' ? { nights: task.trips } : {}),
       };
     case 'share':
       return { ashore: task.n, berths: [], room, decks: [OPEN_DECK], busy: false };
@@ -60,14 +81,16 @@ function waters(
       return answered.full === undefined
         ? { convoy: [], moored: true }
         : { convoy: empty(sailed(task)), moored: false };
+    case 'fill':
     case 'home':
+    case 'moon':
     case 'pick':
       return { convoy: solved ? sailed(task) : [], moored: !solved };
     case 'share': {
       if (solved) return { convoy: sailed(task), moored: false };
       // Until the child has worked the seats out, the decks are open.
-      const open = answered.each === undefined;
-      const ferries = sailed(task).map(({ seats }) => ({ seats: open ? 0 : seats, aboard: 0 }));
+      const seats = answered.each ?? 0;
+      const ferries = sailed(task).map(() => ({ seats, aboard: 0 }));
       return { convoy: ferries, moored: false };
     }
     case 'crowd':
@@ -75,14 +98,26 @@ function waters(
   }
 }
 
-export type View = Pick<FerryFrame, 'n' | 'convoy' | 'moored' | 'dealt' | 'harbour' | 'night'>;
+/** Whether the lamps are lit: at night nobody stays on the ice. */
+const isNight = (task: Task): boolean =>
+  task.kind === 'home' ||
+  task.kind === 'moon' ||
+  (task.kind === 'share' && !!task.night) ||
+  (task.kind === 'crowd' && !!task.empty);
+
+export type View = Pick<
+  FerryFrame,
+  'n' | 'late' | 'convoy' | 'moored' | 'dealt' | 'harbour' | 'night'
+>;
 export function harbourView(task: Task, work: Work): View {
+  const late = work.solved ? latecomers(task) : 0;
   return {
-    n: task.n,
+    n: task.n + late,
+    late,
     ...waters(task, work),
     dealt: task.kind === 'share',
     harbour: harbourOf(task),
-    night: task.kind === 'home',
+    night: isNight(task),
   };
 }
 

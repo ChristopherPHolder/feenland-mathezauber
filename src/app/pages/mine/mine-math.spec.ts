@@ -16,6 +16,13 @@ import {
   fusesFor,
   inLine,
   isMastered,
+  doneText,
+  fences,
+  pieces,
+  riddleClue,
+  riddleSlip,
+  sumOf,
+  wrongColumn,
   mineLevel,
   mineLevels,
   nextPay,
@@ -94,15 +101,15 @@ describe('regrouping', () => {
 });
 
 describe('level generators', () => {
-  it('has sixteen levels in seven topics with stable ids, paper after the thousand', () => {
+  it('has twenty levels in seven topics with stable ids, paper after the thousand', () => {
     expect(mineLevels.map((level) => level.stage)).toEqual([
-      1, 2, 3, 4, 16, 5, 6, 7, 8, 9, 10, 13, 14, 15, 11, 12,
+      1, 2, 3, 4, 16, 19, 5, 6, 7, 17, 8, 9, 10, 18, 13, 14, 15, 20, 11, 12,
     ]);
     expect(mineCatalog[0].id).toBe('mine-1');
     expect(new Set(mineLevels.map((level) => level.group)).size).toBe(7);
     expect(mineLevel('mine-12')?.strict).toBe(true);
     expect(mineLevel('mine-13')?.places).toBe(4);
-    expect(mineLevel('mine-17')).toBeUndefined();
+    expect(mineLevel('mine-21')).toBeUndefined();
     expect(mineLevel('gondola-1')).toBeUndefined();
   });
 
@@ -328,6 +335,92 @@ describe('level generators', () => {
       if (order.kind === 'add') expect(fusesFor(order.a, order.b).length).toBeGreaterThan(0);
       if (order.kind === 'sub') expect(cracksFor(order.a, order.b)).toContain(2);
     }
+  });
+});
+
+describe('messy carts, gaps, riddles and mistakes', () => {
+  it('starts with ten or more in one pile or two, and never twenty (level 17)', () => {
+    const full = new Set<string>();
+    for (const order of ordersOf(17)) {
+      const piles = startPiles(order);
+      const tens = [0, 1].filter((place) => piles[place]! >= 10);
+      expect(tens.length).toBeGreaterThan(0);
+      expect(Math.max(...piles)).toBeLessThan(20);
+      expect(valueOf(piles)).toBe(target(order));
+      if (order.royal) expect(tens).toEqual([0, 1]);
+      full.add(tens.join());
+      // The bars never fuse to twenty either.
+      expect(fuse(piles, 0)[1]).toBeLessThan(20);
+    }
+    expect(full).toEqual(new Set(['0', '1', '0,1']));
+    expect(orderText({ kind: 'tidy', a: 245, b: 0, piles: [15, 13, 1, 0] })).toBe('100 + 130 + 15');
+  });
+
+  it('asks for the missing number over a ten, forwards and backwards (level 18)', () => {
+    const ways = new Set<number>();
+    for (const order of ordersOf(18)) {
+      ways.add(Math.sign(order.b));
+      const end = order.a + order.b;
+      const low = Math.min(order.a, end);
+      expect(target(order)).toBe(Math.abs(order.b));
+      expect(target(order)).toBeGreaterThan(9);
+      expect(Math.max(order.a, end)).toBeLessThan(1000);
+      expect(fusesFor(low, target(order))).toContain(0);
+      if (order.royal) expect(end % 100).toBe(0);
+    }
+    expect(ways).toEqual(new Set([1, -1]));
+    expect(orderText({ kind: 'missing', a: 63, b: -25 })).toBe('63 − ? = 38');
+    expect(doneText({ kind: 'missing', a: 38, b: 25 })).toBe('38 + 25 = 63');
+  });
+
+  it('has exactly one number for every riddle (level 19)', () => {
+    const clues = new Set<string>();
+    for (const order of ordersOf(19)) {
+      const [low, high] = fences(order);
+      const clue = riddleClue(order);
+      clues.add(String(clue));
+      const want = pieces(pilesOf(order.a));
+      const fits = Array.from({ length: high - low - 1 }, (_, i) => low + 1 + i).filter((n) => {
+        const [gems, bars] = pilesOf(n);
+        if (pieces(pilesOf(n)) !== want) return false;
+        if (clue === 'noBars') return bars === 0;
+        if (clue === 'noGems') return gems === 0;
+        return clue !== 'same' || gems === bars;
+      });
+      expect(fits, orderText(order)).toEqual([order.a]);
+    }
+    expect(clues).toEqual(new Set(['null', 'noBars', 'noGems', 'same']));
+  });
+
+  it('says which clue a cart misses', () => {
+    const order = { kind: 'riddle', a: 344, b: 100 } as const;
+    expect(riddleSlip(order, pilesOf(444))).toBe('fence');
+    expect(riddleSlip(order, pilesOf(300))).toBe('fence');
+    expect(riddleSlip(order, pilesOf(345))).toBe('pieces');
+    expect(riddleSlip(order, pilesOf(353))).toBe('clue');
+    expect(riddleSlip(order, pilesOf(344))).toBeNull();
+  });
+
+  it('writes one wrong digit, or none, in a finished sum (level 20)', () => {
+    let fine = 0;
+    const columns = new Set<number>();
+    const orders = ordersOf(20);
+    for (const order of orders) {
+      const sum = sumOf(order);
+      expect(target(sum)).toBe(target(order));
+      expect(String(order.shown)).toHaveLength(3);
+      const wrong = [0, 1, 2].filter(
+        (place) => pilesOf(order.shown!)[place] !== pilesOf(target(order))[place],
+      );
+      expect(wrong.length).toBeLessThan(2);
+      expect(wrongColumn(order)).toBe(wrong[0] ?? null);
+      if (wrong.length) columns.add(wrong[0]!);
+      else fine++;
+      if (order.royal) expect(wrong).toHaveLength(1);
+    }
+    expect(columns).toEqual(new Set([0, 1, 2]));
+    expect(fine / orders.length).toBeGreaterThan(0.08);
+    expect(fine / orders.length).toBeLessThan(0.22);
   });
 });
 

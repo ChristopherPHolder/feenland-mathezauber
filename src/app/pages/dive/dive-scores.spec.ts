@@ -8,7 +8,7 @@ describe('what the logbook keeps', () => {
   beforeEach(() => localStorage.clear());
 
   it('has an animal of its own for every level', () => {
-    const all = diveStages.map((_, index) => creatureOf(index + 1));
+    const all = diveStages.map(({ stage }) => creatureOf(stage));
     expect(new Set(all).size).toBe(diveStages.length);
     expect(all).toHaveLength(CREATURE_IDS.length);
   });
@@ -20,6 +20,10 @@ describe('what the logbook keeps', () => {
     expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
     expect(scores.best()).toEqual({ 'dive-3': 140 });
     expect(scores.creatures()).toEqual([creatureOf(3)]);
+    // By the number in the id, not by the place in the list.
+    scores.finish(17, 60);
+    expect(scores.best()).toEqual({ 'dive-3': 140, 'dive-17': 60 });
+    expect(scores.creatures()).toEqual([creatureOf(3), 'pufferfish']);
   });
 
   it('reads only what it can trust', () => {

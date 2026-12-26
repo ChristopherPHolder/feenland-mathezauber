@@ -96,6 +96,12 @@
 .clue .clue-number {
   font-size: 38px;
 }
+.clue .clue-number.is-long {
+  font-size: 20px;
+}
+.stone.small.raised:not(.known):not(.found) .top {
+  fill: #dfe6f5;
+}
 .clue .clue-ask {
   font-size: 22px;
   fill: #e2467c;

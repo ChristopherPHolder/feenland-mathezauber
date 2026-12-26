@@ -4,7 +4,7 @@ import type { Locale } from '../../core/messages';
 /**
  * The words of The Penguin Ferry. Slots: `{n}` penguins, `{q}` ferries (never fewer than two),
  * `{s}` seats (never fewer than two), `{r}` penguins who wait, `{a}`, `{b}` and so on for the
- * numbers of an equation.
+ * numbers of an equation, `{c}` crates or empty seats (never fewer than two).
  * `ferry-words.ts` picks and fills them; no sentence is glued together from single words.
  */
 const en = {
@@ -31,6 +31,12 @@ const en = {
   tip12: 'Send one, and look at who is left: do they fill the ferries you have?',
   tip13: 'Stuck? Fetch one ferry back and try a different one in its place.',
   tip14: 'Read the question slowly. Then draw it in your head: seats, ferries, crowd.',
+  tip15: 'Work out who would wait. Then look at the free seats next to them.',
+  tip16: 'Crates first: how many seats are left for penguins? Then count in those.',
+  tip17: 'Seats times moons: does everybody fit? Try the smallest ferry first.',
+  tip18: 'First the same for everyone. Then the ones left over each get a ferry.',
+  tip19: 'Make believe the last ferry is full too. Then take the empty seats away.',
+  tip20: 'Too few ferries used? Swap a big one for small ones. Too many? The other way round.',
   start: 'To the harbour!',
   paceTitle: 'Do you want a tide?',
   paceHelp:
@@ -68,6 +74,20 @@ const en = {
   askCount: '{q} full ferries with {s} seats, and {r} still wait. How many penguins in all?',
   askCountOne: '{q} full ferries with {s} seats, and one still waits. How many penguins in all?',
   askSend: 'Every seat taken, and nobody left behind! Which ferries do you send?',
+  askCargo: 'Fish crates stand on {c} of the {s} seats. How many ferries can {n} penguins fill?',
+  askCargoOne:
+    'A fish crate stands on one of the {s} seats. How many ferries can {n} penguins fill?',
+  askNeed:
+    '{n} penguins, {s} seats. How many more have to come, so that the last ferry is full too?',
+  askMoon: '{q} moons, {q} trips! Which ferry is just big enough to bring all {n} penguins home?',
+  askFair:
+    'Night! {q} ferries take all {n} penguins and share them fairly. How many at least on each?',
+  askMore: '{s} on every ferry, and some are still on the ice. How many ferries take one more?',
+  askCountGaps:
+    '{q} night ferries with {s} seats. On the last one, {c} seats stay empty. How many penguins?',
+  askCountGap:
+    '{q} night ferries with {s} seats. On the last one, one seat stays empty. How many penguins?',
+  askDocks: 'Exactly {q} ferries! Every seat taken, nobody left behind. Which ones do you send?',
   answers: 'Your answer',
   yourAnswer: 'Your answer',
   numberPad: 'Number pad',
@@ -92,6 +112,20 @@ const en = {
   helpFerry: 'Count in the seats of that ferry. Does it come out as the question says?',
   helpCount: 'First everybody on the ferries: seats times ferries. Then those who wait.',
   helpStuck: 'Nobody can sail now. Fetch a ferry back and send a different one.',
+  helpCargo: 'The crates need seats too. How many are left for penguins on each ferry?',
+  helpNeedRest: 'So many would be waiting already. How many seats next to them are still free?',
+  helpNeedMany: 'Not all of them would find a seat. The last ferry has fewer free.',
+  helpNeedFew: 'The last ferry would still have empty seats. A few more have to come.',
+  helpFair:
+    'How many are left when every ferry has the same? Each of them goes to a different one.',
+  helpSmall: 'After the last moon somebody would still stand on the ice. That one is too small.',
+  helpBig: 'Everybody fits, but many seats stay empty. A smaller one is enough too.',
+  helpCountNight:
+    'First as if every ferry were full: seats times ferries. Then take the empty seats away.',
+  helpDocks:
+    'Every landing place is taken, but somebody still waits. Swap a small ferry for a bigger one.',
+  helpDockFree:
+    'Everybody is gone, but a landing place stays empty. Swap a big ferry for smaller ones.',
   hintLead: 'Not quite!',
   finaleBanner: 'Somebody special is waiting!',
   comebackBanner: 'Second chance!',
@@ -103,6 +137,7 @@ const en = {
   proofOne: 'One penguin waits for the next ferry.',
   proofMany: '{r} penguins wait for the next ferry.',
   proofHome: 'Everybody is on the way home.',
+  proofFill: 'With the latecomers every ferry is full. Nobody has to wait.',
   rewardDone: 'Off they go!',
   rewardFirst: 'Full steam ahead!',
   rewardFinale: 'Welcome home!',
@@ -134,6 +169,9 @@ const en = {
   srBerths: 'Ferries at the quay, seats: {list}.',
   srConvoy: 'Ferries on the water: {n}.',
   srConvoyOne: 'Ferries on the water: one.',
+  srCargo: 'Seats taken by fish crates on every ferry: {n}.',
+  srCargoOne: 'Seats taken by fish crates on every ferry: one.',
+  srDocks: 'Landing places that need a ferry: {n}.',
   demoReplay: 'Play the film again',
   demoPause: 'Pause the film',
   demoNext: 'Next picture',
@@ -157,6 +195,17 @@ const en = {
   capMixed: 'Every seat taken, nobody left',
   capSwap: 'Stuck? Fetch one back',
   capDone: 'Everybody is home!',
+  capGapSeen: 'The last one is not full',
+  capGapAsk: 'How many have to come?',
+  capCrates: 'Crates take seats away',
+  capCratesFull: 'Full with the crates on board',
+  capMoons: 'One trip for every moon',
+  capJustRight: 'Big enough, and no bigger',
+  capSpread: 'The others spread out',
+  capEmptyLast: 'The last one has empty seats',
+  capMinus: 'Seats times ferries, minus these',
+  capDocks: 'Every landing place gets a ferry',
+  capDockFree: 'One stays empty: fetch one back',
   summaryBoard:
     'Send off one full ferry after the other. When too few penguins are left to fill the next one, the others wait.',
   summaryTrips:
@@ -170,6 +219,17 @@ const en = {
   summaryCrowd: 'Work out how many sit on the full ferries, then add those who wait.',
   summaryFleet:
     'Send ferries of different sizes so that every seat is taken and nobody is left. You can fetch a ferry back.',
+  summaryFill:
+    'Work out how many would be left for the last ferry. Then say how many more it needs to be full.',
+  summaryCargo:
+    'Take the crates away from the seats first. Then work out how many ferries get full, and who has to wait.',
+  summaryMoon:
+    'Every moon is one trip. Choose the smallest ferry that still brings everybody home.',
+  summaryFair:
+    'Put the same number on every ferry. Those left over each go to a different one, so some ferries carry one more.',
+  summaryGaps: 'Work it out as if every ferry were full, then take the empty seats away.',
+  summaryDocks:
+    'Send big and small ferries so that every landing place has one, every seat is taken and nobody is left.',
   captain: 'The captain',
   cook: 'The cook',
   artist: 'The painter',
@@ -184,6 +244,12 @@ const en = {
   skier: 'The skier',
   detective: 'The detective',
   grandma: 'Grandma',
+  firefighter: 'The firefighter',
+  knight: 'The knight',
+  drummer: 'The drummer',
+  postie: 'The postie',
+  beekeeper: 'The beekeeper',
+  chick: 'The little chick',
 };
 export type FerryMessageKey = keyof typeof en;
 type Messages = Readonly<Record<FerryMessageKey, string>>;
@@ -212,6 +278,12 @@ const de: Messages = {
   tip12: 'Schick eine los und schau, wer übrig ist: Füllen sie die Fähren, die du hast?',
   tip13: 'Geht nichts mehr? Hol eine Fähre zurück und nimm dafür eine andere.',
   tip14: 'Lies die Frage in Ruhe. Dann stell es dir vor: Plätze, Fähren, Pinguine.',
+  tip15: 'Finde heraus, wer warten würde. Dann schau auf die freien Plätze daneben.',
+  tip16: 'Zuerst die Kisten: Wie viele Plätze bleiben für die Pinguine? Zähle in dieser Zahl.',
+  tip17: 'Plätze mal Monde: Reicht es für alle? Fang mit der kleinsten Fähre an.',
+  tip18: 'Zuerst auf jede gleich viele. Dann sucht sich jeder, der übrig ist, eine eigene Fähre.',
+  tip19: 'Tu so, als wäre auch die letzte Fähre voll. Dann nimm die leeren Plätze wieder weg.',
+  tip20: 'Noch ein Platz am Steg frei? Tausch eine große gegen kleine. Zu viele? Andersherum.',
   start: 'Zum Hafen!',
   paceTitle: 'Möchtest du Ebbe und Flut?',
   paceHelp:
@@ -251,6 +323,22 @@ const de: Messages = {
   askCountOne:
     '{q} volle Fähren mit {s} Plätzen, und einer wartet noch. Wie viele Pinguine sind es zusammen?',
   askSend: 'Jeder Platz besetzt, und niemand bleibt zurück! Welche Fähren schickst du?',
+  askCargo:
+    'Auf {c} der {s} Plätze stehen Fischkisten. Wie viele Fähren werden mit {n} Pinguinen voll?',
+  askCargoOne:
+    'Auf einem der {s} Plätze steht eine Fischkiste. Wie viele Fähren werden mit {n} Pinguinen voll?',
+  askNeed:
+    '{n} Pinguine, {s} Plätze. Wie viele müssen noch kommen, damit auch die letzte Fähre voll wird?',
+  askMoon: '{q} Monde, {q} Fahrten! Welche Fähre ist gerade groß genug für alle {n} Pinguine?',
+  askFair:
+    'Nacht! {q} Fähren nehmen alle {n} Pinguine mit, gerecht verteilt. Wie viele mindestens auf jeder?',
+  askMore:
+    'Auf jeder Fähre {s}, und einige stehen noch auf dem Eis. Wie viele Fähren nehmen einen mehr?',
+  askCountGaps:
+    '{q} Nachtfähren mit {s} Plätzen. Auf der letzten bleiben {c} leer. Wie viele Pinguine sind es?',
+  askCountGap:
+    '{q} Nachtfähren mit {s} Plätzen. Auf der letzten bleibt einer leer. Wie viele Pinguine sind es?',
+  askDocks: 'Genau {q} Fähren! Jeder Platz besetzt, niemand bleibt zurück. Welche schickst du?',
   answers: 'Deine Antwort',
   yourAnswer: 'Deine Antwort',
   numberPad: 'Zahlenfeld',
@@ -275,6 +363,19 @@ const de: Messages = {
   helpFerry: 'Zähle in den Plätzen dieser Fähre. Geht es so auf, wie die Frage es will?',
   helpCount: 'Zuerst alle auf den Fähren: Plätze mal Fähren. Dann die Wartenden dazu.',
   helpStuck: 'Jetzt kann keine Fähre mehr fahren. Hol eine zurück und schick eine andere.',
+  helpCargo: 'Die Kisten brauchen auch Plätze. Wie viele bleiben auf jeder Fähre für die Pinguine?',
+  helpNeedRest: 'So viele würden schon warten. Wie viele Plätze sind neben ihnen noch frei?',
+  helpNeedMany: 'Nicht alle davon fänden einen Platz. Auf der letzten Fähre sind weniger frei.',
+  helpNeedFew: 'Auf der letzten Fähre wären noch Plätze leer. Es müssen mehr kommen.',
+  helpFair:
+    'Wie viele sind übrig, wenn auf jeder gleich viele sitzen? Jeder davon nimmt eine andere Fähre.',
+  helpSmall: 'Nach dem letzten Mond stünde noch jemand auf dem Eis. Die ist zu klein.',
+  helpBig: 'Alle passen hinein, aber viele Plätze bleiben leer. Eine kleinere reicht auch.',
+  helpCountNight: 'Zuerst so, als wären alle voll: Plätze mal Fähren. Dann die leeren Plätze weg.',
+  helpDocks:
+    'Alle Anlegeplätze sind belegt, aber es wartet noch jemand. Tausch eine kleine gegen eine große.',
+  helpDockFree:
+    'Alle sind weg, aber ein Anlegeplatz bleibt leer. Tausch eine große gegen kleinere.',
   hintLead: 'Fast!',
   finaleBanner: 'Jemand Besonderes wartet!',
   comebackBanner: 'Zweite Chance!',
@@ -286,6 +387,7 @@ const de: Messages = {
   proofOne: 'Ein Pinguin wartet auf die nächste Fähre.',
   proofMany: '{r} Pinguine warten auf die nächste Fähre.',
   proofHome: 'Alle sind auf dem Heimweg.',
+  proofFill: 'Mit den Nachzüglern ist jede Fähre voll. Niemand muss warten.',
   rewardDone: 'Leinen los!',
   rewardFirst: 'Volle Fahrt voraus!',
   rewardFinale: 'Willkommen daheim!',
@@ -318,6 +420,9 @@ const de: Messages = {
   srBerths: 'Fähren am Ufer, Plätze: {list}.',
   srConvoy: 'Fähren auf dem Wasser: {n}.',
   srConvoyOne: 'Fähren auf dem Wasser: eine.',
+  srCargo: 'Plätze mit Fischkisten auf jeder Fähre: {n}.',
+  srCargoOne: 'Plätze mit Fischkisten auf jeder Fähre: einer.',
+  srDocks: 'Anlegeplätze, die eine Fähre brauchen: {n}.',
   demoReplay: 'Film noch einmal abspielen',
   demoPause: 'Film anhalten',
   demoNext: 'Nächstes Bild',
@@ -341,6 +446,17 @@ const de: Messages = {
   capMixed: 'Jeder Platz besetzt, niemand übrig',
   capSwap: 'Geht nicht? Eine zurückholen',
   capDone: 'Alle sind daheim!',
+  capGapSeen: 'Die letzte ist nicht voll',
+  capGapAsk: 'Wie viele müssen noch kommen?',
+  capCrates: 'Kisten nehmen Plätze weg',
+  capCratesFull: 'Voll, mit Kisten an Bord',
+  capMoons: 'Eine Fahrt für jeden Mond',
+  capJustRight: 'Groß genug, und nicht größer',
+  capSpread: 'Die anderen verteilen sich',
+  capEmptyLast: 'Auf der letzten ist etwas frei',
+  capMinus: 'Plätze mal Fähren, minus diese',
+  capDocks: 'An jeden Platz eine Fähre',
+  capDockFree: 'Einer ist leer: eine zurückholen',
   summaryBoard:
     'Schick eine volle Fähre nach der anderen los. Reichen die Pinguine nicht mehr für die nächste, warten die anderen.',
   summaryTrips:
@@ -354,6 +470,16 @@ const de: Messages = {
   summaryCrowd: 'Rechne aus, wie viele auf den vollen Fähren sitzen, und zähle die Wartenden dazu.',
   summaryFleet:
     'Schick verschieden große Fähren, bis jeder Platz besetzt ist und niemand übrig bleibt. Du kannst eine Fähre zurückholen.',
+  summaryFill:
+    'Rechne aus, wie viele für die letzte Fähre übrig sind. Dann sag, wie viele noch fehlen, bis sie voll ist.',
+  summaryCargo:
+    'Zieh zuerst die Kisten von den Plätzen ab. Dann rechne aus, wie viele Fähren voll werden und wer warten muss.',
+  summaryMoon: 'Jeder Mond ist eine Fahrt. Wähle die kleinste Fähre, die noch alle heimbringt.',
+  summaryFair:
+    'Setze auf jede Fähre gleich viele. Wer übrig ist, geht jeweils auf eine andere, also tragen manche einen mehr.',
+  summaryGaps: 'Rechne so, als wären alle Fähren voll, und zieh dann die leeren Plätze ab.',
+  summaryDocks:
+    'Schick große und kleine Fähren, bis jeder Anlegeplatz eine hat, jeder Platz besetzt ist und niemand übrig bleibt.',
   captain: 'Der Kapitän',
   cook: 'Der Koch',
   artist: 'Die Malerin',
@@ -368,6 +494,12 @@ const de: Messages = {
   skier: 'Der Skifahrer',
   detective: 'Der Detektiv',
   grandma: 'Die Oma',
+  firefighter: 'Die Feuerwehrfrau',
+  knight: 'Der Ritter',
+  drummer: 'Der Trommler',
+  postie: 'Die Briefträgerin',
+  beekeeper: 'Der Imker',
+  chick: 'Das Küken',
 };
 
 const es: Messages = {
@@ -394,6 +526,13 @@ const es: Messages = {
   tip12: 'Envía uno y mira quién queda: ¿llenan los ferris que tienes?',
   tip13: '¿No hay salida? Haz volver un ferri y prueba con otro en su lugar.',
   tip14: 'Lee la pregunta con calma. Luego imagínalo: asientos, ferris, pingüinos.',
+  tip15: 'Averigua quién tendría que esperar. Luego mira los asientos libres a su lado.',
+  tip16: 'Primero las cajas: ¿cuántos asientos quedan para los pingüinos? Cuenta con ese número.',
+  tip17: 'Asientos por lunas: ¿caben todos? Prueba primero con el ferri más pequeño.',
+  tip18:
+    'Primero los mismos en cada uno. Luego, cada uno de los que sobran va a un ferri distinto.',
+  tip19: 'Imagina que el último ferri también va lleno. Luego quita los asientos vacíos.',
+  tip20: '¿Queda un sitio libre? Cambia uno grande por pequeños. ¿Te faltan sitios? Al revés.',
   start: '¡Al puerto!',
   paceTitle: '¿Quieres que baje la marea?',
   paceHelp:
@@ -433,6 +572,21 @@ const es: Messages = {
   askCountOne:
     '{q} ferris llenos de {s} asientos, y uno todavía espera. ¿Cuántos pingüinos hay en total?',
   askSend: '¡Todos los asientos ocupados y nadie se queda! ¿Qué ferris envías?',
+  askCargo:
+    'Hay cajas de pescado en {c} de los {s} asientos. ¿Cuántos ferris se llenan con {n} pingüinos?',
+  askCargoOne:
+    'Hay una caja de pescado en uno de los {s} asientos. ¿Cuántos ferris se llenan con {n} pingüinos?',
+  askNeed:
+    '{n} pingüinos, {s} asientos. ¿Cuántos más tienen que venir para llenar también el último ferri?',
+  askMoon: '¡{q} lunas, {q} viajes! ¿Qué ferri basta justo para llevar a casa a los {n} pingüinos?',
+  askFair:
+    '¡Es de noche! {q} ferris se reparten bien a los {n} pingüinos. ¿Cuántos van al menos en cada uno?',
+  askMore: '{s} en cada ferri, y algunos siguen en el hielo. ¿Cuántos ferris se llevan uno más?',
+  askCountGaps:
+    '{q} ferris de noche con {s} asientos. En el último quedan {c} vacíos. ¿Cuántos pingüinos hay?',
+  askCountGap:
+    '{q} ferris de noche con {s} asientos. En el último queda uno vacío. ¿Cuántos pingüinos hay?',
+  askDocks: '¡Justo {q} ferris! Todos los asientos ocupados y nadie se queda. ¿Cuáles envías?',
   answers: 'Tu respuesta',
   yourAnswer: 'Tu respuesta',
   numberPad: 'Teclado de números',
@@ -457,6 +611,20 @@ const es: Messages = {
   helpFerry: 'Cuenta con los asientos de ese ferri. ¿Sale como dice la pregunta?',
   helpCount: 'Primero los que van en los ferris: asientos por ferris. Luego los que esperan.',
   helpStuck: 'Ahora no puede salir ninguno. Haz volver un ferri y envía otro distinto.',
+  helpCargo: 'Las cajas también ocupan asientos. ¿Cuántos quedan para los pingüinos en cada ferri?',
+  helpNeedRest: 'Esos ya estarían esperando. ¿Cuántos asientos quedan libres a su lado?',
+  helpNeedMany: 'No todos encontrarían asiento. En el último ferri quedan menos libres.',
+  helpNeedFew: 'En el último ferri aún quedarían asientos vacíos. Tienen que venir más.',
+  helpFair:
+    '¿Cuántos sobran si en cada uno van los mismos? Cada uno de ellos va a un ferri distinto.',
+  helpSmall: 'Tras la última luna aún quedaría alguien en el hielo. Ese es demasiado pequeño.',
+  helpBig: 'Caben todos, pero quedan muchos asientos vacíos. Uno más pequeño también basta.',
+  helpCountNight:
+    'Primero, como si todos fueran llenos: asientos por ferris. Luego quita los vacíos.',
+  helpDocks:
+    'Todos los sitios están ocupados, pero aún espera alguien. Cambia uno pequeño por otro más grande.',
+  helpDockFree:
+    'Ya no espera nadie, pero queda un sitio libre. Cambia uno grande por otros más pequeños.',
   hintLead: '¡Casi!',
   finaleBanner: '¡Espera alguien especial!',
   comebackBanner: '¡Segunda oportunidad!',
@@ -468,6 +636,7 @@ const es: Messages = {
   proofOne: 'Un pingüino espera el próximo ferri.',
   proofMany: '{r} pingüinos esperan el próximo ferri.',
   proofHome: 'Todos van camino de casa.',
+  proofFill: 'Con los que han llegado, todos los ferris van llenos. Nadie tiene que esperar.',
   rewardDone: '¡Allá van!',
   rewardFirst: '¡A toda máquina!',
   rewardFinale: '¡Por fin en casa!',
@@ -499,6 +668,9 @@ const es: Messages = {
   srBerths: 'Ferris en el muelle, asientos: {list}.',
   srConvoy: 'Ferris en el agua: {n}.',
   srConvoyOne: 'Ferris en el agua: uno.',
+  srCargo: 'Asientos con cajas de pescado en cada ferri: {n}.',
+  srCargoOne: 'Asientos con cajas de pescado en cada ferri: uno.',
+  srDocks: 'Sitios que necesitan un ferri: {n}.',
   demoReplay: 'Ver la película otra vez',
   demoPause: 'Parar la película',
   demoNext: 'Siguiente imagen',
@@ -522,6 +694,17 @@ const es: Messages = {
   capMixed: 'Todo ocupado y nadie se queda',
   capSwap: '¿No sale? Que vuelva uno',
   capDone: '¡Todos en casa!',
+  capGapSeen: 'El último no va lleno',
+  capGapAsk: '¿Cuántos tienen que venir?',
+  capCrates: 'Las cajas quitan asientos',
+  capCratesFull: 'Llenos, con cajas a bordo',
+  capMoons: 'Un viaje por cada luna',
+  capJustRight: 'Basta, y no hace falta más',
+  capSpread: 'Los demás se reparten',
+  capEmptyLast: 'En el último hay sitio libre',
+  capMinus: 'Asientos por ferris, menos estos',
+  capDocks: 'En cada sitio, un ferri',
+  capDockFree: 'Falta uno: que vuelva uno',
   summaryBoard:
     'Envía un ferri lleno tras otro. Cuando queden demasiado pocos pingüinos para llenar el siguiente, los demás esperan.',
   summaryTrips: 'Calcula cuántos ferris se llenan. Luego di cuántos pingüinos tienen que esperar.',
@@ -533,6 +716,16 @@ const es: Messages = {
   summaryCrowd: 'Calcula cuántos van en los ferris llenos y suma los que esperan.',
   summaryFleet:
     'Envía ferris de distinto tamaño hasta que todos los asientos estén ocupados y no quede nadie. Puedes hacer volver un ferri.',
+  summaryFill:
+    'Calcula cuántos quedan para el último ferri. Luego di cuántos faltan para llenarlo.',
+  summaryCargo:
+    'Primero resta las cajas de los asientos. Luego calcula cuántos ferris se llenan y quién tiene que esperar.',
+  summaryMoon: 'Cada luna es un viaje. Elige el ferri más pequeño que aún lleva a todos a casa.',
+  summaryFair:
+    'Pon los mismos en cada ferri. Los que sobran van cada uno a un ferri distinto: algunos llevan uno más.',
+  summaryGaps: 'Calcula como si todos los ferris fueran llenos y luego resta los asientos vacíos.',
+  summaryDocks:
+    'Envía ferris grandes y pequeños: uno en cada sitio, todos los asientos ocupados y nadie en el muelle.',
   captain: 'El capitán',
   cook: 'El cocinero',
   artist: 'La pintora',
@@ -547,6 +740,12 @@ const es: Messages = {
   skier: 'El esquiador',
   detective: 'El detective',
   grandma: 'La abuela',
+  firefighter: 'La bombera',
+  knight: 'El caballero',
+  drummer: 'El tamborilero',
+  postie: 'La cartera',
+  beekeeper: 'El apicultor',
+  chick: 'El pollito',
 };
 
 const fr: Messages = {
@@ -573,6 +772,12 @@ const fr: Messages = {
   tip12: 'Envoies-en un et regarde qui reste : remplissent-ils les ferrys que tu as ?',
   tip13: 'Bloqué ? Rappelle un ferry et essaie un autre à sa place.',
   tip14: 'Lis bien la question. Puis imagine la scène : places, ferrys, manchots.',
+  tip15: 'Cherche qui devrait attendre. Puis regarde les places libres à côté.',
+  tip16: 'D’abord les caisses : combien de places reste-t-il aux manchots ? Compte avec ce nombre.',
+  tip17: 'Places fois lunes : tout le monde tient-il ? Essaie d’abord le plus petit ferry.',
+  tip18: 'D’abord autant sur chacun. Puis chacun de ceux qui restent prend un ferry différent.',
+  tip19: 'Imagine que le dernier ferry est plein aussi. Puis enlève les places vides.',
+  tip20: 'Une place est libre au port ? Change un grand contre des petits. Pas assez ? L’inverse.',
   start: 'Au port !',
   paceTitle: 'Veux-tu une marée ?',
   paceHelp:
@@ -613,6 +818,23 @@ const fr: Messages = {
   askCountOne:
     '{q} ferrys pleins de {s} places, et un attend encore. Combien de manchots en tout ?',
   askSend: 'Toutes les places prises, et personne ne reste ! Quels ferrys envoies-tu ?',
+  askCargo:
+    'Des caisses de poisson prennent {c} des {s} places. Combien de ferrys {n} manchots remplissent-ils ?',
+  askCargoOne:
+    'Une caisse de poisson prend une des {s} places. Combien de ferrys {n} manchots remplissent-ils ?',
+  askNeed:
+    '{n} manchots, {s} places. Combien doivent encore venir pour remplir aussi le dernier ferry ?',
+  askMoon: '{q} lunes, {q} voyages ! Quel ferry suffit tout juste pour ramener les {n} manchots ?',
+  askFair:
+    'C’est la nuit ! {q} ferrys se partagent bien les {n} manchots. Combien au moins sur chacun ?',
+  askMore:
+    '{s} sur chaque ferry, et il en reste sur la glace. Combien de ferrys en prennent un de plus ?',
+  askCountGaps:
+    '{q} ferrys de nuit de {s} places. Sur le dernier, {c} restent vides. Combien de manchots ?',
+  askCountGap:
+    '{q} ferrys de nuit de {s} places. Sur le dernier, une seule reste vide. Combien de manchots ?',
+  askDocks:
+    'Exactement {q} ferrys ! Toutes les places prises, personne ne reste. Lesquels envoies-tu ?',
   answers: 'Ta réponse',
   yourAnswer: 'Ta réponse',
   numberPad: 'Pavé de chiffres',
@@ -637,6 +859,24 @@ const fr: Messages = {
   helpFerry: 'Compte avec les places de ce ferry. Est-ce que ça tombe comme dans la question ?',
   helpCount: 'D’abord ceux des ferrys : places fois ferrys. Puis ceux qui attendent.',
   helpStuck: 'Plus aucun ne peut partir. Rappelle un ferry et envoies-en un autre.',
+  helpCargo:
+    'Les caisses prennent aussi des places. Combien en reste-t-il aux manchots sur chaque ferry ?',
+  helpNeedRest: 'Ceux-là attendraient déjà. Combien de places sont encore libres à côté d’eux ?',
+  helpNeedMany:
+    'Tous ne trouveraient pas de place. Il y en a moins de libres sur le dernier ferry.',
+  helpNeedFew: 'Il resterait des places vides sur le dernier ferry. Il doit en venir plus.',
+  helpFair:
+    'Combien en reste-t-il quand chacun en a autant ? Chacun d’eux prend un ferry différent.',
+  helpSmall:
+    'Après la dernière lune, il resterait quelqu’un sur la glace. Celui-là est trop petit.',
+  helpBig:
+    'Tout le monde tient, mais beaucoup de places restent vides. Un plus petit suffit aussi.',
+  helpCountNight:
+    'D’abord comme si tous étaient pleins : places fois ferrys. Puis enlève les places vides.',
+  helpDocks:
+    'Toutes les places du port sont prises, mais il en reste. Change un petit ferry contre un grand.',
+  helpDockFree:
+    'Tout le monde est parti, mais une place du port reste vide. Change un grand contre des petits.',
   hintLead: 'Presque !',
   finaleBanner: 'Quelqu’un de spécial attend !',
   comebackBanner: 'Deuxième chance !',
@@ -648,6 +888,7 @@ const fr: Messages = {
   proofOne: 'Un manchot attend le prochain ferry.',
   proofMany: '{r} manchots attendent le prochain ferry.',
   proofHome: 'Tout le monde est en route.',
+  proofFill: 'Avec les retardataires, chaque ferry est plein. Personne ne doit attendre.',
   rewardDone: 'C’est parti !',
   rewardFirst: 'En avant toute !',
   rewardFinale: 'Bienvenue à la maison !',
@@ -679,6 +920,9 @@ const fr: Messages = {
   srBerths: 'Ferrys à quai, places : {list}.',
   srConvoy: 'Ferrys sur l’eau : {n}.',
   srConvoyOne: 'Ferrys sur l’eau : un.',
+  srCargo: 'Places prises par des caisses sur chaque ferry : {n}.',
+  srCargoOne: 'Places prises par des caisses sur chaque ferry : une.',
+  srDocks: 'Places du port qui attendent un ferry : {n}.',
   demoReplay: 'Revoir le film',
   demoPause: 'Mettre le film en pause',
   demoNext: 'Image suivante',
@@ -702,6 +946,17 @@ const fr: Messages = {
   capMixed: 'Tout est plein, personne ne reste',
   capSwap: 'Bloqué ? Rappelle un ferry',
   capDone: 'Tous à la maison !',
+  capGapSeen: 'Le dernier n’est pas plein',
+  capGapAsk: 'Combien doivent venir ?',
+  capCrates: 'Les caisses prennent des places',
+  capCratesFull: 'Pleins, avec les caisses',
+  capMoons: 'Un voyage par lune',
+  capJustRight: 'Assez grand, sans plus',
+  capSpread: 'Les autres se répartissent',
+  capEmptyLast: 'Le dernier a des places vides',
+  capMinus: 'Places fois ferrys, moins celles-ci',
+  capDocks: 'Un ferry à chaque place',
+  capDockFree: 'Une est vide : rappelles-en un',
   summaryBoard:
     'Fais partir un ferry plein après l’autre. Quand il reste trop peu de manchots pour remplir le suivant, les autres attendent.',
   summaryTrips:
@@ -715,6 +970,17 @@ const fr: Messages = {
   summaryCrowd: 'Calcule combien sont assis sur les ferrys pleins, puis ajoute ceux qui attendent.',
   summaryFleet:
     'Envoie des ferrys de tailles différentes pour que toutes les places soient prises et que personne ne reste. Tu peux rappeler un ferry.',
+  summaryFill:
+    'Calcule combien il en reste pour le dernier ferry. Puis dis combien il en manque pour le remplir.',
+  summaryCargo:
+    'Enlève d’abord les caisses des places. Puis calcule combien de ferrys sont pleins et qui doit attendre.',
+  summaryMoon:
+    'Chaque lune est un voyage. Choisis le plus petit ferry qui ramène quand même tout le monde.',
+  summaryFair:
+    'Mets autant de manchots sur chaque ferry. Ceux qui restent vont chacun sur un ferry différent : certains en portent un de plus.',
+  summaryGaps: 'Calcule comme si tous les ferrys étaient pleins, puis enlève les places vides.',
+  summaryDocks:
+    'Envoie des grands et des petits ferrys : un à chaque place, tous pleins, et personne sur le quai.',
   captain: 'Le capitaine',
   cook: 'Le cuisinier',
   artist: 'La peintre',
@@ -729,6 +995,12 @@ const fr: Messages = {
   skier: 'Le skieur',
   detective: 'Le détective',
   grandma: 'Mamie',
+  firefighter: 'La pompière',
+  knight: 'Le chevalier',
+  drummer: 'Le tambour',
+  postie: 'La factrice',
+  beekeeper: 'L’apiculteur',
+  chick: 'Le petit poussin',
 };
 
 export const ferryTranslations: Readonly<Record<Locale, Messages>> = {

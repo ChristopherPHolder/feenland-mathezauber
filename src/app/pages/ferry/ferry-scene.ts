@@ -10,7 +10,7 @@ import {
   seatAt,
   type Mooring,
 } from './ferry-layout';
-import { FerryPenguin, scarfOf } from './ferry-penguin';
+import { FerryPenguin, LATE_SCARF, scarfOf } from './ferry-penguin';
 
 interface Boat extends Mooring {
   readonly key: string;
@@ -18,6 +18,8 @@ interface Boat extends Mooring {
   readonly paint: string;
   readonly deck: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
   readonly seats: readonly { readonly x: number; readonly y: number }[];
+  /** Where a fish crate stands instead of a penguin. */
+  readonly crates: readonly { readonly x: number; readonly y: number }[];
   readonly shy: boolean;
   readonly delay: number;
 }
@@ -110,14 +112,26 @@ function hullPath(cols: number, rows: number): string {
         @for (seat of boat.seats; track $index) {
           <ellipse class="seat" rx="0.36" ry="0.26" [attr.cx]="seat.x" [attr.cy]="seat.y" />
         }
+        @for (crate of boat.crates; track $index) {
+          <g [attr.transform]="'translate(' + crate.x + ' ' + crate.y + ')'">
+            <rect class="crate" x="-0.36" y="-0.42" width="0.72" height="0.66" rx="0.06" />
+            <path class="slats" d="M-0.36 -0.2H0.36M-0.36 0.03H0.36" />
+            <path
+              class="fish"
+              d="M-0.24 -0.44Q0 -0.68 0.2 -0.46L0.34 -0.6V-0.3L0.2 -0.42Q0 -0.24 -0.24 -0.44Z"
+            />
+          </g>
+        }
       </g>
     }
     @for (one of penguins(); track one.i) {
       <g
         class="penguin"
         [class.sad]="frame().mood === 'oops'"
+        [class.new]="one.late"
         [style.transform]="'translate(' + one.x + 'px,' + one.y + 'px) scale(' + one.size + ')'"
         [style.transition-delay]="one.delay + 's'"
+        [style.animation-delay]="one.delay + 's'"
       >
         <g appFerryPenguin [who]="one.who" [scarf]="one.scarf" />
       </g>
@@ -205,6 +219,20 @@ function hullPath(cols: number, rows: number): string {
     .seat {
       fill: #d9a86c;
     }
+    .crate {
+      fill: #b9824c;
+      stroke: #6f4a26;
+      stroke-width: 0.06;
+    }
+    .slats {
+      stroke: #6f4a26;
+      stroke-width: 0.05;
+    }
+    .fish {
+      fill: #f28a5b;
+      stroke: #a34a2a;
+      stroke-width: 0.04;
+    }
     .boat.shy {
       opacity: 0.55;
     }
@@ -215,10 +243,19 @@ function hullPath(cols: number, rows: number): string {
       .boat {
         transition: transform 0.6s ease-in-out;
       }
+      .penguin.new {
+        animation: come 0.4s ease-out both;
+      }
+    }
+    @keyframes come {
+      from {
+        opacity: 0;
+      }
     }
     :host-context(.calm-motion) .penguin,
     :host-context(.calm-motion) .boat {
       transition: none;
+      animation: none;
     }
   `,
 })
@@ -336,6 +373,8 @@ export class FerryScene {
     const boat = (key: string, spot: Mooring, seats: number, open: boolean, shy = false): Boat => {
       const cols = colsOf(seats);
       const rows = rowsOf(seats);
+      const places = open ? [] : Array.from({ length: seats }, (_, seat) => seatAt(seats, seat));
+      const free = seats - (harbour.cargo ?? 0);
       return {
         ...spot,
         key,
@@ -347,7 +386,8 @@ export class FerryScene {
           w: cols + 0.4,
           h: rows * ROW + 0.1,
         },
-        seats: open ? [] : Array.from({ length: seats }, (_, seat) => seatAt(seats, seat)),
+        seats: places.slice(0, free),
+        crates: places.slice(free),
         shy,
         delay: 0,
       };
@@ -372,7 +412,8 @@ export class FerryScene {
       const look = {
         i,
         who: i === 0 ? frame.passenger : null,
-        scarf: scarfOf(i),
+        late: i >= frame.n - frame.late,
+        scarf: i >= frame.n - frame.late ? LATE_SCARF : scarfOf(i),
       };
       if ('place' in spot) {
         const { x, y } = placeAt(at, spot.place);

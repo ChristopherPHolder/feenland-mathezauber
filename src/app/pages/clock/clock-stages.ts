@@ -22,7 +22,9 @@ export * from './clock-events';
  * - `length`: say a length another way: 90 minutes is an hour and a half;
  * - `order`: tap three visitors in the order they come.
  * A `set` turn with `start` and `hours` is "whole hours later": the hands start at `start`. With
- * `start` and `length` the event lasts that many minutes, and the child sets the clock to its end.
+ * `start` and `length` the event lasts that many minutes, and the child sets the clock to its end;
+ * with `before` too, getting ready takes that long, and the child winds back from the event. With
+ * `off` the clock is that many minutes wrong, and the child sets it right.
  */
 export type ClockTask = 'set' | 'pick' | 'type' | 'until' | 'length' | 'order';
 /** What a `length` turn wants: its name, hours and minutes, or minutes alone. */
@@ -49,6 +51,14 @@ export interface Mode {
   readonly lasts?: boolean;
   /** Three visits close together (with `task: 'order'`). */
   readonly near?: boolean;
+  /** Only the short hand is on the clock (with `task: 'pick'`). */
+  readonly lone?: boolean;
+  /** The clock is seen in a mirror (with `task: 'pick'`). */
+  readonly mirror?: boolean;
+  /** "Getting ready takes 40 minutes": set the clock to when to start (with `task: 'set'`). */
+  readonly before?: boolean;
+  /** The clock is slow or fast: set it right (with `task: 'set'`). */
+  readonly off?: boolean;
 }
 
 export interface ClockStage {
@@ -86,6 +96,10 @@ export type ClockTrick =
   | 'noon'
   | 'lengths'
   | 'day'
+  | 'lone'
+  | 'mirror'
+  | 'before'
+  | 'off'
   | 'master';
 
 const set = (show: ClockShow, minutes?: MinuteRule): Mode => ({ task: 'set', show, minutes });
@@ -121,6 +135,17 @@ export const clockStages = stagesFrom<ClockStage>(clockLevels, [
     turns: 9,
   },
   {
+    stage: 17,
+    trick: 'lone',
+    minutes: 'half',
+    modes: [
+      { ...pick('words'), lone: true },
+      { ...pick('digital', 'quarters'), lone: true },
+      { ...pick('words', 'quarters'), lone: true },
+    ],
+    turns: 9,
+  },
+  {
     stage: 5,
     trick: 'five',
     minutes: 'five',
@@ -139,6 +164,13 @@ export const clockStages = stagesFrom<ClockStage>(clockLevels, [
     trick: 'minute',
     minutes: 'one',
     modes: [set('digital'), { task: 'type', show: 'digital' }],
+    turns: 9,
+  },
+  {
+    stage: 18,
+    trick: 'mirror',
+    minutes: 'five',
+    modes: [{ ...pick('digital'), mirror: true }],
     turns: 9,
   },
   {
@@ -166,6 +198,13 @@ export const clockStages = stagesFrom<ClockStage>(clockLevels, [
     turns: 9,
   },
   {
+    stage: 20,
+    trick: 'off',
+    minutes: 'five',
+    modes: [{ ...set('digital'), off: true }],
+    turns: 9,
+  },
+  {
     stage: 11,
     trick: 'until',
     minutes: 'five',
@@ -177,6 +216,13 @@ export const clockStages = stagesFrom<ClockStage>(clockLevels, [
     trick: 'ago',
     minutes: 'five',
     modes: [{ task: 'until', show: 'digital', back: true }],
+    turns: 9,
+  },
+  {
+    stage: 19,
+    trick: 'before',
+    minutes: 'quarters',
+    modes: [{ ...set('digital'), before: true }],
     turns: 9,
   },
   {
