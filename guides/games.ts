@@ -581,6 +581,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'volt-1',
+    'voltChapter',
+    [
+      'Das dunkle Puppenhaus',
+      'The Dark Doll’s House',
+      'La maison de poupée dans le noir',
+      'La casa de muñecas a oscuras',
+    ],
+    [
+      'das Verständnis für Strom: Stromkreise schließen, Leiter und Nichtleiter erkennen und Fehler Schritt für Schritt eingrenzen',
+      'understanding electricity: closing circuits, telling what conducts from what does not, and tracking down a fault step by step',
+      'la compréhension de l’électricité : fermer un circuit, reconnaître ce qui conduit et chercher une panne pas à pas',
+      'la comprensión de la electricidad: cerrar circuitos, distinguir lo que conduce de lo que no y buscar un fallo paso a paso',
+    ],
+  ),
+  game(
     'picky-1',
     'pickyChapter',
     [

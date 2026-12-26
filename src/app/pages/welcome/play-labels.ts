@@ -49,6 +49,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'popup-book': 'popupPlay',
   'xray-clinic': 'xrayPlay',
   'wild-places': 'wildPlay',
+  'dark-dollhouse': 'voltPlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };

@@ -545,6 +545,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#2f86a0',
     plants: ['oak', 'reeds', 'flowers', 'oak', 'bush', 'reeds'],
   },
+  /** The garden round the doll's house at dusk: blue grass, lamps and dark water. */
+  'dark-dollhouse': {
+    grass: '#6f8fc4',
+    lip: '#5673ab',
+    earth: '#5d5287',
+    sand: '#c9c0e6',
+    path: '#d8d0f0',
+    shallow: '#8a9ee0',
+    deep: '#4a5aa8',
+    plants: ['lamp', 'pine', 'bush', 'lamp', 'roundTree'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',

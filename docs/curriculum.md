@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 675 selectable levels across forty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 689 selectable levels across forty-nine games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -66,6 +66,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)       |
 | The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                          |
 | The Little Wilderness | 4–5 places: who has to live here, one or two changes, a food chain, or what happens without a kind   | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                  |
+| The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong    | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                    |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -811,6 +812,37 @@ A game about who lives on whom (issue #865), after board games in which a habita
 - **The lamp shows where to look, and no number.** In a place it points at a hunter and its food, from the top down. Of the cards it takes a wrong one away, or, in a chain, only the stranger.
 
 With the optional clock a rain cloud is on its way. When it arrives it rains, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
+
+### The Dark Doll's House: 14 levels (`pages/volt/volt-stages.ts`)
+
+| Level | Topic              | What there is to do                                                                      |
+| ----- | ------------------ | ---------------------------------------------------------------------------------------- |
+| 1     | Make light         | Close the circle: one lamp, then two; the first cable is there already                   |
+| 2     | What conducts?     | Put things into the gap: find one to three of three to five that let the current through |
+| 3     | Make light         | A switch that turns the light on and off, and two that both have to be closed            |
+| 4     | Follow the current | Will the lamp go on? A switch is open, or a cable is cut                                 |
+| 5     | Follow the current | Why is it dark? A cut cable, a loose end, a broken bulb or an open switch                |
+| 6     | What conducts?     | Two to four of five or six things                                                        |
+| 7     | Make light         | Two lamps with full strength: each with a way of its own; one of two switches is enough  |
+| 8     | Follow the current | Who wants light, and who sleeps? Find the switch of each room                            |
+| 9     | Follow the current | A bulb is missing: which lamps shine all the same?                                       |
+| 10    | What conducts?     | Find what stops the current                                                              |
+| 11    | Make light         | A switch for each lamp                                                                   |
+| 12    | Follow the current | A cable is broken inside: the dark rooms say which one                                   |
+| 13    | Follow the current | Four rooms with two to four switches                                                     |
+| 14    | Make light         | A bit of everything                                                                      |
+
+A game about simple electric circuits (issue #869), after building games in which a circuit is laid by hand ([Circuit Maze](https://legacy.thinkfun.com/products/circuit-maze/)). The houses, pictures and rules are our own. Circuits, conductors and switches are in the primary science lessons of several of our countries ([Forschermappe, Vorarlberg](https://vobs.at/fileadmin/user_upload/images/beitraege/VS-Forschermappe/Thema_Elektrizitaet_Lehrerinformation.pdf)). Young children often believe that one cable from the battery to the lamp is enough, or that the current is used up on its way ([Victoria](https://www.education.vic.gov.au/school/teachers/teachingresources/discipline/science/continuum/Pages/electriccircuit.aspx), [Glauert](https://discovery.ucl.ac.uk/1502790/1/Glauert2009How_children_understand1025.pdf)).
+
+- **The current is worked out, not looked up.** `volt-circuit.ts` solves every circuit a child can lay: how bright each lamp is, which way the current goes in each cable, and whether it runs back without a lamp. So whatever the child builds does what the real one would, and there is more than one right way.
+- **The current runs all the way round.** The dots move in the whole circle at the same speed, before the lamp and after it, against the idea that it is used up.
+- **The house is the answer.** Nobody says "wrong": the lamp stays dark, both shine weakly, a light stays on although the switch is open, somebody wakes up or the battery gets hot. The cables stay where they are, and the child changes something.
+- **Say it first, then see.** In levels 4 and 9 the child marks the rooms before the current is turned on.
+- **Things that conduct are clear cases.** A thing is of one material, and its name says so when the picture could mean both. Nothing is asked where grown-ups would argue, such as a pencil or a wet hand.
+- **Batteries, never a socket.** The line stands on every start page, and there is no socket in the house.
+- **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.
+
+With the optional clock a candle burns down. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
 
 ### Snow Dogs: 14 levels (`pages/snow/snow-stages.ts`)
 

@@ -1,0 +1,320 @@
+:host,
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+path,
+line,
+circle,
+rect {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.edge {
+  fill: none;
+  stroke: #1a1640;
+  stroke-width: 3.3;
+}
+.wire {
+  fill: none;
+  stroke-width: 2;
+}
+.wire.pulls {
+  stroke: #fff;
+  stroke-dasharray: 3 3.2;
+}
+.current {
+  fill: none;
+  stroke: #fffbe0;
+  stroke-width: 1.3;
+  stroke-dasharray: 0.1 5.9;
+}
+.bare {
+  fill: #ffb45e;
+  stroke: #1a1640;
+  stroke-width: 0.7;
+}
+.eye {
+  fill: #fffdf0;
+}
+.lid {
+  fill: none;
+  stroke: #d5cff5;
+  stroke-width: 0.8;
+}
+.bubble {
+  fill: #fffdf6;
+}
+.screw,
+.zz {
+  fill: none;
+  stroke: #4a4186;
+  stroke-width: 1.1;
+}
+.cross {
+  fill: none;
+  stroke: #e0312f;
+  stroke-width: 0.9;
+}
+.room {
+  fill: #ffe27a2e;
+  stroke: #ffd23e;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2.6;
+}
+.room.wrong {
+  fill: #ff8a7a2e;
+  stroke: #ff8a7a;
+}
+.nub,
+.post {
+  fill: #ffcf70;
+  stroke: #6b4a12;
+  stroke-width: 0.7;
+}
+.case {
+  fill: #35498f;
+  stroke: #1a1640;
+  stroke-width: 0.9;
+}
+.plus {
+  fill: #ef5a46;
+  stroke: #1a1640;
+  stroke-width: 0.9;
+}
+.sign {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.7;
+}
+.hot .case,
+.hot .plus {
+  fill: #ff7a3d;
+}
+.steam {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.2;
+  opacity: 0.85;
+}
+.board {
+  fill: #e3b27a;
+  stroke: #6b4a2a;
+  stroke-width: 0.7;
+}
+.lever line {
+  stroke: #dfe7f5;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0.4px 0 #4a4a6a);
+}
+.lever circle {
+  fill: #ef5a46;
+  stroke: #7c1f16;
+  stroke-width: 0.6;
+}
+.lever {
+  transform-origin: -8px 0;
+}
+.lever.open {
+  transform: rotate(-38deg);
+}
+.clip {
+  fill: none;
+  stroke: #ffcf70;
+  stroke-width: 1.8;
+}
+.hole {
+  fill: #fff6df;
+  stroke: #8a5a00;
+  stroke-width: 0.6;
+  stroke-dasharray: 1.6 1.4;
+}
+.ask,
+.mark text {
+  font-family: inherit;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.ask {
+  fill: #8a5a00;
+  font-size: 7px;
+}
+.arm {
+  fill: none;
+  stroke: #d8a13a;
+  stroke-width: 1.3;
+}
+.socket {
+  fill: #6d6a92;
+  stroke: #1a1640;
+  stroke-width: 0.6;
+}
+.bulb {
+  fill: #cfd6ee;
+  fill-opacity: 0.55;
+  stroke: #f4f6ff;
+  stroke-width: 0.8;
+}
+.bulb.shines {
+  fill: #ffe14d;
+  fill-opacity: 1;
+  stroke: #fff8d8;
+}
+.bulb.weak {
+  fill: #f0a23c;
+  stroke: #ffd79a;
+}
+.bulb.dead {
+  fill: #4d4668;
+  fill-opacity: 0.9;
+  stroke: #9a93bd;
+}
+.crack {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.8;
+}
+.thread {
+  fill: none;
+  stroke: #4a4570;
+  stroke-width: 0.6;
+}
+.thread.shines {
+  stroke: #fff;
+}
+.ray {
+  fill: none;
+  stroke: #ffd23e;
+  stroke-width: 1.2;
+}
+.foot {
+  fill: #c98f35;
+  stroke: #5d3d10;
+  stroke-width: 0.9;
+}
+.foot.free {
+  fill: #ffd23e;
+  stroke: #fff;
+  stroke-width: 1.3;
+}
+.foot.on {
+  fill: #5fd17a;
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.ring {
+  fill: none;
+  stroke: #ff8a7a;
+  stroke-width: 1.1;
+  stroke-dasharray: 2 1.8;
+}
+.mark circle {
+  fill: #fff;
+  stroke: #4a4186;
+  stroke-width: 1.2;
+}
+.mark text {
+  fill: #2a2760;
+  font-size: 6.6px;
+}
+.mark path {
+  stroke: #b3261e;
+  stroke-width: 1.2;
+}
+.mark.struck circle {
+  fill: #d5d2e6;
+  stroke: #8d89ac;
+}
+.mark.right circle {
+  fill: #c9f2cf;
+  stroke: #2f8f4c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .current {
+    animation: flows 0.55s linear infinite;
+  }
+  .current.back {
+    animation-direction: reverse;
+  }
+  .eyes {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: blinks 4.2s infinite;
+  }
+  .lever {
+    transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .foot.on,
+  .ring {
+    animation: beats 0.9s ease-in-out infinite;
+  }
+  .battery.hot {
+    animation: shakes 0.16s linear infinite;
+  }
+  .steam {
+    animation: rises 1.1s ease-out infinite;
+  }
+  .bulb,
+  .thread {
+    transition: fill 0.25s;
+  }
+  .laid {
+    animation: lands 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+}
+@keyframes flows {
+  from {
+    stroke-dashoffset: 6;
+  }
+}
+@keyframes blinks {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes beats {
+  50% {
+    transform: scale(1.25);
+  }
+}
+@keyframes shakes {
+  25% {
+    translate: 0.6px 0;
+  }
+  75% {
+    translate: -0.6px 0;
+  }
+}
+@keyframes rises {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@keyframes lands {
+  from {
+    transform: translateY(-9px) scale(0.7);
+  }
+}
+:host-context(.calm-motion) .current,
+:host-context(.calm-motion) .eyes,
+:host-context(.calm-motion) .foot,
+:host-context(.calm-motion) .ring,
+:host-context(.calm-motion) .battery,
+:host-context(.calm-motion) .steam,
+:host-context(.calm-motion) .laid {
+  animation: none;
+}
