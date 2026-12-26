@@ -743,7 +743,7 @@ A sliding-block puzzle after games like Rush Hour (issue #809), with names, pict
 - **There is no wrong answer and no dead end.** Every move can be taken back, one by one or all at once.
 - **The lamp thinks along, it does not solve.** It first shows who is in the way, and asked again who moves first on the shortest way from here, never where to. After the second time the leaf counts for the stars only when the child starts it again.
 
-The optional snail eats a corner of the leaf when time is up. Only the bonus goes with it, and the leaf stays as it is.
+The optional snail crawls along the edge of the leaf and leaves a silver trail, all the way to Rosa's flower. It gets there when time is up, and bites a few holes into the edge. Only the bonus goes with them: cells, caterpillars and the way to the flower stay as they are.
 
 ### Washing Day: 20 levels (`pages/wash/wash-stages.ts`)
 

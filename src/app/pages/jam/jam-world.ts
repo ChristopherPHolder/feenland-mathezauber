@@ -38,7 +38,7 @@ import {
   wayOut,
 } from './jam-layout';
 import { type Crawler, isBird } from './jam-leaf';
-import { bitesOf, CHAIN, colorOf } from './jam-looks';
+import { CHAIN, colorOf } from './jam-looks';
 import {
   BODY,
   type Flyer,
@@ -52,13 +52,17 @@ import {
   makeLadybird,
   makeLeaf,
   makePlant,
-  makeSnail,
   mossTexture,
 } from './jam-models';
+
+import { SnailTrail } from './jam-snail';
+import { bitesOf } from './jam-snail-way';
 
 export interface JamState {
   readonly frame: JamFrame;
   readonly timed: boolean;
+  /** How much of the snail's time is gone, 0 to 1; null while no clock runs. */
+  readonly snail: number | null;
 }
 
 const NEVER = -100;
@@ -66,8 +70,8 @@ const NEVER = -100;
 const MOSS = 13;
 /** How long a new leaf takes to unfold, and the old one to roll up. */
 const GROW = 0.6;
-/** The snail crawls in, then takes one bite after the other. */
-const SNAIL = 0.7;
+/** The snail has arrived; then it takes one bite after the other. */
+const SNAIL = 0.45;
 const BITE = 0.26;
 
 /** One caterpillar in motion. */
@@ -106,7 +110,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
   private branch?: Mesh;
   private readonly flowers = new Map<string, Mesh>();
   private readonly hats = { A: makeHat(this.kit, 'A'), B: makeHat(this.kit, 'B') };
-  private readonly snail = makeSnail(this.kit);
+  private readonly snail = new SnailTrail(this.leaf, this.kit, this.fx);
   private readonly bird = makeLadybird(this.kit);
   private readonly berry = makeBerry(this.kit);
   /** When Rosa has eaten her strawberry. */
@@ -151,7 +155,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = GROUND;
     scene.add(ground, this.leaf, this.stamps.root, this.fx, this.hats.A, this.hats.B);
-    this.leaf.add(this.snail, this.bird, this.berry);
+    this.leaf.add(this.bird, this.berry);
     for (let n = 0; n < 8; n++) {
       const plant = makePlant(kit, n);
       this.plants.push(plant);
@@ -193,7 +197,8 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
       const body = this.bodies.get(frame.bump.id);
       if (body) [body.bumpAt, body.bumpWay] = [now, frame.bump.way];
     }
-    if (frame.bitten && this.bittenAt === NEVER) this.bittenAt = this.calm ? now - 9 : now;
+    if (!frame.bitten) this.bittenAt = NEVER;
+    else if (this.bittenAt === NEVER) this.bittenAt = this.calm ? now - 9 : now;
     if (frame.mood === 'hatch' && this.hatchAt === NEVER) this.hatch(frame);
   }
 
@@ -221,6 +226,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     this.rollAt = Infinity;
     this.bittenAt = NEVER;
     this.bites = 0;
+    this.snail.settle(frame.start);
     this.eatenAt = NEVER;
     this.bodies = new Map();
     this.spunAt = frame.cocoons.map(() => NEVER);
@@ -315,7 +321,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     this.chain();
     this.treat(frame, t);
     this.cocoons(frame, t);
-    this.snack(frame, t);
+    this.snack(state, dt, t);
     stamps.end();
     this.bloom(frame, t);
     this.fly(frame, t);
@@ -572,25 +578,19 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
   /** When the nth cocoon opens, after the start of the hatching. */
   private readonly wake0 = (n: number) => 0.55 + n * 0.14;
 
-  /** The snail and its bites out of the front edge. */
-  private snack(frame: JamFrame, t: number) {
-    const { snail, calm, stamps, leaf } = this;
-    const since = t - this.bittenAt;
-    snail.visible = this.bittenAt !== NEVER;
-    if (!snail.visible) return;
+  /** The snail on its way, and at the end its bites out of the edge. */
+  private snack({ frame, snail }: JamState, dt: number, t: number) {
+    const { calm, stamps, leaf } = this;
+    const late = this.bittenAt === NEVER ? null : t - this.bittenAt;
+    this.snail.update(snail, late, dt, t, calm);
+    if (late === null) return;
     const bites = bitesOf(frame.start);
-    const come = calm ? 1 : smooth(since / SNAIL);
-    const eaten = Math.max(0, Math.min(bites.length, Math.floor((since - SNAIL) / BITE) + 1));
+    const eaten = Math.max(0, Math.min(bites.length, Math.floor((late - SNAIL) / BITE) + 1));
     bites
       .slice(0, eaten)
       .forEach(([x, z, r]) => stamps.bites.put(leaf.matrixWorld, this.oval(x, 0.05, z, r, 1, r)));
     if (eaten > this.bites && !calm) this.crumbs(bites[eaten - 1]!);
     this.bites = eaten;
-    const [x, z] = bites[0]!;
-    const chew = !calm && since > SNAIL && since < 4 ? Math.sin(since * 24) * 0.04 : 0;
-    snail.position.set(x - 0.85 - (1 - come) * 3, 0, z - 0.06 + (1 - come) * 0.4);
-    snail.rotation.set(-0.35, 0.12, chew);
-    snail.scale.set(1.05 + chew, 1.05 - chew, 1.05);
   }
 
   /** The flowers call: "here!", and bow when somebody has come. */
@@ -713,6 +713,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
   override dispose() {
     super.dispose();
     this.stamps.dispose();
+    this.snail.dispose();
     this.moss.dispose();
     this.kit.dispose();
   }
