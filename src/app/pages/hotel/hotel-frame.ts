@@ -28,6 +28,8 @@ export interface HotelFrame {
   readonly things: readonly Lying[];
   readonly guest: number;
   readonly guestMood: GuestMood;
+  /** The share of the time that is left until midnight; null without a clock. */
+  readonly light: number | null;
   /** The child does something; one room goes and the next one comes; all the guests are there. */
   readonly mood: 'play' | 'leaves' | 'party';
 }
@@ -35,6 +37,7 @@ export interface FrameMore {
   readonly number: number;
   readonly guestMood?: GuestMood;
   readonly mood?: HotelFrame['mood'];
+  readonly light?: number | null;
 }
 export function frameOf(play: HotelPlay, more: FrameMore): HotelFrame {
   const { letter, where, picked, extras } = play;
@@ -50,6 +53,7 @@ export function frameOf(play: HotelPlay, more: FrameMore): HotelFrame {
     guest: letter.guest,
     guestMood: more.guestMood ?? 'out',
     mood: more.mood ?? 'play',
+    light: more.light ?? null,
   };
 }
 

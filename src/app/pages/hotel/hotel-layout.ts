@@ -1,3 +1,4 @@
+import { waitsAt } from './hotel-seep';
 import { type FloorPiece, type Piece, type Room, type Spot, spotsOf } from './hotel-room';
 
 /**
@@ -36,7 +37,7 @@ export interface HotelLayout {
   readonly spots: Readonly<Partial<Record<Spot, Place & { readonly zone: Zone }>>>;
   /** The trolley, a place for every thing of the letter. */
   readonly tray: readonly Place[];
-  /** Where the guest floats while reading, and where it waits when it is late. */
+  /** Where the guest floats while reading, and where it comes through the wall and waits. */
   readonly guest: Place;
   readonly waits: Place;
 }
@@ -159,7 +160,7 @@ export function hotelLayout(boxWidth: number, boxHeight: number, needs: HotelNee
     spots,
     tray: Array.from({ length: count }, (_, n) => ({ x: width / 2 + (n - (count - 1) / 2) * pitch, y: down, size: lying })), // prettier-ignore
     guest: { x: width / 2, y: Math.min(floor - unit * 0.7, top + ghost * 1.25), size: ghost },
-    waits: { x: windowX, y: floor - unit * 1.35, size: Math.min(ghost, unit * 1.9) },
+    waits: waitsAt({ width, top, unit, floor }, windowX),
   };
 }
 /** From which height to which one a place reaches, in units above the floor. */

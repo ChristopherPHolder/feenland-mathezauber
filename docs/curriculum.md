@@ -1212,7 +1212,7 @@ A game about reading for meaning (issue #877), after games in which a home is fu
 - **Every language has its own sentences.** `hotel-words-*.ts` build them with the right article, gender and ending; `hotel-words.spec.ts` keeps one of every kind in all four languages.
 - **No reading aloud.** The game is for children who already read words; younger ones have the Pop-up Book.
 
-With the optional clock the moon climbs in the window. At midnight the guest comes in and waits, yawning. The bonus is gone then and not the star.
+With the optional clock the moon climbs in the window, and the guest comes through the wall: first a hand, then more and more of the sheet. At midnight all of it is there and waits, yawning. The bonus is gone then and not the star.
 
 ### The Time Museum: 14 levels (`pages/museum/museum-stages.ts`)
 
