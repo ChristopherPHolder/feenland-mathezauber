@@ -159,7 +159,7 @@ export class MuseumSigns {
     const { kind, mood } = this.frame();
     if (mood === 'party' || (kind !== 'gap' && kind !== 'sort')) return null;
     const { floor, height, left } = this.layout();
-    return { x: left + 6, y: Math.min(floor + (kind === 'gap' ? 32 : 18), height - 26) };
+    return { x: left + 6, y: Math.min(floor + (kind === 'gap' ? 52 : 18), height - 26) };
   });
   protected readonly gaps = computed(() => {
     const over = this.over();
