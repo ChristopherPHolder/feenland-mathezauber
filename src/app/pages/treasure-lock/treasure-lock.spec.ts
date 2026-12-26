@@ -195,7 +195,7 @@ describe('the treasure lock game', () => {
     vi.advanceTimersByTime(600);
     fixture.detectChanges();
     expect(internals(fixture).round().value).toBe(0);
-    expect(element.querySelector('.hop-count strong')!.textContent).toBe('1');
+    expect(element.querySelector('.hop-meter .sr-only')!.textContent).toBe('1');
   });
 
   it('collects the gem on the way and greys out hops that leave the dial', () => {
@@ -512,7 +512,7 @@ describe('the treasure lock game', () => {
     expect(element.querySelector('.chest-name')!.textContent).toContain('Chest 2 again!');
     expect(element.querySelector('.status')!.textContent).toContain(en.encore);
     expect(element.querySelector('.chest-slot.current.again')).not.toBeNull();
-    expect(element.querySelector('.hop-count strong')!.textContent).toBe('0');
+    expect(element.querySelector('.hop-meter .sr-only')!.textContent).toBe('0');
     // Every turn is a new lock for the 3D dial, even when the same lock comes back.
     expect(new Set(turns).size).toBe(turns.length);
     expect(internals(fixture).frame().opened).toBe(false);

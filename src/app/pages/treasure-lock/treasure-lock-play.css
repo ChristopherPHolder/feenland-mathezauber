@@ -165,6 +165,11 @@
   font-size: 17px;
   overflow-wrap: anywhere;
 }
+/* Nothing to see before the first hop; its row stays, so nothing jumps. */
+.trail.none {
+  background: none;
+  color: transparent;
+}
 .status {
   /* Two lines kept free, so a longer message never moves the controls. */
   min-height: 2.9em;

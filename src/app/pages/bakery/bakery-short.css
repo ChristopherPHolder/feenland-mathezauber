@@ -27,8 +27,7 @@
     padding: 8px 12px;
   }
   .order-count,
-  .wants,
-  .knife-at {
+  .wants {
     display: none;
   }
   .status {
@@ -95,9 +94,6 @@
     padding: 6px 12px;
     font-size: 15px;
     line-height: 1.35;
-  }
-  .knife-nudge {
-    flex: 0 0 auto;
   }
   .extra-row,
   .cut-row {

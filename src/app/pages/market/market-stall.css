@@ -300,10 +300,22 @@ h3 {
 .on-counter span {
   color: var(--muted);
 }
-.counter-empty,
-.tray-empty {
+.counter-empty {
   color: #6f5435;
   font-size: 15px;
+}
+/* Empty places for coins say where they go. */
+.tray-empty {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+.tray-empty i {
+  width: 38px;
+  height: 38px;
+  border: 2px dashed #8a6a45;
+  border-radius: 50%;
+  background: #fff6;
 }
 .ring,
 .give {

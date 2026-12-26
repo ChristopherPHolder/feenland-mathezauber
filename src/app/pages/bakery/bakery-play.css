@@ -306,13 +306,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 1 1 auto;
-}
-.knife-at {
-  flex: 1;
-  min-width: 8ch;
-  text-align: center;
-  font-size: 15px;
+  flex: 0 0 auto;
 }
 .nudge {
   display: grid;
@@ -490,8 +484,7 @@
     padding: 12px;
   }
   .order-count,
-  .wants,
-  .knife-at {
+  .wants {
     display: none;
   }
   .status {
@@ -499,9 +492,6 @@
   }
   .knife-dir .dir-button {
     font-size: 14px;
-  }
-  .knife-nudge {
-    flex: 0 0 auto;
   }
   .slots {
     gap: 3px;

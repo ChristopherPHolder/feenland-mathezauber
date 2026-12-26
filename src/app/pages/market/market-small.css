@@ -98,9 +98,9 @@
   .judge-button {
     min-height: 48px;
   }
-  .tray-empty {
-    font-size: 14px;
-    line-height: 1.25;
+  .tray-empty i {
+    width: 32px;
+    height: 32px;
   }
 }
 /* The question and the coins stand side by side: on a narrow phone they need the width more than

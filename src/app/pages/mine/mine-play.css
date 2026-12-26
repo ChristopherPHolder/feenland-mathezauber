@@ -682,3 +682,9 @@ ui-number-pad.is-guided {
     padding-block: 4px;
   }
 }
+/* On the shortest phones the room for a hint would make the card scroll. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .zone {
+    --zone: 188px;
+  }
+}

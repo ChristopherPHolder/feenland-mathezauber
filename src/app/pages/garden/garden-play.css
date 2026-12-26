@@ -318,3 +318,27 @@ ui-number-pad.is-guided {
     grid-template-rows: minmax(150px, 1fr) auto;
   }
 }
+@media (orientation: portrait) and (max-height: 600px) {
+  .controls {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  .ask-card {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+  .status {
+    --status-room: 2.5em;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .controls {
+    gap: 2px;
+    padding-block: 4px;
+  }
+  .status {
+    --status-room: 1.25em;
+  }
+}
