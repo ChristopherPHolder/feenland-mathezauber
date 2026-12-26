@@ -3,27 +3,52 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { make } from './lake-board';
-import { DEMO_LAKES, DEMO_PADS, demoFrame, demoSteps, LakeDemo } from './lake-demo';
+import {
+  DEMO_LAKES,
+  demoFrame,
+  type DemoGoal,
+  demoNumbers,
+  demoPads,
+  demoSteps,
+  LakeDemo,
+} from './lake-demo';
+import { shapeOf } from './lake-board';
 import type { LakeSign } from './lake-levels';
 import { lakeMessages } from './lake-messages';
 
-const SIGNS: readonly LakeSign[] = ['+', '−', '×'];
+const SIGNS: readonly LakeSign[] = ['+', '−', '×', '÷'];
+const GOALS: readonly DemoGoal[] = [
+  { need: 3 },
+  { need: 4 },
+  { need: 3, shape: 'corner' },
+  { need: 4, shape: 'square' },
+];
 const en = lakeMessages.en;
 
 describe('the film of the lake', () => {
   it.each(SIGNS)('%s: every lantern goes where its sum is', (sign) => {
-    const { pads, stones, flights, start } = DEMO_LAKES[sign];
+    const { stones, flights, start } = DEMO_LAKES[sign];
     const [a, b, c] = flights;
-    expect(pads[DEMO_PADS[0]]).toBe(make(sign, a, start));
-    expect(pads[DEMO_PADS[1]]).toBe(make(sign, a, b));
-    expect(pads[DEMO_PADS[2]]).toBe(make(sign, b, c));
     for (const stone of [...flights, start]) expect(stones).toContain(stone);
-    const steps = demoSteps(sign);
-    for (const { value, owners } of steps)
-      if (value !== null)
-        expect(DEMO_PADS.some((pad) => pads[pad] === value && owners[pad] !== null)).toBe(true);
-    const last = demoFrame(steps.at(-1)!);
-    expect(last.line!.every((pad) => last.owners[pad] === 0)).toBe(true);
+    for (const goal of GOALS) {
+      const pads = demoNumbers(sign, goal);
+      const flown = demoPads(goal);
+      expect(flown.map((pad) => pads[pad])).toEqual([
+        make(sign, a, start),
+        make(sign, a, b),
+        make(sign, b, c),
+      ]);
+      const steps = demoSteps(sign, goal);
+      for (const { value, owners } of steps)
+        if (value !== null)
+          expect(flown.some((pad) => pads[pad] === value && owners[pad] !== null)).toBe(true);
+      // It ends with exactly what wins on such a lake.
+      const last = demoFrame(steps.at(-1)!, goal);
+      expect(last.line!.every((pad) => last.owners[pad] === 0)).toBe(true);
+      expect(last.line).toHaveLength(goal.need);
+      expect(shapeOf(last.line!)).toBe(goal.shape ?? 'row');
+    }
+    const steps = demoSteps(sign, GOALS[0]!);
     expect(steps.reduce((ms, step) => ms + step.ms, 0)).toBeLessThan(20_000);
   });
 

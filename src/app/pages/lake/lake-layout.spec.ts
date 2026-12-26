@@ -3,6 +3,8 @@ import { layoutFor, padBox, project, rivalSize, trackInset } from './lake-layout
 
 const GRIDS = [
   { cols: 4, rows: 4 },
+  { cols: 5, rows: 4 },
+  { cols: 5, rows: 5 },
   { cols: 6, rows: 6 },
 ];
 /** The lake's box on the screens it is made for. */
@@ -61,7 +63,7 @@ describe('where everything lies on the lake', () => {
   });
 
   it('puts the rival beside the pads where the box is wide and low', () => {
-    expect(layoutFor(562, 260, GRIDS[1]!).rival.aside).toBe(true);
+    expect(layoutFor(562, 260, GRIDS[3]!).rival.aside).toBe(true);
     expect(layoutFor(366, 434, GRIDS[0]!).rival.aside).toBe(false);
   });
 });

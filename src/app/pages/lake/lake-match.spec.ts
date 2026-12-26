@@ -140,7 +140,7 @@ describe('a match on the Lantern Lake', () => {
     // The sums master a level, whoever wins.
     expect(isMastered(stage, sure, 2)).toBe(true);
     expect(isMastered(stage, shaky, 2)).toBe(false);
-    expect(isMastered(lakeStages[10]!, sure, 2)).toBe(false);
-    expect(isMastered(lakeStages[10]!, sure, 3)).toBe(true);
+    expect(isMastered(lakeStages.at(-1)!, sure, 2)).toBe(false);
+    expect(isMastered(lakeStages.at(-1)!, sure, 3)).toBe(true);
   });
 });

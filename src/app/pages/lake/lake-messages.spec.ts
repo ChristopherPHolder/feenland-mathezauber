@@ -17,7 +17,13 @@ describe('the texts of the Lantern Lake', () => {
     for (const key of keys)
       for (const who of ['theFrog', 'theOtter', 'theOwl'] as const) {
         const name = lakeText(locale, who);
-        const text = lakeText(locale, key, { n: 3, total: 11, name, who: name });
+        const text = lakeText(locale, key, {
+          n: 3,
+          total: 11,
+          name,
+          who: name,
+          form: lakeText(locale, 'formRow'),
+        });
         expect(text, key).not.toMatch(/[{}]|undefined| {2}|^\s|\s$|^$/);
         if (locale !== 'fr' && !text.includes(' …')) expect(text, key).not.toMatch(/\s[.,!?:;]/);
         if (locale === 'fr') expect(text, key).not.toMatch(/ [?!:;]/u);

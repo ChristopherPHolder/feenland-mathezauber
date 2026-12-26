@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { endOf, movesOf, openLake, play, type Side, wind } from './lake-board';
 import { type Mind, MINDS, type Rival, RIVALS, think } from './lake-mind';
-import { type LakeStage, lakeStages } from './lake-stages';
+import { lakeBoard, type LakeStage, lakeStages } from './lake-stages';
 
 /**
  * A rough model of a child at the lake: she mostly sees her own row, sees the other one half of
@@ -12,7 +12,7 @@ const CHILD: Mind = { win: 0.85, guard: 0.45, plan: 0.6, ahead: 0.05 };
 const SHARP: Mind = { win: 1, guard: 0.85, plan: 0.95, ahead: 0.5 };
 
 function lake(stage: LakeStage, index: number, child: Mind, rival: Rival, random: () => number) {
-  let now = openLake(stage, stage.plans[index], (index % 2) as Side, random);
+  let now = openLake(lakeBoard(stage, index), stage.plans[index], (index % 2) as Side, random);
   let turns = 0;
   for (;;) {
     now = wind(now) ?? now;
@@ -64,7 +64,7 @@ describe('Lantern Lake balance', () => {
   if (process.env['BALANCE'])
     table.forEach((row, n) =>
       console.log(
-        n + 1,
+        lakeStages[n].stage,
         row
           .map(
             (o) =>

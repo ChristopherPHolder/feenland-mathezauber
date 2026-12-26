@@ -14,6 +14,8 @@ export interface LakeFrame {
   readonly cols: number;
   readonly rows: number;
   readonly owners: readonly Owner[];
+  /** Places without a pad: a rock lies there. */
+  readonly rocks: readonly number[];
   readonly turn: Side;
   /** How far along its row of numbers each firefly sits, 0 to 1; null before its first flight. */
   readonly perch: readonly [number | null, number | null];

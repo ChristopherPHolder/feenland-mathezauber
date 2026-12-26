@@ -1,6 +1,13 @@
 import { Component, computed, input, output } from '@angular/core';
-import type { Side } from './lake-board';
+import type { LocaleService } from '../../core/locale';
+import { bigFirst, type Side } from './lake-board';
 import type { LakeSign } from './lake-levels';
+
+/** The sign as the child's school writes it. */
+export function signText(i: LocaleService, sign: LakeSign): string {
+  if (sign === '×') return i.t('timesSign');
+  return sign === '÷' ? i.t('divide') : sign;
+}
 
 /** One number of the sum, in the colour of the side whose firefly sits on it. */
 interface Part {
@@ -83,8 +90,9 @@ export class LakeDesk {
   protected readonly parts = computed<readonly Part[]>(() => {
     const own: Part = { side: this.side(), value: this.picked() };
     const rest: Part = { side: this.side() === 0 ? 1 : 0, value: this.waiting() };
-    const turned =
-      this.sign() === '−' && own.value !== null && rest.value !== null && rest.value > own.value;
+    // Before the flight too, when none of the numbers to fly to is the bigger one.
+    const most = own.value ?? Math.max(...this.stones());
+    const turned = bigFirst(this.sign()) && rest.value !== null && rest.value > most;
     return turned ? [rest, own] : [own, rest];
   });
   /** The sum for a screen reader, what is still missing read as a pause. */

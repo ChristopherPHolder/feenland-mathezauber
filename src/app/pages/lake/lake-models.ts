@@ -69,6 +69,32 @@ export function makePad(kit: Kit, tone: number): Mesh {
   });
 }
 
+/** A mossy rock in the water, where no pad can float. */
+export function makeRock(kit: Kit, look: number): Mesh {
+  return kit.bake(`rock${look % 3}`, () => {
+    const group = new Group();
+    const turn = look * 1.7;
+    const lump = (color: string, wide: number, high: number, r: number, at: number, y: number) =>
+      group.add(
+        kit.blob(
+          kit.mat(color),
+          wide,
+          high,
+          wide * 0.86,
+          Math.cos(turn + at) * r,
+          y,
+          Math.sin(turn + at) * r,
+        ),
+      );
+    lump('#c2bfc4', 0.38, 0.34, 0.03, 0, 0.02);
+    lump('#a7a3ad', 0.25, 0.22, 0.24, 2.2, -0.02);
+    lump('#d6d2d0', 0.19, 0.16, 0.28, 4.4, -0.03);
+    lump('#6fae5e', 0.17, 0.08, 0.12, 0.4, 0.3);
+    lump('#8cc46f', 0.1, 0.06, 0.22, 1.3, 0.26);
+    return group;
+  });
+}
+
 /** A sun: a round paper lantern in a wreath of rays. */
 function makeSun(kit: Kit): Object3D {
   const { paper, rim } = SIDE_COLORS[0];

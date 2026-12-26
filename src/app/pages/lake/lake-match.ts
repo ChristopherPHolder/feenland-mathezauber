@@ -13,7 +13,7 @@ import {
   wind,
 } from './lake-board';
 import { finishes, type Rival } from './lake-mind';
-import type { LakeStage } from './lake-stages';
+import { lakeBoard, type LakeStage } from './lake-stages';
 
 /** A whole match: up to three lakes on one level. Pure rules; the page owns the clock. */
 export interface Match {
@@ -48,7 +48,7 @@ const settle = (lake: Lake): { lake: Lake; windy: boolean } => {
   return blown ? { lake: blown, windy: true } : { lake, windy: false };
 };
 const freshLake = (stage: LakeStage, index: number, random: Random) =>
-  openLake(stage, stage.plans[index]!, (index % 2) as Side, random);
+  openLake(lakeBoard(stage, index), stage.plans[index]!, (index % 2) as Side, random);
 
 export function startMatch(stage: LakeStage, random: Random = Math.random): Match {
   return {

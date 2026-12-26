@@ -23,7 +23,7 @@ describe('what the lake remembers', () => {
     expect(
       parseLake({
         version: 1,
-        best: { 'lake-1': 50, 'lake-12': 9, 'lake-2': -1, 'lake-3': 'a' },
+        best: { 'lake-1': 50, 'lake-21': 9, 'lake-2': -1, 'lake-3': 'a' },
         lights: { 'lake-1': ['owl', 'bear', 'frog'], 'lake-2': [], 'lake-3': 'frog', x: ['owl'] },
       }),
     ).toEqual({ version: 1, best: { 'lake-1': 50 }, lights: { 'lake-1': ['frog', 'owl'] } });
