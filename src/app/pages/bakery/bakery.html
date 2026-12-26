@@ -307,11 +307,7 @@
           <p class="order-count">
             {{ cake() ? t('cakeOrder') : t('orderCount', { n: round().index + 1, total: orders }) }}
           </p>
-          <p class="wants">
-            {{
-              t('wants', { name: customerName(), rows: order().fact.rows, cols: order().fact.cols })
-            }}
-          </p>
+          <p class="wants">{{ customerName() }}</p>
           <p class="question">
             <span class="tray-text">{{
               t('orderRows', { rows: shown().rows, cols: shown().cols })
@@ -348,6 +344,7 @@
                 <button
                   type="button"
                   class="dir-button"
+                  [attr.aria-label]="t('knifeRows')"
                   [attr.aria-pressed]="knife().dir === 'rows'"
                   [disabled]="(!!order().dir && order().dir !== 'rows') || shown().rows < 2"
                   (click)="setKnifeDir('rows')"
@@ -361,11 +358,12 @@
                     <circle cx="12" cy="18" r="2" />
                     <circle cx="18" cy="18" r="2" />
                   </svg>
-                  {{ t('knifeRows') }}
+                  {{ t('rowsShort') }}
                 </button>
                 <button
                   type="button"
                   class="dir-button"
+                  [attr.aria-label]="t('knifeCols')"
                   [attr.aria-pressed]="knife().dir === 'cols'"
                   [disabled]="(!!order().dir && order().dir !== 'cols') || shown().cols < 2"
                   (click)="setKnifeDir('cols')"
@@ -379,7 +377,7 @@
                     <circle cx="18" cy="12" r="2" />
                     <circle cx="18" cy="18" r="2" />
                   </svg>
-                  {{ t('knifeCols') }}
+                  {{ t('colsShort') }}
                 </button>
               </div>
               <div class="knife-nudge">
@@ -391,7 +389,6 @@
                 >
                   <ui-icon kind="back" />
                 </button>
-                <span class="knife-at" aria-hidden="true">{{ knifeText() }}</span>
                 <button
                   type="button"
                   class="nudge"

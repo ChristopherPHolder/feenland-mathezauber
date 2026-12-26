@@ -260,7 +260,7 @@
             } @else {
               <span class="hop-meter">
                 <span
-                  >{{ t('hops') }}: <strong>{{ round().hops.length }}</strong></span
+                  >{{ t('hops') }}:<span class="sr-only">{{ round().hops.length }}</span></span
                 >
                 <span
                   class="hop-dots"
@@ -328,7 +328,10 @@
             }
           </ol>
         } @else {
-          <p class="trail">{{ t('path', { path: pathText() }) }}</p>
+          <p class="trail" [class.none]="!round().trail.length">
+            <span class="sr-only">{{ t('path', { path: pathText() }) }}</span>
+            <span aria-hidden="true">{{ pathText() }}</span>
+          </p>
         }
         <p class="status" role="status" aria-live="polite" aria-atomic="true">
           @if (stuck()) {

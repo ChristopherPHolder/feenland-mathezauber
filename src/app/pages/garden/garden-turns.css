@@ -305,3 +305,8 @@ ui-reward-burst.is-low {
     line-height: 1.25;
   }
 }
+@media (orientation: portrait) and (max-height: 600px) {
+  .is-mixed .ask-card {
+    --ask-room: 62px;
+  }
+}

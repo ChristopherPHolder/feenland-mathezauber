@@ -109,3 +109,15 @@
     margin: 0 8px 8px 0;
   }
 }
+@media (orientation: portrait) and (max-height: 600px) {
+  .controls {
+    gap: 4px;
+    padding-block: 6px 8px;
+  }
+  .spell {
+    min-height: 50px;
+  }
+  .lock-actions .button {
+    height: 44px;
+  }
+}

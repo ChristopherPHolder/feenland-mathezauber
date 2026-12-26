@@ -312,7 +312,10 @@
                   <app-market-money [value]="value" [scale]="0.86" />
                 </button>
               } @empty {
-                <p class="tray-empty">{{ v('voiceDropHereTill') }}</p>
+                <p class="tray-empty">
+                  <i></i><i></i><i></i>
+                  <span class="sr-only">{{ v('voiceDropHereTill') }}</span>
+                </p>
               }
             </div>
             <button

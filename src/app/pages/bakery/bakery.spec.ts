@@ -167,7 +167,7 @@ describe('the fairy bakery', () => {
     const fixture = setup('bakery-4');
     start(fixture);
     useOrder(fixture, { rows: 6, cols: 7 });
-    click(fixture, '.dir-button', en.knifeRows);
+    click(fixture, '.dir-button', en.rowsShort);
     const knife = el(fixture).querySelector('.knife-handle')!;
     for (let guard = 0; guard < 6 && knife.getAttribute('aria-valuenow') !== '5'; guard++) {
       [...el(fixture).querySelectorAll<HTMLButtonElement>('.nudge')][1].click();
@@ -219,7 +219,7 @@ describe('the fairy bakery', () => {
     const before = Number(el(fixture).querySelector('.points strong')!.textContent);
     click(fixture, '.another');
     expect(status(fixture)).toBe(en.statusCutAgain);
-    click(fixture, '.dir-button', en.knifeCols);
+    click(fixture, '.dir-button', en.colsShort);
     click(fixture, '.cut-button');
     namePieces(fixture);
     expect(status(fixture)).toBe(en.secondWayDone);

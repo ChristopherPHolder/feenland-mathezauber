@@ -570,7 +570,10 @@
                 </button>
               } @empty {
                 <p class="tray-empty">
-                  {{ v(step() === 'give' ? 'voiceDropHereTill' : 'voiceDropHere') }}
+                  <i></i><i></i><i></i>
+                  <span class="sr-only">{{
+                    v(step() === 'give' ? 'voiceDropHereTill' : 'voiceDropHere')
+                  }}</span>
                 </p>
               }
             </div>
