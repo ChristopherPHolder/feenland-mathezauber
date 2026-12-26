@@ -128,3 +128,15 @@
     row-gap: 7px;
   }
 }
+
+/* The smallest phones: flatter keys, so the sky keeps room for the sparks and the last row fits. */
+@media (max-height: 330px) and (orientation: landscape),
+  (max-height: 520px) and (max-width: 340px) {
+  .pad .key {
+    min-height: 40px;
+  }
+  .pad,
+  .part {
+    row-gap: 5px;
+  }
+}

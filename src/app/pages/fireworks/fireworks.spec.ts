@@ -105,10 +105,10 @@ describe('the firework show', () => {
     const fixture = setup('fireworks-3');
     const text = element(fixture).textContent!;
     expect(text).toContain(en.trick3);
-    expect(text).toContain('Level 3 of 12');
-    expect(element(fixture).querySelectorAll('.ui-level')).toHaveLength(12);
+    expect(text).toContain('Level 4 of 20');
+    expect(element(fixture).querySelectorAll('.ui-level')).toHaveLength(20);
     expect(element(fixture).querySelectorAll('.ui-pace-card')).toHaveLength(3);
-    expect(element(fixture).querySelectorAll('.book li')).toHaveLength(12);
+    expect(element(fixture).querySelectorAll('.book li')).toHaveLength(20);
     expect(text).toContain(en.paceHelp);
   });
 
@@ -179,6 +179,15 @@ describe('the firework show', () => {
       'hintMirror',
       'hintDouble',
       'hintTens',
+      'hintStars',
+      'hintCloud',
+      'hintTurns',
+      'hintOut',
+      'hintIn',
+      'hintRows',
+      'hintThree',
+      'hintEqual',
+      'hintRowsOfTen',
       'nearMore',
       'nearLess',
     ] as const;
@@ -343,6 +352,91 @@ describe('the firework show', () => {
     expect(internals(fixture).frame().phase).toBe('bloom');
   });
 
+  it('sends two rockets one after the other, and asks only when the second one glows', () => {
+    const fixture = setup('fireworks-15');
+    start(fixture);
+    const frame = () => internals(fixture).frame();
+    const sign = () => element(fixture).querySelectorAll('.board app-firework-sign .turn');
+    tick(fixture, RISE + 0.01);
+    expect([frame().phase, frame().step]).toEqual(['look', 0]);
+    expect(status(fixture)).toBe(en.watchTurns);
+    expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(true);
+    expect([...sign()].map((s) => s.classList.contains('on'))).toEqual([true, false]);
+    // The first burst goes, and the second rocket rises by itself.
+    for (let i = 0; i < 60 && !(frame().phase === 'look' && frame().step === 1); i++)
+      tick(fixture, 0.1);
+    expect([frame().phase, frame().step]).toEqual(['look', 1]);
+    expect([...sign()].map((s) => s.classList.contains('on'))).toEqual([false, true]);
+    expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(false);
+    tap(fixture, internals(fixture).pattern().answer);
+    expect(frame().phase).toBe('bloom');
+  });
+
+  it('covers the sparks with a cloud, lets some fall out or fly in, and then asks', () => {
+    const fixture = setup('fireworks-16');
+    start(fixture);
+    const frame = () => internals(fixture).frame();
+    tick(fixture, RISE + 0.01);
+    expect(status(fixture)).toBe(en.watchCloud);
+    expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(true);
+    for (let i = 0; i < 60 && frame().phase !== 'change'; i++) tick(fixture, 0.1);
+    expect(frame().phase).toBe('change');
+    for (let i = 0; i < 60 && frame().phase !== 'gone'; i++) tick(fixture, 0.1);
+    expect(frame().phase).toBe('gone');
+    const { kind, answer } = internals(fixture).pattern();
+    expect(status(fixture)).toBe(kind === 'out' ? en.askOut : en.askIn);
+    expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(false);
+    // A miss plays the whole story again.
+    tap(fixture, answer === 1 ? 2 : answer - 1);
+    expect(frame().phase).toBe('fizzle');
+    for (let i = 0; i < 60 && frame().phase !== 'look'; i++) tick(fixture, 0.1);
+    expect([frame().phase, frame().step]).toEqual(['look', 0]);
+  });
+
+  it('says how many there are in all when some hide behind the cloud', () => {
+    const fixture = setup('fireworks-14');
+    start(fixture);
+    watch(fixture);
+    const total = String(internals(fixture).pattern().total);
+    expect(element(fixture).querySelector('.board app-firework-sign')!.textContent).toContain(
+      total,
+    );
+    expect(status(fixture)).toContain(total);
+  });
+
+  it('takes the tens and the ones past twenty, in either order', () => {
+    const fixture = setup('fireworks-20');
+    start(fixture);
+    watch(fixture);
+    const answer = internals(fixture).pattern().answer;
+    const [tens, ones] = [Math.floor(answer / 10) * 10, answer % 10];
+    const part = (group: string, n: number) =>
+      [...element(fixture).querySelectorAll<HTMLButtonElement>(`${group} .key`)].find(
+        (button) => button.textContent!.trim() === String(n),
+      )!;
+    expect(element(fixture).querySelectorAll('.pad .key')).toHaveLength(15);
+    part('.part.ones', ones).click();
+    fixture.detectChanges();
+    expect(internals(fixture).frame().phase).toBe('gone');
+    expect(part('.part.ones', ones).getAttribute('aria-pressed')).toBe('true');
+    // A half can be changed as long as the other one is missing.
+    part('.part.ones', (ones + 1) % 10).click();
+    part('.part.ones', ones).click();
+    part('.part:not(.ones)', tens).click();
+    fixture.detectChanges();
+    expect(internals(fixture).frame().phase).toBe('bloom');
+  });
+
+  it('takes a number past twenty from the keyboard', () => {
+    const fixture = setup('fireworks-20');
+    start(fixture);
+    watch(fixture);
+    for (const digit of String(internals(fixture).pattern().answer))
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: digit }));
+    fixture.detectChanges();
+    expect(internals(fixture).frame().phase).toBe('bloom');
+  });
+
   it('skips the rocket rise under calm motion', () => {
     document.documentElement.classList.add('calm-motion');
     const fixture = setup('fireworks-2');
@@ -355,7 +449,11 @@ describe('the firework show', () => {
     const fixture = setup('fireworks-1');
     const film = element(fixture).querySelector('app-firework-demo');
     expect(film).not.toBeNull();
-    expect(film!.querySelectorAll('.cell.lit')).toHaveLength(7);
+    // A dice picture, as on this level, and its number on the little pad.
+    const sparks = film!.querySelectorAll('.spark').length;
+    expect(film!.querySelector('.key .finger')!.parentElement!.textContent!.trim()).toBe(
+      String(sparks),
+    );
     expect(element(fixture).querySelector('.intro .sr-only')).not.toBeNull();
   });
 

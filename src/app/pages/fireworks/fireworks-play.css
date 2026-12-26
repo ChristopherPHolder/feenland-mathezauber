@@ -10,7 +10,7 @@
   position: relative;
   max-width: none;
   height: calc(100dvh - var(--safe-y));
-  min-height: 340px;
+  min-height: 300px;
   gap: 0;
   overflow: hidden;
 }

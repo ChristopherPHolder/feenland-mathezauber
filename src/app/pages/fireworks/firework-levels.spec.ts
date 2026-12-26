@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { FADE_IN, FADE_OUT, flashesPerSecond, sparkGlow } from './firework-frame';
 import {
   adaptLook,
+  askFor,
   createPattern,
   createRound,
   ENCORE_GAP,
@@ -18,13 +19,16 @@ import {
   roundStars,
   ROUND_LENGTH,
   seeded,
+  sentenceOf,
   signature,
   SLOW_LOOK,
   startLook,
   waysToSee,
   withEncore,
 } from './firework-levels';
-import { BOOK_SHAPES, shapePoints } from './firework-shapes';
+import { shapePoints } from './firework-outlines';
+import { BOOK_SHAPES } from './firework-shapes';
+import { burstLight, CHANGE, cloudUp, COVER, flightAt, groupShown } from './firework-story';
 
 const KINDS: PatternKind[] = [
   'dice',
@@ -38,6 +42,15 @@ const KINDS: PatternKind[] = [
   'nearMore',
   'nearLess',
   'twenty',
+  'stars',
+  'hidden',
+  'turns',
+  'out',
+  'in',
+  'longer',
+  'three',
+  'equal',
+  'tens',
 ];
 
 function many(kind: PatternKind, count = 300, jitter = false): Pattern[] {
@@ -52,7 +65,21 @@ describe('firework patterns', () => {
   it('shows exactly as many sparks as the parts add up to, for every kind', () => {
     for (const kind of KINDS)
       for (const pattern of many(kind)) {
-        if (kind === 'makeTen') {
+        if (kind === 'stars') {
+          const stars = pattern.sparks.filter((s) => pattern.shapes[s.burst] === 'star');
+          expect(stars).toHaveLength(pattern.answer);
+          expect(pattern.sparks.length).toBeGreaterThan(stars.length);
+        } else if (kind === 'hidden') {
+          const [seen, hidden] = [0, 1].map((b) => pattern.sparks.filter((s) => s.burst === b));
+          expect(pattern.parts).toEqual([seen.length, hidden.length]);
+          expect(pattern.answer).toBe(hidden.length);
+          expect(pattern.total).toBe(pattern.sparks.length);
+        } else if (pattern.sign === '−') {
+          expect(pattern.parts[0] - pattern.parts[1]).toBe(pattern.answer);
+        } else if (pattern.sign === '×') {
+          expect(pattern.parts[0] * pattern.parts[1]).toBe(pattern.answer);
+          expect(pattern.sparks.length).toBe(pattern.answer);
+        } else if (kind === 'makeTen') {
           expect(pattern.sparks.length + pattern.empty.length).toBe(10);
           expect(pattern.answer).toBe(pattern.empty.length);
           expect(sum(pattern.parts)).toBe(10);
@@ -76,6 +103,15 @@ describe('firework patterns', () => {
       nearMore: [3, 19],
       nearLess: [3, 19],
       twenty: [11, 20],
+      stars: [1, 6],
+      hidden: [1, 6],
+      turns: [3, 15],
+      out: [1, 11],
+      in: [4, 13],
+      longer: [1, 6],
+      three: [11, 16],
+      equal: [4, 20],
+      tens: [21, 59],
     };
     for (const kind of KINDS)
       for (const { answer } of many(kind)) {
@@ -177,12 +213,195 @@ describe('firework patterns', () => {
     }
   });
 
-  it('has twelve levels with stable ids and a book shape each', () => {
-    expect(fireworkLevels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(new Set(fireworkLevels.map((l) => l.shape)).size).toBe(12);
+  it('has twenty levels with stable ids, easiest first, and a book shape each', () => {
+    expect(fireworkLevels.map((l) => l.level)).toEqual([
+      1, 2, 13, 3, 4, 5, 14, 6, 7, 15, 8, 9, 10, 16, 17, 11, 18, 19, 20, 12,
+    ]);
+    expect(new Set(fireworkLevels.map((l) => l.shape)).size).toBe(20);
+    // The first twelve keep the shapes they gave before there were more.
+    expect(fireworkLevel('fireworks-5')?.shape).toBe('moon');
+    expect(fireworkLevel('fireworks-12')?.shape).toBe('sun');
     expect(fireworkLevel('fireworks-12')?.mastery).toBe(3);
-    expect(fireworkLevel('fireworks-13')).toBeUndefined();
+    expect(fireworkLevel('fireworks-21')).toBeUndefined();
     expect(fireworkLevel('fireworks-01')).toBeUndefined();
+  });
+});
+
+describe('the fireworks that ask something of their own', () => {
+  it('writes a sentence that is true, with the sign of its sum', () => {
+    for (const kind of KINDS)
+      for (const pattern of many(kind, 60)) {
+        const text = sentenceOf(pattern);
+        if (!text.includes('=')) {
+          expect(text).toBe(String(pattern.answer));
+          continue;
+        }
+        const [left, right] = text.split(' = ');
+        const numbers = left.split(/ [+−×] /).map(Number);
+        const value = left.includes('−')
+          ? numbers[0] - numbers[1]
+          : left.includes('×')
+            ? numbers[0] * numbers[1]
+            : sum(numbers);
+        expect(value).toBe(Number(right));
+        // The answer is in the sentence: it is what the child gave.
+        expect([...numbers, Number(right)]).toContain(pattern.answer);
+      }
+    expect(sentenceOf(many('equal', 1)[0], '·')).toMatch(/^\d · \d = \d+$/);
+  });
+
+  it('keeps the stars apart by their shape and outlines nothing but them', () => {
+    for (const pattern of many('stars')) {
+      expect(pattern.pale).toBe(true);
+      const [box] = pattern.groups;
+      expect(pattern.groups).toHaveLength(1);
+      const inside = pattern.sparks.filter((s) => {
+        const dx = s.x - box.x;
+        const dy = s.y - box.y;
+        const x = dx * Math.cos(box.angle) + dy * Math.sin(box.angle);
+        const y = dy * Math.cos(box.angle) - dx * Math.sin(box.angle);
+        return Math.abs(x) < box.w / 2 && Math.abs(y) < box.h / 2;
+      });
+      expect(inside).toHaveLength(pattern.answer);
+      expect(inside.every((s) => s.burst === 0)).toBe(true);
+    }
+  });
+
+  it('hides sparks behind a cloud that covers them and is always the same size', () => {
+    const sizes = new Set<string>();
+    for (const pattern of many('hidden', 300, true)) {
+      const cloud = pattern.cloud!;
+      sizes.add(`${cloud.w}x${cloud.h}`);
+      for (const spark of pattern.sparks) {
+        const under =
+          Math.abs(spark.x - cloud.x) < cloud.w / 2 - 0.4 &&
+          Math.abs(spark.y - cloud.y) < cloud.h / 2 - 0.4;
+        const clear = Math.abs(spark.x - cloud.x) > cloud.w / 2 + 0.4;
+        expect(spark.burst === 1 ? under : clear).toBe(true);
+      }
+      for (const phase of ['launch', 'look', 'fade', 'gone'] as const) {
+        expect(cloudUp(pattern, phase)).toBe(true);
+        expect(burstLight(pattern, 1, phase, 0)).toBe(0);
+        expect(groupShown(pattern, 1, phase, 0)).toBe(false);
+      }
+      expect(burstLight(pattern, 1, 'bloom', 0)).toBe(1);
+    }
+    expect(sizes.size).toBe(1);
+  });
+
+  it('covers the whole picture before sparks fall out of the cloud or fly in', () => {
+    for (const kind of ['out', 'in'] as const)
+      for (const pattern of many(kind, 200, true)) {
+        const cloud = pattern.cloud!;
+        for (const spark of pattern.sparks) {
+          expect(Math.abs(spark.x - cloud.x)).toBeLessThan(cloud.w / 2 - 0.4);
+          expect(Math.abs(spark.y - cloud.y)).toBeLessThan(cloud.h / 2 - 0.4);
+        }
+        // Exactly the sparks that change the number are to be seen, clear of the cloud.
+        const moving = pattern.sparks.filter((s) => s.burst === 1).length;
+        expect(moving).toBe(pattern.parts[1]);
+        expect(pattern.drops).toHaveLength(moving);
+        const at = { x: 0, y: 0, light: 0 };
+        for (const calm of [false, true])
+          for (let i = 0; i < moving; i++) {
+            flightAt(pattern, i, 1.6, calm, at);
+            expect(at.light).toBeGreaterThan(0.95);
+            const side = kind === 'out' ? -1 : 1;
+            expect((at.y - cloud.y) * side).toBeGreaterThan(cloud.h / 2 + 0.4);
+            // Before the cloud has closed and at the end nothing is on its way.
+            expect(flightAt(pattern, i, COVER - 0.01, calm, at).light).toBe(0);
+            expect(flightAt(pattern, i, CHANGE, calm, at).light).toBe(0);
+          }
+        // Under the cloud everything is dark, so the number cannot be read off afterwards.
+        for (const burst of [0, 1]) expect(burstLight(pattern, burst, 'gone', 1)).toBe(0);
+      }
+  });
+
+  it('shows two rockets one after the other, never both before the answer', () => {
+    for (const pattern of many('turns', 40)) {
+      for (const phase of ['look', 'fade'] as const)
+        for (const step of [0, 1] as const)
+          expect([0, 1].map((burst) => burstLight(pattern, burst, phase, step))).toEqual(
+            step === 0 ? [1, 0] : [0, 1],
+          );
+      expect([0, 1].map((burst) => burstLight(pattern, burst, 'bloom', 1))).toEqual([1, 1]);
+    }
+  });
+
+  it('stands the two rows over each other, so what sticks out is the answer', () => {
+    for (const pattern of many('longer')) {
+      const rows = [0, 1].map((b) => pattern.sparks.filter((s) => s.burst === b));
+      const [short, long] = [...rows].sort((a, b) => a.length - b.length);
+      const alone = long.filter((s) => !short.some((other) => near(other.x, s.x)));
+      expect(alone).toHaveLength(pattern.answer);
+      expect(long.length - short.length).toBe(pattern.answer);
+    }
+  });
+
+  it('has a pair that makes ten among three bursts', () => {
+    for (const pattern of many('three')) {
+      const counts = [0, 1, 2].map((b) => pattern.sparks.filter((s) => s.burst === b).length);
+      const inOrder = (all: readonly number[]) => [...all].sort((a, b) => a - b);
+      expect(inOrder(counts)).toEqual(inOrder(pattern.parts));
+      expect(pattern.parts[0] + pattern.parts[1]).toBe(10);
+      expect(pattern.answer).toBe(10 + pattern.parts[2]);
+    }
+  });
+
+  it('lays three bursts in one row where the sky is wide', () => {
+    const width = (p: Pattern) =>
+      Math.max(...p.sparks.map((s) => s.x)) - Math.min(...p.sparks.map((s) => s.x));
+    for (let seed = 1; seed < 40; seed++) {
+      const [tall, wide] = [false, true].map((w) =>
+        createPattern('three', { wide: w }, seeded(seed)),
+      );
+      expect(wide.answer).toBe(tall.answer);
+      expect(width(wide)).toBeGreaterThan(width(tall));
+    }
+  });
+
+  it('draws the same burst over and over, up to five times', () => {
+    for (const pattern of many('equal')) {
+      const [bursts, n] = pattern.parts;
+      const picture = (b: number) => {
+        const sparks = pattern.sparks.filter((s) => s.burst === b);
+        const left = Math.min(...sparks.map((s) => s.x));
+        const low = Math.min(...sparks.map((s) => s.y));
+        return sparks.map((s) => `${(s.x - left).toFixed(3)},${(s.y - low).toFixed(3)}`).join(' ');
+      };
+      expect(pattern.sparks.filter((s) => s.burst === 0)).toHaveLength(n);
+      for (let b = 0; b < bursts; b++) expect(picture(b)).toBe(picture(0));
+      expect(new Set(pattern.shapes).size).toBe(1);
+    }
+  });
+
+  it('frames every full row of ten and leaves the rest open', () => {
+    for (const pattern of many('tens')) {
+      const [tens, ones] = pattern.parts;
+      expect(pattern.frames).toHaveLength(tens / 10);
+      for (const frame of pattern.frames)
+        expect(pattern.sparks.filter((s) => Math.abs(s.y - frame.y) < frame.h / 2)).toHaveLength(
+          10,
+        );
+      expect(pattern.sparks.filter((s) => s.group === 1)).toHaveLength(ones);
+    }
+  });
+
+  it('gives bigger pictures a longer look', () => {
+    const look = startLook('pop', fireworkLevel('fireworks-20')!);
+    const [small, big] = (['twenty', 'tens'] as const).map((kind) =>
+      lookSeconds(look, createPattern(kind, {}, seeded(2)), 0),
+    );
+    expect(big).toBeGreaterThan(small + 0.5);
+  });
+
+  it('asks its own question and helps with its own structure', () => {
+    expect(askFor({ kind: 'dice' })).toBe('ask');
+    const own: PatternKind[] = ['stars', 'hidden', 'turns', 'out', 'in', 'longer'];
+    expect(new Set(own.map((kind) => askFor({ kind }))).size).toBe(own.length);
+    const hints = KINDS.map((kind) => hintFor(createPattern(kind, {}, seeded(3)), 2, 99));
+    expect(hints).not.toContain(undefined);
+    expect(new Set(hints.slice(11)).size).toBe(9);
   });
 });
 
@@ -311,8 +530,11 @@ describe('points, stars and help', () => {
         expect(ways.length).toBeLessThanOrEqual(4);
         expect(ways.at(-1)).toEqual({ kind: 'counted' });
         for (const way of ways)
-          if (way.kind === 'parts')
-            expect(sum(way.parts)).toBe(kind === 'makeTen' ? 10 : pattern.answer);
+          if (way.kind === 'parts') expect(sum(way.parts)).toBe(pattern.total ?? pattern.answer);
+          else if (way.kind === 'times') expect(way.bursts * way.n).toBe(pattern.answer);
+          else if (way.kind === 'tens') expect(way.tens * 10 + way.n).toBe(pattern.answer);
+          else if (way.kind === 'takeAway' || way.kind === 'upTo')
+            expect(way.n <= (pattern.total ?? 10) || way.n - way.from > 0).toBe(true);
       }
   });
 

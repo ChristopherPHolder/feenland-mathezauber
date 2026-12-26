@@ -31,7 +31,7 @@
         }
       </ui-level-row>
       <div class="intro-grid">
-        <app-firework-demo class="demo" />
+        <app-firework-demo class="demo" [kind]="level().kinds[0]" />
         <div class="intro-side">
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
@@ -199,6 +199,9 @@
               <strong class="gain">+{{ i.format(round().gain) }}</strong>
             </p>
           }
+          @if (phase() !== 'bloom' && phase() !== 'idle' && phase() !== 'show') {
+            <app-firework-sign class="sign" [pattern]="pattern()" [step]="round().step" />
+          }
           <p class="firework-name" aria-hidden="true">
             {{
               finale()
@@ -212,7 +215,7 @@
         #deck
         class="controls"
         [class.is-show]="phase() === 'show'"
-        [attr.aria-label]="t(makeTen() ? 'padLabelEmpty' : 'padLabel')"
+        [attr.aria-label]="padLabel()"
       >
         <div class="talk">
           <p
@@ -249,23 +252,55 @@
         <div class="deck">
           <fieldset
             class="pad"
-            [class.is-wide]="wide()"
+            [class.is-wide]="wide() && !split()"
+            [class.is-split]="split()"
             [class.is-guided]="guidePad()"
             [class.is-covered]="!!round().ways"
             [attr.inert]="round().ways ? '' : null"
             [disabled]="!answerable()"
           >
-            <legend class="sr-only">{{ t(makeTen() ? 'padLabelEmpty' : 'padLabel') }}</legend>
-            @for (n of pad(); track n) {
-              <button
-                type="button"
-                class="key"
-                [class.typed]="typed() === '' + n"
-                [attr.data-tone]="tone(n)"
-                (click)="answer(n)"
-              >
-                {{ i.format(n) }}
-              </button>
+            <legend class="sr-only">{{ padLabel() }}</legend>
+            @if (split()) {
+              <div class="part" role="group" [attr.aria-label]="t('padTens')">
+                @for (n of tensKeys; track n) {
+                  <button
+                    type="button"
+                    class="key"
+                    [class.typed]="tensLit(n)"
+                    [attr.aria-pressed]="tensLit(n)"
+                    data-tone="1"
+                    (click)="answerPart({ tens: n })"
+                  >
+                    {{ n }}
+                  </button>
+                }
+              </div>
+              <div class="part ones" role="group" [attr.aria-label]="t('padOnes')">
+                @for (n of onesKeys; track n) {
+                  <button
+                    type="button"
+                    class="key"
+                    [class.typed]="half().ones === n"
+                    [attr.aria-pressed]="half().ones === n"
+                    data-tone="0"
+                    (click)="answerPart({ ones: n })"
+                  >
+                    {{ n }}
+                  </button>
+                }
+              </div>
+            } @else {
+              @for (n of pad(); track n) {
+                <button
+                  type="button"
+                  class="key"
+                  [class.typed]="typed() === '' + n"
+                  [attr.data-tone]="tone(n)"
+                  (click)="answer(n)"
+                >
+                  {{ i.format(n) }}
+                </button>
+              }
             }
           </fieldset>
           @if (round().ways; as ways) {
@@ -294,7 +329,7 @@
       </section>
     </div>
     @if (coaching()) {
-      <app-firework-coach (done)="closeHelp()" />
+      <app-firework-coach [kind]="pattern().kind" (done)="closeHelp()" />
     }
   }
 </section>

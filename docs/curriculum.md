@@ -184,19 +184,25 @@ A potion brewed after a fizzle comes back before the big cauldron with the same 
 
 The bakery is the "derive" step between the friendly facts and recall: the child cuts a tray along a gap into trays they know, names each piece from four choices, then types the total. Any cut along a gap is right; the level's trick only decides which gap glows and which cut earns the clever-trick bonus. Trays fade from cookies (1–6) to cookies with labelled sides and 5 × 5 blocks (7–10) to a bare area model (11–12, with a "Show the cookies" switch). From level 9 a baked tray can be cut another way for a bonus, and both sums then show side by side (35 + 7 = 42 and 30 + 12 = 42). From level 3 every tray offers "I know it!": the child may say the total from memory for a bonus and a star on its slot, and a slip hands the knife back. The master baker (level 12) is the step to recall: every tray starts on the number pad, only trays said from memory count towards its stars, and a tray that needed the knife counts as missed. A fact the child slipped on comes back two orders later in the same round and early in the next round of any bakery level whose range includes it, and in the other games that ask it ([the memory of facts](facts.md)). Help never shows a product: it names the rows' pattern, restates the child's own piece values, and then shows a recipe card with other numbers.
 
-### The Firework Show: 12 levels (`pages/fireworks/firework-levels.ts`)
+### The Firework Show: 20 levels (`pages/fireworks/firework-levels.ts`)
 
-| Topic          | Levels, easiest first                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------- |
-| First sparks   | dice sparks 1–6 · little groups 1–5 (lines, triangles, squares, small clusters)                         |
-| Fives and tens | five and more 5 + 3 = 8 · ten-frames 1–10 · make ten (count the empty spaces, 0–9)                      |
-| Two bursts     | two dice 4 + 3 = 7 · ten and more 10 + 4 = 14                                                           |
-| Doubles        | mirror doubles to 10 + 10 · double and one more 6 + 7 · doubles both ways (one more, one less, doubles) |
-| Grand show     | twenty-frames and rows of five, 11–20, with a shorter look · the grand show, every pattern mixed to 20  |
+| Topic          | Levels, easiest first                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| First sparks   | dice sparks 1–6 · little groups 1–5 (lines, triangles, squares, small clusters) · only the stars (stars among round sparks, count the stars)   |
+| Fives and tens | five and more 5 + 3 = 8 · ten-frames 1–10 · make ten (count the empty spaces, 0–9) · behind the cloud (7 in all, 3 glow, how many are hidden?) |
+| Two bursts     | two dice 4 + 3 = 7 · ten and more 10 + 4 = 14 · one after the other (the second rocket rises when the first burst is gone)                     |
+| Doubles        | mirror doubles to 10 + 10 · double and one more 6 + 7 · doubles both ways (one more, one less, doubles)                                        |
+| More and fewer | in and out of the cloud (a cloud covers the burst, then sparks fall out or fly in) · the longer row (how many more? 7 − 4 = 3)                 |
+| Big pictures   | twenty-frames and rows of five, 11–20, with a shorter look · find the ten (three bursts, two of them make ten) · same bursts (3 × 4)           |
+| Grand show     | rows of ten, 21–59 (tap the tens, then the ones) · the grand show, every pattern mixed to 20                                                   |
+
+The ids are in the order the levels were made, so the strip runs 1, 2, 13, 3, 4, 5, 14, 6, 7, 15, 8, 9, 10, 16, 17, 11, 18, 19, 20, 12 (`firework-stages.ts`).
 
 The game trains conceptual subitizing: seeing a number as groups instead of counting by ones. Patterns follow the arrangement order from Clements (1999): dice faces, then five- and ten-frames, two groups side by side, doubles as mirror images, near doubles and twenty-frames. Every pattern is rotated, mirrored and recoloured (and jittered a little from level 3), so no picture becomes memorised, and the same picture, answer or colour never comes twice in a row. Two-burst fireworks differ by place and spark shape (round and star), never by colour alone; a near double "one less" shows the missing spark as a hollow ring.
 
-Only the look is timed, never the answer. Three remembered paces set how long a burst glows (Gentle glow 3 s with free peeks, Glow 2 s, Pop 1.5 s); within a round the look gets 0.2 s shorter after three first looks in a row and 0.3 s longer after a miss or a peek, kept inside the pace's range (2.5–4 s, 1.5–2.5 s, 1–2 s). Two-burst fireworks glow 0.4 s longer. Level 11 starts a little shorter and level 12 at the pace's shortest look, and level 12 needs three stars to master.
+A firework that asks something of its own shows it as a picture sign in the corner of the sky (`firework-sign.ts`), and the status line asks the same in words. The cloud in "behind the cloud" always has the same size, so it says nothing about what it hides. Fireworks in two steps (one after the other, in and out of the cloud) tell their story on their own clock (`firework-story.ts`), which the 3D world, the flat sky and the film share; the pad opens when the question can be answered, and a second try or a peek plays the whole story again. The film on the start card always shows the level's own kind of firework.
+
+Only the look is timed, never the answer. Three remembered paces set how long a burst glows (Gentle glow 3 s with free peeks, Glow 2 s, Pop 1.5 s); within a round the look gets 0.2 s shorter after three first looks in a row and 0.3 s longer after a miss or a peek, kept inside the pace's range (2.5–4 s, 1.5–2.5 s, 1–2 s). Two-burst fireworks glow 0.4 s longer, three bursts, equal bursts and rows of ten 0.7 to 1 s longer. The twenty-frames start a little shorter and the grand show at the pace's shortest look, and the grand show needs three stars to master.
 
 A show fills the whole screen: the sky, the harbour town and the lake lie behind the bars, and the camera frames what the deck with the spark pad leaves free (measured, `SkyRoom`). The harbour is built up by the round itself: every firework sends a paper lantern in its colour out on the lake and lights more windows, up to the finale. Nothing that could be counted by mistake stands in the burst area, and banners appear over the water. The flat scene draws the same place.
 

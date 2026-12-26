@@ -37,6 +37,7 @@ import {
 } from './firework-frame';
 import {
   adaptLook,
+  askFor,
   BIG_SHOW,
   createRound,
   FINALE,
@@ -47,6 +48,7 @@ import {
   fireworkPosition,
   FireworkPace,
   HintKey,
+  hasSecondPart,
   hintFor,
   HUES,
   isMastered,
@@ -59,6 +61,7 @@ import {
   Pattern,
   ROUND_LENGTH,
   roundStars,
+  sentenceOf,
   SPOTTER_BONUS,
   startLook,
   TOTAL_LEVELS,
@@ -69,12 +72,15 @@ import {
 import { fireworkText, FireworkMessageKey } from './firework-messages';
 import { FireworkReward } from './firework-reward';
 import { FireworkScores } from './firework-scores';
-import { BOOK_SHAPES, BookShape, shapePath } from './firework-shapes';
+import { shapePath } from './firework-outlines';
+import { BookShape } from './firework-shapes';
+import { CHANGE, COVER } from './firework-story';
 import { FireworkSky } from './firework-sky';
 import { FireworkSounds } from './firework-sounds';
 import { FireworkCoach } from './firework-coach';
 import { FireworkDemo } from './firework-demo';
 import { FireworkFuse } from './firework-fuse';
+import { FireworkSign } from './firework-sign';
 import { GUIDE_KEY, GUIDED_FIREWORKS } from './firework-guide';
 import { FIREWORKS_MUSIC } from './fireworks-music';
 
@@ -82,6 +88,8 @@ interface Round {
   readonly patterns: readonly Pattern[];
   readonly index: number;
   readonly phase: FireworkPhase;
+  /** The first or the second part of a firework that tells a story. */
+  readonly step: 0 | 1;
   /** Wrong answers on this firework. */
   readonly misses: number;
   /** Whether the child used the Peek on this firework. */
@@ -144,10 +152,16 @@ const IDLE_MS = 6000;
     FireworkDemo,
     FireworkCoach,
     FireworkFuse,
+    FireworkSign,
   ],
   providers: [GameMusic, FireworkSounds],
   templateUrl: './fireworks.html',
-  styleUrls: ['./fireworks.css', './fireworks-play.css', './fireworks-small.css'],
+  styleUrls: [
+    './fireworks.css',
+    './fireworks-play.css',
+    './fireworks-small.css',
+    './fireworks-ask.css',
+  ],
   host: {
     '[class.showing]': 'playing()',
     '(document:keydown)': 'onKey($event)',
@@ -180,9 +194,16 @@ export class Fireworks {
   });
   protected readonly pad = computed(() => padNumbers(this.level()));
   protected readonly wide = computed(() => this.pad().length > 10);
+  /** Past twenty the number is tapped in two parts: its tens, then its ones. */
+  protected readonly split = computed(() => this.pad().at(-1)! > 20);
+  protected readonly tensKeys = [10, 20, 30, 40, 50];
+  protected readonly onesKeys = Array.from({ length: 10 }, (_, n) => n);
+  /** The half of a two-part answer that is already tapped. */
+  protected readonly half = signal<{ readonly tens?: number; readonly ones?: number }>({});
   protected readonly paces = PACES;
   protected readonly pace = signal<FireworkPace>(this.scores.pace());
-  protected readonly bookShapes = BOOK_SHAPES;
+  /** In the order of the levels, so the next shape is the next level's. */
+  protected readonly bookShapes = fireworkLevels.map((level) => level.shape);
 
   protected readonly round = linkedSignal<Round>(() => this.fresh());
   protected readonly started = linkedSignal<boolean>(() => {
@@ -220,10 +241,13 @@ export class Fireworks {
   protected readonly finale = computed(() => this.round().index === FINALE);
   protected readonly phase = computed(() => this.round().phase);
   protected readonly answerable = computed(
-    () => this.started() && ANSWERABLE.includes(this.phase()),
+    () => this.started() && ANSWERABLE.includes(this.phase()) && this.complete(),
   );
   protected readonly canPeek = computed(
-    () => !this.round().peeked && (this.phase() === 'fade' || this.phase() === 'gone'),
+    () =>
+      !this.round().peeked &&
+      (this.phase() === 'fade' || this.phase() === 'gone') &&
+      this.complete(),
   );
   protected readonly bigShow = computed(() => this.round().streak >= BIG_SHOW);
   protected readonly freePeek = computed(() => paceOf(this.pace()).freePeek);
@@ -235,14 +259,24 @@ export class Fireworks {
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  protected readonly makeTen = computed(() => this.level().kinds.includes('makeTen'));
+  /** What this firework asks, for the status line and the pad's name. */
+  private readonly question = computed<Status>(() => {
+    const pattern = this.pattern();
+    return { key: askFor(pattern), values: { n: pattern.total ?? 0 } };
+  });
+  protected readonly padLabel = computed(() => {
+    const { key, values } = this.question();
+    if (key === 'ask') return this.t('padLabel');
+    return key === 'askEmpty' ? this.t('padLabelEmpty') : this.t(key, values);
+  });
   protected readonly slots = Array.from({ length: ROUND_LENGTH + 1 }, (_, index) => index);
-  protected readonly sentence = computed(() => this.sentenceOf(this.pattern()));
+  protected readonly sentence = computed(() => sentenceOf(this.pattern(), this.i.t('timesSign')));
   protected readonly frame = computed<FireworkFrame>(() => {
     const round = this.round();
     return {
       ...this.frameFor(this.pattern(), {
         phase: round.phase,
+        step: round.step,
         outlines: round.phase === 'bloom' || round.misses >= 2,
         look: round.lookNow,
         firework: round.index,
@@ -318,6 +352,10 @@ export class Fireworks {
   protected t(key: FireworkMessageKey, values: Record<string, string | number> = {}) {
     return fireworkText(this.i.locale(), key, values);
   }
+  /** Everything a firework shows has been seen, so there is an answer to give. */
+  private complete() {
+    return !hasSecondPart(this.pattern()) || this.round().step === 1;
+  }
   protected levelKey(level: number) {
     return `fireworks${level}` as MessageKey;
   }
@@ -362,49 +400,81 @@ export class Fireworks {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.newShape.set(false);
+    this.half.set({});
     this.started.set(true);
     this.music.play(FIREWORKS_MUSIC, 1);
     this.sounds.play('start');
     this.whenSceneShows(() => this.launch());
   }
 
-  /** Flick lights a rocket. Under calm motion it skips the rise and glows in place. */
-  private launch() {
+  /**
+   * Flick lights a rocket, for the second part of a firework too. Under calm motion it skips the
+   * rise and glows in place.
+   */
+  private launch(step: 0 | 1 = 0) {
     const round = this.round();
-    this.status.set({
-      key: 'launching',
-      values: { n: Math.min(round.index + 1, ROUND_LENGTH + 1), total: ROUND_LENGTH + 1 },
-    });
+    if (step === 0)
+      this.status.set(
+        // A question of its own is there before the sparks are, so the child knows what to look for.
+        this.question().key === 'ask'
+          ? {
+              key: 'launching',
+              values: { n: Math.min(round.index + 1, ROUND_LENGTH + 1), total: ROUND_LENGTH + 1 },
+            }
+          : (this.firstPart() ?? this.question()),
+      );
     if (this.calm()) {
-      this.glow();
+      this.glow(step);
       return;
     }
-    this.round.set({ ...round, phase: 'launch', launches: round.launches + 1 });
+    this.round.set({ ...round, step, phase: 'launch', launches: round.launches + 1 });
     this.sounds.play('whoosh');
-    this.later(() => this.glow(), RISE * 1000);
+    this.later(() => this.glow(step), RISE * 1000);
     this.focusPad();
   }
 
   /** The pattern bursts and holds for the look time. */
-  private glow() {
+  private glow(step: 0 | 1 = 0) {
     const round = this.round();
     const lookNow = lookSeconds(round.look, this.pattern(), round.misses);
-    this.round.set({ ...round, phase: 'look', lookNow, bursts: round.bursts + 1 });
+    this.round.set({ ...round, step, phase: 'look', lookNow, bursts: round.bursts + 1 });
     this.sounds.play('pop');
-    if (round.misses === 0 && !round.peeked && round.phase === 'launch')
-      // The question comes with the sparks, not after them: the pad takes answers from now on.
-      this.status.set({ key: this.makeTen() ? 'askEmpty' : 'ask' });
-    this.later(() => this.fadeAway(), lookNow * 1000);
+    // The question comes with the sparks, not after them: the pad takes answers from now on.
+    if (!round.hint) this.status.set((step === 0 ? this.firstPart() : null) ?? this.question());
+    this.later(() => this.lookOver(), lookNow * 1000);
     this.focusPad();
   }
 
-  private fadeAway() {
+  /** While the first part of a firework glows there is nothing to answer yet, only to remember. */
+  private firstPart(): Status | null {
+    const pattern = this.pattern();
+    if (!hasSecondPart(pattern)) return null;
+    return { key: pattern.story === 'turns' ? 'watchTurns' : 'watchCloud' };
+  }
+
+  private lookOver() {
+    const { story } = this.pattern();
+    if (story === 'out' || story === 'in') {
+      // The cloud closes over the picture, and some sparks fall out or fly in.
+      this.round.update((r) => ({ ...r, phase: 'change', step: 1 }));
+      this.sounds.play(story === 'out' ? 'fallOut' : 'flyIn', { delay: COVER });
+      if (!this.round().hint) this.status.set(this.question());
+      this.later(() => this.gone(), CHANGE * 1000);
+      return;
+    }
     this.round.update((r) => ({ ...r, phase: 'fade' }));
     this.later(() => {
-      this.round.update((r) => ({ ...r, phase: 'gone' }));
-      this.armIdle();
-      if (!this.round().hint) this.status.set({ key: this.makeTen() ? 'askEmpty' : 'ask' });
+      if (story === 'turns' && this.round().step === 0) this.launch(1);
+      else this.gone();
     }, FADE_OUT * 1000);
+  }
+
+  /** The sky is dark again and the pad waits. */
+  private gone() {
+    this.round.update((r) => ({ ...r, phase: 'gone' }));
+    this.armIdle();
+    if (!this.round().hint) this.status.set(this.question());
+    this.focusPad();
   }
 
   /** The child's answer. It is never timed: the pad waits as long as it takes. */
@@ -412,8 +482,17 @@ export class Fireworks {
     if (!this.answerable()) return;
     this.typed.set('');
     clearTimeout(this.typeTimer);
+    this.half.set({});
     if (n === this.pattern().answer) this.right();
     else this.miss(n);
+  }
+
+  /** One half of a two-part answer; the second one, whichever it is, gives the answer. */
+  protected answerPart(part: { readonly tens?: number; readonly ones?: number }) {
+    if (!this.answerable()) return;
+    const half = { ...this.half(), ...part };
+    this.half.set(half);
+    if (half.tens !== undefined && half.ones !== undefined) this.answer(half.tens + half.ones);
   }
 
   private right() {
@@ -433,7 +512,7 @@ export class Fireworks {
     const patterns =
       firstLook || finale || round.encores >= MAX_ENCORES
         ? round.patterns
-        : withEncore(round.patterns, round.index, this.level().jitter);
+        : withEncore(round.patterns, round.index, this.level().jitter, Math.random, this.wideSky());
     this.round.set({
       ...round,
       patterns,
@@ -530,6 +609,7 @@ export class Fireworks {
       ...round,
       index,
       phase: 'idle',
+      step: 0,
       misses: 0,
       peeked: false,
       ways: null,
@@ -609,6 +689,11 @@ export class Fireworks {
     }, TYPE_WAIT);
   }
 
+  /** A tens key is lit once its digit was typed, or it was tapped. */
+  protected tensLit(n: number) {
+    return this.half().tens === n || this.typed() === String(n / 10);
+  }
+
   protected statusText() {
     const status = this.status();
     if (!status) return '';
@@ -630,6 +715,14 @@ export class Fireworks {
         return this.t('wayDoubleLess', { n: way.n });
       case 'takeAway':
         return this.t('wayTakeAway', { from: way.from, n: way.n });
+      case 'upTo':
+        return this.t('wayUpTo', { from: way.from, n: way.n });
+      case 'times':
+        return `${way.bursts} ${this.i.t('timesSign')} ${way.n}`;
+      case 'tens':
+        return this.t('wayTens', { tens: way.tens, n: way.n });
+      case 'longer':
+        return this.t('wayLonger');
       case 'empty':
         return this.t('wayEmpty');
       case 'saw':
@@ -639,17 +732,9 @@ export class Fireworks {
     }
   }
 
-  /** The number sentence shown after a right answer: 5 + 3 = 8. */
-  private sentenceOf(pattern: Pattern) {
-    const total = pattern.kind === 'makeTen' ? 10 : pattern.answer;
-    return pattern.parts.length > 1
-      ? `${pattern.parts.join(' + ')} = ${total}`
-      : String(pattern.answer);
-  }
-
   private frameFor(
     pattern: Pattern,
-    part: Pick<FireworkFrame, 'phase' | 'outlines' | 'look' | 'firework' | 'launched'>,
+    part: Pick<FireworkFrame, 'phase' | 'step' | 'outlines' | 'look' | 'firework' | 'launched'>,
   ): FireworkFrame {
     return {
       ...part,
@@ -686,7 +771,13 @@ export class Fireworks {
     this.coaching.set(false);
     this.music.resume();
     const phase = this.phase();
-    if (phase === 'launch' || phase === 'look' || phase === 'fade' || phase === 'fizzle')
+    if (
+      phase === 'launch' ||
+      phase === 'look' ||
+      phase === 'fade' ||
+      phase === 'change' ||
+      phase === 'fizzle'
+    )
       this.glow();
     else if (phase === 'bloom' && this.finale()) this.later(() => this.show(), BLOOM * 1000);
     else if (phase === 'show') this.later(() => this.finish(), 1000);
@@ -724,6 +815,13 @@ export class Fireworks {
     );
   }
 
+  /** The sky above the deck is wide and low: a tablet or a computer held sideways. */
+  private wideSky(): boolean {
+    return !!this.document.defaultView?.matchMedia?.(
+      '(min-aspect-ratio: 6/5) and (min-height: 500px)',
+    ).matches;
+  }
+
   private focusPad() {
     requestAnimationFrame(() => {
       const active = this.document.activeElement as HTMLButtonElement | null;
@@ -751,9 +849,10 @@ export class Fireworks {
   private fresh(): Round {
     const level = this.level();
     return {
-      patterns: createRound(level),
+      patterns: createRound(level, Math.random, this.wideSky()),
       index: 0,
       phase: 'idle',
+      step: 0,
       misses: 0,
       peeked: false,
       look: startLook(this.pace(), level),

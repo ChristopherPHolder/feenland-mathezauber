@@ -147,60 +147,6 @@
 .burst {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-:host([data-phase='look']) .burst,
-:host([data-phase='bloom']) .burst {
-  opacity: 1;
-}
-@starting-style {
-  :host([data-phase='look']) .burst {
-    opacity: 0;
-  }
-}
-:host([data-phase='fade']) .burst {
-  opacity: 0;
-  transition: opacity 0.7s ease-in-out;
-}
-:host([data-phase='fizzle']) .burst {
-  opacity: 0.35;
-  transition: opacity 1.2s ease-out;
-}
-.spark {
-  fill: var(--hue);
-  filter: drop-shadow(0 0 0.12px #fff) drop-shadow(0 0 0.25px var(--hue));
-}
-.round {
-  stroke: #fffbe8;
-  stroke-width: 0.06;
-}
-.star {
-  stroke: #fffbe8;
-  stroke-width: 0.04;
-}
-.frame {
-  fill: #ffffff0d;
-  stroke: #ffffff73;
-  stroke-width: 0.06;
-}
-.empty {
-  fill: none;
-  stroke: var(--hue);
-  stroke-width: 0.07;
-  opacity: 0.65;
-}
-.group {
-  fill: none;
-  stroke: #fff6c8;
-  stroke-width: 0.1;
-  stroke-dasharray: 0.3 0.18;
-}
-:host([data-phase='fizzle']) .spark {
-  fill: #b7a98a;
 }
 :host(.is-finale) .burst {
   filter: drop-shadow(0 0 4px #ffe9a8);
@@ -286,28 +232,6 @@
   .rocket {
     animation: rise 0.9s cubic-bezier(0.3, 0.7, 0.5, 1) both;
   }
-  :host([data-phase='fade']) .burst {
-    transform: translateY(3%);
-    transition:
-      opacity 0.7s ease-in-out,
-      transform 0.7s ease-in;
-  }
-  :host([data-phase='bloom']) .burst {
-    transform: scale(1.08);
-    transition:
-      opacity 0.3s,
-      transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
-  }
-  :host([data-phase='fizzle']) .burst {
-    transform: translateY(12%);
-    transition:
-      opacity 1.2s ease-out,
-      transform 1.4s ease-in;
-  }
-  .group {
-    animation: outline-in 0.4s ease-out both;
-    animation-delay: calc(var(--i) * 0.3s);
-  }
   .show-burst {
     animation: show-pop 1.6s ease-out both;
     animation-delay: var(--delay);
@@ -337,11 +261,6 @@
     opacity: 0.2;
   }
 }
-@keyframes outline-in {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes show-pop {
   from {
     opacity: 0;
@@ -364,11 +283,7 @@
 :host-context(.calm-motion) .turning,
 :host-context(.calm-motion) .paper,
 :host-context(.calm-motion) .rocket,
-:host-context(.calm-motion) .group,
 :host-context(.calm-motion) .show-burst,
 :host-context(.calm-motion) .show-shape {
   animation: none;
-}
-:host-context(.calm-motion) .burst {
-  transform: none !important;
 }

@@ -6,7 +6,7 @@ import type { Chapter, Level, World } from '../catalog';
  * per game rates every level. The adventure uses it to start a child in the right place.
  */
 const SPANS: Readonly<Record<string, readonly [number, number]>> = {
-  fireworks: [0.8, 2],
+  fireworks: [0.8, 2.4],
   'compare-crocodile': [1, 3.4],
   'pattern-weaver': [1, 3.2],
   'friends-of-ten': [1.2, 3.6],
