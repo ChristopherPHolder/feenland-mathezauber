@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { FigureArt, OrderPicture } from './globe-art';
-import { legKm, reaches, type TourPlay } from './globe-game';
+import { legKm, reaches, type TourPlay, waits } from './globe-game';
 import { globeText, goalText, subjectName } from './globe-messages';
 import type { Goal, Landmark } from './globe-places';
 
@@ -10,7 +10,7 @@ import type { Goal, Landmark } from './globe-places';
   selector: 'app-globe-order',
   imports: [OrderPicture],
   template: `
-    <app-order-picture class="picture" [goal]="goal()" />
+    <app-order-picture class="picture" [goal]="goal()" [secret]="secret()" />
     <p>
       <small>{{ wanted() }}</small
       ><strong [class.long]="text().length > 24">{{ text() }}</strong>
@@ -113,7 +113,12 @@ import type { Goal, Landmark } from './globe-places';
 export class GlobeOrder {
   private readonly i = inject(LocaleService);
   readonly goal = input.required<Goal>();
-  protected readonly text = computed(() => goalText(this.i.locale(), this.goal()));
+  /** Somebody has got lost: who that is, is the first question. */
+  readonly secret = input(false);
+  protected readonly text = computed(() => {
+    const locale = this.i.locale();
+    return this.secret() ? globeText(locale, 'whoLost') : goalText(locale, this.goal());
+  });
   protected readonly wanted = computed(() => globeText(this.i.locale(), 'wanted'));
 }
 
@@ -139,7 +144,11 @@ export class GlobeOrder {
       </span>
       <span>{{ t('gas', { n: format(left) }) }}</span>
     </p>
-    <ul [attr.aria-label]="t('stops')">
+    <ul
+      [attr.aria-label]="t('stops')"
+      [class.many]="stops().length > 3"
+      [style.--stops]="stops().length"
+    >
       @for (stop of stops(); track stop.at) {
         <li>
           <button
@@ -154,6 +163,11 @@ export class GlobeOrder {
             <span class="name">{{ stop.name }}</span
             >&ngsp;
             <span class="km">{{ stop.done ? '✓' : stop.km }}</span>
+            @if (stop.parcel) {
+              <span class="parcel" [class.waits]="stop.parcel === 'to'">
+                <svg [appFigure]="'parcel'" />
+              </span>
+            }
           </button>
         </li>
       }
@@ -217,7 +231,7 @@ export class GlobeOrder {
     }
     ul {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--stops, 3), minmax(0, 1fr));
       gap: 8px;
       min-height: 0;
       margin: 0;
@@ -230,6 +244,7 @@ export class GlobeOrder {
       min-height: 0;
     }
     button {
+      position: relative;
       display: grid;
       grid-template-rows: minmax(0, 1fr) auto auto;
       justify-items: center;
@@ -249,6 +264,10 @@ export class GlobeOrder {
       height: 100%;
       min-height: 0;
     }
+    /* White walls on white paper. */
+    button > svg {
+      filter: drop-shadow(0 0 1px #4d6280);
+    }
     .name {
       max-width: 100%;
       font-size: 15px;
@@ -261,6 +280,24 @@ export class GlobeOrder {
     .km {
       font-size: 14px;
       font-variant-numeric: tabular-nums;
+    }
+    /* It lies there, or there somebody waits for it. */
+    .parcel {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 38px;
+      height: 34px;
+    }
+    .parcel.waits {
+      box-sizing: border-box;
+      padding: 2px;
+      border: 3px dashed #b4442f;
+      border-radius: 9px;
+      background: #fff;
+    }
+    .waits svg {
+      filter: grayscale(1) opacity(0.45);
     }
     .far {
       background: #ece9e2;
@@ -278,7 +315,7 @@ export class GlobeOrder {
     /* A wide window: one under the other, the words beside the picture. Not in the film, which keeps its own shape. */
     @media (orientation: landscape) and (min-height: 521px) {
       :host(.cards) ul {
-        grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr);
+        grid-template: repeat(var(--stops, 3), minmax(0, 1fr)) / minmax(0, 1fr);
       }
       :host(.cards) button {
         grid-template: 'picture name' 1fr 'picture km' 1fr / 84px minmax(0, 1fr);
@@ -341,6 +378,63 @@ export class GlobeOrder {
         font-size: 12px;
       }
     }
+    @media (max-width: 520px) and (max-height: 520px), (max-height: 420px) {
+      .many .parcel {
+        width: 27px;
+        height: 24px;
+      }
+      .many .waits {
+        padding: 0;
+        border-width: 2px;
+        border-radius: 7px;
+      }
+    }
+    /* Four on the smallest phone: the picture says it, and the label for a screen reader. */
+    @media (max-width: 400px) and (max-height: 520px) {
+      .many .name {
+        display: none;
+      }
+    }
+    /* The film has very small cards: a picture, how far, and the parcel. */
+    :host(.is-tiny) {
+      gap: 4px;
+    }
+    :host(.is-tiny) .gas {
+      height: 20px;
+      font-size: 13px;
+    }
+    :host(.is-tiny) ul {
+      gap: 4px;
+    }
+    :host(.is-tiny) button {
+      grid-template: 'picture .' minmax(0, 1fr) 'picture km' auto / 42px minmax(0, 1fr);
+      padding: 3px 6px 4px;
+    }
+    :host(.is-tiny) button > svg {
+      grid-area: picture;
+      align-self: center;
+      height: 34px;
+    }
+    :host(.is-tiny) .name {
+      display: none;
+    }
+    :host(.is-tiny) .km {
+      grid-area: km;
+      justify-self: end;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    :host(.is-tiny) .parcel {
+      top: 4px;
+      right: 6px;
+      width: 25px;
+      height: 21px;
+    }
+    :host(.is-tiny) .parcel.waits {
+      padding: 0;
+      border-width: 2px;
+      border-radius: 6px;
+    }
   `,
 })
 export class GlobeStops {
@@ -360,14 +454,19 @@ export class GlobeStops {
       const name = subjectName(locale, at);
       const km = legKm(play, at);
       const n = this.format(km);
+      const { parcel } = play.task;
+      const post =
+        done || !parcel ? null : parcel.from === at ? 'from' : parcel.to === at ? 'to' : null;
+      const says = post ? `. ${this.t(post === 'from' ? 'parcelFrom' : 'parcelTo')}` : '';
       return {
         at,
         done,
         name,
-        far: !done && !reaches(play, at),
+        parcel: post,
+        far: !done && (!reaches(play, at) || waits(play, at)),
         km: this.t('km', { n }),
         mark: km / play.task.gas,
-        label: done ? this.t('stopDone', { name }) : this.t('flyTo', { name, n }),
+        label: done ? this.t('stopDone', { name }) : this.t('flyTo', { name, n }) + says,
       };
     });
   });

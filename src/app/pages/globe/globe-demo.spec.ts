@@ -3,19 +3,34 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoSteps, GlobeDemo } from './globe-demo';
-import { flyTo, isDone, isTour, land, type Play, startOf } from './globe-game';
+import { flyTo, hopTo, isDone, isHop, isTour, land, type Play, startOf } from './globe-game';
 import { globeTranslations } from './globe-messages';
 import { type GlobeFilm, globeStages, tripKm } from './globe-stages';
 import { LANDMARK_AT } from './globe-places';
 import { globeLayout, show } from './globe-view';
 
-const KINDS: readonly GlobeFilm[] = ['pins', 'land', 'look', 'tour'];
+const KINDS: readonly GlobeFilm[] = [
+  'pins',
+  'land',
+  'look',
+  'tour',
+  'lost',
+  'shape',
+  'field',
+  'beep',
+  'trip',
+  'parcel',
+];
 const en = globeTranslations.en;
 /** The move of the game that leads from one picture to the next. */
-const moved = (before: Play, after: Play): Play =>
-  isTour(before)
-    ? flyTo(before, (after as typeof before).done.at(-1)!)
-    : land(before, (after as typeof before).landings.at(-1)!.place, false);
+function moved(before: Play, after: Play): Play {
+  if (isTour(before)) return flyTo(before, (after as typeof before).done.at(-1)!);
+  if (isHop(before)) return hopTo(before, (after as typeof before).path.at(-1)!);
+  const { landings, aboard, task } = after as typeof before;
+  if (aboard && !before.aboard && task.goal.kind === 'animal')
+    return land(before, after.at, false, task.goal.animal);
+  return land(before, landings.at(-1)!.place, false);
+}
 
 describe('the film of Around the World', () => {
   it.each(KINDS)('%s: follows the rules of the game', (kind) => {
@@ -29,9 +44,13 @@ describe('the film of Around the World', () => {
   });
 
   it.each(KINDS)('%s: the finger only taps what is in sight', (kind) => {
-    for (const { finger, view } of demoSteps(kind))
-      if (typeof finger === 'object' && 'place' in finger)
-        expect(show(finger.place, view, globeLayout(400, 216)).front).toBeGreaterThan(0.5);
+    for (const { finger, view, play } of demoSteps(kind))
+      if (typeof finger === 'object' && 'place' in finger) {
+        const at = globeLayout(400, 216, { zoom: isHop(play) ? 'europe' : 'world' });
+        const { x, y, front } = show(finger.place, view, at);
+        expect(front).toBeGreaterThan(0.3);
+        expect(x > 0 && x < 400 && y > 0 && y < 216).toBe(true);
+      }
   });
 
   it('shows a tour that only works out in the order it is flown', () => {
@@ -46,7 +65,7 @@ describe('the film of Around the World', () => {
 
   it('has a film for every level', () => {
     expect(globeStages[0]!.film).toBe('pins');
-    expect(globeStages.at(-1)!.film).toBe('tour');
+    expect(globeStages.at(-1)!.film).toBe('parcel');
     expect(new Set(globeStages.map(({ film }) => film))).toEqual(new Set(KINDS));
   });
 

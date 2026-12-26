@@ -1,8 +1,8 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import type { Lines } from './globe-frame';
-import { type Continent, type Country, type Ring, ringsOf, shapes } from './globe-geo';
+import { LINED, type Lines } from './globe-borders';
+import { type Continent, type Ring, ringsOf, shapes } from './globe-geo';
 import { COAST, LAMP, LAND, LINE, SEA, SKY, URAL } from './globe-looks';
-import { BIG_COUNTRIES, CAPITAL_AT, EUROPEANS } from './globe-places';
+import { CAPITAL_AT } from './globe-places';
 
 type Ctx = CanvasRenderingContext2D;
 /** The piece of the world that is painted: all of it, or a finer one. */
@@ -337,19 +337,14 @@ export function paintEarth(width: number, piece: Piece, lines: Lines): CanvasTex
   }
 
   if (lines !== 'none') {
-    // China and India have no line round them: where it runs is not agreed on.
-    const countries: readonly Country[] =
-      lines === 'europe'
-        ? EUROPEANS
-        : BIG_COUNTRIES.filter((country) => country !== 'cn' && country !== 'in');
-    const borders = lay(countries.flatMap((country) => ringsOf(country)));
+    const borders = lay(LINED[lines].flatMap((country) => ringsOf(country)));
     c.strokeStyle = '#7a4a2e';
     c.globalAlpha = 0.35;
-    c.lineWidth = (lines === 'europe' ? 0.34 : 0.9) * k;
+    c.lineWidth = (lines === 'big' ? 0.9 : 0.34) * k;
     c.stroke(borders);
     c.globalAlpha = 1;
     c.strokeStyle = LINE;
-    c.lineWidth = (lines === 'europe' ? 0.17 : 0.5) * k;
+    c.lineWidth = (lines === 'big' ? 0.5 : 0.17) * k;
     c.stroke(borders);
   }
   return texture(c);

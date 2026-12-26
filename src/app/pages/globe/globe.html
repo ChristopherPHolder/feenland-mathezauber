@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.position === position() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-globe-demo [kind]="stage().film" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -105,7 +105,7 @@
                   <svg [appShot]="shotOf(one.stage)" />
                 </button>
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.position }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -129,11 +129,11 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <svg class="won-picture" [appShot]="shotOf(position())" />
+        <svg class="won-picture" [appShot]="shotOf(number())" />
         <p class="won-name">
-          {{ newPhoto() ? t('newPhoto', { name: photoName(position()) }) : photoName(position()) }}
+          {{ newPhoto() ? t('newPhoto', { name: photoName(number()) }) : photoName(number()) }}
         </p>
-        <p class="won-tells">{{ photoTells(position()) }}</p>
+        <p class="won-tells">{{ photoTells(number()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -154,7 +154,7 @@
         <ul class="tiles">
           <li [style.--i]="1">
             <strong>{{ done.clean }}</strong
-            ><span>{{ t(tour() ? 'tileCleanTour' : 'tileClean') }}</span>
+            ><span>{{ t(done.tile) }}</span>
           </li>
           <li [style.--i]="2">
             <strong>{{ done.km }}</strong
@@ -204,7 +204,7 @@
         class="beads"
         role="img"
         [attr.aria-label]="
-          t(tour() ? 'tourOf' : 'photoOf', { n: round().at + 1, total: round().tasks.length })
+          t(order() ? 'photoOf' : 'tourOf', { n: round().at + 1, total: round().tasks.length })
         "
       >
         @for (bead of beads(); track $index) {
@@ -238,10 +238,7 @@
               [height]="size().height"
             />
           </app-three-stage>
-          <svg class="lines" aria-hidden="true">
-            <path class="equator" [attr.d]="lines().equator" />
-            <path class="reach" [attr.d]="lines().reach" />
-          </svg>
+          <app-globe-lines [lines]="lines()" />
           @if (!tour()) {
             <div
               class="surface"
@@ -251,28 +248,10 @@
               (keydown)="onGlobeKey($event)"
             ></div>
           }
-          <div class="labels" aria-hidden="true">
-            @for (label of labels(); track label.key) {
-              <span
-                class="label"
-                [class]="label.kind"
-                [style.left.px]="label.x"
-                [style.top.px]="label.y"
-                [style.opacity]="label.fade"
-              >
-                @if (label.turn !== null) {
-                  <svg viewBox="0 0 24 24" [style.rotate.rad]="label.turn">
-                    <path d="M8 4l9 8-9 8" />
-                  </svg>
-                } @else {
-                  <span [attr.data-text]="label.text"></span>
-                }
-              </span>
-            }
-            @if (usesKeys() && !tour() && round().phase === 'seek') {
-              <span class="middle"></span>
-            }
-          </div>
+          <app-globe-labels [labels]="labels()" />
+          @if (usesKeys() && !tour() && round().phase === 'seek') {
+            <span class="middle" aria-hidden="true"></span>
+          }
           <p class="sr-only" aria-live="polite">{{ under() }}</p>
           @if (round().phase === 'seek') {
             @for (one of buttons(); track one.subject) {
@@ -361,15 +340,15 @@
           >
             {{ statusText() }}
           </p>
-          @if (order(); as play) {
+          @if (guided(); as guide) {
             @if (round().phase === 'seek') {
               <button
                 type="button"
                 class="guide"
-                [class.on]="play.guide"
+                [class.on]="guide.open"
                 [class.calls]="calls()"
-                [disabled]="locked() || !!play.guide"
-                [attr.aria-label]="t('guideLong')"
+                [disabled]="locked() || guide.open"
+                [attr.aria-label]="guide.label"
                 (click)="openGuide()"
               >
                 <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -400,7 +379,11 @@
             (chosen)="travel($event)"
           />
         } @else {
-          <app-globe-order class="cards" [goal]="order()!.task.goal" />
+          @if (hop(); as play) {
+            <app-globe-pass class="cards" [play]="play" />
+          } @else {
+            <app-globe-order class="cards" [goal]="order()!.task.goal" [secret]="secret()" />
+          }
         }
       </div>
     </div>

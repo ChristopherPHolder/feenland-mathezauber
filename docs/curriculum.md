@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 1,140 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 1,152 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -58,7 +58,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Runaway Planets   | 2–4 skies, rows of rings or trips, each 1–8 moves                                                         | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                                |
 | The Sleepy Robots     | 2–3 robots, each 2–7 parts to turn, flip and fit                                                          | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                 |
 | The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                                    | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
-| Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                                  | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
+| Around the World      | 5–6 photos with a flight each, 3 suitcases, 4 trips over borders, or 3 tours of three or four stops       | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
 | Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                           | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
 | The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                      | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
 | The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                              | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
@@ -856,16 +856,30 @@ A picture puzzle after nonograms (issue #826), with a story, pictures and level 
 - **The first two walls of a device light their first line by themselves**, so a child who has never seen such a puzzle knows where to begin.
 - **The storm buries three stones, not the work.** They are the last three, so the child still knows why they were there. It does not count as a mistake.
 
-### Around the World: 14 levels (`pages/globe/globe-stages.ts`)
+### Around the World: 20 levels (`pages/globe/globe-stages.ts`)
 
-| Topic            | Levels, easiest first                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| Turn the globe   | animals that stand on the globe · the poles, the equator, the northern and the southern half              |
-| Land and sea     | seven continents with their names · without names · five oceans                                           |
-| Who lives where? | well-known animals, nobody stands there any more · less known ones                                        |
-| Finding your way | riddles ("the continent south of Europe") · famous places · big countries                                 |
-| Europe up close  | countries · capitals · flags                                                                              |
-| The great tour   | three stops on one tank of gas: the shortest trip fits, and starting with the nearest stop often does not |
+| Level | Topic            | What is new                                                                        |
+| ----- | ---------------- | ---------------------------------------------------------------------------------- |
+| 1     | Turn the globe   | Animals that stand on the globe                                                    |
+| 2     | Turn the globe   | The poles, the equator, the northern and the southern half                         |
+| 3     | Land and sea     | The seven continents, with their names on the globe                                |
+| 4     | Land and sea     | The continents without names                                                       |
+| 5     | Land and sea     | The five oceans                                                                    |
+| 6     | Land and sea     | Only the shape: which piece of land has this outline? (`globe-16`)                 |
+| 7     | Who lives where? | Well-known animals, and nobody stands there any more                               |
+| 8     | Who lives where? | Somebody is lost: find the animal in the wrong place and take it home (`globe-15`) |
+| 9     | Who lives where? | Less known animals                                                                 |
+| 10    | Finding your way | Riddles ("the continent south of Europe")                                          |
+| 11    | Finding your way | Field G 2: letters and numbers as in an atlas (`globe-17`)                         |
+| 12    | Finding your way | Famous places                                                                      |
+| 13    | Finding your way | The beeping suitcase: it lies where the rings of distance cross (`globe-18`)       |
+| 14    | Finding your way | Big countries                                                                      |
+| 15    | Europe up close  | Countries                                                                          |
+| 16    | Europe up close  | From country to country: over as few borders as there are stamps (`globe-19`)      |
+| 17    | Europe up close  | Capitals                                                                           |
+| 18    | Europe up close  | Flags                                                                              |
+| 19    | The great tour   | Three stops on one tank of gas: starting with the nearest stop often does not work |
+| 20    | The great tour   | The parcel: one stop has to come before another one (`globe-20`)                   |
 
 A game about the world, on a globe instead of a flat map (issue #834). The order follows what primary schools teach: in England five- to seven-year-olds name and locate the seven continents and the five oceans, use the four compass directions and learn about hot and cold places by the equator and the poles, with world maps, atlases and globes; the countries of Europe and their major cities come from seven on ([national curriculum](https://www.gov.uk/government/publications/national-curriculum-in-england-geography-programmes-of-study/national-curriculum-in-england-geography-programmes-of-study)). Bavarian primary schools also teach finding one's way with maps and the compass directions in years 3 and 4 ([LehrplanPLUS](https://www.lehrplanplus.bayern.de/fachlehrplan/grundschule/3/hsu)).
 
@@ -874,7 +888,10 @@ A game about the world, on a globe instead of a flat map (issue #834). The order
 - **Near is near enough.** `landingFor` lands a finger that comes down beside a small country or a famous place on it. Continents and oceans have to be hit.
 - **Only facts that last, and no quarrels.** The coasts are Natural Earth's (public domain, `scripts/globe/atlas.cjs`). Only countries a level can ask for have an outline, all others melt into their continent, and places that two continents share count for both.
 - **The guide leaves the thinking to the child.** It marks three places. It writes their names only where the name is not the answer already. A photo with its help does not count as found alone.
-- **The tour is a route puzzle.** `globe-stages.spec.ts` holds every tour to it: the best order fits the tank, and another one does not. Whoever runs out of gas starts again with a full tank, and only that tour loses its star.
+- **The tour is a route puzzle.** `globe-stages.spec.ts` holds every tour to it: the best order fits the tank, and another one does not. Whoever runs out of gas starts again with a full tank, and only that tour loses its star. With a parcel on the way the shortest trip of all never keeps to the order, so it is not enough to look for that one.
+- **Two rings cross in two places.** The suitcase beeps, and the ring shows how far away it is from where the balloon stands. A stop somewhere else is no mistake but another ring, so up to four stops count as found alone.
+- **The pass has room for the shortest way only.** `globe-borders.ts` says who has a border with whom, and `globe-stages.spec.ts` checks every trip. Only countries that take part have an outline there, and a way never leads over the sea.
+- **Somebody famous stands in every field.** A field of the atlas is 30 degrees wide, and nobody who is asked for stands near a line. The letters and numbers move along with the edge of the globe.
 
 The optional night takes only its bonus with it. Every level ends with a photo for the child's travel album.
 
@@ -993,31 +1010,40 @@ A game about who lives on whom (issue #865), after board games in which a habita
 
 With the optional clock a hot day is on: the pool in front of the animals dries up to a puddle in cracked ground, and in the lands with water a beach comes out at the foot of every step. When the rain cloud arrives it fills everything up again, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
 
-### The Dark Doll's House: 14 levels (`pages/volt/volt-stages.ts`)
+### The Dark Doll's House: 20 levels (`pages/volt/volt-stages.ts`)
 
-| Level | Topic              | What there is to do                                                                      |
-| ----- | ------------------ | ---------------------------------------------------------------------------------------- |
-| 1     | Make light         | Close the circle: one lamp, then two; the first cable is there already                   |
-| 2     | What conducts?     | Put things into the gap: find one to three of three to five that let the current through |
-| 3     | Make light         | A switch that turns the light on and off, and two that both have to be closed            |
-| 4     | Follow the current | Will the lamp go on? A switch is open, or a cable is cut                                 |
-| 5     | Follow the current | Why is it dark? A cut cable, a loose end, a broken bulb or an open switch                |
-| 6     | What conducts?     | Two to four of five or six things                                                        |
-| 7     | Make light         | Two lamps with full strength: each with a way of its own; one of two switches is enough  |
-| 8     | Follow the current | Who wants light, and who sleeps? Find the switch of each room                            |
-| 9     | Follow the current | A bulb is missing: which lamps shine all the same?                                       |
-| 10    | What conducts?     | Find what stops the current                                                              |
-| 11    | Make light         | A switch for each lamp                                                                   |
-| 12    | Follow the current | A cable is broken inside: the dark rooms say which one                                   |
-| 13    | Follow the current | Four rooms with two to four switches                                                     |
-| 14    | Make light         | A bit of everything                                                                      |
+| Level | Id        | Topic              | What is new                                                                                                   |
+| ----- | --------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| 1     | `volt-1`  | Make light         | Close the circle: one lamp, then two; the first cable is there already                                        |
+| 2     | `volt-2`  | What conducts?     | Put things into the gap: find one to three of three to five that let the current through                      |
+| 3     | `volt-3`  | Make light         | A switch that turns the light on and off, and two that both have to be closed                                 |
+| 4     | `volt-4`  | Follow the current | Will the lamp go on? A switch is open, or a cable is cut                                                      |
+| 5     | `volt-5`  | Follow the current | Why is it dark? A cut cable, a loose end, a broken bulb or an open switch                                     |
+| 6     | `volt-15` | Follow the current | The battery gets hot: one cable is too many and has to go                                                     |
+| 7     | `volt-6`  | What conducts?     | Two to four of five or six things                                                                             |
+| 8     | `volt-7`  | Make light         | Two lamps with full strength: each with a way of its own; one of two switches is enough                       |
+| 9     | `volt-16` | Make light         | A fan turns the way the current goes: swap the cables and it turns the other way; two fans against each other |
+| 10    | `volt-8`  | Follow the current | Who wants light, and who sleeps? Find the switch of each room                                                 |
+| 11    | `volt-9`  | Follow the current | A bulb is missing: which lamps shine all the same?                                                            |
+| 12    | `volt-17` | Follow the current | Which lamps will be bright? Two in a row are weaker than one with a way of its own                            |
+| 13    | `volt-10` | What conducts?     | Find what stops the current                                                                                   |
+| 14    | `volt-11` | Make light         | A switch for each lamp                                                                                        |
+| 15    | `volt-18` | Make light         | Switches with two ways: this lamp or that one, and the stairs that have a switch at the top and at the bottom |
+| 16    | `volt-12` | Follow the current | A cable is broken inside: the dark rooms say which one                                                        |
+| 17    | `volt-19` | Make light         | The night light stays on whatever is pressed; then one main switch for the whole house                        |
+| 18    | `volt-13` | Follow the current | Four rooms with two to four switches                                                                          |
+| 19    | `volt-20` | Follow the current | The cables are inside the wall: unscrew a bulb, press a switch, and say which plan is the right one           |
+| 20    | `volt-14` | Make light         | A bit of everything                                                                                           |
 
 A game about simple electric circuits (issue #869), after building games in which a circuit is laid by hand ([Circuit Maze](https://legacy.thinkfun.com/products/circuit-maze/)). The houses, pictures and rules are our own. Circuits, conductors and switches are in the primary science lessons of several of our countries ([Forschermappe, Vorarlberg](https://vobs.at/fileadmin/user_upload/images/beitraege/VS-Forschermappe/Thema_Elektrizitaet_Lehrerinformation.pdf)). Young children often believe that one cable from the battery to the lamp is enough, or that the current is used up on its way ([Victoria](https://www.education.vic.gov.au/school/teachers/teachingresources/discipline/science/continuum/Pages/electriccircuit.aspx), [Glauert](https://discovery.ucl.ac.uk/1502790/1/Glauert2009How_children_understand1025.pdf)).
 
 - **The current is worked out, not looked up.** `volt-circuit.ts` solves every circuit a child can lay: how bright each lamp is, which way the current goes in each cable, and whether it runs back without a lamp. So whatever the child builds does what the real one would, and there is more than one right way.
 - **The current runs all the way round.** The dots move in the whole circle at the same speed, before the lamp and after it, against the idea that it is used up.
 - **The house is the answer.** Nobody says "wrong": the lamp stays dark, both shine weakly, a light stays on although the switch is open, somebody wakes up or the battery gets hot. The cables stay where they are, and the child changes something.
-- **Say it first, then see.** In levels 4 and 9 the child marks the rooms before the current is turned on.
+- **Say it first, then see.** In levels 4, 11 and 12 the child marks the rooms before the current is turned on.
+- **Lamps in a row are weaker, lamps with a way of their own are not.** All bulbs of the house are the same, so equal places in the circuit mean equally bright (`volt-circuit.spec.ts`).
+- **A hot battery is a mistake to look for, not a trick to copy.** The level about the cable too many asks for it to be taken away, and its tip says never to join + straight to −.
+- **Hidden cables can always be told apart.** For every set of plans `volt-game.spec.ts` proves that bulbs and switches are enough to find out which one it is.
 - **Things that conduct are clear cases.** A thing is of one material, and its name says so when the picture could mean both. Nothing is asked where grown-ups would argue, such as a pencil or a wet hand.
 - **Batteries, never a socket.** The line stands on every start page, and there is no socket in the house.
 - **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.

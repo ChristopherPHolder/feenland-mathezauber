@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import {
+  CASE_STOPS,
   daySeconds,
   flyTo,
   guideFor,
+  type HopPlay,
+  hopTo,
   isClean,
   isDone,
   isStranded,
@@ -12,13 +15,32 @@ import {
   openGuide,
   parseGlobePace,
   refill,
+  ringsOf,
+  showNeighbours,
   starsFor,
   startOf,
   type TourPlay,
+  waits,
 } from './globe-game';
-import { kmBetween } from './globe-geo';
-import { aimOf, type Goal, landingFor } from './globe-places';
-import { globeStages, openRound, orders, type TourTask, tripKm } from './globe-stages';
+import {
+  areNeighbours,
+  bordersBetween,
+  ENDS,
+  HOPPERS,
+  hopperAt,
+  neighboursOf,
+} from './globe-borders';
+import { goFrom, kmBetween, type Place } from './globe-geo';
+import { aimOf, ANIMAL_HOME, COUNTRY_AT, type Goal, HIDEOUTS, landingFor } from './globe-places';
+import {
+  globeStage,
+  globeStages,
+  type OrderTask,
+  openRound,
+  orders,
+  type TourTask,
+  tripKm,
+} from './globe-stages';
 
 const start = (goal: Goal) => startOf({ kind: 'order', goal }) as OrderPlay;
 const lion = { kind: 'animal', animal: 'lion' } as const;
@@ -62,7 +84,6 @@ describe('taking a photo', () => {
 describe('the travel guide', () => {
   it('leaves three places, and one of them is right', () => {
     for (const stage of globeStages) {
-      if (stage.tour) continue;
       for (const goal of stage.pool)
         for (let seed = 0; seed < 4; seed++) {
           const tips = guideFor(start(goal), seeded(seed));
@@ -99,7 +120,7 @@ describe('the travel guide', () => {
 });
 
 describe('the great tour', () => {
-  const task = openRound(globeStages.at(-1)!, seeded(3)).at(-1) as TourTask;
+  const task = openRound(globeStage('globe-14')!, seeded(3)).at(-1) as TourTask;
   const ways = [...orders(task.stops)].sort((a, b) => tripKm(task.from, a) - tripKm(task.from, b));
   const fly = (stops: readonly string[]) =>
     stops.reduce((play, stop) => flyTo(play, stop as never), startOf(task) as TourPlay);
@@ -121,6 +142,170 @@ describe('the great tour', () => {
   });
 });
 
+describe('a tour with a parcel', () => {
+  const tasks = Array.from({ length: 12 }, (_, seed) =>
+    openRound(globeStage('globe-20')!, seeded(seed)),
+  ).flat() as TourTask[];
+
+  it('takes the parcel nowhere before it has been fetched', () => {
+    for (const task of tasks) {
+      const { from, to } = task.parcel!;
+      const play = startOf(task);
+      expect(waits(play, to)).toBe(true);
+      expect(flyTo(play, to)).toBe(play);
+      const next = flyTo({ ...play, gas: 40_000 }, from);
+      expect(waits(next, to)).toBe(false);
+      expect(flyTo(next, to).done).toEqual([from, to]);
+    }
+  });
+
+  it('is never stuck without being told so', () => {
+    for (const task of tasks)
+      for (const trip of orders(task.stops)) {
+        let play = startOf(task);
+        for (const stop of trip) play = flyTo(play, stop);
+        // Whatever could not be flown at once: something is still possible, or it starts again.
+        while (!isDone(play) && !isStranded(play)) {
+          const next = task.stops.map((stop) => flyTo(play, stop)).find((one) => one !== play);
+          expect(next).toBeDefined();
+          play = next!;
+        }
+        expect(isDone(play) || refill(play).done.length === 0).toBe(true);
+      }
+  });
+});
+
+describe('somebody who is lost', () => {
+  const penguin = { kind: 'animal', animal: 'penguin' } as const;
+  const task: OrderTask = {
+    kind: 'order',
+    goal: penguin,
+    stray: { at: { lat: 22, lon: 6 }, others: ['lion', 'llama', 'panda'] },
+  };
+  const begin = () => startOf(task) as OrderPlay;
+
+  it('climbs into the basket first, and is taken home then', () => {
+    const aboard = land(begin(), task.stray!.at, false, 'penguin');
+    expect(aboard).toMatchObject({ aboard: true, landings: [], at: task.stray!.at });
+    expect(isDone(aboard)).toBe(false);
+    const home = land(aboard, { lat: -76, lon: 40 }, false);
+    expect(isDone(home)).toBe(true);
+    expect(isClean(home)).toBe(true);
+  });
+
+  it('is not anybody who is at home', () => {
+    const lionHome = ANIMAL_HOME.lion.at;
+    const wrong = land(begin(), lionHome, false, 'lion');
+    expect(wrong).toMatchObject({ aboard: false });
+    expect(wrong.landings[0]).toMatchObject({ hit: false, subject: 'lion' });
+    const right = land(land(wrong, task.stray!.at, false, 'penguin'), aimOf(penguin), false);
+    expect(isDone(right)).toBe(true);
+    expect(isClean(right)).toBe(false);
+  });
+
+  it('is one of three marks of the guide, which costs the clean photo', () => {
+    for (let seed = 0; seed < 10; seed++) {
+      const tips = guideFor(begin(), seeded(seed));
+      expect(tips).toHaveLength(3);
+      expect(tips.every(({ name }) => name === null)).toBe(true);
+      expect(tips.map(({ at }) => at)).toContainEqual(task.stray!.at);
+    }
+    const helped = land(openGuide(begin()), task.stray!.at, false, 'penguin');
+    expect(helped.guide).toBeNull();
+    expect(isClean(land(helped, aimOf(penguin), false))).toBe(false);
+  });
+});
+
+describe('the beeping suitcase', () => {
+  /** Two places that are as far from one stop and from another as the rings say. */
+  const crossings = (play: OrderPlay): readonly Place[] => {
+    const [a, b] = ringsOf(play) as [{ at: Place; km: number }, { at: Place; km: number }];
+    const off = (n: number) => kmBetween(goFrom(a.at, n, a.km), b.at) - b.km;
+    const found: Place[] = [];
+    for (let n = 0; n < 360; n++)
+      if (off(n) <= 0 !== off(n + 1) <= 0) found.push(goFrom(a.at, n + 0.5, a.km));
+    return found;
+  };
+
+  it('is found by whoever flies along the ring and then to the crossings', () => {
+    let most = 0;
+    for (let seed = 0; seed < 60; seed++)
+      for (const task of openRound(globeStage('globe-18')!, seeded(seed))) {
+        let play = startOf(task) as OrderPlay;
+        const [first] = ringsOf(play);
+        play = land(play, goFrom(first!.at, seed * 47, first!.km), false);
+        for (const place of isDone(play) ? [] : crossings(play)) {
+          if (isDone(play)) break;
+          play = land(play, place, false);
+        }
+        expect(isDone(play), `seed ${seed}`).toBe(true);
+        expect(isClean(play)).toBe(true);
+        most = Math.max(most, play.landings.length);
+      }
+    expect(most).toBeLessThan(CASE_STOPS);
+  });
+
+  it('has a ring for every stop, and none for the place itself', () => {
+    const goal = { kind: 'case', at: HIDEOUTS[0]!, from: HIDEOUTS[2]! } as const;
+    const play = land(start(goal), { lat: 48, lon: 68 }, false);
+    expect(ringsOf(play)).toHaveLength(2);
+    expect(ringsOf(land(play, HIDEOUTS[0]!, false))).toHaveLength(2);
+    expect(ringsOf(start(lion))).toEqual([]);
+  });
+});
+
+describe('from country to country', () => {
+  it('knows that neighbours are neighbours both ways, and gets everywhere', () => {
+    for (const one of HOPPERS) {
+      for (const other of neighboursOf(one)) expect(areNeighbours(other, one)).toBe(true);
+      for (const other of HOPPERS) expect(bordersBetween(one, other)).toBeLessThan(10);
+      expect(hopperAt(one, COUNTRY_AT[one]), one).toBe(one);
+    }
+    expect(bordersBetween('pt', 'de')).toBe(3);
+    expect(bordersBetween('es', 'it')).toBe(2);
+  });
+
+  it('counts the borders of the shortest way, and has trips of every length', () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      const tasks = openRound(globeStage('globe-19')!, seeded(seed));
+      expect(tasks).toHaveLength(4);
+      for (const [n, task] of tasks.entries()) {
+        if (task.kind !== 'hop') throw new Error('No trip');
+        expect(bordersBetween(task.from, task.to)).toBe(task.stamps);
+        expect(task.stamps).toBe(n + 2);
+        expect(ENDS).toContain(task.to);
+        seen.add(task.to);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(6);
+  });
+
+  const begin = () => startOf({ kind: 'hop', from: 'es', to: 'de', stamps: 2 }) as HopPlay;
+  it('goes over one border at a time', () => {
+    expect(hopTo(begin(), 'de')).toEqual(begin());
+    const play = hopTo(hopTo(begin(), 'fr'), 'de');
+    expect(isDone(play)).toBe(true);
+    expect(isClean(play)).toBe(true);
+    expect(play.km).toBeGreaterThan(500);
+  });
+
+  it('starts again with a new pass when the old one is full', () => {
+    const play = hopTo(hopTo(begin(), 'fr'), 'it');
+    expect(isStranded(play)).toBe(true);
+    expect(hopTo(play, 'at')).toBe(play);
+    const again = refill(play);
+    expect(again).toMatchObject({ path: ['es'], refills: 1, at: COUNTRY_AT.es });
+    expect(isClean(again)).toBe(false);
+  });
+
+  it('may ask who the neighbours are', () => {
+    const play = hopTo(hopTo(showNeighbours(begin()), 'fr'), 'de');
+    expect(isDone(play)).toBe(true);
+    expect(isClean(play)).toBe(false);
+  });
+});
+
 describe('stars and time', () => {
   it('gives three stars for one slip in five', () => {
     expect(starsFor([true, true, true, true, false])).toBe(3);
@@ -134,5 +319,8 @@ describe('stars and time', () => {
     const task = { kind: 'order', goal: lion } as const;
     expect(daySeconds('off', task)).toBe(0);
     expect(daySeconds('fast', task)).toBeLessThan(daySeconds('relaxed', task));
+    // A trip takes longer than one photo.
+    const trip = { kind: 'hop', from: 'es', to: 'de', stamps: 2 } as const;
+    expect(daySeconds('fast', trip)).toBeGreaterThan(daySeconds('fast', task));
   });
 });

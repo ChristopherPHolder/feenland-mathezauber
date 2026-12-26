@@ -3,10 +3,13 @@ import { Bits } from '../../shared/bits/bits-art';
 import type { VoltFrame } from './volt-frame';
 import { EYES } from './volt-house';
 import { behind, RESIDENT_Z, UNIT, type VoltLayout } from './volt-layout';
-import { batteryAt, type Dot, footAt, gapAt, houseOf, lampAt, roomBox, switchAt } from './volt-plans'; // prettier-ignore
+import { batteryAt, type Dot, footAt, gapAt, houseOf, lampAt, roomBox, switchAt, WAY_APART, wayOut } from './volt-plans'; // prettier-ignore
 import { THING_BITS } from './volt-things';
 
 let drawings = 0;
+/** An arrow that goes round, with the clock. */
+const ROUND = 'M-3 1.7A3.450 3.450 0 1 1 1.700 3';
+const TIP = 'M.2 3.900l2.300.4-1.300-2.900z';
 const RAYS = Array.from({ length: 8 }, (_, n) => (n - 0.5) * 36 - 36);
 
 /**
@@ -65,7 +68,7 @@ const RAYS = Array.from({ length: 8 }, (_, n) => (n - 0.5) * 36 - 36);
           @if (lamp.marked) {
             <rect
               class="room"
-              [class.wrong]="lamp.verdict === 'wrong'"
+              [class.wrong]="lamp.shown && lamp.wrong"
               [attr.x]="lamp.box.x + 2.2"
               [attr.y]="lamp.box.y + 1.6"
               [attr.width]="lamp.box.w - 4.4"
@@ -109,13 +112,25 @@ const RAYS = Array.from({ length: 8 }, (_, n) => (n - 0.5) * 36 - 36);
 
         @for (one of switches(); track one.n) {
           <g [attr.transform]="one.place">
-            <rect class="board" x="-11" y="-4.200" width="22" height="8.400" rx="2" />
-            <circle class="post" cx="-8" r="2.100" />
-            <circle class="post" cx="8" r="2.100" />
-            <g class="lever" [class.open]="!one.closed">
-              <line x1="-8" x2="7.500" y1="0" y2="0" />
-              <circle cx="3.500" r="2.400" />
-            </g>
+            @if (one.ways) {
+              <rect class="board" x="-11" y="-9" width="22" height="18" rx="2.400" />
+              <path class="track" [attr.d]="'M8-' + apart + 'h-3M8 ' + apart + 'h-3'" />
+              <circle class="post" cx="-8" r="2.100" />
+              <circle class="post" cx="8" [attr.cy]="-apart" r="2.100" />
+              <circle class="post" cx="8" [attr.cy]="apart" r="2.100" />
+              <g class="lever" [class.up]="!one.closed" [class.down]="one.closed">
+                <line x1="-8" x2="8" y1="0" y2="0" />
+                <circle cx="3" r="2.400" />
+              </g>
+            } @else {
+              <rect class="board" x="-11" y="-4.200" width="22" height="8.400" rx="2" />
+              <circle class="post" cx="-8" r="2.100" />
+              <circle class="post" cx="8" r="2.100" />
+              <g class="lever" [class.open]="!one.closed">
+                <line x1="-8" x2="7.500" y1="0" y2="0" />
+                <circle cx="3.500" r="2.400" />
+              </g>
+            }
           </g>
         }
         @if (f.gap; as gap) {
@@ -138,7 +153,32 @@ const RAYS = Array.from({ length: 8 }, (_, n) => (n - 0.5) * 36 - 36);
             <path class="arm" d="M-9 0h18" />
             <circle class="post" cx="-9" r="1.700" />
             <circle class="post" cx="9" r="1.700" />
-            @if (lamp.state !== 'gone') {
+            @if (lamp.fan) {
+              <g transform="translate(0 8.600)">
+                <circle class="cage" [class.shines]="lamp.glow > 0" r="6.900" />
+                <g class="blades" [class.spins]="lamp.turns" [class.back]="lamp.turns < 0">
+                  @for (turn of blades; track turn) {
+                    <path
+                      class="blade"
+                      [class.first]="!turn"
+                      [attr.transform]="'rotate(' + turn + ')'"
+                      d="M-.8-1C-3-3-2.600-6 0-6.200 1.800-6 1.900-3.400 .8-1z"
+                    />
+                  }
+                </g>
+                <circle class="hub" r="1.700" />
+                @if (lamp.turns) {
+                  <g [attr.transform]="'scale(' + lamp.turns + ' 1)'">
+                    @for (turn of [0, 180]; track turn) {
+                      <g [attr.transform]="'rotate(' + turn + ')'">
+                        <path class="sweep" d="M7.500-4.700A8.850 8.850 0 0 1 7.500 4.700" />
+                        <path class="sweep-tip" d="M5.900 7.200l3.200-1.400-2.900-2z" />
+                      </g>
+                    }
+                  </g>
+                }
+              </g>
+            } @else if (lamp.state !== 'gone') {
               <circle
                 class="bulb"
                 [class.shines]="lamp.glow > 0"
@@ -182,7 +222,12 @@ const RAYS = Array.from({ length: 8 }, (_, n) => (n - 0.5) * 36 - 36);
                 [attr.transform]="'scale(' + one.side + ' 1)'"
               />
               <circle class="bubble" r="6.200" />
-              @if (one.wish === 'light') {
+              @if (one.wish === 'with' || one.wish === 'against') {
+                <g [attr.transform]="'scale(' + (one.wish === 'with' ? 1.15 : -1.15) + ' 1.15)'">
+                  <path class="round" [attr.d]="round" />
+                  <path class="round-tip" [attr.d]="tip" />
+                </g>
+              } @else if (one.wish === 'light') {
                 <circle cy="-1" r="2.700" fill="#ffd23e" />
                 <path class="screw" d="M-1.100 2.400h2.200M-.8 3.500h1.600" />
               } @else {
@@ -200,6 +245,12 @@ const RAYS = Array.from({ length: 8 }, (_, n) => (n - 0.5) * 36 - 36);
               <circle class="ring" r="4.600" />
             }
             <circle class="foot" [class.on]="foot.on" [class.free]="foot.free" r="2.700" />
+          </g>
+        }
+        @if (f.covered; as at) {
+          <g [attr.transform]="'translate(' + at + ')'" class="mark">
+            <circle r="5.600" />
+            <text y="2.400">?</text>
           </g>
         }
         @for (mark of f.marks; track mark.n) {
@@ -230,6 +281,10 @@ export class VoltWiring {
   protected readonly glowId = `volt-glow-${++drawings}`;
   protected readonly bits = THING_BITS;
   protected readonly rays = RAYS;
+  protected readonly round = ROUND;
+  protected readonly tip = TIP;
+  protected readonly blades = [0, 90, 180, 270];
+  protected readonly apart = WAY_APART;
   protected readonly house = computed(() => houseOf(this.frame().rooms));
   protected readonly place = computed(() => {
     const { left, top, scale } = this.layout();
@@ -243,14 +298,19 @@ export class VoltWiring {
       ...lamp,
       at: lampAt(this.house(), lamp.n),
       box: roomBox(this.house(), lamp.n),
-      verdict: !on || mood === 'play' ? null : lamp.marked === lamp.glow > 0 ? 'right' : 'wrong',
+      shown: on && mood !== 'play',
     }));
   });
   protected readonly switches = computed(() => {
     const { switches, spots } = this.frame();
     return switches.map((one) => {
       const { at, upright } = switchAt(this.house(), spots[one.n - 1]!);
-      return { ...one, place: `translate(${at.join(' ')}) rotate(${upright ? -90 : 0})` };
+      const turn = one.ways
+        ? upright
+          ? 'rotate(90)'
+          : `scale(${wayOut(spots[one.n - 1]!)} 1)`
+        : `rotate(${upright ? -90 : 0})`;
+      return { ...one, place: `translate(${at.join(' ')}) ${turn}` };
     });
   });
   protected readonly eyes = computed(() => {
@@ -267,13 +327,14 @@ export class VoltWiring {
     });
   });
   protected readonly feet = computed(() => {
-    const { feet, picked, rings, wires, spots, rooms } = this.frame();
+    const { feet, picked, rings, wires, spots, rooms, switches } = this.frame();
     if (!feet) return [];
     const used = new Set(wires.flatMap(({ key }) => key.split(' ').slice(1)));
-    const all = ['b+', 'b-', ...this.frame().lamps.flatMap(({ n }) => [`l${n}a`, `l${n}b`]), ...spots.flatMap((_, n) => [`s${n + 1}a`, `s${n + 1}b`])]; // prettier-ignore
+    const all = ['b+', 'b-', ...this.frame().lamps.flatMap(({ n }) => [`l${n}a`, `l${n}b`]), ...switches.flatMap(({ n, ways }) => ['a', 'b', ...(ways ? ['c'] : [])].map((side) => `s${n}${side}`))]; // prettier-ignore
+    const ways = switches.flatMap((one) => (one.ways ? [one.n] : []));
     return all.map((key) => ({
       key,
-      at: footAt(houseOf(rooms), spots, key),
+      at: footAt(houseOf(rooms), spots, key, ways),
       on: picked === key,
       ring: rings.includes(key),
       free: !used.has(key),

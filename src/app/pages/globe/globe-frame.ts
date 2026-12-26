@@ -1,9 +1,7 @@
+import type { Lines } from './globe-borders';
 import { onTheWay, type Place } from './globe-geo';
 import type { Subject } from './globe-places';
 import { type GlobeLayout, show, type Shown, type View, type Zoom } from './globe-view';
-
-/** Whose borders are drawn: nobody's, those of the big countries, or those in Europe. */
-export type Lines = 'none' | 'big' | 'europe';
 
 /**
  * The balloon's way. Without a place it waits in the sky beside the globe; `share` says how far it
@@ -34,6 +32,8 @@ export interface GlobeFrame {
   readonly lines: Lines;
   readonly pins: readonly Pin[];
   readonly flight: Flight;
+  /** Who or what stands in the basket with Ria. */
+  readonly rider: Subject | null;
   /** Photos taken in this task, and whether the last one shows what was asked for. */
   readonly photos: number;
   readonly hit: boolean;
@@ -46,6 +46,7 @@ export const PARKED: Flight = { from: null, to: null, share: 1 };
 /** How long a flight takes: to a photo, and between two stops of a tour. */
 export const FLIES = 1.05;
 export const TOURS = 1.7;
+export const HOPS = 0.9;
 /** The last trip round the world, before the finish card comes. */
 export const PARTY = 4.6;
 
@@ -85,11 +86,14 @@ export function balloonAt(
   if (from) {
     // From one stop of a tour to the next: high over the globe.
     const place = onTheWay(from, to, share);
-    const lift = Math.sin(share * Math.PI) * 0.16;
+    // Close up it is smaller, so that it does not hide the countries next door.
+    const close = zoom === 'europe';
+    const lift = Math.sin(share * Math.PI) * (close ? 0.04 : 0.16);
     const over = show(place, view, at, lift);
     const [a, b] = [show(from, view, at), show(to, view, at)];
     const lean = Math.sin(share * Math.PI) * Math.max(-0.3, Math.min(0.3, (b.x - a.x) / at.r));
-    return { ...over, tall, ground: show(place, view, at), lean: -lean };
+    const size = close ? tall * 0.62 : tall;
+    return { ...over, tall: size, ground: show(place, view, at), lean: -lean };
   }
   const goal = show(to, view, at);
   const up = Math.sin(share * Math.PI) * Math.min(at.r * 0.22, at.height * 0.12);

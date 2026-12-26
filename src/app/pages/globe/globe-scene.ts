@@ -1,10 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 import { Bits } from '../../shared/bits/bits-art';
+import { LINED } from './globe-borders';
 import { BALLOON, BASKET, CAMERA, FIGURES, RIA } from './globe-figures';
 import { balloonAt, type GlobeFrame, pinTall } from './globe-frame';
-import { type Country, type Ring, ringsOf, shapes } from './globe-geo';
+import { type Ring, ringsOf, shapes } from './globe-geo';
 import { COAST, LAND, LINE, SEA, URAL } from './globe-looks';
-import { BIG_COUNTRIES, EUROPEANS } from './globe-places';
 import { facing, type GlobeLayout, globeLayout, show, type View } from './globe-view';
 
 const FIGURE_TALL = 2.2;
@@ -128,6 +128,9 @@ function outline(ring: Ring, view: View, at: GlobeLayout, step: number): string 
           <g [attr.transform]="one.snaps ? 'translate(0 -.6)' : 'translate(.3 -.1)'">
             <g [appBits]="lens" />
           </g>
+          @if (rider(); as bits) {
+            <g transform="translate(.56 .1) scale(.62)" [appBits]="bits" />
+          }
           <g [appBits]="basket" />
         </g>
       }
@@ -182,11 +185,7 @@ export class GlobeScene {
   protected readonly coast = computed(() => {
     const lines = this.lines();
     if (lines === 'none') return null;
-    const countries: readonly Country[] =
-      lines === 'europe'
-        ? EUROPEANS
-        : BIG_COUNTRIES.filter((country) => country !== 'cn' && country !== 'in');
-    return countries
+    return LINED[lines]
       .flatMap((country) => ringsOf(country))
       .map((ring) => outline(ring, this.view(), this.layout(), 1))
       .join('');
@@ -220,6 +219,10 @@ export class GlobeScene {
       snaps: frame.mood === 'photo',
       place: this.move(x, y - BASKET_LOW * size, size) + turn,
     };
+  });
+  protected readonly rider = computed(() => {
+    const { rider } = this.frame();
+    return rider && FIGURES[rider];
   });
   private move(x: number, y: number, size: number) {
     return `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size.toFixed(3)})`;

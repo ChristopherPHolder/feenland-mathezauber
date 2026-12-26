@@ -23,17 +23,21 @@ import {
   connect,
   flip,
   inspect,
+  choose,
   mark,
   planOf,
   power,
   put,
   startPlay,
   tapFoot,
+  undo,
+  unscrew,
   type VoltPlay,
 } from './volt-game';
 import { toScreen, voltLayout } from './volt-layout';
 import { THING_NAMES, voltText, type VoltMessageKey } from './volt-messages';
 import { type Dot, footAt, houseOf, switchAt } from './volt-plans';
+import { VoltPlanCard } from './volt-plan-card';
 import { VoltScene } from './volt-scene';
 import { type FilmKind, shining, type VoltTask } from './volt-stages';
 import { spotsOf } from './volt-targets';
@@ -62,6 +66,12 @@ export const DEMO_TASKS: Readonly<Record<FilmKind, VoltTask>> = {
   fault: { kind: 'fault', plan: 'ONE', fault: { on: 'cable', n: 0, how: 'cut' } },
   where: { kind: 'where', plan: 'SIDE_2', marks: [0, 3, 4], at: 4 },
   press: { kind: 'press', plan: 'SIDE_2_OWN', wish: [2] },
+  spare: { kind: 'spare', does: 'hot', rooms: 1, spots: [], cables: [cable('b-', 'l1a'), cable('b+', 'l1b'), cable('b+', 'l1a')], at: 2 }, // prettier-ignore
+  fan: { kind: 'wire', goal: 'fan', rooms: 1, spots: [], given: [], fans: [1] },
+  bright: { kind: 'guess', plan: 'ALONE_LEFT', closed: [], out: [], cut: null, bright: true },
+  stairs: { kind: 'wire', goal: 'stairs', rooms: 1, spots: ['left', 'room'], ways: [1, 2], given: [cable('b-', 's1c'), cable('b+', 'l1b')] }, // prettier-ignore
+  night: { kind: 'wire', goal: 'night', rooms: 2, spots: ['right'], given: [cable('b-', 'l1a'), cable('b+', 'l2a')] }, // prettier-ignore
+  hidden: { kind: 'hidden', plan: 'SIDE_2', cards: ['ROW_2', 'SIDE_2'] },
 };
 
 export function demoSteps(kind: FilmKind): readonly DemoStep[] {
@@ -77,8 +87,15 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
   ) =>
     // prettier-ignore
     steps.push({ caption, ms, play, finger, run });
-  const on = (foot: Foot) => ({ at: footAt(houseOf(plan.rooms), plan.spots, foot) });
+  const on = (foot: Foot) => ({ at: footAt(houseOf(plan.rooms), plan.spots, foot, plan.ways) });
   const place = (key: string) => ({ at: spotsOf(play).find((spot) => spot.key === key)!.at });
+  /** One cable, from foot to foot. */
+  const lays = (a: Foot, b: Foot, first: VoltMessageKey, then: VoltMessageKey, ms: number) => {
+    show(first, ms, on(a));
+    play = tapFoot(play, a);
+    show(then, ms, on(b));
+    play = connect(play, a, b);
+  };
   /** The current goes on, and the switches are tried out. */
   const powers = (caption: VoltMessageKey) => {
     show('capPower', 1000, 'power');
@@ -88,6 +105,24 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
   };
   switch (task.kind) {
     case 'wire':
+      if (kind === 'fan') {
+        show('capFanWish', 1900);
+        lays('b+', 'l1a', 'capFanWish', 'capFanWish', 600);
+        lays('b-', 'l1b', 'capFanWish', 'capFanWish', 600);
+        powers('capFanWrong');
+        play = undo(undo({ ...play, misses: 0 }));
+        show('capFanSwap', 1200);
+        for (const { a, b } of cablesFor(task)) lays(a, b, 'capFanSwap', 'capFanSwap', 600);
+        powers('capFanRight');
+        break;
+      }
+      if (kind === 'stairs' || kind === 'night') {
+        const says = kind === 'stairs' ? 'capTwoWays' : 'capOwn';
+        show(says, 1800);
+        for (const { a, b } of cablesFor(task)) lays(a, b, says, says, 650);
+        powers(kind === 'stairs' ? 'capStairs' : 'capNight');
+        break;
+      }
       cablesFor(task).forEach(({ a, b }, n) => {
         const [first, then]: readonly VoltMessageKey[] =
           kind === 'side' ? ['capOwn', 'capOwn'] : n ? ['capRest', 'capRest'] : ['capFoot', 'capOther']; // prettier-ignore
@@ -108,7 +143,32 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
       play = put(play, thingsFor(play)[0]!).play;
       show('capLeads', 2600);
       break;
+    case 'spare':
+      show('capHot', 2300);
+      show('capTake', 2000, place(`c${task.at}`));
+      play = inspect(play, { on: 'cable', n: task.at }).play;
+      show('capCool', 2600);
+      break;
+    case 'hidden':
+      show('capInWall', 2200);
+      show('capUnscrew', 1500, place('l1'));
+      play = unscrew(play, 1);
+      show('capStill', 2400);
+      show('capPlan', 1700, { thing: task.cards.indexOf(task.plan) });
+      play = choose(play, task.plan).play;
+      show('capPlan', 2400);
+      break;
     case 'guess':
+      if (kind === 'bright') {
+        show('capShare', 2600, place('l3'));
+        show('capAlone', 2200, place('l1'));
+        for (const n of shining(task)) {
+          show('capMarkBright', 1300, place(`l${n}`));
+          play = mark(play, n);
+        }
+        powers('capSee');
+        break;
+      }
       show('capTrace', 2400);
       for (const n of shining(task)) {
         show('capMark', 1200, place(`l${n}`));
@@ -156,6 +216,12 @@ const SUMMARY: Readonly<Record<FilmKind, VoltMessageKey>> = {
   fault: 'filmFault',
   where: 'filmWhere',
   press: 'filmPress',
+  spare: 'filmSpare',
+  fan: 'filmFan',
+  bright: 'filmBright',
+  stairs: 'filmStairs',
+  night: 'filmNight',
+  hidden: 'filmHidden',
 };
 /** Another film is another house. */
 const KINDS = Object.keys(SUMMARY);
@@ -168,7 +234,7 @@ const KINDS = Object.keys(SUMMARY);
  */
 @Component({
   selector: 'app-volt-demo',
-  imports: [FilmCaption, FilmControls, VoltScene, VoltThing, VoltWiring],
+  imports: [FilmCaption, FilmControls, VoltPlanCard, VoltScene, VoltThing, VoltWiring],
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
@@ -182,7 +248,11 @@ const KINDS = Object.keys(SUMMARY);
               [class.gone]="one.gone"
               [style.left.px]="one.x"
             >
-              <app-volt-thing [thing]="one.id" />
+              @if (one.plan; as plan) {
+                <app-volt-plan [plan]="plan" />
+              } @else if (one.thing; as thing) {
+                <app-volt-thing [thing]="thing" />
+              }
               {{ one.name }}
             </div>
           } @empty {
@@ -257,11 +327,23 @@ export class VoltDemo {
   );
   protected readonly sentence = computed(() => askText(this.i.locale(), this.step().play));
   protected readonly things = computed(() => {
-    const { task, tried, struck } = this.step().play;
+    const { task, tried, struck, solved } = this.step().play;
+    if (task.kind === 'hidden')
+      return task.cards.map((plan, n) => ({
+        id: plan as string,
+        plan,
+        thing: null,
+        name: 'ABCD'[n]!,
+        gone: false,
+        right: solved && plan === task.plan,
+        x: STAGE.width / 2 + (n - (task.cards.length - 1) / 2) * 164,
+      }));
     if (task.kind !== 'gap') return [];
     const names = THING_NAMES[this.i.locale()];
     return task.things.map((id, n) => ({
-      id,
+      id: id as string,
+      plan: null,
+      thing: id,
       name: names[id],
       gone: struck.includes(id),
       right: tried.includes(id) && !struck.includes(id),

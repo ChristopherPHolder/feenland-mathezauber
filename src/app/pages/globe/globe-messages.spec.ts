@@ -22,6 +22,7 @@ import {
   type Words,
   ZONES,
 } from './globe-names';
+import { HIDEOUTS } from './globe-places';
 import { globeStages } from './globe-stages';
 
 const LOCALES = Object.keys(globeTranslations) as Locale[];
@@ -70,8 +71,9 @@ describe('the words of Around the World', () => {
   });
 
   it('asks without giving the answer away, and tells something about it afterwards', () => {
+    const cases = HIDEOUTS.map((at) => ({ kind: 'case', at, from: at }) as const);
     for (const locale of LOCALES)
-      for (const { pool } of globeStages)
+      for (const pool of [...globeStages.map((stage) => stage.pool), cases])
         for (const goal of pool) {
           const asked = goalText(locale, goal);
           expect(asked).not.toMatch(/[{}]|undefined/);
@@ -86,16 +88,28 @@ describe('the words of Around the World', () => {
       startOf({ kind: 'order', goal }) as OrderPlay;
     const miss = land(start({ kind: 'animal', animal: 'lion' }), { lat: 33, lon: 104 }, false);
     const plain = (n: number) => String(n);
-    expect(missText('en', miss.landings[0]!, plain)).toBe('Look, a panda! You are in China.');
-    expect(missText('de', miss.landings[0]!, plain)).toBe('Schau, ein Panda! Du bist in China.');
+    expect(missText('en', miss, plain)).toBe('Look, a panda! You are in China.');
+    expect(missText('de', miss, plain)).toBe('Schau, ein Panda! Du bist in China.');
     const far = land(start({ kind: 'landmark', landmark: 'taj' }), { lat: 60, lon: 90 }, false);
-    expect(missText('en', far.landings[0]!, plain)).toMatch(
+    expect(missText('en', far, plain)).toMatch(
       /^Look, a fox! You are in Asia\. Farther south! Still about \d+ km\.$/,
     );
     const flag = land(start({ kind: 'country', country: 'it' }), { lat: 47, lon: 2.4 }, true);
-    expect(missText('fr', flag.landings[0]!, plain)).toMatch(
-      /^Voici le drapeau d’ici\. Tu es en France\./,
-    );
+    expect(missText('fr', flag, plain)).toMatch(/^Voici le drapeau d’ici\. Tu es en France\./);
+  });
+
+  it('says which field one is in, and how far off a suitcase beeps', () => {
+    const plain = (n: number) => String(n);
+    const start = (goal: OrderPlay['task']['goal']) =>
+      startOf({ kind: 'order', goal }) as OrderPlay;
+    const field = start({ kind: 'field', subject: 'taj' });
+    expect(goalText('de', field.task.goal)).toBe('Feld I 3');
+    const miss = land(field, { lat: 33, lon: 104 }, false);
+    expect(missText('en', miss, plain)).toBe('Look, a panda! This is field J 2.');
+    const lost = start({ kind: 'case', at: { lat: 26, lon: 29 }, from: { lat: -2, lon: 22 } });
+    const far = land(lost, { lat: -10, lon: -53 }, false);
+    expect(missText('en', far, plain)).toMatch(/^Beep, beep! It is \d+ km from here\./);
+    expect(factText('en', lost.task.goal)).toBe('Found it! The suitcase was in Egypt.');
   });
 
   it('rounds a way to something one can say', () => {

@@ -43,6 +43,7 @@ import { frameOf, LEAVES, LOOKS_AT, LOOKS_WRONG, PARTY, SHOWS } from './volt-fra
 import {
   CANDLE_POINTS,
   CLEAN_POINTS,
+  choose,
   connect,
   flip,
   givenIn,
@@ -62,6 +63,7 @@ import {
   tapFoot,
   taskSeconds,
   undo,
+  unscrew,
   VOLT_PACES,
   type VoltPace,
   type VoltPlay,
@@ -72,7 +74,8 @@ import { toHouse, toScreen, voltLayout } from './volt-layout';
 import { TOTAL_STAGES } from './volt-levels';
 import { THING_NAMES, voltText, type VoltMessageKey } from './volt-messages';
 import { VOLT_MUSIC } from './volt-music';
-import { type Dot, footAt, houseOf } from './volt-plans';
+import { VoltPlanCard } from './volt-plan-card';
+import { type Dot, footAt, houseOf, type PlanId } from './volt-plans';
 import { VoltScene } from './volt-scene';
 import { VoltScores } from './volt-scores';
 import { VoltSounds } from './volt-sounds';
@@ -138,6 +141,7 @@ let numbers = 0;
     TimeTrack,
     VoltDemo,
     VoltLamp,
+    VoltPlanCard,
     VoltScene,
     VoltThing,
     VoltWiring,
@@ -161,15 +165,17 @@ export class VoltHouse {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => voltStage(this.params()?.get('id')) ?? voltStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `volt-${this.position()}`);
-  protected readonly levelLinks = voltStages.map(({ stage }) => ({
+  /** The number in the level's id: its words and its lamp go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where the level stands in the row. */
+  protected readonly position = computed(() => voltStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `volt-${this.number()}`);
+  protected readonly levelLinks = voltStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `volt-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `volt-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -202,7 +208,9 @@ export class VoltHouse {
     this.round().clean.length ? starsFor(this.round().clean) : 1,
   );
   /** In some levels things are chosen for the gap; there the desk is always high enough for them. */
-  protected readonly tall = computed(() => this.stage().tasks.some(({ kind }) => kind === 'gap'));
+  protected readonly tall = computed(() =>
+    this.stage().tasks.some(({ kind }) => kind === 'gap' || kind === 'hidden'),
+  );
 
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const { clean } = this.round();
@@ -292,7 +300,7 @@ export class VoltHouse {
     if (target.on === 'foot') {
       const { foot } = target;
       if (foot[0] === 'b') return this.t(foot === 'b+' ? 'footPlus' : 'footMinus');
-      const values = { n: foot[1]!, side: foot.endsWith('a') ? 1 : 2 };
+      const values = { n: foot[1]!, side: 'abc'.indexOf(foot[2]!) + 1 };
       return this.t(foot[0] === 'l' ? 'footLamp' : 'footSwitch', values);
     }
     const { on, n } = target;
@@ -302,16 +310,20 @@ export class VoltHouse {
     }
     const name = this.t(on === 'lamp' ? 'partLamp' : 'partSwitch', { n });
     const { kind } = play.task;
-    if (kind !== 'press' && kind !== 'guess') return name;
-    const active = (kind === 'press' ? play.closed : play.marked).includes(n);
+    if (kind === 'hidden' && on === 'lamp')
+      return `${name}: ${this.t(play.outs.includes(n) ? 'stateOut' : 'stateIn')}`;
+    if (kind !== 'press' && kind !== 'guess' && kind !== 'hidden') return name;
+    if (this.plan().ways?.includes(n) && on === 'switch')
+      return `${name}: ${this.t(play.closed.includes(n) ? 'stateDown' : 'stateUp')}`;
+    const active = (kind === 'guess' ? play.marked : play.closed).includes(n);
     return `${name}: ${this.t(active ? 'stateOn' : 'stateOff')}`;
   }
   /** A cable on its way from its foot to the finger, in units of the house. */
   protected readonly pull = computed(() => {
     const pulls = this.pulls();
     if (!pulls) return null;
-    const { rooms, spots } = this.plan();
-    const [x, y] = footAt(houseOf(rooms), spots, pulls.from);
+    const { rooms, spots, ways } = this.plan();
+    const [x, y] = footAt(houseOf(rooms), spots, pulls.from, ways);
     const [a, b] = pulls.to;
     const sag = 3 + Math.hypot(a - x, b - y) * 0.12;
     return `M${x} ${y}Q${(x + a) / 2} ${(y + b) / 2 + sag} ${a} ${b}`;
@@ -332,6 +344,22 @@ export class VoltHouse {
         now: inGap === id,
         name,
         label: this.t(gone ? 'thingGone' : done ? 'thingDone' : 'thing', { name }),
+      };
+    });
+  });
+  /** hidden: the plans to choose from. */
+  protected readonly plans = computed(() => {
+    const { task, struck, solved } = this.play();
+    if (task.kind !== 'hidden') return [];
+    return task.cards.map((id, n) => {
+      const gone = struck.includes(id);
+      const letter = 'ABCD'[n]!;
+      return {
+        id,
+        letter,
+        gone,
+        right: solved && id === task.plan,
+        label: this.t(gone ? 'planGone' : 'partPlan', { letter }),
       };
     });
   });
@@ -527,9 +555,14 @@ export class VoltHouse {
       case 'press':
         this.sounds.play('click');
         return this.patch({ play: flip(play, target.n), said: null });
+      case 'hidden':
+        this.sounds.play(target.on === 'lamp' ? 'unclip' : 'click');
+        return this.patch({ play: (target.on === 'lamp' ? unscrew : flip)(play, target.n), said: null }); // prettier-ignore
       case 'guess':
         this.sounds.play('mark');
         return this.patch({ play: mark(play, target.n), said: null });
+      case 'spare':
+        return this.takes(target);
       case 'fault':
       case 'where':
         return this.looks(target);
@@ -561,6 +594,28 @@ export class VoltHouse {
     this.sounds.play('miss');
     this.patch({ play });
     this.say(result === 'elsewhere' ? { key: 'missWhere', values: { letter } } : { key: 'missFine' }); // prettier-ignore
+  }
+  /** A cable is taken away, and the lamps show what comes of it. If it was needed, it comes back. */
+  private takes(part: Part) {
+    const outcome = inspect(this.play(), part);
+    if (outcome.result === 'none') return;
+    if (outcome.result === 'solved') return this.solved(outcome.play, { key: 'rightSpare' });
+    this.rest();
+    clearTimeout(this.sayTimer);
+    this.sounds.play('unclip');
+    this.runs(outcome, 0);
+  }
+  /** hidden: this plan it is, says the child. */
+  protected says(plan: PlanId) {
+    if (this.locked()) return;
+    const letter = this.plans().find(({ id }) => id === plan)!.letter;
+    const { play, result } = choose(this.play(), plan);
+    if (result === 'none') return this.sounds.play('nothing');
+    if (result === 'solved') return this.solved(play, { key: 'rightHidden' });
+    this.armIdle();
+    this.sounds.play('miss');
+    this.patch({ play });
+    this.say({ key: 'missUnlike', values: { letter } });
   }
   /** A thing goes into the gap, and the lamp says at once what comes of it. */
   protected lay(thing: ThingId) {
@@ -604,12 +659,15 @@ export class VoltHouse {
     this.later(wrong ? LOOKS_WRONG : shows.length > 1 ? SHOWS : 0.7, () => {
       if (!last) return this.runs(outcome, n + 1);
       if (!wrong) return this.solved(play, { key: this.praise(play) }, shows[n]);
-      this.patch({ play, phase: 'play', run: null });
+      // What was only taken away to see what happens is back again.
+      this.patch({ play: { ...play, away: null }, phase: 'play', run: null });
       this.say({ key: this.wrongKey(outcome) });
       this.armIdle();
     });
   }
-  private wrongKey({ result }: Outcome): VoltMessageKey {
+  private wrongKey({ result, play }: Outcome): VoltMessageKey {
+    if (result === 'ways')
+      return play.task.kind === 'wire' && play.task.goal === 'choose' ? 'missChoose' : 'missStairs';
     const keys: Partial<Record<Outcome['result'], VoltMessageKey>> = {
       short: 'missShort',
       open: 'missOpen',
@@ -619,13 +677,16 @@ export class VoltHouse {
       dies: 'missDies',
       dark: 'missDark',
       wakes: 'missWakes',
+      turns: 'missTurns',
+      still: 'missStill',
+      needed: 'missNeeded',
     };
     return keys[result] ?? 'missGuess';
   }
   private praise({ task }: VoltPlay): VoltMessageKey {
     if (task.kind === 'guess') return 'rightGuess';
     if (task.kind !== 'wire') return 'rightPress';
-    return ({ lit: 'rightLit', bright: 'rightBright', switch: 'rightSwitch', own: 'rightOwn', both: 'rightBoth', either: 'rightEither' } as const)[task.goal]; // prettier-ignore
+    return ({ lit: 'rightLit', bright: 'rightBright', switch: 'rightSwitch', own: 'rightOwn', both: 'rightBoth', either: 'rightEither', fan: 'rightFan', choose: 'rightChoose', stairs: 'rightStairs', night: 'rightNight', main: 'rightMain' } as const)[task.goal]; // prettier-ignore
   }
   /** The house is right: a moment to look at it, and then the next one. */
   private solved(play: VoltPlay, said: Said, run: readonly number[] = []) {
@@ -676,8 +737,10 @@ export class VoltHouse {
   }
   private helpKey({ task }: VoltPlay): VoltMessageKey {
     if (task.kind === 'wire')
-      return ({ lit: 'helpLit', bright: 'helpBright', switch: 'helpSwitch', own: 'helpOwn', both: 'helpBoth', either: 'helpEither' } as const)[task.goal]; // prettier-ignore
-    return ({ gap: 'helpGap', guess: 'helpGuess', fault: 'helpFault', where: 'helpWhere', press: 'helpPress' } as const)[task.kind]; // prettier-ignore
+      return ({ lit: 'helpLit', bright: 'helpBright', switch: 'helpSwitch', own: 'helpOwn', both: 'helpBoth', either: 'helpEither', fan: 'helpFan', choose: 'helpChoose', stairs: 'helpStairs', night: 'helpNight', main: 'helpMain' } as const)[task.goal]; // prettier-ignore
+    if (task.kind === 'guess' && task.bright) return 'helpBrightest';
+    if (task.kind === 'press' && this.plan().ways) return 'helpTurn';
+    return ({ spare: 'helpSpare', hidden: 'helpHidden', gap: 'helpGap', guess: 'helpGuess', fault: 'helpFault', where: 'helpWhere', press: 'helpPress' } as const)[task.kind]; // prettier-ignore
   }
   /** The time is up: the candle goes out. The house can still be lit. */
   private rests() {
@@ -704,7 +767,7 @@ export class VoltHouse {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new lamp.
@@ -769,10 +832,10 @@ export class VoltHouse {
   /** The lamp of every level, or its number. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return voltStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.lampName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return this.levelLinks.map(({ stage, position }) => {
+      const mine = found.includes(`volt-${stage}`);
+      const values = { n: position, name: this.lampName(stage) };
+      return { stage, position, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
     });
   });
   /** The lamp that is telling something. */

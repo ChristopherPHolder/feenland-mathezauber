@@ -2,7 +2,7 @@ import type { Shot } from './globe-art';
 import { spotAt } from './globe-geo';
 import { ANIMAL_HOME, type Animal, type Landmark, LANDMARK_AT } from './globe-places';
 
-/** The photo every level leaves in the album: somebody or something from what it is about. */
+/** The photo every level leaves in the album, by the number in its id: somebody or something from what it is about. */
 export const ALBUM = [
   'lion',
   'polarbear',
@@ -18,6 +18,13 @@ export const ALBUM = [
   'eiffel',
   'gate',
   'pyramids',
+  // From here on in the order the levels came.
+  'penguin',
+  'lemur',
+  'wall',
+  'kili',
+  'colosseum',
+  'machu',
 ] as const satisfies readonly (Animal | Landmark)[];
 
 export function albumShot(stage: number): Shot {

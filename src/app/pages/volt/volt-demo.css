@@ -83,6 +83,9 @@ app-volt-wiring {
   height: 50px;
   margin: 0 auto;
 }
+.card app-volt-plan {
+  height: 55px;
+}
 .card.gone {
   background: #e4e1ee;
   color: #56516f;

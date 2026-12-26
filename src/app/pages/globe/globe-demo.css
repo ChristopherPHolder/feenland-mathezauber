@@ -32,6 +32,13 @@ app-globe-scene {
   width: 400px;
   height: 216px;
 }
+.over {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 216px;
+  overflow: hidden;
+  --label: 13px;
+}
 .desk {
   position: absolute;
   inset: 216px 0 0;
@@ -59,6 +66,13 @@ app-globe-scene {
 .photo svg {
   display: block;
   width: 100%;
+}
+.photo .flag {
+  position: absolute;
+  top: 24px;
+  left: 34px;
+  width: 70px;
+  filter: drop-shadow(0 2px 3px #0005);
 }
 .photo p {
   margin: 0;

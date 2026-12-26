@@ -4,6 +4,7 @@ import { Bits } from '../../shared/bits/bits-art';
 import { FIGURES } from './globe-figures';
 import type { Place, Spot } from './globe-geo';
 import type { Goal, Subject, WithFlag, Zone } from './globe-places';
+import { LandArt } from './globe-shape';
 
 // ---- Flags ------------------------------------------------------------------------------------------------
 
@@ -412,16 +413,36 @@ const BORDER_BITS: readonly Bit[] = [
   line('#b97a2e', [0, -0.05], [0, -0.05], 0.5),
   line('#fffaf0', [0, -0.05], [0, -0.05], 0.24),
 ];
+/** The lines of an atlas; which field is meant only the words say. */
+const FIELD_BITS: readonly Bit[] = [
+  box('#d9f0fb', 0, 0, 1.9, 1.9, { r: 0.12 }),
+  box('#ffd05a', 0.31, -0.31, 0.6, 0.6),
+  ...[-0.31, 0.31].flatMap((at) => [
+    line('#2f7fae', [at - (at > 0 ? 0.3 : 0), -0.94], [at - (at > 0 ? 0.3 : 0), 0.94], 0.07),
+    line('#2f7fae', [-0.94, at - (at > 0 ? 0.3 : 0)], [0.94, at - (at > 0 ? 0.3 : 0)], 0.07),
+  ]),
+];
+/** Somebody is looked for, and it is not said who. */
+const WHO_BITS: readonly Bit[] = [
+  line('#8a5c34', [0.42, 0.42], [0.86, 0.86], 0.24),
+  ball('#46607f', -0.12, -0.12, 1.5, 1.5),
+  ball('#fffaf0', -0.12, -0.12, 1.16, 1.16),
+  line('#e2526e', [-0.36, -0.36], [-0.14, -0.52], 0.15),
+  line('#e2526e', [-0.14, -0.52], [0.1, -0.38], 0.15),
+  line('#e2526e', [0.1, -0.38], [-0.12, -0.08], 0.15),
+  line('#e2526e', [-0.12, 0.2], [-0.12, 0.2], 0.17),
+];
 /**
- * What stands on the card of an order. It never shows the shape of the land that is asked for: a
- * continent has a hill and a tree, a country a flag pole without a flag.
+ * What stands on the card of an order. It never shows the shape of the land that is asked for,
+ * unless that is the question: a continent has a hill and a tree, a country a flag pole without a
+ * flag.
  */
 @Component({
   selector: 'app-order-picture',
-  imports: [Bits, FigureArt, FlagArt, ZoneArt],
+  imports: [Bits, FigureArt, FlagArt, LandArt, ZoneArt],
   template: `
-    @let one = goal();
-    @switch (one.kind) {
+    @let one = shown();
+    @switch (one?.kind) {
       @case ('animal') {
         <svg [appFigure]="one.animal" />
       }
@@ -433,6 +454,12 @@ const BORDER_BITS: readonly Bit[] = [
       }
       @case ('zone') {
         <svg [appZone]="one.zone" />
+      }
+      @case ('shape') {
+        <svg [appLand]="one.land" />
+      }
+      @case ('case') {
+        <svg [appFigure]="'case'" />
       }
       @default {
         <svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><g [appBits]="bits()" /></svg>
@@ -458,8 +485,13 @@ const BORDER_BITS: readonly Bit[] = [
 })
 export class OrderPicture {
   readonly goal = input.required<Goal>();
+  /** Who is meant is still to be found out. */
+  readonly secret = input(false);
+  protected readonly shown = computed(() => (this.secret() ? null : this.goal()));
   protected readonly bits = computed((): readonly Bit[] => {
+    if (this.secret()) return WHO_BITS;
     const { kind } = this.goal();
+    if (kind === 'field') return FIELD_BITS;
     if (kind === 'ocean') return SEA_BITS;
     if (kind === 'continent') return LAND_BITS;
     if (kind === 'capital') return CITY_BITS;

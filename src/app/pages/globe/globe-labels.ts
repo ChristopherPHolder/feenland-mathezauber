@@ -2,7 +2,7 @@
 export interface Label {
   readonly key: string;
   readonly text: string;
-  readonly kind: 'name' | 'tip' | 'miss' | 'edge';
+  readonly kind: 'name' | 'tip' | 'miss' | 'edge' | 'goal' | 'grid' | 'ring';
   readonly x: number;
   readonly y: number;
   readonly turn: number | null;

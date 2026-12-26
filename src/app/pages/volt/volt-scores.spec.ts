@@ -8,12 +8,23 @@ describe('what The Dark Doll’s House keeps', () => {
   it('keeps the best round of every level, and its lamp', () => {
     const scores = TestBed.inject(VoltScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('volt-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('volt-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('volt-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('volt-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'volt-3': 140, 'volt-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.found()).toEqual(['volt-1', 'volt-3']);
+  });
+
+  it('keeps the lamps of a round from before the new levels came', () => {
+    localStorage.setItem(
+      'feenland.volt.v1',
+      JSON.stringify({ version: 1, best: { 'volt-14': 90 } }),
+    );
+    const scores = TestBed.inject(VoltScores);
+    expect(scores.finish('volt-20', 60)).toEqual({ best: true, first: true });
+    // In the order of the row.
+    expect(scores.found()).toEqual(['volt-20', 'volt-14']);
   });
 
   it('reads only what it can trust', () => {

@@ -83,6 +83,12 @@ export const ringsOf = (unit: Unit): readonly Ring[] =>
     .find((land) => land.unit === unit)!
     .rings.map(({ ring }) => ring);
 
+/** All of a continent, with the countries in it, or one country. */
+export const landOf = (one: Continent | Country): readonly Ring[] =>
+  lands()
+    .filter(({ unit }) => unit === one || (unit !== 'ru' && homeOf(unit) === one))
+    .flatMap(({ rings }) => rings.map(({ ring }) => ring));
+
 /** Everything there is to paint: which continent's colour, and the lines. */
 export const shapes = (): readonly {
   readonly continent: Continent | 'ru';

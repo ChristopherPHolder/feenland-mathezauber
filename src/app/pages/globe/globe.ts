@@ -37,22 +37,22 @@ import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
 import { ALBUM, albumShot } from './globe-album';
+import { hopperAt } from './globe-borders';
 import { FlagArt, type Shot, ShotArt } from './globe-art';
 import { GlobeDemo } from './globe-demo';
 import { GlobeOrder, GlobeStops } from './globe-desk';
 import {
-  EQUATOR,
   FLIES,
   type Flight,
   type GlobeFrame,
-  lineOver,
+  HOPS,
   PARKED,
   PARTY,
-  type Pin,
   pinTall,
   TOURS,
 } from './globe-frame';
 import {
+  CASE_STOPS,
   CLEAN_POINTS,
   DAY_POINTS,
   daySeconds,
@@ -60,8 +60,11 @@ import {
   flyTo,
   GLOBE_PACES,
   type GlobePace,
+  type HopPlay,
+  hopTo,
   isClean,
   isDone,
+  isHop,
   isStranded,
   isTour,
   land,
@@ -72,38 +75,44 @@ import {
   type Play,
   reaches,
   refill,
+  seeksStray,
+  showNeighbours,
   starsFor,
   startOf,
   type TourPlay,
+  waits,
 } from './globe-game';
-import { CONTINENTS, goFrom, onTheWay, type Place, type Spot, spotAt, wrap } from './globe-geo';
+import { goFrom, kmBetween, onTheWay, type Place, spotAt, wrap } from './globe-geo';
 import { Glide } from './globe-glide';
 import { GUIDE_KEY, GUIDED_PHOTOS, IDLE_GUIDE } from './globe-guide';
 import { TOTAL_STAGES } from './globe-levels';
 import {
+  answerText,
   atText,
   factText,
   globeText,
   type GlobeMessageKey,
-  goalText,
   missText,
   subjectName,
 } from './globe-messages';
-import { apart, type Label } from './globe-labels';
 import { GLOBE_MUSIC } from './globe-music';
-import { AREAS, COUNTRIES, say, SUBJECTS } from './globe-names';
+import { COUNTRIES, say, SUBJECTS } from './globe-names';
+import { labelsOver, linesOver, parcelsOf, pinsOf, placeName, riderOf } from './globe-over';
+import { GlobeLabels, GlobeLines } from './globe-overlay';
+import { GlobePass } from './globe-pass';
 import {
-  ANIMAL_HOME,
-  CONTINENT_AT,
-  type Goal,
+  fieldName,
+  fieldOf,
+  hasFlag,
   type Landmark,
   LANDMARK_AT,
+  residentAt,
   type Subject,
 } from './globe-places';
 import { GlobeScene } from './globe-scene';
 import { GlobeScores } from './globe-scores';
 import { GlobeSounds } from './globe-sounds';
-import { globeStage, globeStages, openRound, type Task } from './globe-stages';
+import { globeStage, globeStages, openRound, type OrderTask, type Task } from './globe-stages';
 import {
   drag,
   EUROPE_VIEW,
@@ -152,6 +161,7 @@ const STOP_TIME = 3;
 const SLOP = 7;
 /** Wrong tries until the travel guide opens by itself. */
 const ENOUGH = 3;
+const CASES_ENOUGH = 6;
 const FIRST_VIEW: View = { lat: 16, lon: 12 };
 
 let trips = 0;
@@ -164,7 +174,10 @@ let trips = 0;
     FlagArt,
     GameHeader,
     GlobeDemo,
+    GlobeLabels,
+    GlobeLines,
     GlobeOrder,
+    GlobePass,
     GlobeScene,
     GlobeStops,
     Icon,
@@ -203,15 +216,17 @@ export class AroundTheWorld {
   protected readonly stage = computed(
     () => globeStage(this.params()?.get('id')) ?? globeStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `globe-${this.position()}`);
-  protected readonly levelLinks = globeStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its photo go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => globeStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `globe-${this.number()}`);
+  protected readonly levelLinks = globeStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `globe-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `globe-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly round = linkedSignal<Round>(() => this.fresh());
   protected readonly started = linkedSignal<boolean>(() => {
@@ -249,7 +264,22 @@ export class AroundTheWorld {
   protected readonly play = computed(() => this.round().play);
   protected readonly order = computed(() => {
     const play = this.play();
-    return isTour(play) ? null : play;
+    return isTour(play) || isHop(play) ? null : play;
+  });
+  protected readonly hop = computed(() => {
+    const play = this.play();
+    return isHop(play) ? play : null;
+  });
+  /** Somebody has got lost, and it is not known yet who. */
+  protected readonly secret = computed(() => {
+    const order = this.order();
+    return !!order && seeksStray(order);
+  });
+  /** The travel guide: is it open, and what does it show? */
+  protected readonly guided = computed(() => {
+    const [order, hop] = [this.order(), this.hop()];
+    if (hop) return { open: hop.guide, label: this.t('guideNextLong') };
+    return order && { open: !!order.guide, label: this.t('guideLong') };
   });
   protected readonly tour = computed(() => {
     const play = this.play();
@@ -293,29 +323,20 @@ export class AroundTheWorld {
   protected readonly showsTrack = computed(() => this.timed() && this.round().phase !== 'party');
 
   /** Everybody who stands on the globe: the animals of the first level, or the stops of a tour. */
-  private readonly pins = computed<readonly Pin[]>(() => {
+  private readonly pins = computed(() => {
     const { play, found } = this.round();
-    if (isTour(play))
-      return play.task.stops.map((subject) => ({
-        subject,
-        at: LANDMARK_AT[subject],
-        done: play.done.includes(subject),
-      }));
-    return (this.stage().pins ?? []).map((subject) => ({
-      subject,
-      at: ANIMAL_HOME[subject].at,
-      done: found.includes(subject),
-    }));
+    return pinsOf(play, this.stage().pins, found);
   });
   protected readonly frame = computed<GlobeFrame>(() => {
-    const { number, phase, photos, shot, late } = this.round();
-    const { zoom, stage } = this.stage();
+    const { number, phase, photos, shot, late, play } = this.round();
+    const { zoom, stage, borders } = this.stage();
     return {
       game: number,
       zoom,
       view: this.view(),
-      lines: zoom === 'europe' ? 'europe' : stage === 10 ? 'big' : 'none',
-      pins: this.pins(),
+      lines: borders ? 'trip' : zoom === 'europe' ? 'europe' : stage === 10 ? 'big' : 'none',
+      pins: [...this.pins(), ...parcelsOf(play)],
+      rider: riderOf(play),
       flight: this.flight(),
       photos,
       hit: shot?.hit ?? false,
@@ -345,77 +366,21 @@ export class AroundTheWorld {
     });
   });
 
-  /** Names and question marks, written on the globe. */
   protected readonly labels = computed(() => {
     const { play, phase } = this.round();
-    const locale = this.i.locale();
-    const { names } = this.stage();
-    if (isTour(play) || phase === 'party') return [];
-    const all: { key: string; at: Place; text: string; kind: 'name' | 'tip' | 'miss' }[] = [];
-    const add = (at: Place, text: string, kind: 'name' | 'tip' | 'miss') => {
-      const known = all.findIndex((one) => one.text === text && text !== '?');
-      if (known < 0) all.push({ key: `${kind} ${at.lat} ${at.lon}`, at, text, kind });
-      else if (kind === 'tip') all[known] = { ...all[known]!, kind };
-    };
-    if (names)
-      for (const one of CONTINENTS) add(CONTINENT_AT[one], say(AREAS[one].name, locale), 'name');
-    if (phase !== 'photo' || !isDone(play))
-      for (const { place, spot, hit } of play.landings)
-        if (!hit && play.task.goal.kind !== 'zone')
-          add(place, this.nameOf(spot, play.task.goal), 'miss');
-    for (const { at, name } of (phase === 'seek' && play.guide) || [])
-      add(
-        at,
-        !name
-          ? '?'
-          : say(
-              name.kind === 'area' ? AREAS[name.area].name : COUNTRIES[name.country].name,
-              locale,
-            ),
-        'tip',
-      );
-    const layout = this.layout();
-    const { width, height } = this.size();
-    const labels = all.flatMap(({ key, at, text, kind }): Label[] => {
-      const { x, y, front } = show(at, this.view(), layout);
-      if (front > 0.1)
-        return [{ key, text, kind, x, y, turn: null, fade: Math.min(1, (front - 0.1) * 6) }];
-      if (kind !== 'tip') return [];
-      // Round the corner: an arrow at the edge says which way to turn.
-      const way = Math.atan2(y - layout.cy, x - layout.cx);
-      const edge = layout.r * 0.9;
-      return [
-        {
-          key,
-          text: '',
-          kind: 'edge',
-          x: layout.cx + Math.cos(way) * edge,
-          y: layout.cy + Math.sin(way) * edge,
-          turn: way,
-          fade: 1,
-        },
-      ];
-    });
-    return apart(labels, Math.min(width, height));
+    const { names, grid } = this.stage();
+    const format = (km: number) => this.i.format(km);
+    const rules = { locale: this.i.locale(), format, phase, names, grid };
+    return labelsOver(play, rules, this.view(), this.layout());
   });
-  /** The equator of the second level, and how far the gas of a tour reaches. */
   protected readonly lines = computed(() => {
-    const { phase, play } = this.round();
-    const [view, at] = [this.view(), this.layout()];
-    const equator = this.position() === 2 ? lineOver(EQUATOR, view, at) : null;
-    let reach: string | null = null;
-    if (isTour(play) && phase === 'seek' && play.gas < 19_000)
-      reach = lineOver(
-        Array.from({ length: 121 }, (_, n) => goFrom(play.at, n * 3, play.gas)),
-        view,
-        at,
-      );
-    return { equator, reach };
+    const { play, phase } = this.round();
+    return linesOver(play, phase, this.stage().grid, this.view(), this.layout());
   });
   protected readonly showsHand = computed(
     () =>
       this.learning() &&
-      !this.tour() &&
+      !!this.order() &&
       !this.turned() &&
       this.round().phase === 'seek' &&
       !this.order()?.guide &&
@@ -428,7 +393,7 @@ export class AroundTheWorld {
       !play.guide &&
       !this.locked() &&
       !this.coachOpen() &&
-      (this.idle() || play.landings.length > 1)
+      (this.idle() || play.landings.length > (this.stage().cases ? CASE_STOPS : 1))
     );
   });
 
@@ -499,18 +464,6 @@ export class AroundTheWorld {
   protected tipKey(stage: number) {
     return `tip${stage}` as GlobeMessageKey;
   }
-  /** What a place is called: the country where countries are asked for, else the land or the sea. */
-  private nameOf(spot: Spot, goal?: Goal): string {
-    const locale = this.i.locale();
-    const lands =
-      !goal ||
-      goal.kind === 'country' ||
-      goal.kind === 'capital' ||
-      goal.kind === 'flag' ||
-      goal.kind === 'landmark';
-    if (lands && spot.country) return say(COUNTRIES[spot.country].name, locale);
-    return say(AREAS[spot.water ?? spot.continents[0]!].name, locale);
-  }
   protected readonly paceOptions = computed(() => {
     const [task] = this.round().tasks;
     return GLOBE_PACES.map(({ id, label }) => ({
@@ -519,7 +472,7 @@ export class AroundTheWorld {
       detail:
         id === 'off'
           ? this.t('paceUnlimited')
-          : this.t(task!.kind === 'tour' ? 'paceTour' : 'paceSeconds', {
+          : this.t(task!.kind === 'order' ? 'paceSeconds' : 'paceTour', {
               n: daySeconds(id, task!),
             }),
     }));
@@ -632,26 +585,35 @@ export class AroundTheWorld {
 
   /** A tap on the globe, or beside it. */
   private tapAt(place: Place | null) {
-    const play = this.order();
+    const { play } = this.round();
     if (this.locked()) return;
     this.armIdle();
-    if (!place || !play) {
-      this.sounds.play('knock');
-      this.patch({ said: place ? null : 'sky' });
-      return;
-    }
-    this.launch(play, place);
+    if (!place || isTour(play)) return this.knock(place ? null : 'sky');
+    if (isHop(play)) return this.cross(play, place);
+    if (!seeksStray(play)) return this.launch(play, place);
+    // With the keys one lands beside an animal, not on it.
+    const near = this.pins()
+      .map(({ subject, at }) => ({ subject, at, km: kmBetween(at, place) }))
+      .sort((a, b) => a.km - b.km)[0];
+    if (near && near.km < 900) return this.launch(play, near.at, near.subject);
+    this.knock('tapSomebody');
+  }
+  private knock(said: GlobeMessageKey | null) {
+    this.sounds.play('knock');
+    this.patch({ said });
   }
   /** A tap on somebody who stands on the globe. */
   protected tapPin(subject: Subject) {
     const { play } = this.round();
     if (this.locked()) return;
     if (isTour(play)) return this.travel(subject as Landmark);
+    if (isHop(play)) return;
     const pin = this.pins().find((one) => one.subject === subject)!;
     this.launch(play, pin.at, subject);
   }
   private launch(play: OrderPlay, tap: Place, seen?: Subject) {
     const next = land(play, tap, this.stage().zoom === 'europe', seen);
+    if (next.aboard && !play.aboard) return this.takeAlong(next);
     const landing = next.landings.at(-1)!;
     this.turning.stop();
     this.day.hold('photo');
@@ -662,6 +624,29 @@ export class AroundTheWorld {
     if (front < 0.3) this.turnTo(onTheWay(this.view(), landing.place, 0.5), FLIES);
     this.glideTo({ from: null, to: landing.place, share: 1 }, FLIES);
     this.later(this.calm() ? 0.3 : FLIES + 0.1, () => this.arrive(next, landing));
+  }
+  /** Whoever has got lost climbs into the basket, and Ria waits beside the globe again. */
+  private takeAlong(next: OrderPlay) {
+    this.turning.stop();
+    this.day.hold('photo');
+    this.sounds.play('fly', 1);
+    this.patch({ phase: 'fly', said: null });
+    this.glideTo({ from: null, to: next.at, share: 1 }, FLIES);
+    this.later(this.calm() ? 0.3 : FLIES + 0.1, () => {
+      this.sounds.play('hello', 3);
+      this.showBanner('aboardBanner');
+      this.patch({ play: next, phase: 'seek' });
+      this.flyBack(next.at);
+      this.day.release('photo');
+      this.armIdle();
+      this.focusGlobe();
+    });
+  }
+  /** Back into the sky beside the globe. */
+  private flyBack(from: Place) {
+    this.flying.start(this.calm() ? 0 : 0.7, (share) =>
+      this.flight.set(share < 1 ? { from: null, to: from, share: 1 - share } : PARKED),
+    );
   }
   private glideTo({ from, to }: Flight, seconds: number) {
     this.flying.start(this.calm() ? 0 : seconds, (share) => this.flight.set({ from, to, share }));
@@ -674,12 +659,10 @@ export class AroundTheWorld {
     this.sounds.play('click');
     this.sounds.play(hit ? 'fits' : 'other', 0, 0.1);
     const name = !hit
-      ? this.nameOf(spot)
-      : goal.kind === 'flag'
-        ? say(COUNTRIES[goal.country].name, locale)
-        : goal.kind === 'riddle'
-          ? this.nameOf({ ...spot, country: null })
-          : goalText(locale, goal);
+      ? placeName(locale, spot)
+      : goal.kind === 'riddle'
+        ? placeName(locale, { ...spot, country: null })
+        : answerText(locale, goal);
     this.patch({
       play,
       phase: 'photo',
@@ -697,17 +680,15 @@ export class AroundTheWorld {
     const { phase, play } = this.round();
     if (phase !== 'photo') return;
     if (isDone(play)) return this.goOn();
-    if (isTour(play)) return this.nextLeg(play);
+    if (isTour(play) || isHop(play)) return this.nextLeg(play);
     clearTimeout(this.stepTimer);
     const last = play.landings.at(-1)!;
-    const enough = play.landings.length >= ENOUGH && !play.guide;
+    const enough =
+      play.landings.length >= (this.stage().cases ? CASES_ENOUGH : ENOUGH) && !play.guide;
     this.patch({ phase: 'seek', shot: null, play: enough ? openGuide(play) : play });
     if (enough) this.showTips();
     this.day.release('photo');
-    // Back into the sky beside the globe.
-    this.flying.start(this.calm() ? 0 : 0.7, (share) =>
-      this.flight.set(share < 1 ? { from: null, to: last.place, share: 1 - share } : PARKED),
-    );
+    this.flyBack(last.place);
     this.armIdle();
     this.focusGlobe();
   }
@@ -720,6 +701,12 @@ export class AroundTheWorld {
       this.sounds.play('empty');
       this.patch({ said: 'tooFar' });
       this.turnTo(viewOf(LANDMARK_AT[to], 'world'), 0.7);
+      return;
+    }
+    if (waits(play, to)) {
+      this.sounds.play('knock');
+      this.patch({ said: 'fetchFirst' });
+      this.turnTo(viewOf(LANDMARK_AT[play.task.parcel!.from], 'world'), 0.7);
       return;
     }
     const next = flyTo(play, to);
@@ -741,16 +728,49 @@ export class AroundTheWorld {
       this.sounds.play('fits', 0, 0.1);
       this.patch({ play: next, phase: 'photo', photos: photos + 1, km: km + next.km, shot });
       if (isDone(next)) return this.finishTask();
-      this.showBanner('hitBanner');
+      this.showBanner(to === next.task.parcel?.from ? 'parcelBanner' : 'hitBanner');
       this.later(STOP_TIME, () => this.nextLeg(next));
+    });
+  }
+  /** From one country over the border into the next. */
+  private cross(play: HopPlay, tap: Place) {
+    const from = play.path.at(-1)!;
+    const to = hopperAt(from, tap);
+    if (!to) return this.knock('whiteLine');
+    if (to === from) return this.knock('hereAlready');
+    const next = hopTo(play, to);
+    if (next === play) return this.knock('notNextDoor');
+    this.day.hold('photo');
+    this.sounds.play('fly', 0);
+    this.patch({ phase: 'fly', said: null });
+    this.goAlong(play.at, next.at, () => {
+      const { photos, km } = this.round();
+      this.sounds.play('click');
+      this.patch({ play: next, km: km + next.km });
+      if (!isDone(next)) return this.nextLeg(next);
+      const spot = spotAt(next.at);
+      const flag = hasFlag(to) ? to : null;
+      const subject = flag ? null : residentAt(next.at, spot);
+      const name = say(COUNTRIES[to].name, this.i.locale());
+      this.sounds.play('fits', 0, 0.1);
+      this.patch({
+        phase: 'photo',
+        photos: photos + 1,
+        shot: { place: next.at, spot, subject, flag, hit: true, name },
+      });
+      this.finishTask();
     });
   }
   /** The balloon goes from one stop to the next, and the globe turns under it. */
   private goAlong(from: Place, to: Place, then: () => void) {
     const start = this.view();
+    const { zoom } = this.stage();
+    const seconds = zoom === 'europe' ? HOPS : TOURS;
     this.turning.stop();
-    this.flying.start(this.calm() ? 0 : TOURS, (share) => {
+    this.flying.start(this.calm() ? 0 : seconds, (share) => {
       this.flight.set({ from, to, share });
+      // Close up all of the way is in the picture.
+      if (zoom === 'europe') return;
       const under = holdView(onTheWay(from, to, share), 'world');
       // It is caught up with in the first third of the way.
       const near = Math.min(1, share * 3);
@@ -759,26 +779,27 @@ export class AroundTheWorld {
         lon: wrap(start.lon + wrap(under.lon - start.lon) * near),
       });
     });
-    this.later(this.calm() ? 0.3 : TOURS + 0.1, then);
+    this.later(this.calm() ? 0.3 : seconds + 0.1, then);
   }
-  private nextLeg(play: TourPlay) {
+  private nextLeg(play: TourPlay | HopPlay) {
     clearTimeout(this.stepTimer);
     this.flight.set({ from: play.at, to: play.at, share: 1 });
     if (!isStranded(play)) {
-      this.patch({ phase: 'seek', shot: null, said: 'nextStop' });
+      this.patch({ phase: 'seek', shot: null, said: isTour(play) ? 'nextStop' : 'nextBorder' });
       this.day.release('photo');
       this.armIdle();
-      return this.focus('app-globe-stops button');
+      return isTour(play) ? this.focus('app-globe-stops button') : this.focusGlobe();
     }
-    // Nothing that is left can be reached: back to the start, with a full tank.
-    this.patch({ phase: 'fly', shot: null, said: 'stranded' });
+    // Nothing that is left can be reached: back to the start, with a full tank or a new pass.
+    this.patch({ phase: 'fly', shot: null, said: isTour(play) ? 'stranded' : 'passFull' });
     this.sounds.play('empty');
-    this.later(1.6, () => {
-      this.showBanner('gasBanner');
+    this.later(isTour(play) ? 1.6 : 2.6, () => {
+      const again = refill(play);
+      this.showBanner(isTour(play) ? 'gasBanner' : 'passBanner');
       this.sounds.play('fill', 0, 0.6);
-      this.goAlong(play.at, play.task.from, () => {
-        this.patch({ play: refill(play), phase: 'seek' });
-        this.flight.set({ from: play.task.from, to: play.task.from, share: 1 });
+      this.goAlong(play.at, again.at, () => {
+        this.patch({ play: again, phase: 'seek' });
+        this.flight.set({ from: again.at, to: again.at, share: 1 });
         this.day.release('photo');
         this.armIdle();
       });
@@ -787,11 +808,11 @@ export class AroundTheWorld {
 
   /** The travel guide marks three places; one of them is right. */
   protected openGuide() {
-    const play = this.order();
-    if (!play || this.locked() || play.guide) return;
+    const { play } = this.round();
+    if (isTour(play) || this.locked() || play.guide) return;
     this.sounds.play('guide');
-    this.patch({ play: openGuide(play), said: null });
-    this.showTips();
+    this.patch({ play: isHop(play) ? showNeighbours(play) : openGuide(play), said: null });
+    if (!isHop(play)) this.showTips();
     this.armIdle();
   }
   /** Turns the globe until at least one of the marks is in sight; close up, until all are. */
@@ -827,7 +848,7 @@ export class AroundTheWorld {
     this.day.release('photo');
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    this.showBanner(isTour(play) ? 'tourBanner' : 'hitBanner');
+    this.showBanner(isTour(play) ? 'tourBanner' : isHop(play) ? 'capThere' : 'hitBanner');
     this.sounds.play('done', round.at, 0.55);
     this.patch({
       clean: [...round.clean, clean],
@@ -852,10 +873,9 @@ export class AroundTheWorld {
     if (at + 1 >= tasks.length) return this.party();
     const next = tasks[at + 1]!;
     this.patch({ at: at + 1, ...this.taskOf(next) });
-    if (next.kind === 'tour') {
-      this.flight.set({ from: next.from, to: next.from, share: 1 });
-      this.turnTo(viewOf(next.from, 'world'), 0.9);
-    } else {
+    if (next.kind === 'tour') this.turnTo(viewOf(next.from, 'world'), 0.9);
+    else if (next.kind === 'order') {
+      if (next.goal.kind === 'case') this.turnTo(viewOf(next.goal.from, 'world'), 0.9);
       const { to } = this.flight();
       this.flying.start(this.calm() || !to ? 0 : 0.7, (share) =>
         this.flight.set(share < 1 ? { from: null, to, share: 1 - share } : PARKED),
@@ -900,7 +920,7 @@ export class AroundTheWorld {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newPhoto.set(result.first);
     // The winner's fanfare by stars, then the new best and the new photo.
@@ -948,8 +968,11 @@ export class AroundTheWorld {
   }
   /** What lies under the mark in the middle, for somebody who cannot see it. */
   protected readonly under = computed(() =>
-    this.usesKeys() && this.round().phase === 'seek' && this.order()
-      ? this.t('youAre', { at: atText(this.i.locale(), { spot: spotAt(this.view()) }) })
+    this.usesKeys() && this.round().phase === 'seek' && !this.tour()
+      ? this.t('youAre', { at: atText(this.i.locale(), { spot: spotAt(this.view()) }) }) +
+        (this.stage().grid === 'fields'
+          ? ` ${this.t('fieldHere', { f: fieldName(fieldOf(this.view())) })}`
+          : '')
       : '',
   );
 
@@ -959,19 +982,27 @@ export class AroundTheWorld {
     const { phase, play, said, shot } = this.round();
     const locale = this.i.locale();
     if (phase === 'party') return this.t('statusParty');
-    if (said) return this.t(said);
+    const parcel = isTour(play) && play.task.parcel;
+    if (said) return this.t(said, parcel ? { name: subjectName(locale, parcel.from) } : {});
     if (phase === 'fly') return this.t('onTheWay');
+    if (isHop(play)) {
+      const { to } = play.task;
+      if (phase === 'photo') return factText(locale, { kind: 'country', country: to });
+      if (play.guide) return this.t('guideNext');
+      return this.t('ask.trip');
+    }
     if (isTour(play)) {
       if (phase === 'photo' && shot?.subject)
         return factText(locale, { kind: 'landmark', landmark: shot.subject as Landmark });
-      return this.t('ask.tour');
+      return this.t(parcel ? 'ask.parcel' : 'ask.tour');
     }
     const { goal } = play.task;
     const last = play.landings.at(-1);
     if (last?.hit) return factText(locale, goal);
     if (phase === 'seek' && play.guide)
       return this.t(play.guide.some(({ name }) => name) ? 'guideNames' : 'guideMarks');
-    if (last) return missText(locale, last, (km) => this.i.format(km));
+    if (last) return missText(locale, play, (km) => this.i.format(km));
+    if (play.task.stray) return this.t(play.aboard ? 'ask.home' : 'ask.stray');
     return this.t(this.stage().pins ? 'ask.pins' : `ask.${goal.kind}`);
   });
 
@@ -980,11 +1011,14 @@ export class AroundTheWorld {
   protected readonly result = computed(() => {
     const { clean, tasks, km } = this.round();
     const stars = this.stars();
+    const { tours, borders, cases } = this.stage();
+    const trips = tours || borders || cases;
     return {
+      tile: (tours ? 'tileCleanTour' : borders ? 'tileCleanTrip' : 'tileClean') as GlobeMessageKey,
       clean: `${clean.filter(Boolean).length}/${tasks.length}`,
       km: this.i.format(Math.round(km / 100) * 100),
       title: (stars < 3 ? 'allDone' : 'perfectRound') as GlobeMessageKey,
-      help: (['oneStar', 'twoStars', 'threeStars'] as const)[stars - 1]!,
+      help: (['oneStar', trips ? 'twoStarsTrip' : 'twoStars', 'threeStars'] as const)[stars - 1]!,
     };
   });
   protected shotOf(stage: number) {
@@ -999,10 +1033,10 @@ export class AroundTheWorld {
   /** The photo of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return globeStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.photoName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return this.levelLinks.map(({ stage, position }) => {
+      const mine = found.includes(`globe-${stage}`);
+      const values = { n: position, name: this.photoName(stage) };
+      return { stage, position, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
     });
   });
   /** The photo of the album that is telling something. */
@@ -1020,14 +1054,16 @@ export class AroundTheWorld {
   private firstView(zoom: 'world' | 'europe'): View {
     if (zoom === 'europe') return EUROPE_VIEW;
     const { play } = untracked(this.round);
-    return isTour(play) ? holdView(play.at, 'world') : FIRST_VIEW;
+    if (isTour(play)) return holdView(play.at, 'world');
+    const { goal } = play.task as OrderTask;
+    return goal.kind === 'case' ? holdView(goal.from, 'world') : FIRST_VIEW;
   }
   private beginTask() {
     this.idle.set(false);
     clearTimeout(this.idleTimer);
     this.day.stop();
     const { play } = this.round();
-    if (isTour(play)) this.flight.set({ from: play.at, to: play.at, share: 1 });
+    if (isTour(play) || isHop(play)) this.flight.set({ from: play.at, to: play.at, share: 1 });
     this.day.start(this.timed() ? daySeconds(this.pace(), play.task) : 0);
     this.armIdle();
     if (isTour(play)) this.focus('app-globe-stops button');

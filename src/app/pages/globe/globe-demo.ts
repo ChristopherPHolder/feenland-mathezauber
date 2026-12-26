@@ -15,25 +15,56 @@ import { FilmCaption, FilmControls } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
-import { type Shot, ShotArt } from './globe-art';
+import { FlagArt, type Shot, ShotArt } from './globe-art';
 import { GlobeOrder, GlobeStops } from './globe-desk';
 import { type Flight, type GlobeFrame, PARKED } from './globe-frame';
 import {
   flyTo,
+  type HopPlay,
+  hopTo,
+  isHop,
   isTour,
   land,
   type OrderPlay,
   type Play,
+  seeksStray,
   startOf,
   type TourPlay,
 } from './globe-game';
-import { type Place, spotAt, wrap } from './globe-geo';
+import { goFrom, kmBetween, type Place, spotAt, wrap } from './globe-geo';
 import { Glide } from './globe-glide';
-import { globeText, type GlobeMessageKey, goalText, subjectName } from './globe-messages';
-import { ANIMAL_HOME, type Landmark, LANDMARK_AT } from './globe-places';
+import { answerText, globeText, type GlobeMessageKey, subjectName } from './globe-messages';
+import { COUNTRIES, say } from './globe-names';
+import {
+  labelsOver,
+  letterAt,
+  linesOver,
+  numberAt,
+  parcelsOf,
+  pinsOf,
+  riderOf,
+} from './globe-over';
+import { GlobeLabels, GlobeLines } from './globe-overlay';
+import { GlobePass } from './globe-pass';
+import {
+  ANIMAL_HOME,
+  COUNTRY_AT,
+  fieldOf,
+  type Goal,
+  type Landmark,
+  LANDMARK_AT,
+  STRAYS,
+} from './globe-places';
 import { GlobeScene } from './globe-scene';
-import { type GlobeFilm, STANDING, type Task, tripKm } from './globe-stages';
-import { globeLayout, holdView, show, type View } from './globe-view';
+import {
+  type GlobeFilm,
+  type OrderTask,
+  STANDING,
+  type Task,
+  type TourTask,
+  tripKm,
+} from './globe-stages';
+import { EUROPE_VIEW, globeLayout, holdView, show, type View, type Zoom } from './globe-view';
 
 /** One picture of a film. */
 export interface DemoStep {
@@ -56,6 +87,25 @@ const TASKS: Readonly<Record<GlobeFilm, Task>> = {
   pins: { kind: 'order', goal: { kind: 'animal', animal: 'lion' } },
   land: { kind: 'order', goal: { kind: 'country', country: 'br' } },
   look: { kind: 'order', goal: { kind: 'animal', animal: 'lion' } },
+  lost: {
+    kind: 'order',
+    goal: { kind: 'animal', animal: 'penguin' },
+    stray: { at: STRAYS[0].at, others: ['lion', 'llama', 'panda', 'whale'] },
+  },
+  shape: { kind: 'order', goal: { kind: 'shape', land: 'sa' } },
+  field: { kind: 'order', goal: { kind: 'field', subject: 'taj' } },
+  beep: {
+    kind: 'order',
+    goal: { kind: 'case', at: { lat: 26, lon: 29 }, from: { lat: -2, lon: 22 } },
+  },
+  trip: { kind: 'hop', from: 'es', to: 'de', stamps: 2 },
+  parcel: {
+    kind: 'tour',
+    from: LANDMARK_AT.gate,
+    stops: ['pyramids', 'wall', 'taj'],
+    gas: Math.ceil((tripKm(LANDMARK_AT.gate, ['taj', 'pyramids', 'wall']) * 1.05) / 100) * 100,
+    parcel: { from: 'taj', to: 'pyramids' },
+  },
   tour: {
     kind: 'tour',
     from: LANDMARK_AT.colosseum,
@@ -86,7 +136,90 @@ export function demoSteps(film: GlobeFilm): readonly DemoStep[] {
     play = next;
     add(click, ms, { shot: { ...landing, name: landing.hit ? 'goal' : 'place' } });
   };
+  /** From stop to stop; a caption for every leg. */
+  const tours = (from: Place, stops: readonly Landmark[], captions: readonly GlobeMessageKey[]) => {
+    for (const [n, stop] of stops.entries()) {
+      const caption = captions[n]!;
+      const before = (play as TourPlay).at;
+      const next = flyTo(play as TourPlay, stop);
+      add(caption, caption === captions[n - 1] ? 800 : 1500, { finger: { stop } });
+      view = holdView(next.at, 'world');
+      flight = { from: before, to: next.at, share: 1 };
+      add(caption, 1400, { flies: true });
+      play = next;
+      const [subject, flag, name] = [stop, null, 'goal'] as const;
+      const shot = { place: next.at, spot: spotAt(next.at), subject, flag, name };
+      add(caption, n === stops.length - 1 ? 2600 : 900, { shot });
+    }
+  };
   switch (film) {
+    case 'lost': {
+      const { stray } = TASKS.lost as OrderTask;
+      view = { lat: 12, lon: 8 };
+      add('capLost', 2000);
+      add('capPick', 1500, { finger: { place: stray!.at } });
+      flight = { from: null, to: stray!.at, share: 1 };
+      add('capPick', 1200, { flies: true });
+      play = land(play as OrderPlay, stray!.at, false, 'penguin');
+      flight = PARKED;
+      turn('capHome', { lat: -58, lon: 10 });
+      lands('capHome', ANIMAL_HOME.penguin.at, 'capGot', 2800);
+      break;
+    }
+    case 'shape':
+      view = { lat: 6, lon: 24 };
+      add('capShape', 2200);
+      turn('capTurn', { lat: -14, lon: -52 });
+      lands('capSame', { lat: -11, lon: -56 }, 'capGot', 2800);
+      break;
+    case 'field': {
+      view = { lat: 16, lon: 62 };
+      const at = LANDMARK_AT.taj;
+      const { column, row } = fieldOf(at);
+      add('capWanted', 1700);
+      add('capLetter', 2000, { finger: { place: letterAt(column, view) } });
+      add('capNumber', 2000, { finger: { place: numberAt(row, view) } });
+      lands('capField', { lat: 16, lon: 74 }, 'capGot', 2800);
+      break;
+    }
+    case 'beep': {
+      const { at, from } = (TASKS.beep as OrderTask).goal as Extract<Goal, { kind: 'case' }>;
+      view = { lat: 13, lon: 26 };
+      add('capRing', 2600);
+      const stop = goFrom(from, 62, kmBetween(from, at));
+      add('capListen', 1300, { finger: { place: stop } });
+      flight = { from: null, to: stop, share: 1 };
+      add('capListen', 1100, { flies: true });
+      play = land(play as OrderPlay, stop, false);
+      add('capCross', 2300);
+      flight = PARKED;
+      lands('capCross', at, 'capFound', 2800);
+      break;
+    }
+    case 'trip':
+      view = EUROPE_VIEW;
+      flight = { from: COUNTRY_AT.es, to: COUNTRY_AT.es, share: 1 };
+      add('capGoal', 2200);
+      for (const to of ['fr', 'de'] as const) {
+        const next = hopTo(play as HopPlay, to);
+        add('capNext', 1300, { finger: { place: next.at } });
+        flight = { from: play.at, to: next.at, share: 1 };
+        add('capNext', 1000, { flies: true });
+        play = next;
+        if (to === 'fr') add('capStamp', 2000);
+      }
+      add('capThere', 2800, {
+        shot: { place: play.at, spot: spotAt(play.at), subject: null, flag: 'de', name: 'place' },
+      });
+      break;
+    case 'parcel': {
+      const { from } = TASKS.parcel as TourTask;
+      view = holdView(from, 'world');
+      flight = { from, to: from, share: 1 };
+      add('capFetch', 1600);
+      tours(from, ['taj', 'pyramids', 'wall'], ['capFetch', 'capBring', 'capLast']);
+      break;
+    }
     case 'pins':
       add('capWanted', 2000);
       turn('capTurn', { lat: 8, lon: 30 });
@@ -106,28 +239,11 @@ export function demoSteps(film: GlobeFilm): readonly DemoStep[] {
       lands('capAgain', { lat: -4, lon: 33 }, 'capGot', 2800);
       break;
     case 'tour': {
-      const { from } = TASKS.tour as Extract<Task, { kind: 'tour' }>;
+      const { from } = TASKS.tour as TourTask;
       view = holdView(from, 'world');
       flight = { from, to: from, share: 1 };
       add('capThree', 2300);
-      for (const [n, stop] of TRIP.entries()) {
-        const caption = n ? 'capRest' : 'capNear';
-        const before = (play as TourPlay).at;
-        const next = flyTo(play as TourPlay, stop);
-        add(caption, n ? 800 : 1500, { finger: { stop } });
-        view = holdView(next.at, 'world');
-        flight = { from: before, to: next.at, share: 1 };
-        add(caption, 1400, { flies: true });
-        play = next;
-        const shot = {
-          place: next.at,
-          spot: spotAt(next.at),
-          subject: stop,
-          flag: null,
-          name: 'goal',
-        } as const;
-        add(caption, n === 2 ? 2600 : 900, { shot });
-      }
+      tours(from, TRIP, ['capNear', 'capRest', 'capRest']);
     }
   }
   return steps;
@@ -138,25 +254,18 @@ export const STAGE = { width: 400, height: 300 } as const;
 /** The globe takes the upper part, the card or the stops the lower one. */
 export const SCENE_HIGH = 216;
 
+const zoomOf = (play: Play): Zoom => (isHop(play) ? 'europe' : 'world');
 export function demoFrame(step: DemoStep, view: View, share: number): GlobeFrame {
   const { play, flight, flies, shot } = step;
-  const task = play.task;
-  const pins =
-    task.kind === 'tour'
-      ? task.stops.map((subject) => ({
-          subject,
-          at: LANDMARK_AT[subject],
-          done: (play as TourPlay).done.includes(subject),
-        }))
-      : task.goal.kind === 'animal' && step.caption !== 'capWrong'
-        ? STANDING.map((subject) => ({ subject, at: ANIMAL_HOME[subject].at, done: false }))
-        : [];
+  const plain = play.task.kind === 'order' && play.task.goal.kind === 'animal';
+  const pins = pinsOf(play, plain && step.caption !== 'capWrong' ? STANDING : []);
   return {
     game: 5,
-    zoom: 'world',
+    zoom: zoomOf(play),
     view,
-    lines: 'none',
-    pins,
+    lines: isHop(play) ? 'trip' : 'none',
+    pins: [...pins, ...parcelsOf(play)],
+    rider: riderOf(play),
     flight: flies ? { ...flight, share } : flight,
     photos: 0,
     hit: !!shot,
@@ -170,6 +279,12 @@ const SUMMARY: Readonly<Record<GlobeFilm, GlobeMessageKey>> = {
   land: 'summaryLand',
   look: 'summaryLook',
   tour: 'summaryTour',
+  lost: 'summaryLost',
+  shape: 'summaryShape',
+  field: 'summaryField',
+  beep: 'summaryBeep',
+  trip: 'summaryTrip',
+  parcel: 'summaryParcel',
 };
 
 /**
@@ -180,22 +295,42 @@ const SUMMARY: Readonly<Record<GlobeFilm, GlobeMessageKey>> = {
  */
 @Component({
   selector: 'app-globe-demo',
-  imports: [FilmCaption, FilmControls, GlobeOrder, GlobeScene, GlobeStops, ShotArt],
+  imports: [
+    FilmCaption,
+    FilmControls,
+    FlagArt,
+    GlobeLabels,
+    GlobeLines,
+    GlobeOrder,
+    GlobePass,
+    GlobeScene,
+    GlobeStops,
+    ShotArt,
+  ],
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" inert [style.--k]="scale()">
         <app-globe-scene [frame]="frame()" [width]="stage.width" [height]="sceneHigh" />
+        <div class="over">
+          <app-globe-lines [lines]="lines()" />
+          <app-globe-labels [labels]="labels()" />
+        </div>
         @if (step().shot; as shot) {
           <div class="photo">
             <svg [appShot]="shot" />
+            @if (shot.flag; as flag) {
+              <svg class="flag" [appFlag]="flag" />
+            }
             <p>{{ shotName() }}</p>
           </div>
         }
         <div class="desk">
           @if (tour(); as play) {
-            <app-globe-stops [play]="play" />
+            <app-globe-stops class="is-tiny" [play]="play" />
+          } @else if (hop(); as play) {
+            <app-globe-pass [play]="play" />
           } @else {
-            <app-globe-order [goal]="goal()!" />
+            <app-globe-order [goal]="goal()!" [secret]="secret()" />
           }
         </div>
         <svg class="finger" viewBox="0 0 28 37" [style.translate]="finger()">
@@ -275,17 +410,47 @@ export class GlobeDemo {
     const { play } = this.step();
     return isTour(play) ? play : null;
   });
-  protected readonly goal = computed(() => {
+  protected readonly hop = computed(() => {
     const { play } = this.step();
-    return isTour(play) ? null : play.task.goal;
+    return isHop(play) ? play : null;
+  });
+  private readonly order = computed(() => {
+    const { play } = this.step();
+    return isTour(play) || isHop(play) ? null : play;
+  });
+  protected readonly goal = computed(() => this.order()?.task.goal);
+  protected readonly secret = computed(() => {
+    const order = this.order();
+    return !!order && seeksStray(order);
+  });
+  private readonly layout = computed(() =>
+    globeLayout(STAGE.width, SCENE_HIGH, { zoom: zoomOf(this.step().play) }),
+  );
+  private readonly grid = computed(() =>
+    this.goal()?.kind === 'field' ? ('fields' as const) : undefined,
+  );
+  protected readonly lines = computed(() =>
+    // How far the gas reaches is too much for such a small picture: the tank shows it as well.
+    ({
+      ...linesOver(this.step().play, 'seek', this.grid(), this.view(), this.layout()),
+      reach: null,
+    }),
+  );
+  protected readonly labels = computed(() => {
+    const { play, shot } = this.step();
+    const format = (km: number) => this.i.format(km);
+    const phase = shot ? 'photo' : 'seek';
+    const rules = { locale: this.i.locale(), format, phase, grid: this.grid() } as const;
+    return labelsOver(play, rules, this.view(), this.layout());
   });
   protected readonly shotName = computed(() => {
     const { shot, play } = this.step();
     const locale = this.i.locale();
     if (!shot) return '';
+    if (isHop(play)) return say(COUNTRIES[play.task.to].name, locale);
     return isTour(play) || shot.name === 'place'
       ? subjectName(locale, shot.subject!)
-      : goalText(locale, play.task.goal);
+      : answerText(locale, play.task.goal);
   });
   protected readonly finger = computed(() => {
     const { finger, play } = this.step();
@@ -301,8 +466,7 @@ export class GlobeDemo {
       const n = isTour(play) ? play.task.stops.indexOf(finger.stop) : 0;
       return place(70 + n * 131, SCENE_HIGH + 48);
     }
-    const at = globeLayout(STAGE.width, SCENE_HIGH);
-    const { x, y } = show(finger.place, this.view(), at);
+    const { x, y } = show(finger.place, this.view(), this.layout());
     return place(x + 4, y - 4);
   });
 

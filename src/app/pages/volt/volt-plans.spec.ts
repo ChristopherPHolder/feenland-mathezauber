@@ -8,25 +8,31 @@ import { openHouse, voltStages } from './volt-stages';
 import { spotsOf, targetAt } from './volt-targets';
 
 const PLAN = { rooms: 2, spots: ['left', 'right'] } as const;
+const STAIRS = { rooms: 1, spots: ['left', 'room'], ways: [1, 2] } as const;
 
 describe('the plan of the doll’s house', () => {
   it('hangs every cable from foot to foot, inside the house', () => {
-    const house = houseOf(PLAN.rooms);
-    const feet = feetOf(PLAN);
-    for (const a of feet)
-      for (const b of feet) {
-        if (a === b) continue;
-        const way = bowOf(PLAN, a, b);
-        const ends = [way[0]!, way.at(-1)!];
-        for (const [n, foot] of [a, b].entries())
-          for (const axis of [0, 1] as const)
-            expect(ends[n]![axis], `${a} ${b}`).toBeCloseTo(footAt(house, PLAN.spots, foot)[axis]);
-        for (const [x, y] of way) {
-          expect(x).toBeGreaterThan(0);
-          expect(x).toBeLessThan(house.width);
-          expect(y).toBeLessThan(house.bottom);
+    for (const plan of [PLAN, STAIRS]) {
+      const house = houseOf(plan.rooms);
+      const ways = 'ways' in plan ? plan.ways : [];
+      const feet = feetOf(plan);
+      for (const a of feet)
+        for (const b of feet) {
+          if (a === b) continue;
+          const way = bowOf(plan, a, b);
+          const ends = [way[0]!, way.at(-1)!];
+          for (const [n, foot] of [a, b].entries())
+            for (const axis of [0, 1] as const)
+              expect(ends[n]![axis], `${a} ${b}`).toBeCloseTo(
+                footAt(house, plan.spots, foot, ways)[axis],
+              );
+          for (const [x, y] of way) {
+            expect(x).toBeGreaterThan(0);
+            expect(x).toBeLessThan(house.width);
+            expect(y).toBeLessThan(house.bottom);
+          }
         }
-      }
+    }
   });
 
   it('leads a cable round the battery, and not behind it', () => {
@@ -39,15 +45,16 @@ describe('the plan of the doll’s house', () => {
 
   it('finds under a finger what is drawn there', () => {
     for (const { tasks } of voltStages)
-      for (const task of openHouse({ tasks }, seeded(7))) {
-        const play = startPlay(task);
-        for (const { target, at } of spotsOf(play)) {
-          // A lamp or a switch lies over the middle of some cables.
-          const found = targetAt(play, at);
-          if (task.kind === 'fault' && target.on === 'cable') expect(found).toBeTruthy();
-          else expect(found, JSON.stringify([task, target])).toEqual(target);
+      for (const seed of [7, 8, 9, 10, 11])
+        for (const task of openHouse({ tasks }, seeded(seed))) {
+          const play = startPlay(task);
+          for (const { target, at } of spotsOf(play)) {
+            // A lamp or a switch lies over the middle of some cables.
+            const found = targetAt(play, at);
+            if (task.kind === 'fault' && target.on === 'cable') expect(found).toBeTruthy();
+            else expect(found, JSON.stringify([task, target])).toEqual(target);
+          }
         }
-      }
   });
 
   it('fits into every window, and finds the way back from the screen', () => {
