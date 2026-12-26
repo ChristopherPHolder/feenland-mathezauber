@@ -46,6 +46,8 @@ export interface NutFrame {
   /** How often the wind has let the nuts go, and how near the next time is (0 to 1). */
   readonly gusts: number;
   readonly near: number | null;
+  /** The share of the time that is over: so many leaves are down. Null without the wind. */
+  readonly gone: number | null;
   readonly mood: 'play' | 'glad' | 'sad' | 'party';
 }
 

@@ -1,5 +1,5 @@
 import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
-import { OWN } from './farm-look';
+import { LOOK, OWN } from './farm-look';
 import type { Beast, Good } from './farm-rules';
 
 /*
@@ -102,6 +102,12 @@ const hat = (y: number, z = 0.1): readonly Bit[] => [
   box('#c2513e', 0, y - 0.2, 1.36, 0.22, { r: 0.1, z: z + 0.02, deep: 0.66 }),
 ];
 /** The farmer on the child's side: round, rosy and never without a straw hat. */
+/** A pole with a hook for the lamp, on the ground at 0. */
+export const lanternBits: readonly Bit[] = [
+  box(LOOK.wood2, 0, -0.26, 0.06, 0.52, { r: 0.02, z: -0.03, deep: 0.06 }),
+  box(LOOK.wood, 0, -0.52, 0.16, 0.04, { r: 0.02, z: -0.08, deep: 0.16 }),
+  box(LOOK.wood, 0, -0.73, 0.13, 0.04, { r: 0.02, z: -0.065, deep: 0.13 }),
+];
 export const pigBits = (): readonly Bit[] => [
   ...pair((side) => [box('#3d7a4a', side * 0.55, -0.3, 0.8, 0.65, { r: 0.18, z: 0.15, deep: 0.62 })]), // prettier-ignore
   ball('#f7a8b8', 0, -1.35, 2.35, 2.1, { deep: 0.86 }),

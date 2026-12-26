@@ -13,6 +13,7 @@ export const LOOK = {
   wood2: '#8a5a30',
   slot: '#7a4d28',
   wish: '#ffd23e',
+  lamp: '#ffb13d',
   sky: '#bfe8f7',
   ink: '#2a2140',
 } as const;

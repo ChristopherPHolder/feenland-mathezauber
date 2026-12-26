@@ -25,6 +25,8 @@ export interface FarmFrame {
   readonly nights: number;
   /** The sun of the bonus has gone down. */
   readonly late: boolean;
+  /** The share of the day that is over: so far the evening has come. Null without a clock. */
+  readonly gone: number | null;
   /** How often somebody wanted what they cannot pay. */
   readonly noes: number;
   readonly mood: 'play' | 'night' | 'full' | 'party';

@@ -1,6 +1,8 @@
 import {
   BufferGeometry,
   Color,
+  CustomBlending,
+  DstColorFactor,
   Float32BufferAttribute,
   Group,
   HemisphereLight,
@@ -10,13 +12,18 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   RingGeometry,
+  Shape,
+  ShapeGeometry,
   TorusGeometry,
+  Vector2,
+  ZeroFactor,
 } from 'three';
 import { aimFarCamera } from '../../shared/three/far-camera';
 import { approach, clamp01, easeOutBack } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { type PaintFrame, SPEED } from './paint-frame';
 import {
@@ -40,6 +47,7 @@ import {
   buildPosts,
   buildShop,
 } from './paint-props';
+import { dropsAt, frontAt, RIM, shadowOutline } from './paint-shadow';
 import { PaintTruck } from './paint-truck';
 
 export interface PaintState {
@@ -59,6 +67,9 @@ const TRUCK = 0.5;
 const DROPS = 110;
 const FALLS = 0.75;
 const ONE_DROP = new Matrix4();
+/** The sheet with the shadow hangs so far from the camera, as a share of the way to the town. */
+const GLASS = 0.7;
+const AWAY = DISTANCE * (1 - GLASS);
 const CONFETTI = ['#ffc21a', '#e7609c', '#8b5cd6', '#5fc6e8', '#8fd05a'];
 
 interface Lane {
@@ -97,6 +108,9 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
   private readonly ring = new MeshBasicMaterial({ color: LOOK.ring, transparent: true, opacity: 0.9, toneMapped: false }); // prettier-ignore
   private readonly arch: MeshBasicMaterial[] = [];
   private readonly wetAir = new MeshBasicMaterial({ color: '#4f9fe0', transparent: true, opacity: 0.75 }); // prettier-ignore
+  /** The shadow of the cloud with its soft rim: a sheet of tinted glass before the whole town. */
+  private readonly shade = new Group();
+  private readonly tints = ['#e9eef8', '#c6d0e8'].map((color) => new MeshBasicMaterial({ color, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: ZeroFactor, depthTest: false, depthWrite: false, transparent: true, toneMapped: false })); // prettier-ignore
   private readonly rain = new InstancedMesh(this.kit.cylinder, this.wetAir, DROPS);
   private readonly spray = new ParticleSystem({ capacity: 420 });
   private readonly geometries = new Set<BufferGeometry>();
@@ -235,6 +249,7 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
     if (this.built === key) return;
     this.built = key;
     this.roadsKey = '';
+    this.cutShade(at);
     const side = Math.max(width, height / SIN) / at.unit / 2 + 1.5;
     Object.assign(this.sun.shadow.camera, { left: -side, right: side, top: side, bottom: -side });
     this.sun.shadow.camera.updateProjectionMatrix();
@@ -438,6 +453,8 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
     while (marks.children.length < at.corners.length) marks.add(new Mesh(shape, this.ring));
     marks.children.forEach((ring, n) => {
       const corner = at.corners[n];
+      // They stay as bright in the shadow as in the sun.
+      ring.renderOrder = 32;
       ring.visible = !!corner && next.includes(n);
       if (!corner) return;
       const [x, z] = this.onGround(corner.x, corner.y);
@@ -476,7 +493,27 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
     bow.visible = false;
     this.rain.visible = false;
     this.rain.frustumCulled = false;
-    sky.add(rainCloud, bow, this.rain);
+    this.rain.renderOrder = 31;
+    sky.add(rainCloud, bow, this.rain, this.shade);
+  }
+
+  /** The shadow has to be as big as the picture, with what shows behind the bars. */
+  private cutShade({ unit }: PaintLayout) {
+    const { shade, camera, width, height } = this;
+    const { left, right, top, bottom } = this.around;
+    this.drop(shade);
+    this.tints.forEach((tint, n) => {
+      const outline = shadowOutline((width + left + right) / unit + 2, (height + top + bottom) / unit, 1, n ? 0 : RIM); // prettier-ignore
+      const geometry = new ShapeGeometry(new Shape(outline.map(([x, y]) => new Vector2(x, -y))));
+      this.geometries.add(geometry);
+      const sheet = new Mesh(geometry, tint);
+      sheet.renderOrder = 30 + n * 0.1;
+      sheet.frustumCulled = false;
+      shade.add(sheet);
+    });
+    // Before the camera, so that one unit is as long as on the ground in the middle.
+    shade.rotation.copy(camera.rotation);
+    shade.scale.setScalar(GLASS);
   }
 
   // ---- Every frame -------------------------------------------------------------------------------------
@@ -613,14 +650,22 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
     const move = (from: number, to: number, speed: number) => (calm ? to : approach(from, to, speed, dt)); // prettier-ignore
     const wide = width / at.unit;
     const tall = height / at.unit;
-    this.cloud = move(this.cloud, frame.rains ? 1 : cloud, 1.5);
+    this.cloud = followGone(this.cloud, cloud, dt, calm);
+    const { left, right, top } = this.around;
+    const front = frontAt(this.cloud, -left / at.unit, (width + right) / at.unit, 1) - wide / 2;
+    const { shade } = this;
+    shade.visible = this.cloud > 0;
+    // The sheet lies in the picture: its corner is the upper left one.
+    const [x, y] = [front * GLASS, (tall / 2 + top / at.unit) * GLASS];
+    shade.position.set(x, SIN * AWAY + y * COS, COS * AWAY - y * SIN);
     rainCloud.visible = timed && (!glad || frame.rains);
-    rainCloud.position.set(wide * (0.72 - this.cloud * 0.72), 3.2, -tall * 0.5 - 1.4);
+    rainCloud.position.set(Math.min(0, front - 0.6), 3.2, -tall * 0.5 - 1.4);
     rainCloud.scale.setScalar(Math.min(1.1, wide * 0.16));
-    this.lamp.intensity = move(this.lamp.intensity, frame.rains ? 1.25 : 1.75, 3);
-    this.sun.intensity = move(this.sun.intensity, frame.rains ? 0.9 : 1.9, 3);
-    this.rain.visible = frame.rains;
-    if (frame.rains) this.pour(calm ? 0 : t, wide, tall);
+    this.sun.intensity = move(this.sun.intensity, frame.rains ? 1.6 : 1.9, 3);
+    const drops = frame.rains ? DROPS : calm ? 0 : dropsAt(Math.min(0.99, this.cloud), DROPS);
+    this.rain.visible = drops > 0;
+    this.rain.count = drops;
+    if (drops) this.pour(calm ? 0 : t, wide, tall, frame.rains ? wide * 0.55 : front - 0.1);
     this.rainbow = calm ? (glad && !frame.rains ? 1 : 0) : clamp01(this.rainbow + (glad && !frame.rains ? dt * 1.4 : -dt * 4)); // prettier-ignore
     bow.visible = this.rainbow > 0.01;
     const size = Math.min(wide * 0.46, tall * 0.72);
@@ -632,13 +677,15 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
   }
 
   /** Every drop falls again and again, each time in another place. */
-  private pour(t: number, wide: number, tall: number) {
+  private pour(t: number, wide: number, tall: number, end: number) {
     const { rain } = this;
     for (let n = 0; n < DROPS; n++) {
       const time = t / FALLS + n * 0.618;
       const fall = Math.floor(time);
       const any = (k: number) => Math.abs(Math.sin((n + 1) * k + fall * 7.13) * 4375.5) % 1;
-      const [x, z] = [(any(12.9) - 0.5) * wide * 1.1, (any(78.2) - 0.5) * tall * 1.5];
+      // Only where the shadow is already.
+      const start = -wide * 0.55;
+      const [x, z] = [start + any(12.9) * (end - start), (any(78.2) - 0.5) * tall * 1.5];
       ONE_DROP.makeScale(0.013, 0.28, 0.013).setPosition(x, 3.4 * (1 - (time % 1)), z);
       rain.setMatrixAt(n, ONE_DROP);
     }
@@ -676,6 +723,7 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
     this.rain.dispose();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of [
+      ...this.tints,
       this.ground,
       this.isles,
       this.wet,

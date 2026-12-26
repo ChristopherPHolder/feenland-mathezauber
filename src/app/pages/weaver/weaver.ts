@@ -352,7 +352,7 @@ export class Weaver {
       finale: this.finale(),
       finished: round.complete,
       timer: this.timed() && this.windTotal() && !round.solved ? this.windShare() : null,
-      gone: round.gone && !round.solved,
+      gone: round.gone && !round.solved && this.timed(),
       mood: round.solved ? 'happy' : round.help ? 'oops' : 'wait',
       miss: round.miss,
       misses: round.misses,

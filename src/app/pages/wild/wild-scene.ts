@@ -1,7 +1,20 @@
 import { Component, computed, input } from '@angular/core';
 import { type Creature, HOP, SNAP, type WildFrame } from './wild-frame';
 import { DEPTH, groundOf, onScreen, type WildLayout } from './wild-layout';
-import { FOAM, LAND_LOOKS, WATER, WATER_SIDE } from './wild-looks';
+import {
+  beaches,
+  beachHigh,
+  CRACKS,
+  edgeAt,
+  PEBBLES,
+  POOL_EDGE,
+  poolOf,
+  roomOf,
+  shoreAt,
+  shoreDeep,
+  waterLeft,
+} from './wild-heat';
+import { BOTTOM, FOAM, LAND_LOOKS, POOL_RIM, POOL_WATER, WATER, WATER_SIDE } from './wild-looks';
 import { WildPicture } from './wild-picture';
 
 /**
@@ -39,6 +52,37 @@ import { WildPicture } from './wild-picture';
         />
         <path [attr.d]="one.edge" [attr.stroke]="one.rim" [attr.stroke-width]="one.thick" />
       }
+      @for (beach of beaches(); track $index) {
+        <path [attr.d]="beach" [attr.fill]="sand()" />
+      }
+      @if (pool(); as pool) {
+        <path [attr.d]="pool.bed" [attr.fill]="pool.dry" />
+        <path [attr.d]="pool.cracks" [attr.stroke]="pool.crack" [attr.stroke-width]="pool.thin" />
+        @for (one of pool.pebbles; track $index) {
+          <ellipse
+            [attr.cx]="one.x"
+            [attr.cy]="one.y"
+            [attr.rx]="one.r"
+            [attr.ry]="one.r * 0.6"
+            fill="#a9a294"
+          />
+        }
+        <path [attr.d]="pool.damp" [attr.fill]="pool.wet" />
+        <path
+          [attr.d]="pool.water"
+          [attr.fill]="blue"
+          [attr.stroke]="rim"
+          [attr.stroke-width]="pool.thin * 2"
+        />
+      }
+      @if (shore(); as shore) {
+        <path
+          [attr.d]="shore.edge"
+          [attr.fill]="sand()"
+          [attr.stroke]="foam"
+          [attr.stroke-width]="shore.thick"
+        />
+      }
       @if (frame().rain) {
         <rect [attr.width]="at.width" [attr.height]="at.height" fill="#5d7690" opacity="0.32" />
         <path class="rain" [attr.d]="rain()" />
@@ -69,10 +113,15 @@ import { WildPicture } from './wild-picture';
 export class WildScene {
   readonly frame = input.required<WildFrame>();
   readonly layout = input.required<WildLayout>();
+  /** How much of the time is gone; null when no time counts. */
+  readonly gone = input<number | null>(null);
   /** In the small films everybody is bigger. */
   readonly zoom = input(1);
   protected readonly hop = `${HOP}s`;
   protected readonly snap = `${SNAP}s`;
+  protected readonly blue = POOL_WATER;
+  protected readonly rim = POOL_RIM;
+  protected readonly foam = FOAM;
   protected readonly look = computed(() => LAND_LOOKS[this.frame().land]);
 
   protected readonly steps = computed(() => {
@@ -113,6 +162,78 @@ export class WildScene {
         fill,
       })),
     );
+  });
+  /** The pool in front, which dries up. In the small films there is no room for it. */
+  protected readonly pool = computed(() => {
+    const at = this.layout();
+    const { land, water } = this.frame();
+    if (water[0] || roomOf(at) < 1) return null;
+    const { z, rx, rz } = poolOf(at);
+    const spot = ([x, deep]: readonly [number, number], size = 1) =>
+      onScreen(at, [x * rx * size, 0, z + deep * rz * size]);
+    const line = (all: readonly (readonly [number, number])[], size = 1) =>
+      `M${all
+        .map((one) =>
+          spot(one, size)
+            .map((n) => n.toFixed(1))
+            .join(' '),
+        )
+        .join('L')}`;
+    const left = waterLeft(this.gone() ?? 0);
+    const [dry, wet, crack] = BOTTOM[land];
+    return {
+      dry,
+      wet,
+      crack,
+      thin: at.scale * 0.04,
+      bed: `${line(POOL_EDGE, 1.03)}Z`,
+      damp: `${line(POOL_EDGE, Math.min(1, left * 1.16 + 0.03))}Z`,
+      water: `${line(POOL_EDGE, left)}Z`,
+      cracks: CRACKS.map((one) => line(one)).join(''),
+      pebbles: PEBBLES.map(([px, pz, size]) => {
+        const [x, y] = spot([px, pz]);
+        return { x, y, r: size * at.scale };
+      }),
+    };
+  });
+  protected readonly sand = computed(() => BOTTOM[this.frame().land][0]);
+  /** A strip of beach along the foot of every step that stands in water. */
+  protected readonly beaches = computed(() => {
+    const at = this.layout();
+    const gone = this.gone();
+    if (!gone) return [];
+    const half = at.width / 2 / at.scale + 1;
+    return beaches(this.frame().water).map((tier) => {
+      const foot = groundOf(tier - 1).y;
+      const z = groundOf(tier).z + DEPTH / 2;
+      const spots = Array.from({ length: 81 }, (_, n) => {
+        const x = half * (n / 40 - 1);
+        return onScreen(at, [x, foot + beachHigh(gone) * edgeAt(x), z]);
+      });
+      const [, low] = onScreen(at, [0, foot, z + 0.1]);
+      const top = spots.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
+      return `M${spots[0]![0]} ${low}L${top}L${spots.at(-1)![0]} ${low}Z`;
+    });
+  });
+  /** Where the lowest step is water, the shore comes out of it. */
+  protected readonly shore = computed(() => {
+    const at = this.layout();
+    const { water } = this.frame();
+    const gone = this.gone();
+    if (!water[0] || !gone) return null;
+    const half = at.width / 2 / at.scale + 0.5;
+    const deep = shoreDeep(at);
+    const edge = Array.from({ length: 41 }, (_, n) => {
+      const x = half * (n / 20 - 1);
+      return onScreen(at, [x, 0, shoreAt(x, gone, deep)])
+        .map((value) => value.toFixed(1))
+        .join(' ');
+    });
+    const low = at.height + 40;
+    return {
+      thick: at.scale * 0.07,
+      edge: `M-40 ${low}L${edge.join('L')}L${at.width + 40} ${low}Z`,
+    };
   });
   protected readonly rain = computed(() => {
     const { width, height } = this.layout();

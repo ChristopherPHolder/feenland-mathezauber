@@ -1,5 +1,4 @@
 import {
-  Color,
   Group,
   HemisphereLight,
   InstancedMesh,
@@ -13,12 +12,15 @@ import {
 import { seeded } from '../../core/random';
 import { made } from '../../shared/bits/bits-solid';
 import { aimFarCamera } from '../../shared/three/far-camera';
-import { approach, clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import type { Spread } from '../../shared/three/spread';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
+import { FarmDusk } from './farm-dusk';
+import { sleepyAt } from './farm-evening';
 import { DUSK, type FarmFrame, FULL, NIGHT, WALK } from './farm-frame';
 import {
   CELL,
@@ -93,6 +95,7 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
   private readonly land = new Group();
   private readonly farm = new Group();
   private readonly day = new HemisphereLight('#eaf7ff', '#7fae58', 1.35);
+  private readonly evening = new FarmDusk(this.kit);
   private readonly fx = new ParticleSystem({ capacity: 320 });
   private readonly herds: Animal[][] = [[], []];
   private readonly items: Item[][] = [[], [], []];
@@ -137,7 +140,15 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     this.wishes = new InstancedMesh(kit.shape('wish', buildWish), this.gold, MOST);
     this.wishes.frustumCulled = false;
     this.wishes.count = 0;
-    scene.add(this.day, this.land, this.farm, this.wishes, ...this.piles, this.fx);
+    scene.add(
+      this.day,
+      this.land,
+      this.evening.root,
+      this.farm,
+      this.wishes,
+      ...this.piles,
+      this.fx,
+    );
   }
 
   override spread(around: Spread) {
@@ -191,6 +202,7 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     Object.assign(this.sun.shadow.camera, { left: -side, right: side, top: side, bottom: -side });
     this.sun.shadow.camera.updateProjectionMatrix();
     land.clear();
+    this.evening.place(this.at);
     const put = (mesh: Mesh, x: number, y: number, z: number, turn = 0) => {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -363,8 +375,8 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     const night = (t - this.nightAt) / NIGHT;
     const asleep = night >= 0 && night < 1 ? Math.sin(Math.PI * clamp01(night)) ** 0.6 : 0;
     this.dark = calm ? (frame.mood === 'night' ? 0.8 : 0) : asleep;
-    this.dusk = calm ? (frame.late ? 1 : 0) : approach(this.dusk, frame.late ? 1 : 0, 1.6, dt);
-    this.light();
+    this.dusk = followGone(this.dusk, frame.gone, dt, calm, 2.5);
+    this.evening.update(this.dusk, this.dark, t, calm, this.sun, this.day);
     this.herds.forEach((herd, who) => herd.forEach((one, n) => this.moveAnimal(one, who, n, frame, t))); // prettier-ignore
     this.moveFarmers(frame, t);
     this.moveTrucks(t);
@@ -372,14 +384,6 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     this.ringWishes(frame, t);
     if (!calm && t > this.nextBits) this.bits(frame, t);
     fx.update(dt);
-  }
-
-  private light() {
-    const { dark, dusk, day, sun } = this;
-    day.color.copy(DAY).lerp(EVENING, dusk).lerp(MOON, dark);
-    day.intensity = 1.35 - dusk * 0.25 - dark * 0.85;
-    sun.color.copy(SUN).lerp(EVENING, dusk).lerp(MOON, dark);
-    sun.intensity = 2 - dusk * 0.5 - dark * 1.55;
   }
 
   private moveAnimal(one: Animal, who: number, n: number, frame: FarmFrame, t: number) {
@@ -398,10 +402,12 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     group.position.set(x, hop, z);
     group.scale.setScalar(Math.max(0.001, born));
     const breathe = calm ? 0 : Math.sin(t * (2 - dark) + n * 1.3) * (0.02 + dark * 0.02);
-    const low = dark * 0.16 * (1 - gives);
+    // In the evening they sit down one after the other, and only breathe.
+    const sleepy = going || party ? 0 : sleepyAt(this.dusk, n, this.herds[who]!.length) * (1 - dark); // prettier-ignore
+    const low = (dark + sleepy) * 0.16 * (1 - gives);
     figure.scale.set(size * (1 + low * 0.5 - breathe), size * (1 - low + breathe), size);
-    figure.rotation.y = calm ? 0 : going ? Math.sign(to.x - from.x || 1) * 0.5 : Math.sin(t * 0.7 + n * 2.1) * 0.24 * (1 - dark); // prettier-ignore
-    figure.rotation.z = going ? Math.sin(t * 15) * 0.07 : 0;
+    figure.rotation.y = calm ? 0 : going ? Math.sign(to.x - from.x || 1) * 0.5 : Math.sin(t * 0.7 + n * 2.1) * 0.24 * (1 - dark) * (1 - sleepy); // prettier-ignore
+    figure.rotation.z = going ? Math.sin(t * 15) * 0.07 : sleepy * (n % 2 ? 0.09 : -0.09);
   }
   private moveFarmers(frame: FarmFrame, t: number) {
     const { calm } = this;
@@ -474,7 +480,9 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
 
   /** Fireflies at night, seeds in the air by day, and stars when a truck is full. */
   private bits(frame: FarmFrame, t: number) {
-    const { fx, at, dark } = this;
+    const { fx, at } = this;
+    // In the evening the fireflies come out as well.
+    const dark = Math.max(this.dark, this.dusk - 0.5);
     const glad = frame.mood === 'full' || frame.mood === 'party';
     this.nextBits = t + (glad ? 0.05 : dark > 0.3 ? 0.06 : 0.35);
     const spec = fx.spec.reset();
@@ -504,12 +512,12 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
   override dispose() {
     super.dispose();
     this.fx.dispose();
+    this.evening.dispose();
     for (const pile of [...this.piles, this.wishes]) pile.dispose();
     this.gold.dispose();
     this.shade.dispose();
     this.kit.dispose();
   }
 }
-const [DAY, SUN, EVENING, MOON] = ['#eaf7ff', '#fff3d6', '#ffb27a', '#6f86e8'].map((one) => new Color(one)) as [Color, Color, Color, Color]; // prettier-ignore
 const matrix = new Matrix4();
 const scaled = new Vector3();

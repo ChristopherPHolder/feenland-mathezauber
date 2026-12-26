@@ -173,7 +173,8 @@ export function buildLand(
       }
       const color = look.dots[Math.floor(random() * look.dots.length)]!;
       const to: Spot = [x, y + 0.05, front - 0.12 - random() * 0.12];
-      if (tier || random() < 0.7) heap.speck(color, tier ? to : [x, y + 0.04, z + DEPTH / 2 + 0.2 + random()], 0.055 + random() * 0.03); // prettier-ignore
+      // In front of the lowest step there is the pool; the flowers grow beside it.
+      if (tier || Math.abs(x) > ROW / 2) heap.speck(color, tier ? to : [x, y + 0.04, z + DEPTH / 2 + 0.2 + random()], 0.055 + random() * 0.03); // prettier-ignore
     }
     // Beside the row there is room for more.
     for (const side of [-1, 1])

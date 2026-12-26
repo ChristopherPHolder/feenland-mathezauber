@@ -110,6 +110,7 @@ export function demoFrame({ farms, trucks, mood, by }: DemoStep): FarmFrame {
     leaves: by === undefined ? null : { n: 1, truck: by, who: by },
     nights: 0,
     late: false,
+    gone: null,
     noes: 0,
     mood: mood ?? 'play',
     glad: by ?? 0,

@@ -5,10 +5,22 @@ import { BREEDS, FOX } from './snow-breeds';
 import { cellsIn, longOf, squaresOf, type ThingId, xOf, yOf } from './snow-field';
 import { ropesOf, type SnowFrame } from './snow-frame';
 import type { Team } from './snow-game';
-import { project, snowLayout, squareSpot } from './snow-layout';
+import { project, snowLayout, squareSpot, UPRIGHT } from './snow-layout';
 import { ARROW, DARK_WOOD, HILLS, ICE, LIGHT, ROPE, SKY, SNOW, TEAM, WOOD } from './snow-looks';
 import { arrowBits, thingBits } from './snow-things';
 import { mountainBits, tree, VILLAGE } from './snow-village';
+import {
+  type Bank,
+  BANKS,
+  bankUp,
+  bankWave,
+  besideAt,
+  driftsAt,
+  poleBits,
+  POLES,
+  STORMY,
+  TALL,
+} from './snow-drifts';
 
 /** The snowfield without WebGL: the same field at the same place, drawn flat. */
 @Component({
@@ -30,6 +42,25 @@ import { mountainBits, tree, VILLAGE } from './snow-village';
         <rect x="-14" y="-.2" width="28" height=".3" [attr.fill]="hills.near" />
         <g transform="translate(0 -.1)" [appBits]="village" />
       </g>
+      @if (snowed(); as one) {
+        <rect
+          [attr.width]="at.width"
+          [attr.height]="at.horizon"
+          [attr.fill]="stormy"
+          [attr.opacity]="one.gone * 0.55"
+        />
+        <g [attr.transform]="behind()">
+          <g [appBits]="poles" />
+          @for (bank of banks; track bank.fill) {
+            <path
+              class="bank"
+              [attr.d]="bank.path"
+              [attr.fill]="bank.fill"
+              [style.transform]="one.up"
+            />
+          }
+        </g>
+      }
       <rect
         [attr.y]="at.horizon"
         [attr.width]="at.width"
@@ -163,6 +194,41 @@ import { mountainBits, tree, VILLAGE } from './snow-village';
           />
         </g>
       }
+      @if (snowed(); as one) {
+        @for (pole of one.poles; track $index) {
+          <path
+            [attr.d]="pole.line"
+            stroke="#e03e52"
+            [attr.stroke-width]="at.cell * 0.2"
+            fill="none"
+          />
+          <path
+            [attr.d]="pole.line"
+            stroke="#fff"
+            [attr.stroke-width]="at.cell * 0.2"
+            [attr.stroke-dasharray]="'0 ' + pole.stripe + ' ' + pole.stripe + ' 0'"
+            fill="none"
+          />
+        }
+        @for (drift of one.drifts; track $index) {
+          <path
+            [attr.d]="drift"
+            [attr.fill]="snow.crust"
+            [attr.stroke]="snow.edge"
+            stroke-width="2"
+          />
+        }
+        @for (flake of one.flakes; track $index) {
+          <circle
+            class="flake"
+            [attr.cx]="flake.x"
+            [attr.cy]="flake.y"
+            [attr.r]="flake.r"
+            fill="#fff"
+            [style.animation-delay.s]="flake.late"
+          />
+        }
+      }
       @for (dog of dogs(); track dog.team) {
         <g class="along" [class.back]="!dog.away" [style.transform]="'translateX(' + dog.x + 'px)'">
           <g class="up" [class.back]="!dog.away" [style.transform]="'translateY(' + dog.y + 'px)'">
@@ -206,6 +272,12 @@ import { mountainBits, tree, VILLAGE } from './snow-village';
       .glows {
         animation: glows 0.7s ease-in-out infinite alternate;
       }
+      .bank {
+        transition: transform 1s linear;
+      }
+      .flake {
+        animation: falls 3s linear infinite;
+      }
       /* Along the letters first, and then up; home the other way round, once the hole was seen. */
       .along {
         transition: transform 0.5s linear;
@@ -220,6 +292,20 @@ import { mountainBits, tree, VILLAGE } from './snow-village';
         transition: transform 0.4s ease-in-out 1s;
       }
     }
+    @keyframes falls {
+      from {
+        transform: translate(-14px, -60px);
+        opacity: 0;
+      }
+      20%,
+      80% {
+        opacity: 1;
+      }
+      to {
+        transform: translate(14px, 60px);
+        opacity: 0;
+      }
+    }
     @keyframes glows {
       from {
         opacity: 0.35;
@@ -228,6 +314,10 @@ import { mountainBits, tree, VILLAGE } from './snow-village';
         opacity: 0.8;
       }
     }
+    :host-context(.calm-motion) .flake {
+      display: none;
+    }
+    :host-context(.calm-motion) .bank,
     :host-context(.calm-motion) .crust,
     :host-context(.calm-motion) .glows,
     :host-context(.calm-motion) .along,
@@ -240,6 +330,8 @@ import { mountainBits, tree, VILLAGE } from './snow-village';
 export class SnowScene {
   readonly frame = input.required<SnowFrame>();
   readonly timed = input(false);
+  /** There is a clock, wherever its track runs. */
+  readonly clock = input(false);
   readonly width = input(0);
   readonly height = input(0);
   /** The game lays the letters over the 3D world and this scene alike; the film needs its own. */
@@ -252,6 +344,12 @@ export class SnowScene {
   protected readonly pine = tree(0, 1);
   protected readonly mountains = mountainBits();
   protected readonly village = VILLAGE;
+  protected readonly stormy = STORMY;
+  protected readonly poles = POLES.flatMap(poleBits);
+  protected readonly banks = BANKS.map((bank, n) => ({
+    path: bankPath(bank),
+    fill: n ? '#ffffff' : '#cddcf2',
+  }));
   protected readonly arrow = arrowBits(ARROW);
 
   protected readonly layout = computed(() =>
@@ -267,6 +365,35 @@ export class SnowScene {
   protected readonly path = computed(() => {
     const at = this.layout();
     return { y: project(at, 0, at.lane + 0.42).y, h: at.high * 0.94 };
+  });
+  /** What the snow has covered as far as the time has run; nothing at all without a clock. */
+  protected readonly snowed = computed(() => {
+    if (!this.clock()) return null;
+    const at = this.layout();
+    const { near, grid } = this.frame();
+    const gone = near ?? 0;
+    return {
+      gone,
+      up: `translateY(${-bankUp(gone)}px)`,
+      poles: besideAt(at, grid).map((one) => {
+        const { x, y } = project(at, one.x, one.y);
+        const tall = TALL * at.cell * UPRIGHT;
+        return { line: `M${x} ${y}v${-tall}`, stripe: tall / 7 };
+      }),
+      drifts: driftsAt(at, grid, gone).map(({ x, y, wide, high }) => {
+        const place = project(at, x, y);
+        const rx = wide * at.cell;
+        const ry = Math.max(1, high * at.cell * UPRIGHT);
+        // A heap on the ground: high at the back, and nearly flat in front.
+        return `M${place.x - rx} ${place.y}a${rx} ${ry} 0 0 1 ${2 * rx} 0a${rx} ${rx * 0.3} 0 0 1 ${-2 * rx} 0z`;
+      }),
+      flakes: Array.from({ length: Math.round(gone * 60) }, (_, n) => ({
+        x: ((n * 0.618) % 1) * at.width,
+        y: ((n * 0.377) % 1) * at.height,
+        r: 2 + (n % 3) * 0.8,
+        late: -(n * 0.71) % 3,
+      })),
+    };
   });
   protected readonly lines = computed(() => {
     const at = this.layout();
@@ -405,4 +532,10 @@ export class SnowScene {
     };
     return fox ? [one('fox'), one('me')] : [one('me')];
   });
+}
+function bankPath(bank: Bank): string {
+  let path = 'M-14 .02';
+  for (let x = -14; x <= 14.01; x += 0.1)
+    path += `L${x.toFixed(1)} ${(-bankWave(bank, x)).toFixed(3)}`;
+  return path + 'L14 .02V.3H-14z';
 }

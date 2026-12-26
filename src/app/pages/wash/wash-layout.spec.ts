@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-  cloudAt,
   layoutFor,
   lineAt,
   lineBox,
@@ -89,11 +88,6 @@ describe('where everything hangs on the screen', () => {
       }
   });
 
-  it('lets the cloud come from outside to over the lines', () => {
-    const at = layoutFor(390, 440, 3);
-    expect(project(at, cloudAt(at, 0).x, 0).x).toBeLessThan(0);
-    expect(cloudAt(at, 1).x).toBeCloseTo(0, 0);
-    expect(cloudAt(at, 0.6).x).toBeGreaterThan(cloudAt(at, 0.3).x);
-    expect(partyAt(at).size).toBeGreaterThan(2);
-  });
+  it('makes room for Wilma at the end', () =>
+    expect(partyAt(layoutFor(390, 440, 3)).size).toBeGreaterThan(2));
 });

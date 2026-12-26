@@ -185,11 +185,10 @@
     --beads: calc(var(--n) * 44px + 8px);
   }
   .board ui-time-track {
-    top: -46px;
-    left: var(--beads);
-    right: auto;
-    width: calc(
-      100vw - var(--beads) - 170px - env(safe-area-inset-left, 0px) -
+    --time-track-top: -46px;
+    --time-track-left: var(--beads);
+    --time-track-width: calc(
+      100vw - var(--beads) - 180px - env(safe-area-inset-left, 0px) -
         env(safe-area-inset-right, 0px)
     );
   }

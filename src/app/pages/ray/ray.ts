@@ -217,9 +217,12 @@ export class SunbeamPalace {
   protected readonly layout = computed(() =>
     rayLayout(this.size().width, this.size().height, this.play().board, { timed: this.tracked() }),
   );
-  protected readonly evening = computed(() =>
-    this.timed() && this.clock.total() > 0 ? 1 - this.timeShare() : 0,
-  );
+  /** How far the shadow of the wall has come: 0 without a clock, by moonlight and when all is found. */
+  protected readonly evening = computed(() => {
+    const { phase, late } = this.round();
+    const counts = this.timed() && this.clock.total() > 0 && phase === 'play' && !late;
+    return counts ? 1 - this.timeShare() : 0;
+  });
   protected readonly view = computed<RayState>(() => ({
     frame: this.frame(),
     timed: this.tracked(),

@@ -255,9 +255,12 @@ export class WetPaint {
   protected readonly layout = computed(() =>
     paintLayout(this.size().width, this.size().height, this.play().town, { timed: this.tracked() }),
   );
-  protected readonly cloud = computed(() =>
-    this.timed() && this.clock.total() > 0 ? 1 - this.timeShare() : 0,
-  );
+  /** So far the shadow of the cloud has come; it runs back when the town is ready in time. */
+  protected readonly cloud = computed(() => {
+    const { late, phase } = this.round();
+    if (!this.timed() || this.clock.total() === 0) return 0;
+    return late ? 1 : phase === 'play' ? 1 - this.timeShare() : 0;
+  });
   protected readonly view = computed<PaintState>(() => ({
     frame: this.frame(),
     timed: this.timed(),
@@ -453,7 +456,8 @@ export class WetPaint {
     this.pace.set(pace);
     if (this.started() && pace === 'off') {
       this.clock.clear();
-      this.patch({ late: false });
+      const { said } = this.round();
+      this.patch({ late: false, said: said === this.t('rains') ? null : said });
     }
   }
 

@@ -189,6 +189,12 @@ export class WashingDay {
   private readonly rain = countdown(() => this.rainComes());
   protected readonly secondsLeft = this.rain.secondsLeft;
   protected readonly rainShare = this.rain.share;
+  /** How much of the time is gone; null without a clock and as soon as everything hangs. */
+  private readonly rainNear = computed(() => {
+    const { phase, late } = this.round();
+    if (!this.timed() || phase !== 'play') return null;
+    return late ? 1 : this.rain.total() > 0 ? 1 - this.rain.share() : 0;
+  });
   protected readonly banner = signal<WashMessageKey | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newSocks = signal(false);
@@ -284,8 +290,8 @@ export class WashingDay {
       calls: this.calls(),
       bumps,
       bump,
-      cloud: this.timed() && phase !== 'party' ? (late ? 1 : 1 - this.rainShare()) : null,
-      wet: late && phase === 'play',
+      cloud: this.rainNear(),
+      wet: late && phase === 'play' && this.timed(),
       pattern: this.number(),
       mood: phase,
     };

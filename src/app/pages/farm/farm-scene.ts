@@ -1,10 +1,20 @@
 import { Component, computed, input } from '@angular/core';
 import type { Bit } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
+import { turnOf } from '../../shared/three/time-gone';
 import type { FarmFrame } from './farm-frame';
+import { lanternsOf, veilAt } from './farm-evening';
 import { goodAt, layoutFor, project, shapeOf, slotAt, standsAt, TRAY } from './farm-layout';
 import { LOOK } from './farm-look';
-import { BEAST_SIZE, beastBits, foxBits, goodBits, pigBits, truckBits } from './farm-pictures';
+import {
+  BEAST_SIZE,
+  beastBits,
+  foxBits,
+  goodBits,
+  lanternBits,
+  pigBits,
+  truckBits,
+} from './farm-pictures';
 import { BEASTS, GOODS } from './farm-rules';
 
 const ANIMALS = Object.fromEntries(BEASTS.map((beast) => [beast, beastBits(beast)]));
@@ -70,9 +80,22 @@ interface Put {
         </g>
       }
       <rect
+        class="veil"
+        [attr.width]="at.width"
+        [attr.height]="at.height"
+        [style.fill]="veil().fill"
+        [style.opacity]="veil().opacity"
+      />
+      @for (one of lanterns(); track $index) {
+        <g [attr.transform]="one.at" class="lantern" [class.on]="one.on">
+          <circle r="1.2" cy="-.1" class="light" [attr.fill]="look.lamp" />
+          <g [appBits]="lantern"></g>
+          <circle r=".13" cy="-.64" class="bulb" />
+        </g>
+      }
+      <rect
         class="night"
         [class.dark]="frame().mood === 'night'"
-        [class.late]="frame().late"
         [attr.width]="at.width"
         [attr.height]="at.height"
       />
@@ -91,9 +114,22 @@ interface Put {
       pointer-events: none;
       transition: opacity 0.6s;
     }
-    .night.late {
-      fill: #ff8a3c;
-      opacity: 0.2;
+    .veil {
+      pointer-events: none;
+      transition: all 0.5s linear;
+    }
+    .light {
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .bulb {
+      fill: #e9e2cf;
+    }
+    .on .light {
+      opacity: 0.35;
+    }
+    .on .bulb {
+      fill: #fff2a6;
     }
     .night.dark {
       fill: #17225e;
@@ -158,6 +194,17 @@ export class FarmScene {
   readonly height = input(0);
 
   protected readonly look = LOOK;
+  protected readonly lantern = lanternBits;
+  /** The evening comes while the time runs out: the light, and one lantern after the other. */
+  private readonly gone = computed(() => this.frame().gone ?? 0);
+  protected readonly veil = computed(() => veilAt(this.gone()));
+  protected readonly lanterns = computed(() => {
+    const spots = lanternsOf(this.layout());
+    return spots.map(({ x, z }, n) => ({
+      at: this.put(x, z, 0.72),
+      on: turnOf(this.gone(), n + 1, spots.length + 1) >= 0.5,
+    }));
+  });
   private readonly shape = computed(() => shapeOf(this.frame()), {
     equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });

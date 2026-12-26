@@ -59,7 +59,7 @@ export function sleepersFor(
 }
 /** How deep a book sleeps: 0 wide awake, 1 under its blanket. */
 export const sleepOf = (gone: number, order: number, count: number): number =>
-  turnOf(Math.min(1, gone * 1.04), order, count, Math.min(2, count / 4));
+  turnOf(Math.min(1, gone * 1.04), order, count, 1 + Math.min(2, count / 4));
 
 /** The blankets, one colour after the other. */
 export const BLANKETS = ['#6fa3e8', '#f08aa8', '#6cc4a0', '#f2b95a', '#b195ea'] as const;

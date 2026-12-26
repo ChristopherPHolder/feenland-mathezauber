@@ -6,6 +6,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
   Vector3,
@@ -15,6 +16,7 @@ import { clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/m
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { BREEDS, type DogId, FOX } from './snow-breeds';
 import { type Grid, sizeOf, type ThingId, xOf, yOf } from './snow-field';
@@ -42,10 +44,15 @@ import {
   makeThing,
 } from './snow-models';
 import { type Pose, Runner } from './snow-runner';
+import { SHADY, STORMY } from './snow-drifts';
+import { SnowedIn } from './snow-snowed-in';
 
 export interface SnowState {
   readonly frame: SnowFrame;
+  /** The time track runs along the top of the scene. */
   readonly timed: boolean;
+  /** There is a clock, wherever its track runs: only then the snow piles up. */
+  readonly clock: boolean;
 }
 
 const NEVER = -100;
@@ -77,6 +84,14 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
   private readonly light = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private readonly sky = makeSky(this.kit, this.light);
   private readonly village = makeBehind(this.kit);
+  private readonly snowed = new SnowedIn(this.kit);
+  /** How much of the time is gone, as the snow shows it. */
+  private gone = 0;
+  private readonly clear = new Color('#ffffff');
+  private readonly grey = new Color(STORMY);
+  private readonly fair = new Color(SNOW.ground);
+  private readonly shady = new Color(SHADY);
+  private readonly earth = new MeshStandardMaterial({ color: SNOW.ground, roughness: 0.9 });
   private readonly ground: Mesh;
   private readonly path: Mesh;
   private readonly glow = new MeshBasicMaterial({
@@ -142,19 +157,19 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
       made.rotateX(-Math.PI / 2);
       return made;
     });
-    this.ground = new Mesh(sheet, kit.mat(SNOW.ground));
+    this.ground = new Mesh(sheet, this.earth);
     this.path = new Mesh(sheet, kit.mat(SNOW.path));
     this.glows = makeHole(kit, false, MOST);
     this.glows.geometry = makeGlowShape(kit, false);
     this.glows.material = this.glow;
     this.glows.renderOrder = 5;
     this.behind.rotation.x = -PITCH;
-    this.behind.add(this.sky, this.village);
+    this.behind.add(this.sky, this.village, this.snowed.banks);
     this.air.rotation.x = -PITCH;
     this.air.add(this.flakes);
     this.board.add(this.ground, this.path, this.glows, this.flag, this.peg, this.post, this.sledge);
     this.board.add(...this.posts, ...this.ropes, ...this.arrows, ...this.pines, this.spray);
-    this.board.add(...this.wood, this.ice);
+    this.board.add(...this.wood, this.ice, this.snowed.drifts, ...this.snowed.tall);
     scene.add(new HemisphereLight('#f4f9ff', '#c9dcf8', 2.3));
     scene.add(this.board, this.behind, this.air);
   }
@@ -217,6 +232,7 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
     this.behind.position.set(centre - columns / 2, 0, rows / 2 - far);
     const tall = Math.max(70, at.horizon) / at.cell;
     this.village.scale.set(tall, tall, 1);
+    this.snowed.banks.scale.copy(this.village.scale);
     this.sky.scale.set(wide, (at.horizon + top + 40) / at.cell, 1);
     this.sky.position.z = -4;
     this.air.position.set(centre - columns / 2, 14 * Math.sin(PITCH), 14 * UPRIGHT);
@@ -316,7 +332,8 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
     this.shine(frame, t);
     this.stand(frame, t);
     this.move(frame, at, t);
-    this.snow(frame, at, dt, t);
+    this.pile(state, at, dt);
+    this.snow(at, dt, t);
     this.spray.update(dt);
     this.flakes.update(dt);
   }
@@ -546,15 +563,26 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
 
   // ---- Snow in the air ------------------------------------------------------------------------------------
 
-  private snow({ near, mood }: SnowFrame, at: SnowLayout, dt: number, t: number) {
+  /** The snow gets deeper as the time runs out, and melts again when everything is found. */
+  private pile({ frame, clock }: SnowState, at: SnowLayout, dt: number) {
+    this.gone = followGone(this.gone, frame.near, dt, this.calm);
+    const spare = (Math.max(this.around.left, this.around.right) + 20) / at.cell;
+    this.snowed.show(clock ? this.gone : null, at, frame.grid, spare);
+    this.earth.color.lerpColors(this.fair, this.shady, this.gone);
+    this.light.color.lerpColors(this.clear, this.grey, this.gone);
+    this.sun.intensity = 2.1 - this.gone * 0.55;
+  }
+
+  private snow(at: SnowLayout, dt: number, t: number) {
     if (this.calm) return;
     const blows = t - this.stormAt < BLOWS;
-    const close = mood === 'play' ? smooth(((near ?? 0) - 0.3) / 0.7) : 0;
+    // Thicker and thicker, and after the storm only a little.
+    const close = this.gone > 0.995 ? 0.25 : this.gone;
     const [wide, tall] = [this.width / at.cell, this.height / at.cell];
     const middle = project(at, this.state!.frame.grid.columns / 2, this.state!.frame.grid.rows / 2);
     const top = middle.y / at.cell + 0.4;
-    const wind = blows ? wide * 1.3 : 0.2 + close * wide * 0.3;
-    let count = (blows ? 260 : 7 + close * 90) * dt;
+    const wind = blows ? wide * 1.3 : 0.2 + close * wide * 0.22;
+    let count = (blows ? 260 : 7 + close * 120) * dt;
     const spec = this.flakes.spec;
     for (; count > 0; count--) {
       if (count < 1 && Math.random() > count) break;
@@ -570,7 +598,7 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
         ? 0.5
         : spec.shape === ParticleShape.Smoke
           ? 2.4
-          : 0.07 + Math.random() * 0.08;
+          : 0.07 + Math.random() * (0.08 + close * 0.07);
       spec.alpha = spec.shape === ParticleShape.Smoke ? 0.7 : 0.95;
       spec.cover = 1;
       spec.color.set('#ffffff');
@@ -607,9 +635,11 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
 
   override dispose() {
     super.dispose();
+    this.snowed.dispose();
     for (const mesh of [this.crust, this.hollow, this.glows]) mesh?.dispose();
     this.glow.dispose();
     this.light.dispose();
+    this.earth.dispose();
     this.kit.dispose();
   }
 }

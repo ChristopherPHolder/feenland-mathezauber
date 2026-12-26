@@ -453,7 +453,7 @@ The wrong answers are the slips children make, and `slipOf` gives each its own l
 
 Five kinds look at a pattern from another side. `holes` leaves beads out anywhere, and only where the beads that show still allow one way to fill them (`fillings`). `twin` lays two ribbons one above the other: the lower one follows the upper with beads of its own, so the pattern is seen apart from what it is made of. `bunch` does not repeat at all: each bunch is one bead longer or shorter than the last. `count` asks how many of one bead lie up to a place that is still on the roll, whole pieces and then the rest. `meet` has two ribbons with a star every a and every b beads, and asks for the first place where both have one, which is the least common multiple before anybody calls it that. The magic mirror (`swap`) always differs from a plain mirror and from a copy. Place numbers, the bows of the jumps and the sign over the mirror (`weaver-signs.ts`) are the same in the game and the film. Once such a ribbon is solved, the hidden beads roll out, so the child can count them and check.
 
-A round is six turns and the festival ribbon (`ROUND_LENGTH` 7), which pays double. A missed kind of turn comes back once before it with other beads or numbers (`withComeback`, `MAX_COMEBACKS` 2) and then counts for the turn it stands for, so three stars need six of seven and two need four. The skill report leaves the second chances out. The wind (`WEAVER_PACES`: 50, 30 or 18 s for a middling turn, shared out by kind) only carries off the bonus thread, worth 15 points.
+A round is six turns and the festival ribbon (`ROUND_LENGTH` 7), which pays double. A missed kind of turn comes back once before it with other beads or numbers (`withComeback`, `MAX_COMEBACKS` 2) and then counts for the turn it stands for, so three stars need six of seven and two need four. The skill report leaves the second chances out. The wind (`WEAVER_PACES`: 50, 30 or 18 s for a middling turn, shared out by kind) only carries off the bonus thread, worth 15 points. How near it is shows on a ball of yarn that rolls along under the loom: its thread gets longer and the ball smaller, and when nothing is left of it the gust comes.
 
 ### The Story Theatre: 20 levels (`pages/theatre/theatre-rounds.ts`)
 
@@ -672,6 +672,8 @@ Multiplying and dividing past the small table (issue #796), which no other game 
 - **A carpet can change its shape.** In level 17 (id) the right half really moves under the left one, with its own pattern, so a child sees that no knot is lost while 16 × 5 becomes 8 × 10. Sewing two carpets together (id 15) is folding backwards.
 - **Holes are areas to take away.** The numbers at the edges of a hole say how many strips and knots are gone. There is wool all round every hole, and two holes never touch, so nothing is taken away twice.
 
+With the optional clock evening comes: the sun sinks behind the towers, the sky turns from gold to violet and the stars light up one after another. When the candle goes out the moon is up, and only the bonus is gone.
+
 A slip lets the corners of the carpet droop and brings the rule for that step, never the number. A kind that needed more than one try comes back once before the last carpet, with other numbers (`MAX_COMEBACKS` 2). Folding at the ten practises `long-times`, the two dividing levels `long-share`; both count as `partial-products` in the parents' report.
 
 ### The Deep Dive: 20 levels (`pages/dive/dive-levels.ts`)
@@ -761,7 +763,7 @@ A sorting game after tile games like Rummikub (issue #815), with a story, pictur
 - **There is no wrong answer and no dead end.** A line that does not go together says that, never which sock is wrong. Every move can be taken back, one by one or all at once.
 - **The lamp thinks along.** It first shows one sock that is needed on another line, or one from the basket that is easy to place, and asked again before the next move all who belong on one line. After the second time the wash counts for the stars only when the child starts it again.
 
-The optional cloud brings rain when time is up. Only the bonus goes with it, and the socks hang as they hung.
+With the optional clock clouds come up from the left, cover the sun and get darker, and the wind blows harder into the socks. When time is up it rains and Wilma opens her umbrella. Only the bonus goes with it, and the socks hang as they hung.
 
 ### Who Is Still Awake?: 20 levels (`pages/awake/awake-stages.ts`)
 
@@ -930,7 +932,7 @@ A game about who lives on whom (issue #865), after board games in which a habita
 - **Who eats whom is true.** The kinds in a place really live together, and no two are put there of which one would eat the other without the game saying so. What they eat is made simpler, and the picture under every kind shows it.
 - **The lamp shows where to look, and no number.** In a place it points at a hunter and its food, from the top down. Of the cards it takes a wrong one away, or, in a chain, only the stranger.
 
-With the optional clock a rain cloud is on its way. When it arrives it rains, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
+With the optional clock a hot day is on: the pool in front of the animals dries up to a puddle in cracked ground, and in the lands with water a beach comes out at the foot of every step. When the rain cloud arrives it fills everything up again, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
 
 ### The Dark Doll's House: 14 levels (`pages/volt/volt-stages.ts`)
 
@@ -1079,7 +1081,7 @@ A game about investing (issue #904): giving something up today so that there is 
 - **A fair fox.** It does what it is allowed to do and nothing else, and plans only with the chance its level gives it. In `farm-game.spec.ts` a child that simply buys for a few days and then saves wins about 82, 58 and 50 of 100 matches on levels 12 to 14; one that plans ahead wins about 80.
 - **No help shows the answer.** The lamp shows numbers for the next five mornings, never which animal is better.
 
-With the optional sun the evening comes when time is up. Only the bonus is gone; against the fox the day ends.
+With the optional sun the evening comes while the time runs: the shadows get longer, the light golden and then violet, and one lantern after the other comes on. When the time is up the sun has set. Only the bonus is gone; against the fox the day ends.
 
 ### Agent Chameleon: 20 levels (`pages/agent/agent-stages.ts`)
 
@@ -1143,7 +1145,7 @@ A game about light (issue #881), after puzzles with a laser and mirrors that exi
 - **Colours have signs.** Red is a ball, blue a square on its tip, green a triangle, so nobody needs to tell red from green.
 - **No help shows the answer.** It shows the way that light takes now, piece by piece; when guessing at most half of it.
 
-With the optional clock the sun goes down. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
+With the optional clock the sun goes down, and the shadow of the palace wall with its towers creeps over the hedges and through the hall. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
 
 ### Wet Paint!: 20 levels (`pages/paint/paint-stages.ts`)
 
@@ -1182,7 +1184,7 @@ A game about networks (issue #879): every street of a town exactly once. The puz
 - **Exactly one right choice.** Of the three streets to build or to close, one makes the town possible (`paint-stages.spec.ts`).
 - **No help shows the way**, and no hint points at a street or a corner.
 
-With the optional clock a rain cloud comes closer. When it is there it rains: the bonus and the rainbow are gone then, and not the star.
+With the optional clock the shadow of a rain cloud travels over the town and the sunny part gets smaller. When it has come to the other edge it rains: the bonus and the rainbow are gone then, and not the star.
 
 ### The Ghost Hotel: 14 levels (`pages/hotel/hotel-stages.ts`)
 
@@ -1260,7 +1262,7 @@ A search game on a grid, after Battleships and treasure hunts (issue #838). Find
 - **The whistle never names the square.** For a call it lights up squares in line with it, but no letter and no number, for a nose or a barking the squares it leaves, from a flag or a post the way up to the square before, and for a search the squares worth trying. The first one in a task is free, the second costs the clean star.
 - **The fox can be beaten.** It thinks before one run in four when it first joins in, before six in ten in the next match and before two in three when both can read the numbers, and an odd number of parts means there is always a winner.
 
-The optional snowstorm fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
+With the optional snowstorm the snow gets deeper while the time runs out: it climbs up the huts and the striped poles, and only the field stays clear. When the storm comes it fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
 
 ### The Nut Machine: 20 levels (`pages/nuts/nuts-stages.ts`)
 
@@ -1279,7 +1281,7 @@ A machine for thinking ahead, after Turing Tumble (issue #840), whose [educator 
 - **A mistake is information.** A machine that is not right yet stops at the first nut that goes wrong and stays as it was built. One try is free, because trying out is how machines are built.
 - **The lantern never names the answer.** It lights up the beginning of the way but not the last part, how many nuts come by but not where to stand, or the first place that is not right but not the part it needs.
 
-The optional autumn wind lets the nuts go when the time is up. That costs the bonus and not the star. Every level adds a nut or seed to the store.
+The optional autumn wind plucks the leaves off the oak while the time runs: the crown gets barer, the heap on the ground grows, and when the time is up the last gust lets the nuts go. That costs the bonus and not the star. Every level adds a nut or seed to the store.
 
 ### The Butterfly Ball: 14 levels (`pages/ball/ball-stages.ts`)
 

@@ -7,6 +7,7 @@ import { PITCH, type RayLayout } from './ray-layout';
 import { GLASS, LIGHT, LOOK, SIGNS } from './ray-look';
 import { type Cell, type Leg, STEP, type Tint } from './ray-optics';
 import { BEAM } from './ray-beam';
+import { reachOf, wallEdge } from './ray-shade';
 
 /** Light goes through the hall at this height, which shows this much higher up. */
 const RAISED = BEAM * Math.cos(PITCH);
@@ -45,6 +46,9 @@ const FLAT = Math.sin(PITCH);
       <g class="shade" [class.lit]="frame().open || frame().mood !== 'play'">
         <rect [attr.x]="room.x" [attr.y]="room.y" [attr.width]="room.w" [attr.height]="room.h" />
       </g>
+      @if (evening()) {
+        <path class="wall" [attr.d]="wall" [style.transform]="fallen()" />
+      }
       @for (gate of gates(); track $index) {
         <circle [attr.cx]="gate.x" [attr.cy]="gate.y" [attr.r]="unit * 0.34" fill="#7a5a34" />
         <g [attr.transform]="gate.at" [appBits]="sunlight()"></g>
@@ -214,6 +218,10 @@ const FLAT = Math.sin(PITCH);
     .shade.lit {
       opacity: 0.1;
     }
+    .wall {
+      fill: #14264f;
+      opacity: 0.42;
+    }
     .ring {
       fill: none;
       stroke: #fff6cf;
@@ -249,6 +257,9 @@ const FLAT = Math.sin(PITCH);
       .shade {
         transition: opacity 0.4s;
       }
+      .wall {
+        transition: transform 1s linear;
+      }
       .mirror {
         transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
       }
@@ -273,6 +284,7 @@ const FLAT = Math.sin(PITCH);
       }
     }
     :host-context(.calm-motion) .shade,
+    :host-context(.calm-motion) .wall,
     :host-context(.calm-motion) .mirror,
     :host-context(.calm-motion) .gem.lit,
     :host-context(.calm-motion) .wakes.on,
@@ -287,7 +299,17 @@ const FLAT = Math.sin(PITCH);
 export class RayScene {
   readonly layout = input.required<RayLayout>();
   readonly frame = input.required<RayFrame>();
+  /** 0: the sun is high, at 1 it sets: so far the shadow of the wall has come. */
+  readonly evening = input(0);
   protected readonly look = LOOK;
+  protected readonly wall = `M-60 -22L${wallEdge(22)
+    .map(([out, along]) => `${out} ${along.toFixed(3)}`)
+    .join('L')}L-60 22z`;
+  protected readonly fallen = computed(() => {
+    const { width, height, unit } = this.layout();
+    const reach = reachOf(this.evening(), width / 2 / unit);
+    return `translate(${width / 2 + reach * unit}px, ${height / 2}px) scale(${unit}, ${unit * FLAT})`;
+  });
   protected readonly flat = FLAT;
 
   protected readonly sunlight = computed(() => {

@@ -211,6 +211,8 @@ export class WashStamps {
   readonly ropes: Stamps;
   readonly shines: Stamps;
   readonly drops: Stamps;
+  /** The rain clouds; their colour comes with every copy. */
+  readonly storm: Stamps;
   /** The dots on a sock. */
   readonly dots: Stamps;
   readonly ices: Stamps;
@@ -274,6 +276,7 @@ export class WashStamps {
     this.shines = this.add(new Stamps(rope.clone(), paint('#fff27a', 0.85), 150), 1);
     this.bars = this.add(new Stamps(new PlaneGeometry(1, 1), paint('#ffffff'), 2), 3);
     this.drops = this.add(new Stamps(new SphereGeometry(1, 6, 5), paint('#4aa3e8', 0.85), 190), 2);
+    this.storm = this.add(new Stamps(makeCloud(kit).geometry, kit.painted, 12));
   }
   private add(one: Stamps, order = 0) {
     one.mesh.renderOrder = order;
@@ -406,18 +409,28 @@ export const makeBoard = (kit: Kit): Mesh =>
     front!.position.set(0, 0, 0.05);
     return h.root;
   });
-export const makeCloud = (kit: Kit, dark: boolean): Mesh =>
-  kit.bake(`cloud ${dark}`, () => {
+export const makeCloud = (kit: Kit): Mesh =>
+  kit.bake('cloud', () => {
     const h = new Heap(kit);
-    const [light, shade] = dark ? ['#7484ad', '#5d6c96'] : ['#ffffff', '#eaf6ff'];
     for (const [x, y, r] of [
       [-0.52, 0, 0.32],
       [-0.12, 0.16, 0.44],
       [0.36, 0.06, 0.36],
       [0.7, -0.04, 0.24],
     ] as const)
-      h.round(light!, [x, y, 0], [r, r * 0.86, r * 0.7]);
-    h.round(shade!, [0.05, -0.16, 0.05], [0.82, 0.16, 0.36]);
+      h.round('#ffffff', [x, y, 0], [r, r * 0.86, r * 0.7]);
+    h.round('#eaf6ff', [0.05, -0.16, 0.05], [0.82, 0.16, 0.36]);
+    return h.root;
+  });
+/** Wilma's umbrella, as big as she is; it stands on 0/0. */
+export const makeUmbrella = (kit: Kit): Mesh =>
+  kit.bake('umbrella', () => {
+    const h = new Heap(kit);
+    h.rod('#8a5a36', [0, 0, 0], [0, 0.66, 0], 0.03);
+    h.cone('#ffd23f', [0, 0.62, 0], 0.86, 0.5);
+    h.cone(SCARF, [0, 0.72, 0], 0.56, 0.34);
+    h.cone('#ffd23f', [0, 0.84, 0], 0.27, 0.17);
+    h.ball(SCARF, [0, 0.95, 0], 0.05);
     return h.root;
   });
 export const makeSun = (kit: Kit): Mesh =>

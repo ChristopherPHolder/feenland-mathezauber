@@ -22,7 +22,7 @@ export interface Doze {
 
 /** How deep the guest whose turn is `turn` of `count` sleeps when this much time has gone. */
 export function dozeOf(gone: number, turn: number, count: number): Doze {
-  const k = turnOf(gone, turn, count, SHARED);
+  const k = turnOf(gone, turn, count, 1 + SHARED);
   const way = Math.max(0, (k - CAP_ON) / (1 - CAP_ON));
   return { cap: smooth(Math.min(1, k / CAP_ON)), sunk: smooth(way), nods: Math.sin(way * Math.PI) };
 }

@@ -224,7 +224,7 @@
       <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
         <div class="board stage-box" [class.timed]="timed()" [style.--beads]="beads().length">
           <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
-            <app-paint-scene [layout]="layout()" [frame]="frame()" />
+            <app-paint-scene [layout]="layout()" [frame]="frame()" [cloud]="cloud()" />
           </app-three-stage>
           @if (round().phase !== 'party') {
             <div

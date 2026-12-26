@@ -14,12 +14,12 @@ import { approach, clamp01, easeOutBack, EventCounter, smooth } from '../../shar
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { DRY, SPIN, type WashFrame } from './wash-frame';
 import {
   barePegs,
   boardAt,
-  cloudAt,
   DISTANCE,
   type Layout,
   layoutFor,
@@ -49,11 +49,14 @@ import {
   makeSun,
   makeTree,
   makeTuft,
+  makeUmbrella,
   NUMBER,
   skyTexture,
   stepGlyphs,
   WashStamps,
 } from './wash-models';
+
+import { behind, cloudColor, stormAt, sunAt } from './wash-storm';
 
 export interface WashState {
   readonly frame: WashFrame;
@@ -64,6 +67,8 @@ const NEVER = -100;
 /** The pieces a line is drawn with. */
 const PIECES = 14;
 const DROPS = 90;
+/** The rain clouds come over the hills and behind the trees. */
+const STORM_Z = -8;
 
 /** A sock in motion. */
 interface Body {
@@ -96,12 +101,12 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
   private readonly garden = new Group();
   private readonly board = makeBoard(this.kit);
   private readonly sun3d = makeSun(this.kit);
-  private readonly dark = makeCloud(this.kit, true);
   private readonly clouds: Mesh[] = [];
   private readonly trees: Mesh[] = [];
   private readonly tufts: Mesh[] = [];
   private readonly basket = makeBasket(this.kit);
   private readonly wilma = makeSpider(this.kit);
+  private readonly umbrella = makeUmbrella(this.kit);
   private readonly bodies = new Map<number, Body>();
   private state?: WashState;
   private at: Layout = layoutFor(0, 0, 3);
@@ -117,7 +122,8 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
   /** When something last landed on each line, or when it became right. */
   private kicks: number[] = [];
   private goodAt: number[] = [];
-  private cloudX = -20;
+  /** How much of the time is gone, as the sky shows it. */
+  private gone = 0;
   private wet = 0;
   private gust = 0;
   private readonly m = new Matrix4();
@@ -145,7 +151,7 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     grass.position.z = -2;
     this.garden.add(grass);
     for (let n = 0; n < 4; n++) {
-      const cloud = makeCloud(kit, false);
+      const cloud = makeCloud(kit);
       this.clouds.push(cloud);
       scene.add(cloud);
     }
@@ -160,7 +166,9 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
       this.garden.add(tuft);
     }
     this.garden.add(this.basket);
-    scene.add(this.garden, this.posts, this.board, this.sun3d, this.dark, this.wilma.root);
+    scene.add(this.garden, this.posts, this.board, this.sun3d, this.wilma.root);
+    this.umbrella.position.y = 0.36;
+    this.wilma.root.add(this.umbrella);
     scene.add(this.stamps.root, this.fx);
   }
 
@@ -276,6 +284,7 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     const { state, stamps } = this;
     if (!state) return;
     const { frame } = state;
+    this.gone = followGone(this.gone, frame.cloud, dt, this.calm);
     // The wind comes in gusts.
     this.gust = this.calm ? 0 : 0.5 + 0.5 * Math.sin(t * 0.7) * Math.sin(t * 0.31 + 1);
     stamps.begin();
@@ -308,7 +317,10 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     if (this.calm) return sag;
     const since = t - (this.kicks[line] ?? NEVER);
     const bounce = since < 1.4 ? Math.sin(since * 15) * Math.exp(-since * 3.4) * 0.1 : 0;
-    return sag + middle * (bounce + Math.sin(t * 1.7 + line * 1.3) * 0.014 * (0.4 + this.gust));
+    return (
+      sag +
+      middle * (bounce + Math.sin(t * 1.7 + line * 1.3) * 0.014 * (0.4 + this.gust + this.gone * 2))
+    );
   }
 
   private ropes({ lines, states, held, over, calls, bump }: WashFrame, t: number) {
@@ -439,6 +451,11 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
       : Math.sin(t * 1.9 + body.phase + body.x * 0.5) * (0.03 + this.gust * 0.05);
     turn += swing;
     let lean = stiff ? 0 : Math.sin(t * 2.3 + body.phase) * (0.05 + this.gust * 0.09);
+    // The closer the rain, the more the wind blows them to the right, and the harder they flap.
+    if (!stiff && mood === 'play' && !body.held) {
+      turn += this.gone * (0.13 + Math.sin(t * 5.3 + body.phase + body.x) * 0.075);
+      lean += this.gone * Math.sin(t * 6.7 + body.phase) * 0.12;
+    }
     if (body.held && !calm) turn += Math.sin(t * 7) * 0.05;
     if (body.lit && !calm) up += Math.abs(Math.sin(t * 5)) * 0.06;
     if (mood === 'dry' && !calm) {
@@ -492,12 +509,12 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     }
   }
 
-  /** White clouds far away, and the dark one that brings the rain. */
-  private weather({ cloud, wet, mood }: WashFrame, dt: number, t: number) {
-    const { at, calm, dark, stamps, clouds } = this;
+  /** White clouds far away, and the dark ones that bring the rain. */
+  private weather({ wet }: WashFrame, dt: number, t: number) {
+    const { at, calm, stamps, clouds, gone } = this;
     this.wet = approach(this.wet, wet ? 1 : 0, 2.5, dt);
-    this.scene.backgroundIntensity = 1 - this.wet * 0.28;
-    this.sun.intensity = 1.7 - this.wet * 0.7;
+    this.scene.backgroundIntensity = 1 - gone * 0.14 - this.wet * 0.14;
+    this.sun.intensity = 1.7 - gone * 0.4 - this.wet * 0.3;
     const wide = this.width / at.scale;
     clouds.forEach((one, n) => {
       const drift = calm ? n * 0.27 : (t * 0.006 + n * 0.27) % 1;
@@ -505,17 +522,16 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
       one.position.set((drift - 0.5) * (wide + 24) * 1.6, at.top + 2.4 + (n % 2) * 1.8, -22);
       one.scale.setScalar(size);
     });
-    dark.visible = cloud !== null || this.wet > 0.02;
-    if (!dark.visible) {
-      this.cloudX = -wide;
-      return;
+    if (gone > 0) {
+      this.tint.set(cloudColor(gone));
+      stormAt(at, gone, Math.max(this.around.left, this.around.right)).forEach((puff, n) => {
+        const z = STORM_Z - (n % 3) * 0.7;
+        const { x, y } = behind(puff, z);
+        const bob = calm ? 0 : Math.sin(t * 0.9 + n * 1.7) * 0.06;
+        this.m.makeScale(puff.size, puff.size, 1).setPosition(x + bob, y + bob * 0.5, z);
+        stamps.storm.put(this.none, this.m, this.tint);
+      });
     }
-    const target = cloudAt(at, cloud ?? 0);
-    const leaves = mood !== 'play' ? wide : 0;
-    this.cloudX = calm ? target.x + leaves : approach(this.cloudX, target.x + leaves, 1.6, dt);
-    const bob = calm ? 0 : Math.sin(t * 1.3) * 0.05;
-    dark.position.set(this.cloudX, target.y + bob, -0.7);
-    dark.scale.set(1.1 + this.wet * 0.7, 0.72 + this.wet * 0.2, 0.7);
     if (this.wet < 0.05) return;
     const high = at.top + 1 - at.ground;
     const across = Math.min(wide * 1.3, 26);
@@ -573,6 +589,8 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     root.rotation.set(0, look, joy ? Math.sin(t * 6) * 0.05 : 0);
     // She worries a little about a line that does not go together.
     body.rotation.z = !calm && states.includes('clash') ? Math.sin(t * 3) * 0.08 : 0;
+    this.umbrella.visible = this.wet > 0.02 && !party;
+    this.umbrella.scale.setScalar(calm ? 1 : easeOutBack(clamp01(this.wet)));
     legs.forEach(({ pivot }, n) => {
       const tap = joy
         ? Math.max(0, Math.sin(t * 6 + n * 0.8)) * 0.16
@@ -609,8 +627,8 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
       trees[1]!.position.set(to * 1.13 - 0.7, 0, -6.5);
       const size = 0.8 + Math.min(1, (at.top - at.ground) / 7);
       for (const one of trees) one.scale.setScalar(size);
-      const high = (at.cy + top) * near;
-      sun3d.position.set(to * 1.3 - 2.4, high * 1.25 - 1.6, -18);
+      const shine = behind(sunAt(at), -18);
+      sun3d.position.set(shine.x, shine.y, -18);
       sun3d.scale.setScalar(1.05);
       basket.position.set(at.cols > 1 ? 0.9 : wide * 0.62, 0, -1.6);
       tufts.forEach((one, n) => {
@@ -621,7 +639,9 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     }
     sun3d.rotation.z = calm ? 0 : t * 0.05;
     tufts.forEach((one, n) => {
-      one.rotation.z = calm ? 0 : Math.sin(t * 1.7 + n) * (0.05 + this.gust * 0.12);
+      one.rotation.z = calm
+        ? 0
+        : Math.sin(t * 1.7 + n) * (0.05 + this.gust * 0.12) - this.gone * 0.2;
     });
   }
 

@@ -222,11 +222,6 @@ export const boardAt = (at: Layout, line: number): Point => {
   const { left, y } = lineAt(at, line);
   return { x: left + 0.42, y: y - 0.62 };
 };
-/** From the left edge of the picture to over the lines, as the time runs out. */
-export function cloudAt(at: Layout, near: number): Point {
-  const edge = -at.width / 2 / at.scale - 1.4;
-  return { x: edge + near * -edge * 1.05, y: at.top + 0.72 };
-}
 /** The board that says how a row goes on. */
 export const signAt = (at: Layout): Point => ({ x: lineAt(at, 0).left + 0.78, y: at.top + 0.6 });
 /** Where Wilma shows her new socks, and how big she is there. */

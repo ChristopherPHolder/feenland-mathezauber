@@ -13,6 +13,8 @@ import {
   NormalBlending,
   type Object3D,
   RingGeometry,
+  Shape,
+  ShapeGeometry,
 } from 'three';
 import { seeded } from '../../core/random';
 import { made } from '../../shared/bits/bits-solid';
@@ -22,6 +24,7 @@ import { approach, clamp01, easeOutBack } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { animalBits, batBits, sunBits } from './ray-animals';
 import { BEAM } from './ray-beam';
@@ -43,6 +46,8 @@ import {
   buildStand,
 } from './ray-props';
 
+import { reachOf, wallEdge } from './ray-shade';
+
 export interface RayState {
   readonly frame: RayFrame;
   readonly timed: boolean;
@@ -58,6 +63,9 @@ const SIZE = 0.235;
 const LEAN = -0.38;
 const CONFETTI = ['#ffc21a', '#e7609c', '#8b5cd6', '#5fc6e8', '#8fd05a'];
 const PLANTS = 6;
+/** Where the sun stands, and how high over the hall the wall hangs that nobody sees. */
+const SUN = [-7, 18, 6] as const;
+const OVER = 4;
 const angleOf = (tilt: Tilt): number => (tilt === '/' ? Math.PI / 4 : -Math.PI / 4);
 
 interface Turnable {
@@ -119,18 +127,24 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
   private opened = 0;
   private warm = 0;
   private night = 0;
+  /** How far the sun has gone down: the shadow of the wall. */
+  private gone = 0;
+  private readonly unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }); // prettier-ignore
+  private readonly wall = new Mesh(this.kit.shape('shade', shadeShape), this.unseen);
   private nextBits = 0;
   private readonly away = { x: 0 };
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { background: LOOK.jungle, toneMapping: 'neutral', shadows: true, shadowSoftness: 4 }); // prettier-ignore
     const { scene, sun, fill } = this;
-    sun.position.set(-7, 18, 6);
+    sun.position.set(...SUN);
     fill.intensity = 0.35;
     Object.assign(sun.shadow.camera, { near: 1, far: 60 });
     sun.shadow.bias = -0.0015;
     sun.shadow.mapSize.set(2048, 2048);
-    scene.add(this.lamp, this.garden, this.hall, this.fx);
+    this.wall.castShadow = true;
+    this.wall.frustumCulled = false;
+    scene.add(this.lamp, this.garden, this.hall, this.fx, this.wall);
   }
 
   protected override layout() {
@@ -171,10 +185,11 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
   private arrange(at: RayLayout, { board, number, tilts, put }: RayFrame, fresh: boolean) {
     const { width, height, kit, hall, things } = this;
     aimFarCamera(this.camera, { width, height, scale: at.unit, cx: width / 2, cy: height / 2 }, { pitch: PITCH, distance: DISTANCE }); // prettier-ignore
-    const key = [number, width, height, at.top].join(' ');
+    const { left, right, top, bottom } = this.around;
+    const key = [number, width, height, at.top, left, right, top, bottom].join(' ');
     if (this.built === key) return;
     this.built = key;
-    const side = Math.max(width, height / SIN) / at.unit / 2 + 1;
+    const side = Math.max(width / 2 + Math.max(left, right), (height / 2 + Math.max(top, bottom)) / SIN) / at.unit + 1; // prettier-ignore
     Object.assign(this.sun.shadow.camera, { left: -side, right: side, top: side, bottom: -side });
     this.sun.shadow.camera.updateProjectionMatrix();
     const before = { animals: this.animals, bats: this.bats };
@@ -360,7 +375,7 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
         const size = 0.8 + random() * 0.7;
         if (Math.max(ox, oz) < 0.12 + size * 0.22) continue;
         const plant = kit.bake(`plant ${look}`, () => buildPlant(kit, look));
-        plant.castShadow = true;
+        plant.castShadow = plant.receiveShadow = true;
         plant.position.set(px, -0.25, pz);
         plant.scale.setScalar(size);
         plant.rotation.y = random() * 6;
@@ -536,6 +551,7 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
 
     // A ring round everything that can be tapped
     this.mark(frame, t);
+    this.shade(frame, evening, at, dt);
     this.sky(frame, evening, glad, shows && open, dt);
     if (glad && !calm && t > this.nextBits) this.confetti(t, party);
     fx.update(dt);
@@ -572,6 +588,17 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
     this.ring.opacity = calm ? 0.8 : 0.62 + Math.sin(t * 4) * 0.2;
   }
 
+  /** The shadow of the wall comes over the hedges; the moon or a hall that is awake sends it off. */
+  private shade({ mood, moon }: RayFrame, evening: number, at: RayLayout, dt: number) {
+    this.gone = followGone(this.gone, mood === 'play' && !moon ? evening : null, dt, this.calm);
+    const { wall, around, width } = this;
+    wall.visible = this.gone > 0;
+    if (!wall.visible) return;
+    const half = (width / 2 + Math.max(around.left, around.right)) / at.unit;
+    const [x, y, z] = SUN;
+    wall.position.set(reachOf(this.gone, half) + (x / y) * OVER, OVER, (z / y) * OVER);
+  }
+
   /** Dim while the shutter is closed, bright when everybody is awake, blue in the moonlight. */
   private sky({ moon }: RayFrame, evening: number, glad: boolean, lit: boolean, dt: number) {
     const { calm, sun, lamp } = this;
@@ -579,9 +606,11 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
     this.warm = move(this.warm, glad ? 1 : lit ? 0.45 : 0.22, 4);
     this.night = move(this.night, moon ? 1 : 0, 2);
     const day = this.warm * (1 - this.night * 0.45);
-    lamp.intensity = 1.05 + day * 0.75;
+    lamp.intensity = 1.05 + day * 0.75 - Math.min(1, this.gone * 10) * 0.12;
     lamp.color.lerpColors(DUSK, DAY, day).lerp(MOON, this.night * 0.6);
-    sun.intensity = 0.85 + day * 1.7;
+    // A low sun shines hard, so the shadow of the wall shows on the hedges as well.
+    const low = Math.min(1, this.gone * 10);
+    sun.intensity = 0.85 + day * 1.7 + low * 0.95;
     sun.color.lerpColors(NOON, RED, evening * 0.75 * (1 - this.night)).lerp(MOON, this.night * 0.8);
     for (const [key, material] of this.glows)
       if (key.startsWith('gate')) material.opacity = this.opened * 0.95 * (1 - this.night * 0.5);
@@ -632,12 +661,29 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
     super.dispose();
     this.fx.dispose();
     for (const { material } of this.gems) material.dispose();
-    for (const material of [this.ring, this.pane, ...this.glows.values(), ...this.glasses.values()])
+    for (const material of [
+      this.ring,
+      this.pane,
+      this.unseen,
+      ...this.glows.values(),
+      ...this.glasses.values(),
+    ])
       material.dispose();
     this.kit.dispose();
   }
 }
 const [DUSK, DAY, MOON, NOON, RED] = ['#9fb6dd', '#fff4dc', '#a9c4ff', '#fff1d6', '#ff9a5a'].map((one) => new Color(one)) as [Color, Color, Color, Color, Color]; // prettier-ignore
+
+/** The wall whose shadow it is, lying flat: its edge runs along z, and all of it is to the left. */
+function shadeShape(): BufferGeometry {
+  const LONG = 22;
+  const shape = new Shape();
+  shape.moveTo(-60, LONG);
+  shape.lineTo(-60, -LONG);
+  for (const [out, along] of wallEdge(LONG)) shape.lineTo(out, along);
+  shape.closePath();
+  return new ShapeGeometry(shape).rotateX(Math.PI / 2);
+}
 
 /** Light on the floor under a beam: bright in the middle, nothing at the edges. One unit long along +x. */
 function spillShape(): BufferGeometry {
