@@ -633,21 +633,25 @@ Multiplying and dividing past the small table (issue #796), which no other game 
 
 A slip lets the corners of the carpet droop and brings the rule for that step, never the number. A kind that needed more than one try comes back once before the last carpet, with other numbers (`MAX_COMEBACKS` 2). Folding at the ten practises `long-times`, the two dividing levels `long-share`; both count as `partial-products` in the parents' report.
 
-### The Deep Dive: 16 levels (`pages/dive/dive-levels.ts`)
+### The Deep Dive: 20 levels (`pages/dive/dive-levels.ts`)
 
-| Topic                | Levels, easiest first                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| Down to a thousand   | read the depth to 1000 · steer to a depth · pump down in hundreds, tens and ones                |
-| Down to ten thousand | read · steer · the chart in pieces (5 ones, 3 thousands) · pump in thousands · too far and back |
-| The nearest station  | to thousands and hundreds · to hundreds and tens · all three mixed                              |
-| Who lives deeper?    | three and four animals in order · with the same digits (4079, 4097, 4709)                       |
-| About where?         | a rope without marks to 1000 · to 10,000 · everything mixed (three stars)                       |
+| Topic                | Levels, easiest first                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Down to a thousand   | read the depth to 1000 · steer to a depth · pump down in hundreds, tens and ones                                                                                                                 |
+| Down to ten thousand | read · steer · only four or five steps · the chart in pieces (5 ones, 3 thousands) · pump in thousands · more than nine of a kind (3 hundreds, 14 tens) · too far and back · how far it still is |
+| The nearest station  | to thousands and hundreds · to hundreds and tens · all three mixed · everybody who lives nearest to a station                                                                                    |
+| Who lives deeper?    | three and four animals in order · with the same digits (4079, 4097, 4709)                                                                                                                        |
+| About where?         | a rope without marks to 1000 · to 10,000 · everything mixed (three stars)                                                                                                                        |
 
 Numbers up to 10,000, rounding and estimating (issue #798). The other games stop at 1000 and none of them rounded. The depth rope is a number line that hangs down, so more is always deeper.
 
 - **Reading and steering are the same rope both ways.** Only the ends and the middle carry a number, and a mark that says its own number is never asked for. The step from mark to mark changes (100, 50, 10, 5), so counting in ones does not work.
-- **Pumping is place value with the hands.** One stroke is a thousand, a hundred, a ten or a one. Air is counted in strokes: there is always enough for the shortest way and one stroke too far and back. In level 8 only the clever way has air enough (190 = 200 − 10).
+- **Pumping is place value with the hands.** One stroke is a thousand, a hundred, a ten or a one. Air is counted in strokes: there is always enough for the shortest way and one stroke too far and back. In `dive-8` only the clever way has air enough (190 = 200 − 10).
 - **Rounding means the nearest station.** The rope first shows the way between the two stations, later it does not. A depth exactly in the middle is never asked, because that is a rule and not a thought.
+- **Not every rope has ten steps** (`dive-17`). With four or five the child has to work out how much one is. These ropes say only the numbers at their ends, as the middle would give the step away.
+- **More than nine of a kind** (`dive-18`): "34 tens and 5 ones" or "2 thousands and 13 hundreds". After a slip the chart takes "13 hundreds" apart into ten and three.
+- **How far is it still?** (`dive-19`) A pink row of beads runs from the boat to a pink station, down or up, and always past a thousand once the numbers are big. Both depths are written there; what is typed is the way between them. Typing the station's depth gets a hint of its own.
+- **Rounding backwards** (`dive-20`): one station and four animals, two or three of which live nearest to it. One that belongs there always begins with another digit (2700 to 3000), and one that begins with the same digit does not (3700). A slip writes the middles between the stations on the rope.
 - **A rough guess is right when it is close,** within 7 % of the rope (`CLOSE`). After a slip the middle appears on the rope as help.
 
 A slip says how to look ("how far is it from one mark to the next?"), never the number. A kind that needed more than one try comes back once before the last dive (`MAX_COMEBACKS` 2). Rounding and guessing count as `about` in the skill report, everything else as `large-numbers`.

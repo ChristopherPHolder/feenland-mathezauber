@@ -1,5 +1,5 @@
 /**
- * The animals of the deep: one for each level, in the order of the levels. A family says how an
+ * The animals of the deep: one for each level, by the number in its id. A family says how an
  * animal is built, the colours make it its own; the 3D world and the pictures use the same.
  */
 export type Family =
@@ -20,7 +20,19 @@ export interface Creature {
   /** Lights, stripes or spots. */
   readonly spot: string;
   /** What only this one of the family has. */
-  readonly with?: 'stripes' | 'lamp' | 'lights' | 'teeth' | 'horn' | 'brow' | 'ears' | 'moons';
+  readonly with?:
+    | 'stripes'
+    | 'lamp'
+    | 'lights'
+    | 'teeth'
+    | 'horn'
+    | 'brow'
+    | 'ears'
+    | 'moons'
+    | 'spikes'
+    | 'hammer'
+    | 'sword'
+    | 'patch';
 }
 
 export const CREATURE_IDS = [
@@ -40,6 +52,10 @@ export const CREATURE_IDS = [
   'narwhal',
   'dragonfish',
   'moonwhale',
+  'pufferfish',
+  'orca',
+  'hammerhead',
+  'swordfish',
 ] as const;
 export type CreatureId = (typeof CREATURE_IDS)[number];
 
@@ -134,17 +150,49 @@ const CREATURES: Readonly<Record<CreatureId, Creature>> = {
     spot: '#ffe98a',
     with: 'moons',
   },
+  pufferfish: {
+    family: 'fish',
+    body: '#ffd94f',
+    belly: '#fff6d2',
+    fin: '#e8a02a',
+    spot: '#d98a1e',
+    with: 'spikes',
+  },
+  orca: {
+    family: 'whale',
+    body: '#34405e',
+    belly: '#ffffff',
+    fin: '#283250',
+    spot: '#f6fbff',
+    with: 'patch',
+  },
+  hammerhead: {
+    family: 'fish',
+    body: '#8aa3b8',
+    belly: '#eef5fa',
+    fin: '#6c879e',
+    spot: '#c8d8e4',
+    with: 'hammer',
+  },
+  swordfish: {
+    family: 'fish',
+    body: '#3fa7c4',
+    belly: '#d9f4fa',
+    fin: '#1f7f9e',
+    spot: '#ffd98a',
+    with: 'sword',
+  },
 };
 
 export const creature = (id: CreatureId): Creature => CREATURES[id];
 export const isCreature = (value: unknown): value is CreatureId =>
   CREATURE_IDS.includes(value as CreatureId);
-/** The animal of the last dive of the level in this position, 1 to 16. */
-export const creatureOf = (position: number): CreatureId =>
-  CREATURE_IDS[(position - 1) % CREATURE_IDS.length]!;
+/** The animal of the last dive of this level (`dive-<stage>`), wherever it stands in the list. */
+export const creatureOf = (stage: number): CreatureId =>
+  CREATURE_IDS[(stage - 1) % CREATURE_IDS.length]!;
 /** The dives before the last one meet the animals of other levels. */
-export const passerBy = (position: number, turn: number): CreatureId => {
-  const step = (position + 4 + turn * 5) % CREATURE_IDS.length;
+export const passerBy = (stage: number, turn: number): CreatureId => {
+  const step = (stage + 4 + turn * 7) % CREATURE_IDS.length;
   // Never the one that waits at the end of the round.
-  return CREATURE_IDS[step === position - 1 ? (step + 1) % CREATURE_IDS.length : step]!;
+  return CREATURE_IDS[step === stage - 1 ? (step + 1) % CREATURE_IDS.length : step]!;
 };

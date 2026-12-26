@@ -3,9 +3,9 @@ import { NumberPad } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { DivePicture } from './dive-creature';
 import type { CreatureId } from './dive-creatures';
-import type { Unit } from './dive-levels';
+import type { TaskKind, Unit } from './dive-levels';
 import { diveText, type DiveMessageKey } from './dive-messages';
-import type { Part, Task, Work } from './dive-tasks';
+import { splitParts, type Part, type Task, type Work } from './dive-tasks';
 
 /** What the child does at the desk. */
 export type Move =
@@ -25,6 +25,18 @@ const UNIT_KEYS: Readonly<Record<Unit, DiveMessageKey>> = {
   10: 'unit10',
   1: 'unit1',
 };
+
+const DESKS = {
+  read: 'type',
+  map: 'type',
+  way: 'type',
+  steer: 'steer',
+  guess: 'steer',
+  pumps: 'pumps',
+  near: 'near',
+  order: 'order',
+  visit: 'order',
+} as const satisfies Record<TaskKind, string>;
 
 /** The buttons of a dive: the pad, the rudder, the pumps, the stations and the animals. */
 @Component({
@@ -117,9 +129,9 @@ const UNIT_KEYS: Readonly<Record<Unit, DiveMessageKey>> = {
         </div>
       }
       @default {
-        @if (task().parts; as parts) {
+        @if (parts(); as parts) {
           <ul class="chart">
-            @for (part of parts; track part.unit) {
+            @for (part of parts; track $index) {
               <li [attr.data-unit]="part.unit">{{ partText(part) }}</li>
             }
           </ul>
@@ -158,10 +170,15 @@ export class DiveDesk {
   readonly misses = input(0);
   readonly move = output<Move>();
 
-  /** A rough guess is steered like any other depth, and a chart is typed like a reading. */
-  protected readonly kind = computed(() => {
-    const { kind } = this.task();
-    return kind === 'guess' ? 'steer' : kind === 'map' || kind === 'read' ? 'type' : kind;
+  /**
+   * A rough guess is steered like any other depth, a chart and a way are typed like a reading, and
+   * guests are tapped like the animals of an order.
+   */
+  protected readonly kind = computed(() => DESKS[this.task().kind]);
+  /** After a slip a piece of more than nine is taken apart. */
+  protected readonly parts = computed(() => {
+    const { parts } = this.task();
+    return parts && this.work().middle ? splitParts(parts) : parts;
   });
   protected readonly write = computed(() => {
     this.i.locale();

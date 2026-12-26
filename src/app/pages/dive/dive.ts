@@ -39,7 +39,7 @@ import { DiveDemo, demoOf } from './dive-demo';
 import { CREATURE_IDS, creatureOf, passerBy } from './dive-creatures';
 import { DivePicture } from './dive-creature';
 import { DiveDesk, type Move } from './dive-desk';
-import { diveSeconds, MISS_SECONDS, type DiveFrame } from './dive-frame';
+import { diveSeconds, gathers, MISS_SECONDS, type DiveFrame } from './dive-frame';
 import { diveView } from './dive-frames';
 import { GUIDE_KEY, GUIDED_DIVES, IDLE_GUIDE } from './dive-guide';
 import { DiveLabels } from './dive-labels';
@@ -55,6 +55,7 @@ import {
   createRound,
   DIVE_PACES,
   divePoints,
+  guestsOf,
   helpFor,
   holdStep,
   isMastered,
@@ -62,6 +63,7 @@ import {
   nearestHold,
   parseDivePace,
   roundStars,
+  showsMore,
   startWork,
   withComeback,
   type DivePace,
@@ -203,7 +205,7 @@ export class DeepDive {
   protected readonly kind = computed(() => this.task().kind);
   /** The answer is typed on the pad. */
   protected readonly typing = computed(
-    () => !this.round().solved && (this.kind() === 'read' || this.kind() === 'map'),
+    () => !this.round().solved && ['read', 'map', 'way'].includes(this.kind()),
   );
   /** The child holds the boat itself. */
   protected readonly steers = computed(
@@ -215,14 +217,14 @@ export class DeepDive {
     () => this.round().comebackOf[this.round().index] !== null,
   );
   /** The animal at the end of this level, and the one of this dive. */
-  protected readonly special = computed(() => creatureOf(this.position()));
+  protected readonly special = computed(() => creatureOf(this.stage().stage));
   private readonly creature = computed(() =>
-    this.finale() ? this.special() : passerBy(this.position(), this.round().index),
+    this.finale() ? this.special() : passerBy(this.stage().stage, this.round().index),
   );
   /** Four others for a dive about who lives where. */
   protected readonly crew = computed(() => {
     const others = CREATURE_IDS.filter((id) => id !== this.special());
-    const from = this.position() + this.round().index * 4;
+    const from = this.stage().stage + this.round().index * 4;
     return [0, 1, 2, 3].map((n) => others[(from + n) % others.length]!);
   });
 
@@ -479,17 +481,19 @@ export class DeepDive {
     const task = this.task();
     const round = this.round();
     if (!isRight(task, round, value)) {
-      this.missed(helpFor(task, round, value), task.kind === 'guess' ? { middle: true } : {});
+      this.missed(helpFor(task, round, value), showsMore(task) ? { middle: true } : {});
       return;
     }
-    if (task.kind !== 'order') {
+    if (!gathers(task.kind)) {
       this.solve({});
       return;
     }
     const placed = [...round.placed, value];
     this.sounds.play('place', placed.length);
-    // The last one has only one place left, so it swims there by itself.
-    if (placed.length >= task.depths!.length - 1) {
+    // The last one of an order has only one place left, so it swims there by itself. When all
+    // guests are at their station, the others go home too.
+    const all = task.kind === 'order' ? task.depths!.length - 1 : guestsOf(task).length;
+    if (placed.length >= all) {
       this.solve({ placed: task.depths!.map((_, n) => n) });
       return;
     }
@@ -625,7 +629,7 @@ export class DeepDive {
     }
     this.patch({ complete: true, reward: null });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.stage().stage, round.score);
     this.newBest.set(result.best);
     // The winner's fanfare by stars, then the new best and the new animal in the logbook.
     let after = this.music.win(this.stars()) / 1000;
@@ -690,7 +694,7 @@ export class DeepDive {
     if (this.typing()) this.desk()?.type(digit);
     else if (kind === 'near' && stations![digit - 1] !== undefined)
       this.answer(stations![digit - 1]!);
-    else if (kind === 'order' && depths![digit - 1] !== undefined) {
+    else if (gathers(kind) && depths![digit - 1] !== undefined) {
       if (!this.round().placed.includes(digit - 1)) this.answer(digit - 1);
     }
   }
@@ -732,11 +736,15 @@ export class DeepDive {
   /** One animal per level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const mine = this.scores.creatures();
-    return CREATURE_IDS.map((creature, index) => ({
-      creature: mine.includes(creature) ? creature : null,
-      position: index + 1,
-      label: mine.includes(creature) ? this.t(creature) : this.t('albumFree', { n: index + 1 }),
-    }));
+    return diveStages.map(({ stage }, index) => {
+      const creature = creatureOf(stage);
+      const position = index + 1;
+      return {
+        creature: mine.includes(creature) ? creature : null,
+        position,
+        label: mine.includes(creature) ? this.t(creature) : this.t('albumFree', { n: position }),
+      };
+    });
   });
 
   // ---- Helpers ------------------------------------------------------------------------------------

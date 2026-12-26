@@ -61,7 +61,7 @@
 /* The logbook in small: an animal per level, a number while it is still hiding. */
 .log {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 8px;
 }
 .find {
@@ -257,7 +257,7 @@
   }
   /* The whole logbook in one row. */
   .log {
-    grid-template-columns: repeat(16, minmax(0, 1fr));
+    grid-template-columns: repeat(20, minmax(0, 1fr));
     gap: 5px;
   }
   .find {
@@ -382,6 +382,7 @@
     margin-top: 4px;
   }
   .log {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
   }
   .panel.intro {

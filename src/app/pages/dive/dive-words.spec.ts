@@ -39,6 +39,31 @@ describe('the words of the dive', () => {
     expect(en.sum(read)).toBe(null);
     expect(en.outcome(read, startWork(read))).toContain('3,400');
   });
+  it('asks for the way and for the guests, and sums them up', () => {
+    const way: Task = { ...base, kind: 'way', start: 2700, at: 3400 };
+    expect(en.sum(way)).toBe('3,400 − 2,700 = 700');
+    expect(en.sum({ ...way, start: 3400, at: 2700 })).toBe('3,400 − 2,700 = 700');
+    expect(en.outcome(way, startWork(way))).toContain('700');
+    const seen = en.scene(way, { boat: 2700, rope });
+    expect(seen).toContain('2,700');
+    expect(seen).toContain('3,400');
+    expect(seen).not.toMatch(/[^,]700/);
+    const visit: Task = {
+      ...base,
+      kind: 'visit',
+      at: 3000,
+      unit: 1000,
+      depths: [3800, 3300, 2600],
+    };
+    const work = startWork(visit);
+    expect(en.question(visit, work)).toContain('3,000');
+    expect(en.question(visit, { ...work, placed: [1] })).toContain('else');
+    expect(en.sum(visit)).toBe('2,600 · 3,300 ≈ 3,000');
+    // Only a few steps: how many there are, not how much one is.
+    const few = en.scene({ ...read, at: 3500, rope: { ...rope, tick: 250 } }, { boat: 3500, rope });
+    expect(few).toContain('4 steps');
+    expect(few).not.toContain('250');
+  });
   it('tells a screen reader what can be seen, and gives no answer away', () => {
     const text = en.scene(read, { boat: 3400, rope });
     expect(text).toContain('3,000');

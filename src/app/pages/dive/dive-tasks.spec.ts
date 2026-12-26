@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { diveStages, type DiveStage } from './dive-levels';
+import { diveStage, diveStages, type DiveStage } from './dive-levels';
 import {
   bubbleSeconds,
   CLOSE,
   createRound,
   divePoints,
   fewestStrokes,
+  guestsOf,
+  hasMany,
   helpFor,
   isMastered,
   isRight,
@@ -16,8 +18,11 @@ import {
   parseDivePace,
   plainStrokes,
   roundStars,
+  splitParts,
   startWork,
+  stepsOf,
   taskKey,
+  typedAnswer,
   withComeback,
   type Task,
 } from './dive-tasks';
@@ -51,14 +56,94 @@ describe('the dives of a round', () => {
     });
   });
 
+  it('have four or five steps where the size of a step is asked, and say only the ends', () => {
+    const seen = new Set<number>();
+    every((task, { stage }, where) => {
+      if (task.kind !== 'read' && task.kind !== 'steer') return;
+      const steps = stepsOf(task.rope);
+      if (stage !== 17) return expect(steps, where).toBeGreaterThanOrEqual(10);
+      seen.add(steps);
+      expect(task.rope.named, where).toBe(task.rope.to - task.rope.from);
+    });
+    expect([...seen].sort((a, b) => a - b)).toEqual([4, 5]);
+  });
+
+  it('hold one piece of more than nine where that is the point, and none before', () => {
+    every((task, { stage }, where) => {
+      if (task.kind !== 'map') return;
+      const big = task.parts!.filter(({ n }) => n > 9);
+      expect(big, where).toHaveLength(stage === 18 || stage === 16 ? 1 : 0);
+      expect(hasMany(task), where).toBe(big.length > 0);
+      expect(String(task.at).length, where).toBeLessThanOrEqual(4);
+      // Taken apart it is still the same number, and never says "1 tens".
+      const split = splitParts(task.parts!);
+      expect(
+        split.reduce((sum, { unit, n }) => sum + unit * n, 0),
+        where,
+      ).toBe(task.at);
+      for (const { n } of split) expect(n, where).toBeGreaterThan(1);
+    });
+  });
+
+  it('lead from the boat to a station on the same rope, past a big number', () => {
+    const ways = new Set<number>();
+    every((task, _, where) => {
+      if (task.kind !== 'way') return;
+      const { start, at, rope } = task;
+      const way = typedAnswer(task);
+      ways.add(Math.sign(at - start!));
+      expect(way, where).toBe(Math.abs(at - start!));
+      const middle = (rope.from + rope.to) / 2;
+      expect((start! - middle) * (at - middle), where).toBeLessThan(0);
+      if (rope.to > 1000) expect(middle % 1000, where).toBe(0);
+      for (const depth of [start!, at]) {
+        expect(depth, where).toBeGreaterThan(rope.from);
+        expect(depth, where).toBeLessThan(rope.to);
+      }
+      expect(way, where).toBeGreaterThanOrEqual((rope.to - rope.from) * 0.3);
+      expect(isRight(task, startWork(task), way), where).toBe(true);
+      expect(isRight(task, startWork(task), at), where).toBe(way === at);
+    });
+    expect([...ways].sort((a, b) => a - b)).toEqual([-1, 1]);
+  });
+
+  it('bring two or three guests of four, on both sides, and nobody in the middle', () => {
+    every((task, _, where) => {
+      if (task.kind !== 'visit') return;
+      const { at, unit, depths, rope } = task;
+      const guests = guestsOf(task);
+      expect([2, 3], where).toContain(guests.length);
+      depths!.forEach((depth, n) => {
+        const off = Math.abs(depth - at);
+        expect(off, where).not.toBe(unit! / 2);
+        expect(off, where).not.toBe(0);
+        expect(depth, where).toBeGreaterThan(rope.from);
+        expect(depth, where).toBeLessThan(rope.to);
+        expect(guests.includes(n), where).toBe(off < unit! / 2);
+        expect(isRight(task, startWork(task), n), where).toBe(off < unit! / 2);
+      });
+      // The first digit alone never decides.
+      expect(
+        guests.some((n) => depths![n]! < at),
+        where,
+      ).toBe(true);
+      expect(
+        depths!.some((depth, n) => !guests.includes(n) && depth > at),
+        where,
+      ).toBe(true);
+    });
+  });
+
   it('put the pieces of a chart out of order, and leave the empty place out', () => {
     every((task, _, where) => {
       if (task.kind !== 'map') return;
       const units = task.parts!.map(({ unit }) => unit);
-      expect(
-        [...units].sort((a, b) => b - a),
-        where,
-      ).not.toEqual(units);
+      // "46 tens" can stand alone.
+      if (units.length > 1)
+        expect(
+          [...units].sort((a, b) => b - a),
+          where,
+        ).not.toEqual(units);
       expect(
         task.parts!.reduce((sum, { unit, n }) => sum + unit * n, 0),
         where,
@@ -159,6 +244,12 @@ describe('right and wrong', () => {
   });
   it('helps with the slip that was made', () => {
     const work = startWork(read);
+    expect(helpFor({ ...read, rope: { ...rope, tick: 200 } }, work, 3200)).toBe('helpSteps');
+    const many: Task = { ...read, kind: 'map', at: 440, parts: [{ unit: 10, n: 44 }] };
+    expect(helpFor(many, work, 344)).toBe('helpMany');
+    const way: Task = { ...read, kind: 'way', start: 2700 };
+    expect(helpFor(way, work, 3400)).toBe('helpStation');
+    expect(helpFor(way, work, 1300)).toBe('helpWay');
     expect(helpFor(read, work, 3040)).toBe('helpMarks');
     expect(helpFor(read, work, 3600)).toBe('helpDirection');
     expect(helpFor({ ...read, rope: { ...rope, tick: 50 } }, work, 3450)).toBe('helpHalfMarks');
@@ -179,7 +270,7 @@ describe('right and wrong', () => {
 
 describe('a round', () => {
   it('brings a missed kind back once, just before the last dive', () => {
-    const plan = createRound(diveStages[15]!, seeded(3));
+    const plan = createRound(diveStage('dive-16')!, seeded(3));
     const last = plan.tasks.length - 1;
     const once = withComeback(plan, 1, seeded(4));
     expect(once.tasks).toHaveLength(plan.tasks.length + 1);
@@ -197,7 +288,7 @@ describe('a round', () => {
     expect(divePoints({ firstTry: true, inTime: false, finale: true })).toBe(40);
     expect(divePoints({ firstTry: false, inTime: false, finale: false })).toBe(10);
     expect([6, 5, 4, 3, 2].map((n) => roundStars(n, 6))).toEqual([3, 3, 2, 2, 1]);
-    expect(isMastered(diveStages[15]!, 2)).toBe(false);
+    expect(isMastered(diveStage('dive-16')!, 2)).toBe(false);
     expect(isMastered(diveStages[0]!, 2)).toBe(true);
   });
   it('gives every kind its time, and none without a bubble', () => {

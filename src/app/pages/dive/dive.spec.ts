@@ -5,14 +5,16 @@ import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { DeepDive } from './dive';
-import { diveStages } from './dive-levels';
+import { diveStage, diveStages } from './dive-levels';
 import { diveTranslations } from './dive-messages';
 import { depthY, layoutFor } from './dive-layout';
 import {
   fewestStrokes,
+  guestsOf,
   nearestHold,
   nearestTo,
   startWork,
+  typedAnswer,
   type Task,
   type Work,
 } from './dive-tasks';
@@ -92,7 +94,13 @@ function setup(id: string, pace = 'off') {
     switch (task.kind) {
       case 'read':
       case 'map':
-        return type(task.at);
+      case 'way':
+        return type(typedAnswer(task));
+      case 'visit':
+        return click(
+          '.animal',
+          guestsOf(task).find((n) => !placed.includes(n))!,
+        );
       case 'near':
         return click('.station', task.stations!.indexOf(nearestTo(task.at, task.unit!)));
       case 'order': {
@@ -119,7 +127,13 @@ function setup(id: string, pace = 'off') {
   };
   const slip = async () => {
     const task = game.task();
-    if (task.kind === 'read' || task.kind === 'map') type(task.at + 1);
+    if (task.kind === 'read' || task.kind === 'map' || task.kind === 'way')
+      type(typedAnswer(task) + 1);
+    else if (task.kind === 'visit')
+      click(
+        '.animal',
+        task.depths!.findIndex((_, n) => !guestsOf(task).includes(n)),
+      );
     else if (task.kind === 'near')
       click(
         '.station',
@@ -195,7 +209,7 @@ describe('the Deep Dive', () => {
       expect(sea.all('.find.mine')).toHaveLength(0);
       sea.begin();
       await sea.playOut();
-      const { turns } = diveStages[stage - 1]!;
+      const { turns } = diveStage(`dive-${stage}`)!;
       expect(sea.game.round().complete).toBe(true);
       expect(sea.game.stars()).toBe(3);
       // Ten for the dive and ten for the first try, and the last one twice.
@@ -309,6 +323,56 @@ describe('the Deep Dive', () => {
     sea.press('3');
     expect(sea.game.round().solved).toBe(true);
     expect(sea.text('.sum')).toBe('4,079 < 4,097 < 4,709');
+  });
+
+  it('asks how far it still is, and tells the way from the depth of the station', async () => {
+    const sea = setup('dive-19');
+    sea.begin();
+    const rope = { from: 2500, to: 3500, tick: 100, named: 500 };
+    sea.deal({ kind: 'way', at: 3400, start: 2700, sea: 10000, rope });
+    expect(sea.text('.way')).toBe('? m');
+    expect(sea.text('.mark.wanted')).toBe('3,400');
+    expect(sea.text('.tag')).toContain('2,700');
+    sea.type(3400);
+    expect(sea.text('.hint')).toContain(en.helpStation);
+    await sea.wait(1000);
+    sea.type(700);
+    expect(sea.text('.way')).toContain('700');
+    expect(sea.text('.sum')).toBe('3,400 − 2,700 = 700');
+  });
+
+  it('finds all the guests of a station, and shows the middles after a slip', async () => {
+    const sea = setup('dive-20');
+    sea.begin();
+    const rope = { from: 2000, to: 4000, tick: 1000, named: 1000 };
+    const depths = [3700, 2600, 2400, 3300];
+    sea.deal({ kind: 'visit', at: 3000, unit: 1000, sea: 10000, rope, depths });
+    expect(sea.all('.mark')).toHaveLength(3);
+    sea.press('1');
+    expect(sea.text('.hint')).toContain(en.helpVisit);
+    expect(sea.all('.mark')).toHaveLength(5);
+    await sea.wait(1000);
+    sea.press('2');
+    expect(sea.game.round().solved).toBe(false);
+    expect(sea.all('.name.home')).toHaveLength(1);
+    sea.press('4');
+    expect(sea.game.round().solved).toBe(true);
+    expect(sea.all('.name.home')).toHaveLength(2);
+    expect(sea.text('.sum')).toBe('2,600 · 3,300 ≈ 3,000');
+  });
+
+  it('takes a piece of more than nine apart after a slip', async () => {
+    const sea = setup('dive-18');
+    sea.begin();
+    const rope = { from: 0, to: 1000, tick: 100, named: 500 };
+    const parts = [{ unit: 10, n: 14 } as const, { unit: 100, n: 3 } as const];
+    sea.deal({ kind: 'map', at: 440, sea: 1000, rope, parts });
+    expect(sea.all('.chart li').map((one) => one.textContent)).toEqual(['14 tens', '3 hundreds']);
+    sea.type(314);
+    expect(sea.all('.chart li')).toHaveLength(3);
+    await sea.wait(1000);
+    sea.type(440);
+    expect(sea.game.round().solved).toBe(true);
   });
 
   it('brings a missed kind back once, before the last dive', async () => {

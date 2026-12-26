@@ -24,18 +24,37 @@ export interface Task {
   readonly rope: Rope;
   /** How deep the sea is here: the light fades with it. */
   readonly sea: 1000 | 10000;
-  /** `pumps`: where the boat is, what the pumps can do, and the strokes there is air for. */
+  /** `pumps` and `way`: where the boat is. `pumps`: what they can do, and the strokes there is air for. */
   readonly start?: number;
   readonly units?: readonly Unit[];
   readonly air?: number;
   /** `map`: the depth in pieces, in any order. */
   readonly parts?: readonly Part[];
-  /** `near`: the stations to choose from, and what is rounded to. */
+  /** `near`: the stations to choose from, and what is rounded to; `visit` has only the unit. */
   readonly stations?: readonly number[];
   readonly unit?: 10 | 100 | 1000;
-  /** `order`: how deep the animals live, in the order they are shown. */
+  /** `order` and `visit`: how deep the animals live, in the order they are shown. */
   readonly depths?: readonly number[];
 }
+
+/** The number a child types: how deep it is, or how far it still is. */
+export const typedAnswer = ({ kind, at, start = 0 }: Task): number =>
+  kind === 'way' ? Math.abs(at - start) : at;
+/** The steps from one end of the rope to the other; ropes with fewer than ten are the odd ones. */
+export const stepsOf = ({ from, to, tick }: Rope): number =>
+  tick ? Math.round((to - from) / tick) : 0;
+/** Whether a piece of the chart holds more than nine. */
+export const hasMany = ({ parts }: Task): boolean => !!parts?.some(({ n }) => n > 9);
+/** "14 tens" as "10 tens" and "4 tens": ten of them can be seen to be one of the next. */
+export const splitParts = (parts: readonly Part[]): readonly Part[] =>
+  parts.flatMap(({ unit, n }) =>
+    n > 9
+      ? [
+          { unit, n: n - (n % 10) },
+          { unit, n: n % 10 },
+        ]
+      : [{ unit, n }],
+  );
 
 /** A whole number of `step`s inside the span. */
 const stepped = (random: Random, [from, to]: Span, step: number) =>
@@ -88,22 +107,32 @@ function readable(recipe: Recipe & { kind: 'read' | 'steer' }, random: Random): 
   let mark = 0;
   // Never on a mark that says its number, and a small mark where there are small ones.
   do mark = randomInt(random, 1, marks - 1);
-  while (mark * 2 === marks || (marks > 10 && mark % 2 === 0));
+  while ((marks >= 10 && mark * 2 === marks) || (marks > 10 && mark % 2 === 0));
   return {
     kind,
     at: from + mark * tick,
-    rope: { from, to: from + span, tick, named: span / 2 },
+    // With only a few steps the middle would give away how much one of them is.
+    rope: { from, to: from + span, tick, named: marks < 10 ? span : span / 2 },
     sea: seaFor(from + span),
   };
 }
 
-function mapped({ digits, gaps }: Recipe & { kind: 'map' }, random: Random): Task {
+function mapped({ digits, gaps, many }: Recipe & { kind: 'map' }, random: Random): Task {
   const units: readonly Unit[] = digits === 4 ? [1000, 100, 10, 1] : [100, 10, 1];
-  // The first place is never empty; the others may be.
-  const empty = shuffle(random, units.slice(1)).slice(0, gaps);
-  const parts = units
-    .filter((unit) => !empty.includes(unit))
-    .map((unit) => ({ unit, n: randomInt(random, 2, 9) }));
+  // The first place is never empty; the others may be. "34 tens" stand for the first two.
+  const first = many === 'whole' ? 2 : 1;
+  const empty = shuffle(random, units.slice(first)).slice(0, gaps);
+  const kept = units.slice(first - 1).filter((unit) => !empty.includes(unit));
+  const big =
+    many === 'whole' ? kept[0] : many && kept[randomInt(random, 1, Math.max(1, kept.length - 1))];
+  const parts = kept.map((unit) => ({
+    unit,
+    // Never "1 tens" when it is taken apart. A ten more in the next place still has room there.
+    n:
+      unit === big
+        ? (many === 'whole' ? randomInt(random, 1, 9) : 1) * 10 + randomInt(random, 2, 9)
+        : randomInt(random, 2, many ? 8 : 9),
+  }));
   const at = parts.reduce((sum, { unit, n }) => sum + unit * n, 0);
   const sea = seaFor(at);
   let mixed = shuffle(random, parts);
@@ -142,6 +171,35 @@ function pumped(recipe: Recipe & { kind: 'pumps' }, random: Random): Task {
   return { kind: 'pumps', at, start, units, air, sea, rope: ropeFor([start, at], sea) };
 }
 
+function wayTo({ from, span, steps, up }: Recipe & { kind: 'way' }, random: Random): Task {
+  const begin = from[0] + randomInt(random, 0, (from[1] - from[0]) / 1000) * 1000;
+  const end = begin + span;
+  const middle = begin + span / 2;
+  // The boat hangs in the upper part and the station in the lower one, or the other way round, so
+  // that the way goes past the thousand in the middle.
+  const near = (share: number) => begin + span * (up ? 1 - share : share);
+  const place = (a: number, b: number, step: number) => {
+    const [least, most] = [near(a), near(b)].sort((one, other) => one - other);
+    let depth = 0;
+    do depth = stepped(random, [least!, most!], step);
+    while (depth === middle || depth === begin || depth === end || (step === 10 && !(depth % 100)));
+    return depth;
+  };
+  let start = 0;
+  let at = 0;
+  do {
+    start = place(0.15, 0.45, steps[0]);
+    at = place(0.55, 0.95, steps[1]);
+  } while (Math.abs(at - start) < span * 0.3);
+  return {
+    kind: 'way',
+    at,
+    start,
+    sea: seaFor(end),
+    rope: { from: begin, to: end, tick: 100, named: span / 2 },
+  };
+}
+
 export const nearestTo = (at: number, unit: number): number => Math.round(at / unit) * unit;
 
 function rounded({ unit, within, seen }: Recipe & { kind: 'near' }, random: Random): Task {
@@ -172,6 +230,37 @@ function rounded({ unit, within, seen }: Recipe & { kind: 'near' }, random: Rand
           return { from, to: from + span, tick: unit, named: span / 2 };
         })();
   return { kind: 'near', at, unit, stations, sea, rope };
+}
+
+function visited({ unit, within, seen }: Recipe & { kind: 'visit' }, random: Random): Task {
+  const at = stepped(random, within, unit);
+  const step = unit / (seen ? 10 : 100);
+  const half = unit / 2;
+  const right = randomInt(random, 2, 3);
+  const belongs = (depth: number) => Math.abs(depth - at) < half;
+  let depths: readonly number[] = [];
+  do
+    depths = Array.from({ length: 4 }, () =>
+      stepped(random, [at - unit + step, at + unit - step], step),
+    );
+  while (
+    depths.some((one) => one === at || Math.abs(one - at) === half) ||
+    depths.filter(belongs).length !== right ||
+    // One that belongs here and begins with another digit (2,700 to 3,000), and one that begins
+    // with the same digit and does not (3,700).
+    !depths.some((one) => belongs(one) && one < at) ||
+    !depths.some((one) => !belongs(one) && one > at) ||
+    // They all find room on the rope.
+    depths.some((one, n) => depths.some((other, m) => m > n && Math.abs(one - other) < unit * 0.16))
+  );
+  return {
+    kind: 'visit',
+    at,
+    unit,
+    depths,
+    sea: 10000,
+    rope: { from: at - unit, to: at + unit, tick: seen ? half : unit, named: unit },
+  };
 }
 
 /** Numbers that share their digits: 4079, 4097, 4709. */
@@ -235,8 +324,12 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
       return mapped(recipe, random);
     case 'pumps':
       return pumped(recipe, random);
+    case 'way':
+      return wayTo(recipe, random);
     case 'near':
       return rounded(recipe, random);
+    case 'visit':
+      return visited(recipe, random);
     case 'order':
       return ordered(recipe, random);
     case 'guess':
@@ -254,7 +347,8 @@ export interface Work {
   readonly placed: readonly number[];
   /** Strokes of the pumps so far. */
   readonly strokes: number;
-  /** A slip on a rope without marks brings the mark in the middle. */
+  /** A slip brings help into the picture: the middle of a rope without marks or between two
+      stations, or "14 tens" taken apart. */
   readonly middle: boolean;
   readonly solved: boolean;
 }
@@ -274,6 +368,14 @@ export function nearestHold(task: Task, depth: number): number {
   return Math.max(from, Math.min(to, from + Math.round((depth - from) / step) * step));
 }
 
+/** Whether a slip brings something to see, and not only a rule. */
+export const showsMore = (task: Task): boolean =>
+  task.kind === 'guess' || task.kind === 'visit' || hasMany(task);
+
+/** The animals of a `visit` that live nearest to the station, as places in `depths`. */
+export const guestsOf = ({ depths, at, unit }: Task): readonly number[] =>
+  depths!.flatMap((depth, n) => (nearestTo(depth, unit!) === at ? [n] : []));
+
 /** How far off a rough guess may be, as a share of the whole rope. */
 export const CLOSE = 0.07;
 
@@ -286,10 +388,12 @@ export function isRight(task: Task, work: Work, given: number): boolean {
       const left = task.depths!.filter((_, n) => !work.placed.includes(n));
       return task.depths![given] === Math.min(...left);
     }
+    case 'visit':
+      return guestsOf(task).includes(given);
     case 'guess':
       return Math.abs(given - task.at) <= CLOSE * (task.rope.to - task.rope.from);
     default:
-      return given === task.at;
+      return given === typedAnswer(task);
   }
 }
 
@@ -306,7 +410,12 @@ export type Help =
   | 'helpUnit'
   | 'helpOrder'
   | 'helpFewer'
-  | 'helpHalf';
+  | 'helpHalf'
+  | 'helpSteps'
+  | 'helpMany'
+  | 'helpWay'
+  | 'helpStation'
+  | 'helpVisit';
 
 export function helpFor(task: Task, work: Work, given: number): Help {
   const { rope, at } = task;
@@ -315,8 +424,15 @@ export function helpFor(task: Task, work: Work, given: number): Help {
     case 'steer':
       // Counted from the wrong end.
       if (given === rope.from + rope.to - at) return 'helpDirection';
-      return (rope.to - rope.from) / rope.tick > 10 ? 'helpHalfMarks' : 'helpMarks';
+      if (stepsOf(rope) < 10) return 'helpSteps';
+      return stepsOf(rope) > 10 ? 'helpHalfMarks' : 'helpMarks';
+    case 'way':
+      // How deep the station is, not how far away.
+      return given === at ? 'helpStation' : 'helpWay';
+    case 'visit':
+      return 'helpVisit';
     case 'map':
+      if (hasMany(task)) return 'helpMany';
       return String(given).length < String(at).length ? 'helpEmpty' : 'helpPlaces';
     case 'pumps':
       return task.air! < plainStrokes(task.start!, at, task.units!) ? 'helpClever' : 'helpAir';
@@ -403,13 +519,15 @@ const SHARE: Readonly<Record<TaskKind, number>> = {
   steer: 1,
   map: 1,
   pumps: 1.6,
+  way: 1.3,
   near: 0.8,
+  visit: 1.3,
   order: 1.2,
   guess: 0.9,
 };
-export function bubbleSeconds(pace: DivePace, { kind }: Task): number {
+export function bubbleSeconds(pace: DivePace, task: Task): number {
   const base = DIVE_PACES.find((item) => item.id === pace)?.base ?? 0;
-  return Math.round(base * SHARE[kind]);
+  return Math.round(base * SHARE[task.kind] * (hasMany(task) ? 1.3 : 1));
 }
 export function parseDivePace(value: unknown): DivePace {
   return DIVE_PACES.find((pace) => pace.id === value)?.id ?? 'off';

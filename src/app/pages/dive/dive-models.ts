@@ -149,7 +149,39 @@ export function makeAnimal(kit: Kit, id: CreatureId): Animal {
           for (const x of [2, 9, 15]) s.ball(spot, [2, 2, 1.6], [x, 3, 9.4 - x * 0.16]);
           s.ball(spot, [3, 1.8, 1.8], [-14, 2, 8.4]);
         }
-        s.eye([-11, -4, 8.2], 2.6);
+        if (extra === 'spikes')
+          for (let n = 0; n < 26; n++) {
+            // Spread evenly over the ball.
+            const y = 1 - ((n + 0.5) / 26) * 2;
+            const angle = n * 2.4;
+            const flat = Math.sqrt(1 - y * y);
+            const [dx, dz] = [Math.cos(angle) * flat, Math.sin(angle) * flat];
+            s.limb(
+              spot,
+              [
+                [dx * 20, y * 13, dz * 9],
+                [dx * 27, y * 20, dz * 14],
+              ],
+              1.7,
+              0.4,
+            );
+          }
+        if (extra === 'hammer') {
+          s.ball(body, [5.5, 16, 7], [-25, -1, 0]);
+          s.ball(spot, [2.4, 14, 5], [-29, -1, 0]);
+          s.ball(body, [9, 9, 8], [-15, -1, 0]);
+        }
+        if (extra === 'sword')
+          s.limb(
+            spot,
+            [
+              [-19, -1, 0],
+              [-42, -4, 0],
+            ],
+            3.2,
+            0.6,
+          );
+        s.eye(extra === 'hammer' ? [-26, -11, 5.6] : [-11, -4, 8.2], 2.6);
         break;
       case 'turtle':
         s.ball(spot, [23, 15, 17], [2, -3, 0]);
@@ -296,6 +328,7 @@ export function makeAnimal(kit: Kit, id: CreatureId): Animal {
             0.5,
           );
         if (extra === undefined) s.ball(body, [9, 4, 5], [-26, 1, 0]);
+        if (extra === 'patch') s.ball(spot, [6, 3.6, 2.4], [-10, -8, 11.6], -0.25);
         s.ball(fin, [4, 9, 2.2], [3, 13, 12], -0.5);
         if (extra === 'moons')
           for (const [x, y, r] of [
@@ -600,6 +633,24 @@ export function makePointer(kit: Kit): Mesh {
     tip.rotation.z = Math.PI / 2;
     tip.position.x = 0.21;
     parts.add(tip, kit.can(kit.mat(WHITE), 0.1, 0.1, 0.46, 0, 0));
+    return parts;
+  });
+}
+
+/** The way to go beside the rope: a row of beads down (or up) to an arrow head, starting at 0. */
+export function makeWay(kit: Kit, long: number, unit: number): Mesh {
+  return kit.bake(`way ${long.toFixed(2)} ${unit.toFixed(2)}`, () => {
+    const parts = new Group();
+    const pink = kit.mat('#ff86b2');
+    const by = Math.sign(long);
+    const tip = unit * 0.42;
+    for (let y = 0; y < Math.abs(long) - tip * 1.4; y += unit * 0.38)
+      parts.add(kit.blob(pink, unit * 0.13, unit * 0.13, unit * 0.1, 0, y * by, 0));
+    const head = new Mesh(kit.cone, pink);
+    head.scale.set(unit * 0.24, tip, unit * 0.24);
+    if (by < 0) head.rotation.z = Math.PI;
+    head.position.y = long - (by * tip) / 2;
+    parts.add(head);
     return parts;
   });
 }

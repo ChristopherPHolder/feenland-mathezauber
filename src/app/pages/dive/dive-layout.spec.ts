@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { creature, CREATURE_IDS, creatureOf, passerBy } from './dive-creatures';
+import { gathers } from './dive-frame';
 import { diveView, marksOf } from './dive-frames';
 import { boatPlace, creaturePlace, depthAt, depthY, layoutFor, swimmerPlace } from './dive-layout';
 import { diveStages } from './dive-levels';
@@ -71,7 +72,7 @@ describe('the sea on every screen', () => {
   it('gives every animal of an order a place of its own', () => {
     for (const [width, height] of BOXES) {
       const at = layoutFor(width, height);
-      for (const task of TASKS.filter(({ kind }) => kind === 'order')) {
+      for (const task of TASKS.filter(({ kind }) => gathers(kind))) {
         for (const placed of [[], task.depths!.map((_, n) => n)]) {
           const { swimmers } = view(task, { ...startWork(task), placed });
           const places = swimmers.map((_, n) => swimmerPlace(at, task.rope, swimmers, n));
@@ -104,11 +105,30 @@ describe('what the scene shows', () => {
     const small = marksOf({ from: 0, to: 1000, tick: 50, named: 500 }, write);
     expect(small.filter(({ size }) => size === 0)).toHaveLength(10);
   });
+  it('writes the middles between the stations after a slip, and sends everybody home', () => {
+    const task = TASKS.find(({ kind }) => kind === 'visit')!;
+    const texts = (work = startWork(task)) =>
+      view(task, work).marks.flatMap(({ text }) => (text ? [text] : []));
+    expect(texts()).toHaveLength(3);
+    expect(texts({ ...startWork(task), middle: true })).toHaveLength(5);
+    const { stations, swimmers } = view(task, {
+      ...startWork(task),
+      solved: true,
+      placed: [0, 1, 2, 3],
+    });
+    expect(stations.filter(({ lit }) => lit).map(({ at }) => at)).toEqual([task.at]);
+    expect(swimmers.every(({ home }) => home)).toBe(true);
+    expect(swimmers.some(({ other }) => other)).toBe(true);
+  });
   it('never shows the answer before it is given', () => {
     for (const task of TASKS) {
       const { marks, tag, stations, truth } = view(task);
       expect(truth).toBe(null);
       expect(stations.some(({ lit }) => lit)).toBe(false);
+      const { way, swimmers } = view(task);
+      if (task.kind === 'way') expect(way?.text).toBe('? m');
+      else expect(way).toBe(null);
+      expect(swimmers.some(({ home }) => home)).toBe(false);
       if (task.kind === 'read' || task.kind === 'map') expect(tag).toBe('? m');
       if (task.kind === 'read') expect(marks.map(({ text }) => text)).not.toContain(`${task.at}`);
       // The chart alone says the number: the boat waits at the top.
@@ -127,13 +147,13 @@ describe('what the scene shows', () => {
 
 describe('the animals', () => {
   it('has one of its own for every level', () => {
-    const all = diveStages.map((_, index) => creatureOf(index + 1));
+    const all = diveStages.map(({ stage }) => creatureOf(stage));
     expect(new Set(all).size).toBe(diveStages.length);
-    expect(new Set(CREATURE_IDS.map((id) => JSON.stringify(creature(id)))).size).toBe(16);
+    expect(new Set(CREATURE_IDS.map((id) => JSON.stringify(creature(id)))).size).toBe(20);
   });
   it('keeps the animal of the level for the last dive', () => {
-    for (let position = 1; position <= 16; position++)
+    for (const { stage } of diveStages)
       for (let turn = 0; turn < 10; turn++)
-        expect(passerBy(position, turn)).not.toBe(creatureOf(position));
+        expect(passerBy(stage, turn)).not.toBe(creatureOf(stage));
   });
 });

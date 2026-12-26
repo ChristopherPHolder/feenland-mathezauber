@@ -23,13 +23,20 @@ import { boatPlace, depthY, layoutFor } from './dive-layout';
 import type { DiveStage, TaskKind, Unit } from './dive-levels';
 import { diveText, type DiveMessageKey } from './dive-messages';
 import { DiveScene } from './dive-scene';
-import { startWork, type Task, type Work } from './dive-tasks';
+import { splitParts, startWork, type Task, type Work } from './dive-tasks';
 import { DiveWords } from './dive-words';
 
-/** The films: one for each kind of dive, and one for going too far and back again. */
-export type DemoKind = TaskKind | 'clever';
+/**
+ * The films: one for each kind of dive, one for going too far and back again, one for a rope with
+ * only a few steps and one for more than nine of a kind.
+ */
+export type DemoKind = TaskKind | 'clever' | 'steps' | 'many';
 export function demoOf({ turns: [first] }: Pick<DiveStage, 'turns'>): DemoKind {
-  return first!.kind === 'pumps' && first!.tight ? 'clever' : first!.kind;
+  const recipe = first!;
+  if (recipe.kind === 'pumps' && recipe.tight) return 'clever';
+  if (recipe.kind === 'read' && recipe.span / recipe.tick < 10) return 'steps';
+  if (recipe.kind === 'map' && recipe.many) return 'many';
+  return recipe.kind;
 }
 
 /** One picture of a film: how far the dive is, and what the finger is on. */
@@ -68,6 +75,37 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
     sea: 1000,
     rope: { from: 0, to: 200, tick: 20, named: 100 },
   },
+  steps: {
+    kind: 'read',
+    at: 375,
+    sea: 1000,
+    rope: { from: 300, to: 400, tick: 25, named: 100 },
+  },
+  many: {
+    kind: 'map',
+    at: 440,
+    sea: 1000,
+    rope: { from: 0, to: 1000, tick: 100, named: 500 },
+    parts: [
+      { unit: 10, n: 14 },
+      { unit: 100, n: 3 },
+    ],
+  },
+  way: {
+    kind: 'way',
+    at: 3400,
+    start: 2700,
+    sea: 10000,
+    rope: { from: 2500, to: 3500, tick: 100, named: 500 },
+  },
+  visit: {
+    kind: 'visit',
+    at: 3000,
+    unit: 1000,
+    sea: 10000,
+    depths: [3800, 3300, 2600],
+    rope: { from: 2000, to: 4000, tick: 1000, named: 1000 },
+  },
   clever: {
     kind: 'pumps',
     at: 90,
@@ -102,7 +140,11 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
 const SUMMARY: Readonly<Record<DemoKind, DiveMessageKey>> = {
   read: 'summaryRead',
   steer: 'summarySteer',
+  steps: 'summarySteps',
   map: 'summaryMap',
+  many: 'summaryMany',
+  way: 'summaryWay',
+  visit: 'summaryVisit',
   pumps: 'summaryPumps',
   clever: 'summaryPumps',
   near: 'summaryNear',
@@ -130,6 +172,39 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         ...[310, 320, 330, 340].map((mark) => step('capCount', 650, { mark })),
         step('capCount', 1300, 1, {}, '340'),
         found(),
+      ];
+    case 'steps':
+      return [
+        step('capSteps', 1500),
+        ...[325, 350, 375, 400].map((mark) => step('capSteps', 650, { mark })),
+        step('capShare', 2000, null, {}, '25 + 25 + 25 + 25'),
+        step('capCount', 1300, { mark: 375 }),
+        step('capCount', 1300, 1, {}, '375'),
+        found(),
+      ];
+    case 'many':
+      return [
+        step('capMany', 2000, 0, {}, ''),
+        step('capTen', 2400, null, { middle: true }, ''),
+        step('capTen', 1500, 2, { middle: true }, '4'),
+        step('capMap', 1500, 1, { middle: true }, '440'),
+        found(),
+      ];
+    case 'way':
+      return [
+        step('capWay', 2000),
+        step('capThousand', 1800, { mark: 3000 }, {}, '300'),
+        step('capOnward', 1800, { mark: 3400 }, {}, '300 + 400'),
+        step('capOnward', 1400, 1, {}, '700'),
+        found(),
+      ];
+    case 'visit':
+      return [
+        step('capVisit', 2000, { mark: 3000 }),
+        step('capBetween', 2200, { mark: 2500 }, { middle: true }),
+        step('capGuest', 1500, 1, { middle: true }),
+        step('capGuest', 1500, 2, { middle: true, placed: [1] }),
+        found({ middle: true, placed: [0, 1, 2] }),
       ];
     case 'steer':
       return [
@@ -331,13 +406,20 @@ export class DiveDemo {
       return [{ width: 330, text: words.sum(task) ?? words.metres(task.at), look: 'line' }];
     switch (this.kind()) {
       case 'read':
+      case 'steps':
+      case 'way':
         return [
-          { width: 108, text: `${typed ?? '?'} m`, look: 'typed' },
+          {
+            width: { read: 108, way: 136, steps: 196 }[this.kind() as 'read' | 'way' | 'steps'],
+            text: `${typed ?? '?'} m`,
+            look: 'typed',
+          },
           { width: 70, text: this.t('ok') },
         ];
       case 'map':
+      case 'many':
         return [
-          ...task.parts!.map((part) => ({
+          ...(work.middle ? splitParts(task.parts!) : task.parts!).map((part) => ({
             width: 92,
             text: words.part(part),
             look: 'chip' as const,
@@ -358,6 +440,7 @@ export class DiveDemo {
       case 'near':
         return task.stations!.map((depth) => ({ width: 116, text: words.metres(depth) }));
       case 'order':
+      case 'visit':
         return task.depths!.map((depth) => ({ width: 106, text: words.metres(depth) }));
       default:
         return [{ width: 190, text: this.t('stopHere'), look: 'stop' }];

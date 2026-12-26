@@ -1,7 +1,15 @@
 import { Component, computed, input } from '@angular/core';
 import { DiveCreature } from './dive-creature';
-import type { DiveFrame } from './dive-frame';
-import { boatPlace, boatSize, creaturePlace, depthY, layoutFor, swimmerPlace } from './dive-layout';
+import { gathers, type DiveFrame } from './dive-frame';
+import {
+  boatPlace,
+  boatSize,
+  creaturePlace,
+  depthY,
+  layoutFor,
+  swimmerPlace,
+  wayPlace,
+} from './dive-layout';
 import { sunAt, waterAt } from './dive-light';
 
 /**
@@ -53,12 +61,31 @@ import { sunAt, waterAt } from './dive-light';
       @for (mark of marks(); track mark.at) {
         <path [attr.d]="mark.d" [attr.stroke]="mark.color" [attr.stroke-width]="mark.width" />
       }
+      @if (way(); as way) {
+        <path
+          [attr.d]="way.line"
+          stroke="#ff86b2"
+          [attr.stroke-width]="8 * k()"
+          stroke-linecap="round"
+          [attr.stroke-dasharray]="0.1 + ' ' + 10 * k()"
+        />
+        <path
+          [attr.d]="way.tip"
+          fill="#ff86b2"
+          stroke="#ff86b2"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+      }
       @for (station of stations(); track station.at) {
         <g [attr.transform]="'translate(' + station.x + ' ' + station.y + ') scale(' + k() + ')'">
           @if (station.lit) {
             <circle r="34" fill="#ffe27a" opacity=".4" />
           }
-          <path d="M-17 7a17 17 0 0 1 34 0z" [attr.fill]="station.lit ? '#ffe27a' : '#9fd8ea'" />
+          <path
+            d="M-17 7a17 17 0 0 1 34 0z"
+            [attr.fill]="station.lit ? '#ffe27a' : station.wanted ? '#ffa9c8' : '#9fd8ea'"
+          />
           <rect x="-20" y="6" width="40" height="8" rx="4" fill="#e8573f" />
           <path d="M-5 6v-7a5 5 0 0 1 10 0v7z" fill="#14436e" />
         </g>
@@ -70,7 +97,7 @@ import { sunAt, waterAt } from './dive-light';
         </g>
       }
       <!-- The light of the boat, and who it finds -->
-      @if (frame().mood === 'happy' && frame().kind !== 'order') {
+      @if (frame().mood === 'happy' && !many()) {
         <path [attr.d]="beam()" fill="#fff3b0" opacity=".34" />
       }
       @if (animal(); as one) {
@@ -100,7 +127,7 @@ import { sunAt, waterAt } from './dive-light';
       }
       <!-- The boat with Okta -->
       <g [attr.transform]="boat()">
-        @if (frame().kind !== 'order' && frame().boat !== null) {
+        @if (!many() && frame().boat !== null) {
           <path d="M-70 0H-38" stroke="#5d3a1f" stroke-width="5" />
           <circle cx="-72" r="6" fill="#e8573f" />
         }
@@ -220,6 +247,19 @@ export class DiveScene {
     const { stations, rope } = this.frame();
     return stations.map((one) => ({ ...one, x: at.rope.x, y: depthY(at, rope, one.at) }));
   });
+  protected readonly way = computed(() => {
+    const { way, rope } = this.frame();
+    if (!way) return null;
+    const { unit } = this.at();
+    const { x, from, to } = wayPlace(this.at(), rope, way);
+    const by = Math.sign(to - from) * unit * 0.34;
+    return {
+      line: `M${x} ${from}V${to - by * 1.6}`,
+      tip: `M${x} ${to}l${-unit * 0.22} ${-by}h${unit * 0.44}z`,
+    };
+  });
+  /** Several animals, and the boat makes room for them. */
+  protected readonly many = computed(() => gathers(this.frame().kind));
   protected readonly truth = computed(() => {
     const { truth, rope } = this.frame();
     return truth === null ? null : depthY(this.at(), rope, truth);
@@ -228,7 +268,7 @@ export class DiveScene {
   protected readonly animal = computed(() => {
     const frame = this.frame();
     // The animals of an order are the find themselves.
-    if (frame.kind === 'order') return null;
+    if (this.many()) return null;
     return creaturePlace(this.at(), frame);
   });
   protected readonly swimmers = computed(() => {
