@@ -52,10 +52,18 @@ const CAULDRONS: Record<ScalesFrame['mode'], Vector3> = {
  */
 const CLOSE_DIAL_CAULDRON = new Vector3(1.75, 0, 1.55);
 /** Upright there is little width but a lot of height: the cauldron comes to the front, and the balance has all the width. */
-const TALL_CAULDRON = new Vector3(1.75, 0, 2.5);
-const CAULDRON_SCALE = 0.78;
+const TALL_CAULDRON = new Vector3(1.5, 0, 2.5);
+const CAULDRON_SCALE = 0.88;
 /** The cauldron's rim, in its own units. */
 const RIM = 1.22;
+/** Where the rim is in the cauldron's group, which stands on its legs. */
+const RIM_UP = RIM + 0.25;
+/** The froth on the soup: its colour, the puffs on the dome and the tongues that run over. */
+const FROTH = '#fff7e6';
+const PUFFS = 26;
+const TONGUES = 9;
+/** How high the froth stands over the rim just before it runs over, in the cauldron's units. */
+const FROTH_HIGH = 0.95;
 const GIANT = new Vector3(0.35, 0, -4.2);
 /** The top of Bramble's head, under the puff of his toque: every view keeps it in frame. */
 const HEAD_TOP = new Vector3(GIANT.x, 8.5, GIANT.z + 0.4);
@@ -269,7 +277,11 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private readonly fire: Mesh;
   private readonly bubbles: Mesh[] = [];
   private readonly bubblePhase: number[] = [];
-  private readonly foam: Mesh[] = [];
+  private readonly froth = new Group();
+  private readonly frothMaterial: MeshStandardMaterial;
+  private readonly tongues: Mesh[] = [];
+  /** How far the froth has risen, 0 (none) to 1 (about to run over). */
+  private risen = 0;
   private readonly glow: PointLight;
   private readonly steam = new ParticleBurst({
     capacity: 72,
@@ -339,6 +351,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     ({
       soup: this.soup,
       material: this.soupMaterial,
+      foam: this.frothMaterial,
       glow: this.glow,
       fire: this.fire,
     } = this.buildCauldron());
@@ -545,8 +558,8 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
           [0.9, 1.15],
           [0.98, RIM],
           [0.86, RIM],
-          [0.8, 1.12],
-          [0.01, 1.1],
+          [0.84, 0.9],
+          [0.01, 0.88],
         ].map(([x, y]) => new Vector2(x, y)),
         32,
       ),
@@ -582,6 +595,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       group.add(log);
     }
     const material = new MeshStandardMaterial({ color: BROTH, roughness: 0.35 });
+    const foam = new MeshStandardMaterial({ color: FROTH, roughness: 0.9 });
     const soup = new Mesh(new CircleGeometry(0.86, 32), material);
     soup.rotation.x = -Math.PI / 2;
     soup.position.y = 0.9;
@@ -592,15 +606,20 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       this.bubblePhase.push(k / 8);
       group.add(b);
     }
-    const foamMaterial = this.kit.paint('#fff7e6', { rough: 0.9 });
-    const puff = new SphereGeometry(0.28, 12, 8);
-    for (let k = 0; k < 8; k++) {
-      const f = new Mesh(puff, foamMaterial);
-      const a = (k / 8) * Math.PI * 2;
-      f.position.set(Math.cos(a) * 0.85, 1.42, Math.sin(a) * 0.85);
-      f.visible = false;
-      this.foam.push(f);
-      group.add(f);
+    // The froth: a dome that swells out of the pot with the time that is gone, puffs all over it,
+    // and tongues that run down the outside once it boils over.
+    const puff = new SphereGeometry(1, 14, 10);
+    const dome = new Mesh(new SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), foam);
+    this.froth.add(dome);
+    for (let k = 0; k < PUFFS; k++) this.froth.add(new Mesh(puff, foam));
+    for (const mesh of this.froth.children) mesh.castShadow = true;
+    this.froth.visible = false;
+    group.add(this.froth);
+    for (let k = 0; k < TONGUES; k++) {
+      const tongue = new Mesh(puff, foam);
+      tongue.visible = false;
+      this.tongues.push(tongue);
+      group.add(tongue);
     }
     const glow = new PointLight('#ffd23f', 0, 6);
     glow.position.y = 2;
@@ -609,7 +628,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     group.scale.setScalar(CAULDRON_SCALE);
     this.cauldron = group;
     this.scene.add(group);
-    return { soup, material, glow, fire };
+    return { soup, material, foam, glow, fire };
   }
 
   private buildTable() {
@@ -1212,7 +1231,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     const heat = frame.bubbling ? 1 : frame.timer === null ? 0.3 : 0.3 + 0.7 * (1 - frame.timer);
     this.heat = calm ? heat : approach(this.heat, heat, 2, dt);
     this.soupLevel = calm ? frame.soup : approach(this.soupLevel, frame.soup, 2, dt);
-    this.soup.position.y = 0.55 + this.soupLevel * 0.75;
+    this.soup.position.y = 1.16 + this.soupLevel * 0.2;
     // The broth turns toward the dish's colour line by line; each ingredient swirls in briefly.
     this.base.set(BROTH).lerp(this.mixed.set(frame.soupColor), Math.min(1, this.soupLevel * 1.15));
     this.swirl = calm ? 0 : approach(this.swirl, 0, 1.1, dt);
@@ -1229,13 +1248,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       );
       bubble.scale.setScalar(calm ? 0.6 : (0.3 + phase * 0.9) * (0.6 + this.heat * 0.8));
     });
-    // Foam swells over the rim when the timer runs out.
-    const over = clamp01((t - this.overAt) / 0.5);
-    for (const [index, puff] of this.foam.entries()) {
-      puff.visible = frame.bubbling;
-      const grow = calm ? 1 : easeOutBack(over);
-      puff.scale.setScalar(grow * (calm ? 1 : 0.85 + Math.sin(t * 4 + index) * 0.2));
-    }
+    this.updateFroth(frame, dt, t, calm);
     if (!calm && frame.bubbling && t - this.overAt < dt * 1.5) this.splash(30, 3.4);
     this.fire.scale.set(1, calm ? 1 : 0.85 + this.heat * 0.5 + Math.sin(t * 17) * 0.08, 1);
     this.glow.intensity = approach(this.glow.intensity, frame.golden ? 6 : 0, 3, dt);
@@ -1252,6 +1265,53 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
         spread: 0.2,
       });
     }
+  }
+
+  /**
+   * The froth tells the time: it climbs out of the pot from the first second, stands high over the
+   * rim just before the timer ends, runs down the outside at zero, and sinks back once the line is
+   * done or the timer is off.
+   */
+  private updateFroth(frame: ScalesFrame, dt: number, t: number, calm: boolean) {
+    const goal = frame.bubbling ? 1 : frame.timer === null ? 0 : 0.08 + 0.92 * (1 - frame.timer);
+    this.risen = calm ? goal : approach(this.risen, goal, goal < this.risen ? 4 : 2.5, dt);
+    const { risen, froth } = this;
+    const over = frame.bubbling ? (calm ? 1 : clamp01((t - this.overAt) / 0.9)) : 0;
+    froth.visible = risen > 0.02;
+    this.frothMaterial.color.set(FROTH).lerp(this.soupMaterial.color, 0.18);
+    if (froth.visible) {
+      // It starts at the soup, fills the pot first and then stands over the rim.
+      const inside = smooth(clamp01(risen / 0.18));
+      const base = this.soup.position.y + (RIM_UP - 0.04 - this.soup.position.y) * inside;
+      const breathing = calm ? 1 : 1 + Math.sin(t * (2 + risen * 5)) * 0.03 * (0.4 + risen);
+      const high = (0.1 + (FROTH_HIGH - 0.1) * risen) * breathing * (1 - over * 0.25);
+      const wide = 0.84 + 0.12 * smooth(clamp01((risen - 0.3) / 0.7)) + over * 0.08;
+      froth.position.y = base;
+      const [dome, ...puffs] = froth.children;
+      dome.scale.set(wide, high, wide);
+      puffs.forEach((puff, n) => {
+        // Spread evenly over the dome, the ring at the rim first and the top last.
+        const up = (n + 0.5) / PUFFS;
+        const a = n * 2.39996;
+        const out = Math.sqrt(1 - up * up);
+        const pulse = calm ? 0 : Math.sin(t * (2.2 + risen * 4) + n * 1.9);
+        const size = (0.13 + (n % 4) * 0.035) * (0.55 + 0.6 * risen) * (1 + pulse * 0.12);
+        puff.position.set(
+          Math.cos(a) * out * wide * 0.95,
+          up * high,
+          Math.sin(a) * out * wide * 0.95,
+        );
+        puff.scale.setScalar(size);
+      });
+    }
+    this.tongues.forEach((tongue, n) => {
+      tongue.visible = over > 0;
+      if (!over) return;
+      const a = (n / TONGUES) * Math.PI * 2 + 0.3;
+      const run = easeOutBack(clamp01(over * 1.4 - (n % 3) * 0.13)) * (0.6 + (n % 3) * 0.24);
+      tongue.position.set(Math.cos(a) * 1.02, RIM_UP - run * 0.42, Math.sin(a) * 1.02);
+      tongue.scale.set(0.2, 0.12 + run * 0.42, 0.2);
+    });
   }
 
   /** Bowls pop up full once their food is in the pot. */

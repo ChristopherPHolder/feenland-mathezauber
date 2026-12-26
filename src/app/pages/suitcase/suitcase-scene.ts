@@ -135,6 +135,9 @@ import { ThingPicture } from './suitcase-thing-picture';
     }
     .balloon ui-time-figure {
       display: block;
+      /* It fills up with the time that is gone. */
+      scale: calc(0.6 + var(--gone) * 0.55);
+      transform-origin: 50% 100%;
     }
     .dusk {
       position: absolute;
@@ -172,7 +175,6 @@ import { ThingPicture } from './suitcase-thing-picture';
     }
     @media (prefers-reduced-motion: no-preference) {
       .balloon ui-time-figure {
-        transform-origin: 50% 100%;
         animation: tug 1.6s ease-in-out infinite alternate;
       }
       .balloon .is-tearing {

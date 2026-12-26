@@ -103,7 +103,7 @@ let nextId = 0;
           <path [attr.d]="candle().wax" fill="#fff0cf" stroke="#d9b98a" stroke-width="1.5" />
           @if (frame().candle !== 0) {
             <g [attr.transform]="candle().top">
-              <circle cy="-10" r="34" fill="#ffab3d" opacity=".25" />
+              <circle cy="-10" [attr.r]="70 - gone() * 42" fill="#ffab3d" opacity=".25" />
               <path class="flame" d="M0-26q11 12 7 21-7 8-14 0-4-9 7-21z" fill="#ff9b2e" />
               <path class="flame" d="M0-14q5 6 3 11-3 4-6 0-2-5 3-11z" fill="#fff2a8" />
             </g>
@@ -293,7 +293,7 @@ export class LakeScene {
     const { x, y } = rival.aside
       ? project(at, rival.x, 0, rival.z + 2.15 * size + 0.35)
       : project(at, -1.42 * size, 0, rival.z + 0.1);
-    const tall = 12 + 50 * (1 - this.gone());
+    const tall = 12 + 66 * (1 - this.gone());
     return {
       at: `translate(${x} ${y}) scale(${(at.scale * size) / 62})`,
       wax: `M-11 0v${-tall}q11-5 22 0v${tall}q-11 5-22 0z`,

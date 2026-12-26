@@ -105,8 +105,11 @@ text {
   stroke: #e2467c;
   stroke-width: 3;
 }
+.froth,
 .foam {
   fill: #fff7e6;
+}
+.foam {
   stroke: #d9cbb2;
 }
 .golden .cauldron {

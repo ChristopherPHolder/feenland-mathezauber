@@ -266,13 +266,23 @@ export function drawLand(
  */
 function drawEvening(at: Layout, sun: number | null, night: boolean): readonly Drawn[] {
   const { width, height, crest } = at;
-  const dusk = sun === null ? 0 : Math.min(1, Math.max(0, (0.7 - sun) / 0.6));
+  const dusk = sun === null ? 0 : Math.min(1, Math.max(0, 1 - sun));
   const drawn: Drawn[] = [
     {
       d: `M0 ${crest}H${width}V${height}H0Z`,
       fill: night ? '#1c2560' : '#ff9a4d',
       opacity: night ? 0.42 : at2(dusk * 0.34 * 10) / 10,
     },
+    // The shade of the hills behind which the sun goes down wanders over the meadow.
+    ...(dusk > 0 && !night
+      ? [
+          {
+            d: `M${width} ${crest}H${at2(width * Math.max(0, 1 - dusk * 1.5))}L${at2(width * (1 - (dusk * 1.08 - 0.28) / 0.72))} ${height}H${width}Z`,
+            fill: '#2b2a6b',
+            opacity: 0.22,
+          },
+        ]
+      : []),
   ];
   const [post, ...sheep] = restSpots(at, 3);
   if (post) {

@@ -162,7 +162,7 @@ export class PastureEvening {
 
   /** The light goes round with the sun, so the shadows grow long before they fade. */
   private shine(sun: DirectionalLight, left: number, night: number) {
-    const low = smooth(clamp01((0.75 - left) / 0.62));
+    const low = clamp01((1 - left) / 0.88);
     this.aim.copy(DAY).lerp(LOW, low).lerp(MOON, night);
     sun.position.copy(this.aim);
   }

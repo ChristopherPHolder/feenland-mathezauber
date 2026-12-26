@@ -3,6 +3,10 @@ import {
   BufferAttribute,
   CanvasTexture,
   Color,
+  CustomBlending,
+  DstColorFactor,
+  OneFactor,
+  ZeroFactor,
   Float32BufferAttribute,
   Group,
   InstancedMesh,
@@ -18,6 +22,7 @@ import {
   SRGBColorSpace,
   type AmbientLight,
   type DirectionalLight,
+  ShaderMaterial,
   type PerspectiveCamera,
 } from 'three';
 import { clamp01, smooth } from '../../shared/three/motion';
@@ -25,11 +30,16 @@ import { NO_SPREAD, type Spread } from '../../shared/three/spread';
 import { DISTANCE, unproject, type Layout, type Rect } from './pasture-layout';
 import { CLUMP_LOOKS, Kit, LAND, makeBush, makeClump, makeTree, noise } from './pasture-models';
 
-/** The sky by the height of the sun: day, gold, dusk, night. */
+/**
+ * The sky by the height of the sun: day, afternoon, gold, sunset, dusk, night. Every step looks
+ * different, so a glance at the hill tells how much of the time has gone.
+ */
 const SKIES = [
   { at: 1, top: '#79c7f2', low: '#e4f6ff', far: '#9fc9c6', near: '#a9cf93', light: '#fff3d8' },
-  { at: 0.45, top: '#8fb9ea', low: '#ffe9bd', far: '#b9b8c4', near: '#b3c67f', light: '#ffe2a8' },
-  { at: 0.12, top: '#7d76bd', low: '#ffb27e', far: '#97799f', near: '#a2a067', light: '#ffc08a' },
+  { at: 0.75, top: '#86c0ee', low: '#fff0c4', far: '#aec3c0', near: '#b2cc86', light: '#ffebbb' },
+  { at: 0.5, top: '#8fb0e6', low: '#ffd48a', far: '#bdb0b6', near: '#bdbf74', light: '#ffd58c' },
+  { at: 0.25, top: '#8a86cf', low: '#ffa869', far: '#a883a0', near: '#b09a63', light: '#ffb172' },
+  { at: 0.09, top: '#5f559f', low: '#f0827c', far: '#7b6493', near: '#83846c', light: '#f0a08c' },
   { at: 0, top: '#2c2f68', low: '#7d6fb0', far: '#565590', near: '#5f7a78', light: '#b9c0f2' },
 ] as const;
 type Tint = Omit<(typeof SKIES)[number], 'at'>;
@@ -47,6 +57,48 @@ function softDisc(): CanvasTexture {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
+}
+
+/** How dark the shade of the far hills is on the meadow. */
+const SHADE = 0.66;
+
+/**
+ * The shade of the hills the sun goes down behind. It starts at the far corner under the sun and
+ * its edge, with the tops of trees along it, wanders over the whole hillside with the time that is
+ * gone. Drawn over the finished picture, so the plot, the dragon and the sheep all get into it.
+ */
+function buildShade(): Mesh<PlaneGeometry, ShaderMaterial> {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    // Multiplied with what is there, so the grass stays green in the shade.
+    blending: CustomBlending,
+    blendSrc: DstColorFactor,
+    blendDst: ZeroFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: OneFactor,
+    uniforms: { gone: { value: 0 }, dark: { value: 0 }, wide: { value: 1 } },
+    vertexShader: `varying vec2 at;
+      void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec2 at;
+      uniform float gone; uniform float dark; uniform float wide;
+      void main() {
+        float down = 1.0 - at.y;
+        float way = (1.0 - at.x) * 0.72 + down * 0.28;
+        float along = at.y + at.x * 0.3;
+        float tops = 0.02 * sin(along * 7.0 + 1.0)
+          + 0.034 * (0.5 - abs(fract(along * 9.0) - 0.5)) * (1.0 + sin(along * 23.0));
+        float edge = gone * 1.14 - 0.1 + tops * wide;
+        float shade = 1.0 - smoothstep(edge - 0.008, edge + 0.008, way);
+        gl_FragColor = vec4(mix(vec3(1.0), vec3(0.5, 0.56, 0.78), shade * dark * smoothstep(0.0, 0.12, down)), 1.0);
+      }`,
+  });
+  const mesh = new Mesh(new PlaneGeometry(1, 1), material);
+  mesh.renderOrder = 60;
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 /** A line of far hills, drawn in pixels: a shape from `x` = 0 to `width`, its foot at 0. */
@@ -81,6 +133,7 @@ export class Land {
   private readonly halo: Sprite;
   private readonly moon: Sprite;
   private readonly stars = new Group();
+  private readonly shade = buildShade();
   private readonly drift: Mesh[] = [];
   private readonly ground = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   private readonly texture = softDisc();
@@ -150,7 +203,7 @@ export class Land {
     this.width = at.width;
     this.around = around;
     this.clear(hill);
-    this.clear(backdrop, [this.sky, this.disc, this.halo, this.moon, this.stars]);
+    this.clear(backdrop, [this.sky, this.disc, this.halo, this.moon, this.stars, this.shade]);
 
     // The backdrop hangs far behind the hill, measured in pixels from the top left corner.
     const depth = DISTANCE + 90;
@@ -175,6 +228,11 @@ export class Land {
     const nearHills = new Mesh(ridge(full, 22 * big, 4.1, (3.1 * full) / width), this.near);
     nearHills.position.set(from, -crest - 2, -3);
     backdrop.add(this.sky, this.stars, this.halo, this.disc, this.moon, farHills, nearHills);
+    const ground = at.height + around.bottom - crest;
+    this.shade.scale.set(full, ground, 1);
+    this.shade.position.set(from + full / 2, -crest - ground / 2, 0);
+    this.shade.material.uniforms['wide']!.value = Math.min(1.6, 700 / full);
+    backdrop.add(this.shade);
     this.stars.scale.set(width, -crest, 1);
     this.stars.children.forEach((star, n) => {
       const size = 2.5 + noise(n + 9) * 4;
@@ -355,11 +413,16 @@ export class Land {
     this.near.color.copy(near);
     this.white.color.set('#ffffff').lerp(low, 0.25 + 0.5 * (1 - this.high));
     this.sun.color.copy(light);
-    this.sun.intensity = 0.95 + 1.65 * smooth(this.high * 1.7);
-    this.fill.intensity = 0.5 + 0.6 * smooth(this.high * 2);
-    this.fill.color.set('#e6efff').lerp(other.set('#8f9cff'), 1 - smooth(this.high * 2.4));
+    this.sun.intensity = 0.95 + 1.65 * smooth(this.high * 1.35);
+    this.fill.intensity = 0.5 + 0.6 * smooth(this.high * 1.6);
+    this.fill.color.set('#e6efff').lerp(other.set('#8f9cff'), 1 - smooth(this.high * 1.9));
     const night = 1 - smooth(this.high / 0.1);
     this.night = night;
+    // By day there is none, and by night all of it is dark anyway.
+    this.shade.visible = this.high < 1 && night < 1;
+    const { gone, dark } = this.shade.material.uniforms;
+    gone!.value = 1 - this.high;
+    dark!.value = SHADE * (1 - night);
     this.stars.visible = this.moon.visible = night > 0.02;
     this.stars.children.forEach((star) => ((star as Sprite).material.opacity = night));
     this.moon.material.opacity = night;
@@ -370,12 +433,12 @@ export class Land {
     const { crest, width, high } = this;
     const size = Math.max(26, Math.min(64, crest * 0.42));
     // From high in the sky down behind the far hills.
-    const y = -crest * (0.3 + 0.95 * (1 - high) ** 1.1);
+    const y = -crest * (0.28 + 0.97 * (1 - high));
     this.disc.position.set(width * 0.84, y, -6);
-    this.disc.scale.setScalar(size * (1 + 0.25 * (1 - high)));
+    this.disc.scale.setScalar(size * (1 + 0.6 * (1 - high)));
     this.disc.material.color.set('#ffe07a').lerp(new Color('#ff8f4d'), 1 - high);
     this.halo.position.set(width * 0.84, y, -7);
-    this.halo.scale.setScalar(size * 3.4);
+    this.halo.scale.setScalar(size * (3.4 + 2.6 * (1 - high)));
     this.moon.position.set(width * 0.72, -crest * 0.36, -6);
     this.moon.scale.setScalar(size * 0.8);
     if (!calm)
@@ -402,7 +465,8 @@ export class Land {
     this.clear(this.backdrop, []);
     this.texture.dispose();
     this.round.dispose();
-    for (const material of [this.far, this.near, this.ground, this.white]) material.dispose();
+    for (const material of [this.far, this.near, this.ground, this.white, this.shade.material])
+      material.dispose();
   }
 }
 

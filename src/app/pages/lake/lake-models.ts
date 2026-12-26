@@ -292,7 +292,7 @@ export class Candle {
 
   /** `left` is the share of the wax that has not burned yet. */
   burn(left: number) {
-    const tall = 0.14 + 0.78 * left;
+    const tall = 0.14 + 1.36 * left;
     this.wax.scale.y = tall;
     this.flame.position.y = 0.13 + tall;
   }

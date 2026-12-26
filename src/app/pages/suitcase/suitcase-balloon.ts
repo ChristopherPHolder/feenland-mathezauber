@@ -28,16 +28,22 @@ export interface BalloonState {
 
 /** Where the balloon hangs, and where its rope is tied. */
 const HOME = new Vector3(0.5, 2.34, WALL_Z - 0.9);
+/** How much lower it hangs while it is still small. */
+const LOW = -0.42;
 const PEG = new Vector3(0.5, WINDOW.y - WINDOW.h / 2 + 0.05, WALL_Z - 0.12);
 /** The card leans against the case's front. */
 const CARD = new Vector3(0.64, 0.24, CASE.d / 2 - 0.26);
+/** How big the balloon is before the burner has filled it, and just before it takes off. */
+const SMALL = 0.55;
+const FULL = 1.34;
 /** From this share of the time gone it tears at the rope. */
 const TEAR = 0.72;
 const LEAVES = ['#f29b38', '#e0633f', '#8fbf4a', '#f6c945'] as const;
 const UP = new Vector3(0, 1, 0);
 
 /**
- * The time as a hot-air balloon tied to the window sill: it tugs harder and harder at its rope,
+ * The time as a hot-air balloon tied to the window sill: small and low at first, it fills up and
+ * rises with every second until it is as big as the window and tugs hard at its rope,
  * the wind gets up in the curtains and leaves blow in, and when the time is up the rope snaps and
  * the balloon shoots off without them, in one big gust. Only a postcard is left. Once the case is
  * packed it comes back. The things on the shelf stay where they are, and nothing covers them.
@@ -66,7 +72,6 @@ export class WaitingBalloon {
     private readonly fx: ParticleSystem,
   ) {
     this.balloon = buildBalloon(kit);
-    this.balloon.scale.setScalar(1.12);
     this.flame = kit.blob(
       new MeshBasicMaterial({
         color: '#ffb52e',
@@ -131,17 +136,21 @@ export class WaitingBalloon {
     const { away, balloon, flame, rope, at, line, fret } = this;
     const pull = state.gone;
     balloon.visible = away < 0.97;
+    const size = SMALL + (FULL - SMALL) * pull;
+    // Half empty it is slack: a little slimmer than it will be.
+    balloon.scale.set(size * (0.86 + 0.14 * pull), size, size * (0.86 + 0.14 * pull));
     const beat = calm ? 0 : t;
     const swing = 0.04 + 0.13 * pull;
     at.set(
       HOME.x + Math.sin(beat * (1.1 + pull * 1.6)) * swing + Math.sin(beat * 23) * 0.035 * fret,
       HOME.y +
-        0.26 * pull +
+        LOW * (1 - pull) +
+        0.2 * pull +
         Math.sin(beat * (1.3 + pull * 2.5)) * 0.05 +
         Math.abs(Math.sin(beat * 11)) * 0.07 * fret,
       HOME.z,
     );
-    if (calm) at.set(HOME.x, HOME.y + 0.26 * pull, HOME.z);
+    if (calm) at.set(HOME.x, HOME.y + LOW * (1 - pull) + 0.2 * pull, HOME.z);
     at.x += away * 1.1;
     at.y += away * 3.1;
     at.z -= away * 0.8;
@@ -159,7 +168,7 @@ export class WaitingBalloon {
     rope.visible = state.timed && !state.leaving && (over || away < 0.2);
     if (!rope.visible) return;
     if (over) line.set(0.12 + (calm ? 0 : Math.sin(t * 3) * 0.05), 0.24, 0.02);
-    else line.set(at.x, at.y - 0.5, at.z).sub(PEG);
+    else line.set(at.x, at.y - 0.45 * size, at.z).sub(PEG);
     rope.position.copy(PEG);
     const length = line.length();
     rope.scale.set(1, length, 1);
