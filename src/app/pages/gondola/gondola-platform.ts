@@ -259,7 +259,7 @@ function flakesOf(count: number, seed: number): string {
     @if (layout().ticket) {
       <g class="ticket" transform="translate(410 214)">
         <rect x="-26" y="-20" width="52" height="30" rx="8" />
-        <text y="-4">↓ {{ layout().ticket }}</text>
+        <text y="-4">↓ {{ frame().hidden ? '?' : layout().ticket }}</text>
       </g>
     }
 
@@ -352,10 +352,10 @@ export class GondolaPlatform {
   protected readonly layout = computed(() => sceneLayout(this.frame()));
 
   protected readonly houses = computed(() =>
-    Array.from({ length: Math.min(12, this.frame().village) }, (_, index) => ({
+    Array.from({ length: Math.min(20, this.frame().village) }, (_, index) => ({
       key: index,
-      x: 352 + (index % 6) * 21,
-      y: 54 + Math.floor(index / 6) * 18 - (index % 2) * 3,
+      x: 332 + (index % 7) * 21 + Math.floor(index / 7) * 8,
+      y: 52 + Math.floor(index / 7) * 18 - (index % 2) * 3,
       color: CABIN_COLORS[index % CABIN_COLORS.length],
     })),
   );
@@ -401,9 +401,10 @@ export class GondolaPlatform {
       };
     };
     // Full "10" cabins up the cable, the newest ones golden-edged.
-    const up = Math.min(layout.up, 9);
+    const up = layout.up;
+    const step = Math.min(0.065, 0.52 / Math.max(1, up - 1));
     for (let index = 0; index < up; index++) {
-      const spot = along(0.42 + index * 0.065);
+      const spot = along(0.42 + index * step);
       views.push({
         ...cabin(`up-${index}`, spot.x - 14, spot.y + 6, 28, 10, CABIN_COLORS[index % 6]),
         look: 'ten',
@@ -420,7 +421,7 @@ export class GondolaPlatform {
     }
     // Full cabins parked at the station: the group's tens, or the tens to take from. On a
     // bunny level the first full cabin to take from stands big in front, seats and all.
-    const parked = Math.min(layout.parked, 6);
+    const { parked } = layout;
     const frontFull = frame.kind === 'sub' && !layout.moved && frame.representation === 'bunnies';
     for (let index = 0; index < parked; index++) {
       if (frontFull && index === 0) {
@@ -434,8 +435,8 @@ export class GondolaPlatform {
       views.push({
         ...cabin(
           `park-${index}`,
-          300 + (index % 3) * 34,
-          196 - Math.floor(index / 3) * 28,
+          296 + (index % 5) * 33,
+          166 - Math.floor(index / 5) * 28,
           30,
           10,
           CABIN_COLORS[(index + 2) % 6],

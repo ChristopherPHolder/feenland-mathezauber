@@ -186,6 +186,25 @@ export const curriculumFr: CurriculumMessages = {
   gondola12: 'Maître de la montagne',
   gondola12Help:
     'Toutes les astuces mélangées, rien que des nombres. Trois étoiles pour le maîtriser.',
+  gondola13: 'De tête',
+  gondola13Help:
+    'Des additions qui passent la dizaine jusqu’à 20, de tête. Les cabines aident si tu en as besoin.',
+  gondola14: 'En haut, en bas',
+  gondola14Help:
+    'Plus et moins mélangés, en passant la dizaine. Regarde le signe, comme 8 + 6 et 14 − 6.',
+  gondola15: 'Le petit voyage',
+  gondola15Help:
+    'Chaque résultat commence le calcul suivant, en montant et en descendant jusqu’à 20.',
+  gondola16: 'Dizaines et pont vers le bas',
+  gondola16Help: 'Deux chiffres moins deux chiffres en passant la dizaine, comme 63 − 25.',
+  gondola17: 'Au-delà de cent',
+  gondola17Help: 'Des additions qui dépassent 100, comme 94 + 8 et 67 + 38.',
+  gondola18: 'Retour sous la centaine',
+  gondola18Help: 'D’un peu plus de 100 à moins de 100, comme 103 − 6.',
+  gondola19: 'Combien sont montés ?',
+  gondola19Help: 'Trouve le nombre qui manque : 28 + □ = 35 et 43 − □ = 36.',
+  gondola20: 'Le grand voyage',
+  gondola20Help: 'Un long voyage jusqu’à 100 : chaque résultat commence le calcul suivant.',
   // Clock tower
   clockChapter: 'La tour de l’horloge',
   clockChapterHelp:

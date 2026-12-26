@@ -3,29 +3,34 @@ import { describe, expect, it } from 'vite-plus/test';
 import { GondolaFrame, layoutTotal, sceneLayout } from './gondola-frame';
 import {
   answerChoices,
+  asked,
   canExpress,
   canSwap,
   canTakeTen,
+  carriesOn,
   checkSplit,
   classifyAnswer,
+  classifyMissing,
   cloudSeconds,
   createRound,
   crosses,
   expressMove,
   GondolaItem,
-  gondolaLevels,
+  gondolaPosition,
   gondolaStage,
   gondolaStages,
   isMastered,
   Move,
   MAX_ENCORES,
   queueEncore,
+  result,
   roundStars,
   ruleCard,
   shapeOf,
   swapped,
   turnPoints,
-} from './gondola-levels';
+} from './gondola-stages';
+import { gondolaLevels } from './gondola-levels';
 import { parseGondolaSave } from './gondola-scores';
 
 const stage = (n: number) => gondolaStage(`gondola-${n}`)!;
@@ -69,12 +74,18 @@ function frameFor(item: GondolaItem, move: Move | null, phase: GondolaFrame['pha
 }
 
 describe('gondola levels', () => {
-  it('has twelve levels with stable ids in five topics', () => {
-    expect(gondolaLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 12 }, (_, index) => `gondola-${index + 1}`),
+  it('has twenty levels with ids of their own in four topics, the master last', () => {
+    expect(gondolaLevels).toHaveLength(20);
+    expect(new Set(gondolaLevels.map((level) => level.id))).toEqual(
+      new Set(Array.from({ length: 20 }, (_, index) => `gondola-${index + 1}`)),
     );
+    expect(gondolaLevels.at(-1)!.id).toBe('gondola-12');
+    // The new levels stand where they fit, and a topic is never cut in two.
+    expect(gondolaPosition(stage(13))).toBe(5);
+    const groups = gondolaLevels.map((level) => level.group);
+    expect(groups.filter((group, index) => group !== groups[index - 1])).toHaveLength(4);
     expect(new Set(gondolaLevels.map((level) => level.group)).size).toBe(4);
-    expect(gondolaStage('gondola-13')).toBeUndefined();
+    expect(gondolaStage('gondola-21')).toBeUndefined();
     expect(gondolaStage('potion-1')).toBeUndefined();
   });
 
@@ -123,6 +134,64 @@ describe('gondola levels', () => {
     expect(master.some((item) => item.a < 10)).toBe(true);
     expect(master.some((item) => item.b >= 12)).toBe(true);
     for (const round of rounds(12)) expect(round.at(-1)!.b).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('the newer levels', () => {
+  it('mixes up and down fairly, so the sign has to be read', () => {
+    for (const n of [14, 19])
+      for (const round of rounds(n)) {
+        const ups = round.slice(0, -1).filter((item) => item.kind === 'add').length;
+        expect(Math.abs(2 * ups - (round.length - 1))).toBe(1);
+      }
+  });
+
+  it('goes on from the last answer on a tour, up and down in turn', () => {
+    for (const n of [15, 20]) {
+      const tour = stage(n);
+      for (const round of rounds(n)) {
+        expect(round[0].kind).toBe('add');
+        expect(carriesOn(tour, round, 0)).toBe(false);
+        for (let index = 1; index < round.length; index++) {
+          expect(carriesOn(tour, round, index)).toBe(true);
+          expect(round[index].kind).not.toBe(round[index - 1].kind);
+          // Going straight back would only undo the sum before.
+          expect(round[index].b).not.toBe(round[index - 1].b);
+        }
+      }
+    }
+    expect(carriesOn(stage(4), [add(8, 5), sub(13, 6)], 1)).toBe(false);
+  });
+
+  it('goes over a hundred and back below it, with small and bigger groups', () => {
+    for (const round of rounds(17)) {
+      expect(round.every((item) => result(item) > 100 && result(item) <= 119)).toBe(true);
+      expect(round.filter((item) => item.b < 10)).toHaveLength(4);
+    }
+    for (const round of rounds(18)) {
+      expect(round.every((item) => item.a > 100 && result(item) < 100)).toBe(true);
+      expect(round.filter((item) => item.b < 10)).toHaveLength(4);
+    }
+    for (const item of rounds(16).flat())
+      expect(item.kind === 'sub' && item.b >= 12 && item.a < 100).toBe(true);
+  });
+
+  it('asks for the group where that is the missing number, and names the usual slips', () => {
+    expect(asked(stage(19), add(28, 7))).toBe(7);
+    expect(asked(stage(19), sub(43, 7))).toBe(7);
+    expect(asked(stage(7), add(28, 7))).toBe(35);
+    expect(classifyMissing(add(28, 7), 2)).toBe('onlyFill');
+    expect(classifyMissing(add(28, 7), 5)).toBe('onlyRest');
+    expect(classifyMissing(add(28, 7), 6)).toBe('other');
+    for (const item of rounds(19).flat()) {
+      expect(item.b).toBeLessThan(10);
+      expect(ruleCard(item, 'missing').b).not.toBe(item.b);
+    }
+  });
+
+  it('spots a sign that was read the wrong way', () => {
+    expect(classifyAnswer(sub(14, 6), 'fill', 20)).toBe('plusMinus');
+    expect(classifyAnswer(add(47, 6), 'fill', 41)).toBe('plusMinus');
   });
 });
 
@@ -317,6 +386,8 @@ describe('missed sums', () => {
     expect(later.items[4]).toEqual(add(11, 9));
     expect(later.encore[4]).toBe(true);
     expect(later.items[8]).toEqual(add(17, 9));
+    // On a tour it waits until the end, so only the summit cabin loses the thread.
+    expect(queueEncore(queue(8), 1, Infinity)!.encore.indexOf(true)).toBe(7);
     const late = queueEncore(queue(8), 6)!;
     expect(late.items[7]).toEqual(add(16, 9));
     expect(late.items[8]).toEqual(add(17, 9));

@@ -42,11 +42,14 @@ import { GUIDE_KEY, GUIDED_CABINS } from './gondola-guide';
 import { GondolaFrame, GondolaPhase } from './gondola-frame';
 import {
   answerChoices,
+  asked,
   canExpress,
   canSwap,
   canTakeTen,
+  carriesOn,
   checkSplit,
   classifyAnswer,
+  classifyMissing,
   cloudSeconds,
   createRound,
   expressMove,
@@ -62,6 +65,7 @@ import {
   parseGondolaPace,
   queueEncore,
   quickSplit,
+  result,
   roundStars,
   RuleCard,
   ruleCard,
@@ -69,9 +73,9 @@ import {
   sumText,
   swapped,
   TARP_STREAK,
-  TOTAL_STAGES,
   turnPoints,
-} from './gondola-levels';
+} from './gondola-stages';
+import { TOTAL_STAGES } from './gondola-levels';
 import { gondolaText, GondolaMessageKey } from './gondola-messages';
 import { GondolaPlatform } from './gondola-platform';
 import { GondolaReward, GondolaRewardKind } from './gondola-reward';
@@ -258,6 +262,26 @@ export class Gondola {
   });
   protected readonly big = computed(() => this.round().index === this.turns() - 1);
   protected readonly sum = computed(() => sumText(this.item()));
+  protected readonly result = computed(() => result(this.item()));
+  /** What the child types or picks: the result, or on "How many got on?" the group. */
+  protected readonly asked = computed(() => asked(this.stage(), this.item()));
+  protected readonly missing = computed(() => !!this.stage().missing);
+  /** On a tour this cabin starts with the bunnies the last one ended with. */
+  private readonly carried = computed(() =>
+    carriesOn(this.stage(), this.round().items, this.round().index),
+  );
+  /** The child remembers how many that were; after a slip the sum says it. */
+  protected readonly fromMemory = computed(() => {
+    const round = this.round();
+    const slipped = round.splitSlips > 0 || round.answerSlips > 0;
+    return this.carried() && !slipped && round.phase !== 'solved';
+  });
+  /** The sum up to its question mark. */
+  protected readonly sumStart = computed(() => {
+    const { kind, a, b } = this.item();
+    const first = this.fromMemory() ? '' : `${a} `;
+    return `${first}${kind === 'add' ? '+' : '−'}${this.missing() ? '' : ` ${b} =`}`;
+  });
   protected readonly splitting = computed(() => this.started() && this.round().phase === 'split');
   protected readonly answering = computed(() => this.started() && this.round().phase === 'answer');
   /** A head sum waits for its answer before any split. */
@@ -276,7 +300,8 @@ export class Gondola {
   protected readonly takeTenOffer = computed(() => canTakeTen(this.stage(), this.item()));
   protected readonly express = computed(() => expressMove(this.item()));
   protected readonly tapCounts = computed(() =>
-    Array.from({ length: this.shape().group }, (_, index) => index + 1),
+    // Where the group is the question, the buttons must not end with it.
+    Array.from({ length: this.missing() ? 9 : this.shape().group }, (_, index) => index + 1),
   );
   /** On a phone six or more tap buttons share two even rows, so each stays finger-sized. */
   protected readonly tapRow = computed(() => Math.ceil(this.tapCounts().length / 2));
@@ -320,6 +345,7 @@ export class Gondola {
       cabin: shape.cabin,
       groupTens: shape.groupTens,
       group: shape.group,
+      hidden: this.missing(),
       split: round.split,
       phase: this.started() ? round.phase : 'split',
       move: round.move,
@@ -457,7 +483,7 @@ export class Gondola {
     return null;
   }
   protected buildingName(building: number) {
-    return this.t(`village${Math.min(12, Math.max(1, building))}` as GondolaMessageKey);
+    return this.t(`village${Math.min(TOTAL_STAGES, Math.max(1, building))}` as GondolaMessageKey);
   }
   protected cardCaption(card: RuleCard) {
     switch (card.kind) {
@@ -532,8 +558,12 @@ export class Gondola {
   private announceScene() {
     const shape = this.shape();
     const item = this.item();
-    const values = { ...shape, b: item.b };
-    if (item.kind === 'sub') {
+    const values = { ...shape, a: item.a, b: item.b, n: this.result() };
+    if (this.missing()) {
+      this.status.set({ key: item.kind === 'add' ? 'sceneMissingAdd' : 'sceneMissingSub', values });
+    } else if (this.carried()) {
+      this.status.set({ key: item.kind === 'add' ? 'sceneTourAdd' : 'sceneTourSub', values });
+    } else if (item.kind === 'sub') {
       this.status.set({
         key: shape.tens === 1 ? 'sceneFullOne' : 'sceneFullMany',
         values,
@@ -697,7 +727,10 @@ export class Gondola {
             ? { ...r, phase: 'answer', choices: answerChoices(r.item, this.random), typed: '' }
             : r,
         );
-        this.status.set({ key: this.item().kind === 'add' ? 'askAdd' : 'askSub' });
+        const up = this.item().kind === 'add';
+        this.status.set({
+          key: this.missing() ? (up ? 'askMissingAdd' : 'askMissingSub') : up ? 'askAdd' : 'askSub',
+        });
         this.armIdle();
         this.focusAnswer();
       },
@@ -709,7 +742,7 @@ export class Gondola {
     if (!this.answering()) return;
     this.sounds.play('key');
     this.round.update((round) =>
-      round.typed.length >= 2
+      round.typed.length >= (this.stage().trick === 'overHundred' ? 3 : 2)
         ? round
         : { ...round, typed: (round.typed + digit).replace(/^0+(?=\d)/, '') },
     );
@@ -727,7 +760,7 @@ export class Gondola {
     const round = this.round();
     if (!this.answering()) return;
     const shape = this.shape();
-    if (value === shape.answer) {
+    if (value === this.asked()) {
       this.solve(round);
       return;
     }
@@ -758,27 +791,36 @@ export class Gondola {
       streak: 0,
       golden: false,
       help: 'pulse',
-      card: answerSlips >= 2 ? ruleCard(round.item, 'answer') : round.card,
+      card:
+        answerSlips >= 2 ? ruleCard(round.item, this.missing() ? 'missing' : 'answer') : round.card,
       slips: round.slips + 1,
     });
     const add = round.item.kind === 'add';
-    const slip = classifyAnswer(round.item, round.move ?? 'fill', value);
+    const slip = this.missing()
+      ? classifyMissing(round.item, value)
+      : classifyAnswer(round.item, round.move ?? 'fill', value);
     const key: GondolaMessageKey =
-      slip === 'stopAtTen'
-        ? add
-          ? 'stopAtTenAdd'
-          : 'stopAtTenSub'
-        : slip === 'wrongWay'
-          ? add
-            ? 'wrongWayAdd'
-            : 'wrongWaySub'
-          : slip === 'keptTens'
-            ? 'keptTens'
-            : answerSlips === 1
-              ? shape.tens || shape.groupTens
-                ? 'firstWrongTens'
-                : 'firstWrong'
-              : 'tryAgain';
+      slip === 'onlyFill' || slip === 'onlyRest'
+        ? slip
+        : slip === 'plusMinus'
+          ? 'lookAtSign'
+          : slip === 'stopAtTen'
+            ? add
+              ? 'stopAtTenAdd'
+              : 'stopAtTenSub'
+            : slip === 'wrongWay'
+              ? add
+                ? 'wrongWayAdd'
+                : 'wrongWaySub'
+              : slip === 'keptTens'
+                ? 'keptTens'
+                : answerSlips === 1
+                  ? this.missing()
+                    ? 'missingWrong'
+                    : shape.tens || shape.groupTens
+                      ? 'firstWrongTens'
+                      : 'firstWrong'
+                  : 'tryAgain';
     this.status.set({ key });
     this.sounds.play('slip');
     this.mood();
@@ -810,7 +852,9 @@ export class Gondola {
       }) + this.chain.add(cocoa);
     const streak = clean ? round.streak + 1 : 0;
     const encore = round.encore[round.index];
-    const queued = clean ? null : queueEncore(round, round.index);
+    const queued = clean
+      ? null
+      : queueEncore(round, round.index, this.stage().tour ? Infinity : undefined);
     const badges = (
       [
         [firstTry, 'badgeFirst'],
@@ -854,7 +898,7 @@ export class Gondola {
     if (queued) extras.push('encoreLater');
     this.status.set({
       key: 'right',
-      values: { sum: this.sum(), answer: this.shape().answer },
+      values: { sum: this.sum(), answer: this.result() },
       extras,
     });
     this.sounds.play('chime', streak);
@@ -929,7 +973,7 @@ export class Gondola {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('textarea, select, input:not([type="range"])')) return;
     const digit = /^\d$/.test(event.key) ? Number(event.key) : null;
-    if (this.splitting() && digit !== null && digit >= 1 && digit <= this.shape().group) {
+    if (this.splitting() && digit !== null && digit >= 1 && digit <= this.tapCounts().length) {
       if (target?.closest('input[type="range"]')) return;
       event.preventDefault();
       this.tapSplit(digit);

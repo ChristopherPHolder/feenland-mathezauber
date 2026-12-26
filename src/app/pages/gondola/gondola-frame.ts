@@ -1,4 +1,4 @@
-import type { GondolaKind, Move, Representation } from './gondola-levels';
+import type { GondolaKind, Move, Representation } from './gondola-stages';
 
 export type GondolaPhase = 'split' | 'moving' | 'answer' | 'solved' | 'complete';
 
@@ -18,6 +18,8 @@ export interface GondolaFrame {
   readonly groupTens: number;
   /** The group being split: waiting bunnies (adding) or bunnies needed below (taking away). */
   readonly group: number;
+  /** The group is what the child has to find out: the scene shows "?" for it. */
+  readonly hidden?: boolean;
   /** Where the split handle stands: how many of the group go first (0 = not split yet). */
   readonly split: number;
   readonly phase: GondolaPhase;

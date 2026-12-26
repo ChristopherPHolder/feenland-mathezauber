@@ -550,7 +550,11 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
         if (animate) this.arrive(entity, IN_FROM_VALLEY, 0);
         this.makeQueue(frame, layout.loose, frame.vip);
         this.placeQueue(frame, true);
-        this.ticketSign = this.addSign(`↓ ${layout.ticket}`, new Vector3(5.2, 0, 1.45), '#e8f4ff');
+        this.ticketSign = this.addSign(
+          `↓ ${frame.hidden ? '?' : layout.ticket}`,
+          new Vector3(5.2, 0, 1.45),
+          '#e8f4ff',
+        );
       } else {
         if (layout.opened !== null)
           stationCabin(layout.opened, CABIN_COLORS[colorBase % CABIN_COLORS.length], 1);
@@ -672,7 +676,11 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     this.queue = [];
     if (frame.representation === 'numbers') {
       if (count > 0)
-        this.queueSign = this.addSign(String(count), new Vector3(1.9, 0, QUEUE_Z), '#fff1cb');
+        this.queueSign = this.addSign(
+          frame.hidden && frame.kind === 'add' ? '?' : String(count),
+          new Vector3(1.9, 0, QUEUE_Z),
+          '#fff1cb',
+        );
       return;
     }
     for (let index = 0; index < count; index++) {
@@ -1365,7 +1373,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     camera.lookAt(target);
     camera.updateMatrixWorld();
     const points = summit
-      ? FRAME_SUMMIT
+      ? [...FRAME_SUMMIT, ...this.aroundNewest()]
       : aspect < 1.1
         ? FRAME_TALL
         : aspect < 1.65
@@ -1382,6 +1390,23 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
       box.bottom = Math.max(box.bottom, py);
     }
     return box;
+  }
+
+  /**
+   * Room for the newest building, so the one a child has just earned is always in the picture;
+   * once all of them stand, for the whole village.
+   */
+  private aroundNewest(): Vector3[] {
+    const count = this.frame?.village ?? 0;
+    const whole = count >= this.buildings.length;
+    return this.buildings
+      .slice(whole ? 0 : Math.max(0, count - 1), count)
+      .flatMap(({ position: at }) =>
+        [-1.7, 1.7].flatMap((dx) => [
+          new Vector3(at.x + dx, at.y - 0.2, at.z + 0.6),
+          new Vector3(at.x + dx, at.y + 3, at.z),
+        ]),
+      );
   }
 
   protected update(dt: number, t: number) {
@@ -2066,7 +2091,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     }
   }
 
-  /** Twelve summit buildings, one per finished level: they stay once earned. */
+  /** Twenty summit buildings, one per finished level: they stay once earned. */
   private buildVillage() {
     const kit = this.kit;
     const at = (dx: number, dz: number) => {
@@ -2229,6 +2254,191 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
         kit.blob(kit.mat('#e0457b'), 0.5, 0.3, 0.02, 0.5, 2.5, 0),
       );
     }
+    // 13 carousel
+    {
+      const group = at(-4.4, 4.4);
+      const floor = new Mesh(new CylinderGeometry(1, 1.05, 0.16, 20), kit.mat('#f2c14e'));
+      floor.position.y = 0.08;
+      const roof = new Mesh(new ConeGeometry(1.15, 0.7, 20), kit.mat('#e0457b'));
+      roof.position.y = 1.75;
+      const rim = new Mesh(new TorusGeometry(1.1, 0.07, 6, 28), kit.mat('#fff1cb'));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 1.4;
+      group.add(floor, roof, rim, kit.blob(kit.mat(GOLD), 0.13, 0.13, 0.13, 0, 2.18, 0));
+      for (let index = 0; index < 6; index++) {
+        const angle = (index / 6) * Math.PI * 2;
+        const [x, z] = [Math.cos(angle) * 0.78, Math.sin(angle) * 0.78];
+        const y = index % 2 ? 0.55 : 0.75;
+        const coat = kit.mat(CABIN_COLORS[index % CABIN_COLORS.length]);
+        group.add(
+          kit.rod(kit.mat('#fff1cb'), new Vector3(x, 0.1, z), new Vector3(x, 1.4, z), 0.03),
+          kit.blob(coat, 0.13, 0.12, 0.24, x, y, z),
+          kit.blob(coat, 0.08, 0.13, 0.08, x, y + 0.17, z + 0.18),
+        );
+      }
+    }
+    // 14 igloo
+    {
+      const group = at(4.6, 4.2);
+      const ice = kit.mat('#eaf6ff', { roughness: 0.6 });
+      const dome = new Mesh(new SphereGeometry(0.95, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), ice);
+      const porch = new Mesh(new CylinderGeometry(0.42, 0.42, 0.7, 16), ice);
+      porch.rotation.x = Math.PI / 2;
+      porch.position.set(0, 0.12, 0.95);
+      const door = new Mesh(new CylinderGeometry(0.3, 0.3, 0.72, 16), kit.mat('#3b5e86'));
+      door.rotation.x = Math.PI / 2;
+      door.position.set(0, 0.1, 0.96);
+      group.add(dome, porch, door);
+      // Two rows of ice blocks show as thin rings.
+      for (const [y, r] of [
+        [0.34, 0.9],
+        [0.64, 0.71],
+      ]) {
+        const joint = new Mesh(new TorusGeometry(r, 0.018, 4, 28), kit.mat('#9cc7e8'));
+        joint.rotation.x = Math.PI / 2;
+        joint.position.y = y;
+        group.add(joint);
+      }
+    }
+    // 15 clock tower
+    {
+      const group = at(-1.6, -5.2);
+      house(group, '#d98f6a', '#326a3a', 0.85, 3.7);
+      const face = new Mesh(new CylinderGeometry(0.27, 0.27, 0.05, 20), kit.mat('#fffdf5'));
+      face.rotation.x = Math.PI / 2;
+      face.position.set(0, 3.3, 0.47);
+      const ink = kit.mat('#3b3030');
+      group.add(
+        face,
+        kit.rod(ink, new Vector3(0, 3.3, 0.51), new Vector3(0, 3.49, 0.51), 0.02),
+        kit.rod(ink, new Vector3(0, 3.3, 0.51), new Vector3(0.13, 3.23, 0.51), 0.025),
+      );
+    }
+    // 16 toy shop: a striped awning and three balls in front
+    {
+      const group = at(-6.6, -0.6);
+      house(group, '#3d8fe0', '#e89a1c', 1.5, 1.05);
+      for (let index = 0; index < 5; index++)
+        group.add(
+          kit.blob(
+            kit.mat(index % 2 ? '#ffffff' : '#e0457b'),
+            0.12,
+            0.05,
+            0.2,
+            -0.48 + index * 0.24,
+            0.9,
+            0.85,
+          ),
+        );
+      for (let index = 0; index < 3; index++)
+        group.add(
+          kit.blob(kit.mat(CABIN_COLORS[index]), 0.14, 0.14, 0.14, -0.4 + index * 0.4, 0.14, 1.05),
+        );
+    }
+    // 17 hot-air balloon
+    {
+      const group = at(-4.2, -4);
+      const rope = kit.mat('#8b5a2b');
+      group.add(kit.blob(kit.mat('#ffcf33'), 0.95, 1.1, 0.95, 0, 3.3, 0));
+      for (let index = 0; index < 6; index++) {
+        const angle = (index / 6) * Math.PI * 2;
+        const stripe = new Mesh(new TorusGeometry(0.97, 0.05, 5, 28), kit.mat('#e0457b'));
+        stripe.scale.y = 1.13;
+        stripe.position.y = 3.3;
+        stripe.rotation.y = angle / 2;
+        group.add(stripe);
+      }
+      for (const [x, z] of [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ])
+        group.add(
+          kit.rod(
+            rope,
+            new Vector3(x * 0.2, 1.75, z * 0.2),
+            new Vector3(x * 0.45, 2.4, z * 0.45),
+            0.02,
+          ),
+        );
+      const basket = new Mesh(new CylinderGeometry(0.32, 0.26, 0.4, 14), kit.mat('#a8673c'));
+      basket.position.y = 1.6;
+      group.add(basket);
+    }
+    // 18 little train
+    {
+      const group = at(0.6, 4.9);
+      const dark = kit.mat('#3b3030');
+      for (let index = 0; index < 3; index++) {
+        const wagon = new Mesh(
+          this.deckGeometry,
+          kit.mat(['#d94a3a', '#3fa65a', '#3d8fe0'][index]),
+        );
+        wagon.scale.set(0.56, index ? 0.34 : 0.4, 0.44);
+        wagon.position.set(0.75 - index * 0.68, 0.36, 0);
+        group.add(wagon);
+        for (const x of [-0.17, 0.17])
+          group.add(kit.blob(dark, 0.11, 0.11, 0.04, 0.75 - index * 0.68 + x, 0.11, 0.24));
+      }
+      group.add(
+        kit.rod(dark, new Vector3(0.92, 0.5, 0), new Vector3(0.92, 0.86, 0), 0.07),
+        kit.blob(kit.mat('#ffffff'), 0.16, 0.13, 0.16, 0.86, 1.06, 0),
+        kit.blob(kit.mat('#ffffff'), 0.11, 0.09, 0.11, 0.7, 1.24, 0),
+      );
+    }
+    // 19 fir-tree maze
+    {
+      const group = at(5.2, -4.4);
+      const green = kit.mat('#2f6b45');
+      for (let row = 0; row < 5; row++)
+        for (let column = 0; column < 5; column++) {
+          if ((row % 2 && column % 2) || (row === 2 && column === 1) || (row === 4 && column === 2))
+            continue;
+          const tree = new Mesh(new ConeGeometry(0.24, 0.75, 7), green);
+          tree.position.set(-0.8 + column * 0.4, 0.38, -0.8 + row * 0.4);
+          group.add(tree);
+        }
+    }
+    // 20 ice palace
+    {
+      const group = at(3, -5.6);
+      const wall = kit.mat('#cfeaff', { roughness: 0.25, metalness: 0.15 });
+      const spire = kit.mat('#7fb8e8', { roughness: 0.25, metalness: 0.2 });
+      const hall = new Mesh(this.deckGeometry, wall);
+      hall.scale.set(2.2, 1.3, 1);
+      hall.position.y = 0.65;
+      group.add(hall);
+      for (const [x, h, r] of [
+        [-1.2, 2.1, 0.36],
+        [1.2, 2.1, 0.36],
+        [0, 2.9, 0.44],
+      ]) {
+        const tower = new Mesh(new CylinderGeometry(r, r * 1.08, h, 10), wall);
+        tower.position.set(x, h / 2, 0);
+        const top = new Mesh(new ConeGeometry(r * 1.3, 0.95, 10), spire);
+        top.position.set(x, h + 0.47, 0);
+        group.add(tower, top);
+      }
+      group.add(
+        kit.blob(
+          kit.mat('#ffe9a8', { emissive: '#ffb53d', emissiveIntensity: 0.8 }),
+          0.2,
+          0.34,
+          0.04,
+          0,
+          0.4,
+          0.52,
+        ),
+      );
+    }
+    // In the order the messages name them.
+    const [tower, cocoa] = [this.buildings[4], this.buildings[5]];
+    this.buildings[4] = cocoa;
+    this.buildings[5] = tower;
+    const [chalet, pine] = [this.buildings[8], this.buildings[9]];
+    this.buildings[8] = pine;
+    this.buildings[9] = chalet;
     for (const building of this.buildings) building.visible = false;
   }
 
