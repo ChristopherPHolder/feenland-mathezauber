@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { knotColor, woolsOf } from './carpet-designs';
+import { cloudAt, eveningOf, goneOf, heavensAt, mix, skyAt } from './carpet-evening';
 import { patternOf, weaveOf, type CarpetFrame } from './carpet-frame';
 import { cityOf, holeBox, layoutFor, pieceBox, rollBox, type Tower } from './carpet-layout';
 import { CarpetMoth } from './carpet-moth';
@@ -24,9 +25,10 @@ const WOOD = '#8a5a34';
     <svg [attr.viewBox]="'0 0 ' + at().width + ' ' + at().height" aria-hidden="true">
       <defs>
         <linearGradient [attr.id]="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" [attr.stop-color]="evening().top" />
-          <stop offset=".55" [attr.stop-color]="evening().low" />
-          <stop offset="1" stop-color="#ffd9b0" />
+          <stop offset="0" [attr.stop-color]="evening()[0]" />
+          <stop offset=".3" [attr.stop-color]="evening()[1]" />
+          <stop offset=".6" [attr.stop-color]="evening()[2]" />
+          <stop offset="1" [attr.stop-color]="evening()[3]" />
         </linearGradient>
         <!-- Everything but the holes -->
         @if (holes(); as path) {
@@ -40,6 +42,25 @@ const WOOD = '#8a5a34';
         [attr.height]="at().height"
         [attr.fill]="'url(#' + sky + ')'"
       />
+      @for (star of stars(); track $index) {
+        <circle [attr.cx]="star.x" [attr.cy]="star.y" [attr.r]="star.r" fill="#fff" />
+      }
+      @if (heavens(); as heavens) {
+        <circle
+          [attr.cx]="heavens.sun.x"
+          [attr.cy]="heavens.sun.y"
+          [attr.r]="heavens.radius"
+          [attr.fill]="heavens.color"
+        />
+        @if (heavens.night) {
+          <circle
+            [attr.cx]="heavens.moon.x"
+            [attr.cy]="heavens.moon.y"
+            [attr.r]="heavens.radius"
+            fill="#fbf4ff"
+          />
+        }
+      }
       @for (tower of city(); track $index) {
         <g [attr.transform]="'translate(' + tower.x + ' ' + tower.y + ')'">
           @if (tower.lit) {
@@ -239,13 +260,27 @@ export class CarpetScene {
   protected readonly wool = computed(() => woolsOf(this.frame().design));
   protected readonly edge = computed(() => this.wool()[2]!);
   /** The evening gets darker with every lantern. */
-  protected readonly evening = computed(() => {
+  protected readonly evening = computed(() => skyAt(this.late()));
+  private readonly gone = computed(() => goneOf(this.frame()));
+  private readonly late = computed(() => {
     const { lit, towers } = this.frame();
-    return lit / towers > 0.6
-      ? { top: '#342a78', low: '#a05aa8' }
-      : lit / towers > 0.3
-        ? { top: '#4b3d93', low: '#d07898' }
-        : { top: '#6d5fb8', low: '#f49a86' };
+    return eveningOf(this.gone(), (lit / towers) * 0.8);
+  });
+  /** With the clock the sun goes down while the time runs, and the stars and the moon come. */
+  protected readonly heavens = computed(() => {
+    const gone = this.gone();
+    if (gone === null) return null;
+    const color = mix('#fff0c2', '#ff8a5c', gone);
+    return { ...heavensAt(this.at(), gone), color, night: gone > 0.45 };
+  });
+  protected readonly stars = computed(() => {
+    const { width, horizon } = this.at();
+    const many = Math.floor((this.gone() ?? 0) * 26);
+    return Array.from({ length: many }, (_, n) => ({
+      x: ((n * 0.618 + 0.1) % 1) * width,
+      y: ((n * 0.377 + 0.1) % 1) * horizon,
+      r: 1.6 + (n % 3) * 0.6,
+    }));
   });
   protected readonly city = computed(() => {
     const { towers, lit } = this.frame();
@@ -265,7 +300,7 @@ export class CarpetScene {
         x: ((n % 11) + 0.2 + row * 0.4) * (width / 10),
         y: horizon + height * (0.13 + row * 0.15) + Math.sin(n * 2.7) * r * 0.2,
         r: r * (1 + row * 0.25),
-        fill: ['#f7c6cf', '#fbdcd8', '#fff0e6'][row]!,
+        fill: mix(['#f7c6cf', '#fbdcd8', '#fff0e6'][row]!, cloudAt(this.late()), 0.45),
       };
     });
   });

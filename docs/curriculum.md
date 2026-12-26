@@ -672,6 +672,8 @@ Multiplying and dividing past the small table (issue #796), which no other game 
 - **A carpet can change its shape.** In level 17 (id) the right half really moves under the left one, with its own pattern, so a child sees that no knot is lost while 16 × 5 becomes 8 × 10. Sewing two carpets together (id 15) is folding backwards.
 - **Holes are areas to take away.** The numbers at the edges of a hole say how many strips and knots are gone. There is wool all round every hole, and two holes never touch, so nothing is taken away twice.
 
+With the optional clock evening comes: the sun sinks behind the towers, the sky turns from gold to violet and the stars light up one after another. When the candle goes out the moon is up, and only the bonus is gone.
+
 A slip lets the corners of the carpet droop and brings the rule for that step, never the number. A kind that needed more than one try comes back once before the last carpet, with other numbers (`MAX_COMEBACKS` 2). Folding at the ten practises `long-times`, the two dividing levels `long-share`; both count as `partial-products` in the parents' report.
 
 ### The Deep Dive: 20 levels (`pages/dive/dive-levels.ts`)

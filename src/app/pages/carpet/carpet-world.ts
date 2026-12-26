@@ -28,8 +28,10 @@ import {
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone, turnOf } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { woolsOf } from './carpet-designs';
+import { cloudAt, eveningOf, goneOf, heavensAt, mix, skyAt } from './carpet-evening';
 import {
   FLIGHT,
   flightSeconds,
@@ -75,8 +77,8 @@ const CITY = -9;
 const SKY = -30;
 /** The world goes on this many boxes to every side. */
 const AROUND = 1.35;
-const STARS = 34;
-/** Stars, a glow for each tower (at most nine with second chances), the sun and the lantern. */
+const STARS = 60;
+/** Stars, a glow for each tower (at most nine with second chances), sun, moon and lantern. */
 const PINS = STARS + 12 + 3;
 const CLOUD_ROWS = 7;
 /** How far the carpet comes forward where the child holds the fold. */
@@ -99,12 +101,6 @@ interface Home extends Tower {
   glow: number;
 }
 
-/** The evening from first to last lantern, from the top of the sky down to the mist under the clouds. */
-const DUSK = [
-  ['#7b6cc9', '#c58acb', '#ffa98c', '#ffd2a0', '#f3e2ee'],
-  ['#231c5e', '#4a3390', '#a45a9f', '#f0988e', '#ab98d4'],
-] as const;
-
 /**
  * The frame above the clouds. A carpet hangs on it, waves in the evening wind and comes apart where
  * the child folds it; when its number is right it takes off with Nella and the lantern, flies to its
@@ -119,7 +115,9 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     new PlaneGeometry(1, 1, 1, 6),
     new MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   );
+  private readonly sunLight = new MeshBasicMaterial({ color: '#fff0c2', toneMapped: false });
   private readonly sunDisc: Mesh;
+  private readonly moonDisc: Mesh;
   private readonly clouds: InstancedMesh[] = [];
   private readonly cloudMaterial = new MeshStandardMaterial({ roughness: 1 });
   private readonly city = new Group();
@@ -156,7 +154,8 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
   private apart = 0;
   private droop = 0;
   private dusk = 0;
-  private painted = -1;
+  private gone = 0;
+  private painted = Number.NaN;
   private wasOut = false;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -166,12 +165,23 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     sun.color.set('#ffe2bd');
     fill.color.set('#ffdfe8');
     fill.intensity = 0.55;
-    this.sunDisc = new Mesh(
+    this.sunDisc = new Mesh(kit.disc, this.sunLight);
+    this.moonDisc = new Mesh(
       kit.disc,
-      new MeshBasicMaterial({ color: '#fff0c2', toneMapped: false }),
+      new MeshBasicMaterial({ color: '#fbf4ff', toneMapped: false }),
     );
+    this.heaven.geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(42), 3));
     this.bar = new Mesh(kit.cylinder, kit.mat('#7a1f55'));
-    scene.add(this.sky, this.heaven, this.sunDisc, this.city, this.wood, this.rug, this.fx);
+    scene.add(
+      this.sky,
+      this.heaven,
+      this.sunDisc,
+      this.moonDisc,
+      this.city,
+      this.wood,
+      this.rug,
+      this.fx,
+    );
     scene.add(this.lantern.root, this.moth.root, this.bar);
   }
 
@@ -398,22 +408,24 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     });
     position.needsUpdate = true;
     heaven.frustumCulled = false;
-    this.painted = -1;
+    this.painted = Number.NaN;
   }
   private paintSky() {
     if (Math.abs(this.painted - this.dusk) < 0.004) return;
     this.painted = this.dusk;
     const { dusk, heaven, tint, tint2 } = this;
-    const colors: number[] = [];
-    for (const row of [0, 0, 1, 2, 3, 4, 4]) {
-      tint.set(DUSK[0][row]!).lerp(tint2.set(DUSK[1][row]!), dusk);
-      for (let side = 0; side < 2; side++) colors.push(tint.r, tint.g, tint.b);
-    }
-    heaven.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    this.sky.intensity = 1.5 - dusk * 0.35;
-    this.sun.intensity = 2.1 - dusk * 0.7;
-    this.sun.color.set('#ffe2bd').lerp(tint2.set('#cdbcff'), dusk);
-    this.cloudMaterial.color.set('#ffffff').lerp(tint2.set('#a58fd6'), dusk * 0.8);
+    const rows = skyAt(dusk);
+    const color = heaven.geometry.getAttribute('color');
+    [0, 0, 1, 2, 3, 4, 4].forEach((row, n) => {
+      tint.set(rows[row]!);
+      for (const side of [0, 1]) color.setXYZ(n * 2 + side, tint.r, tint.g, tint.b);
+    });
+    color.needsUpdate = true;
+    const late = Math.max(0, dusk);
+    this.sky.intensity = 1.5 - late * 0.35;
+    this.sun.intensity = 2.1 - late * 0.7;
+    this.sun.color.set('#ffe2bd').lerp(tint2.set('#cdbcff'), late);
+    this.cloudMaterial.color.set(cloudAt(dusk));
   }
 
   private buildCity(at: Layout, frame: CarpetFrame) {
@@ -528,8 +540,10 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     const { state, at, calm } = this;
     if (!state || !at) return;
     const { frame } = state;
-    const lights = frame.lit / frame.towers;
-    this.dusk = calm ? lights : approach(this.dusk, lights, 0.9, dt);
+    const gone = goneOf(frame);
+    this.gone = followGone(this.gone, gone, dt, calm);
+    const evening = eveningOf(gone, frame.lit / frame.towers);
+    this.dusk = calm ? evening : approach(this.dusk, evening, gone === null ? 0.9 : 3, dt);
     this.paintSky();
     const fly = frame.mood === 'happy' ? t - this.happyAt : -1;
     const arrived = fly >= (calm ? 0 : flightSeconds);
@@ -567,14 +581,22 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
       fx.pin(slot++, x, y + home.root.scale.y * 0.6, z + 1.4, size, warm, home.glow * 0.42 * beat);
     });
     while (slot < 12) fx.pin(slot++, 0, 0, 0, 0, warm, 0);
-    // The sun goes down behind the clouds while the stars come out.
-    const px = at.width * 0.26;
-    const py = at.horizon * (0.5 + this.dusk * 0.75);
-    const radius = Math.min(at.width, at.height) * 0.075;
-    this.sunDisc.position.set(this.x(px, SKY + 2), this.y(py, SKY + 2), SKY + 2);
-    this.sunDisc.scale.setScalar(this.long(radius, SKY + 2));
-    const { x, y, z } = this.sunDisc.position;
-    fx.pin(slot++, x, y, z + 1, this.long(radius * 7, SKY), warm, 0.55 * (1 - this.dusk * 0.6));
+    // The sun goes down beside the carpet, the stars come out and the moon rises. Without a clock only as far as the city is lit.
+    const timed = frame.candle !== null;
+    const late = timed || this.gone > 0 ? this.gone : Math.max(0, this.dusk) * 0.6;
+    const { radius, sun, moon } = heavensAt(at, late);
+    const night = clamp01((late - 0.45) * 4);
+    [
+      { disc: this.sunDisc, spot: sun, glow: 0.55 * (1 - late * 0.5) },
+      { disc: this.moonDisc, spot: moon, glow: night * 0.3 },
+    ].forEach(({ disc, spot, glow }) => {
+      disc.position.set(this.x(spot.x, SKY + 2), this.y(spot.y, SKY + 2), SKY + 2);
+      disc.scale.setScalar(this.long(radius, SKY + 2));
+      const { x, y, z } = disc.position;
+      fx.pin(slot++, x, y, z + 1, this.long(radius * 6, SKY), warm, glow);
+    });
+    this.moonDisc.visible = night > 0;
+    this.sunLight.color.set(mix('#fff0c2', '#ff8a5c', clamp01(late * 1.2)));
     for (let n = 0; n < STARS; n++) {
       const sx = at.width * (((n * 0.618) % 1) * 2.6 - 0.8);
       const sy = at.horizon * (((n * 0.377) % 1) * 1.5 - 0.6);
@@ -584,9 +606,13 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
         this.x(sx, SKY + 3),
         this.y(sy, SKY + 3),
         SKY + 3,
-        this.long(9 + (n % 4) * 4, SKY),
+        this.long(11 + (n % 4) * 5, SKY),
         white,
-        clamp01(this.dusk * 1.5 - 0.15) * beat,
+        // One after the other they come out.
+        Math.max(
+          clamp01(this.dusk * 1.5 - 0.15) * (timed ? 0 : 1),
+          turnOf(this.gone, n + 6, STARS + 6, 3),
+        ) * beat,
         ParticleShape.Sparkle,
       );
     }
@@ -884,7 +910,8 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     this.cloudMaterial.dispose();
     this.heaven.geometry.dispose();
     this.heaven.material.dispose();
-    (this.sunDisc.material as MeshBasicMaterial).dispose();
+    this.sunLight.dispose();
+    (this.moonDisc.material as MeshBasicMaterial).dispose();
     super.dispose();
     this.kit.dispose();
   }
