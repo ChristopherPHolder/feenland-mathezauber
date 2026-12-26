@@ -578,6 +578,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#a8578f',
     plants: ['flowers', 'bush', 'flowers', 'blossom', 'flowers', 'bush'],
   },
+  /** A bathroom: a mint bath mat, white foam on the sand and warm bathwater. */
+  'bathtub-harbour': {
+    grass: '#8fdcc0',
+    lip: '#5fbfa2',
+    earth: '#e8a3b4',
+    sand: '#fff6ec',
+    path: '#ffd9a8',
+    shallow: '#a9ecff',
+    deep: '#3f9fd8',
+    plants: ['reeds', 'flowers', 'bush', 'reeds', 'flowers', 'reeds'],
+  },
   /** Deep in the jungle, where an old palace stands: dark green, warm earth and jade water. */
   'sunbeam-palace': {
     grass: '#4f9e56',

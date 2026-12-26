@@ -1,0 +1,399 @@
+/* A round in play. The bath has nearly all the room; the desk with a few words and the help lies
+   below it, or beside it on a phone held sideways. */
+
+/* HUD: a duck for every bath of the round, points and help */
+.hud {
+  --play-bar-accent: #17608f;
+}
+.beads {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.beads span {
+  /* All of them beside the points and the help, on the narrowest phone too. */
+  width: min(38px, calc((100vw - 156px) / var(--n) - 4px));
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: #ffffffb3;
+}
+.beads .now {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #ffd23e;
+}
+.beads svg {
+  display: block;
+}
+.beads svg {
+  filter: grayscale(1) opacity(0.45);
+}
+.beads .now svg {
+  filter: grayscale(0.5) opacity(0.85);
+}
+.beads .done svg {
+  filter: none;
+}
+.game {
+  --least: 220px;
+}
+.play-area {
+  /* What the header, the HUD and the edges of the page take. */
+  --above: 164px;
+  --edge: 12px;
+  --rest: calc(100dvh - var(--safe-y) - var(--above));
+  /* The desk: two lines of text and the buttons. */
+  --card-room: 158px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  /* The reward card in cream and gold. */
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  /* What the header, the HUD and the desk leave. */
+  block-size: clamp(var(--least), calc(var(--rest) - var(--card-room) - 10px), 135vw);
+  border-radius: var(--radius-panel);
+  background: #bde7e2;
+  container-type: size;
+  box-shadow: var(--shadow-panel);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* The surface for fingers and mice, over the bath. */
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Only for whoever plays with the keys: a finger always means the surface under them. */
+.spot {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.spot:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+/* What help writes into the picture. */
+.tag {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: 0 0 0 2px #17608f;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tag.small {
+  padding: 0 4px;
+  font-size: 13px;
+}
+/* Under the time track. */
+.board.timed .banner {
+  top: 58px;
+}
+.board ui-reward-burst {
+  inset: 0 0 auto;
+  block-size: 142px;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 22px;
+  border-radius: var(--radius-pill);
+  background: #1f7a3d;
+  color: var(--paper);
+  font-size: clamp(18px, 2.8vw, 26px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+  pointer-events: none;
+}
+.banner.sleepy {
+  background: #3f5f94;
+}
+.board .banner.gold {
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+
+.controls {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  block-size: var(--card-room);
+  padding: var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  text-align: center;
+}
+.note p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.note.missed p {
+  color: #a3261d;
+}
+.acts {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+}
+.go {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 420px;
+  min-height: 56px;
+  padding-block: 4px;
+  font-size: 22px;
+}
+.act {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 230px;
+  min-width: 48px;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px #8d8aa3;
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.act span::before {
+  content: attr(data-text);
+}
+.act svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: #4a4668;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ask {
+  background: #fff1d3;
+  box-shadow: inset 0 0 0 2px #b98a4e;
+}
+.ask .bulb {
+  fill: #ffe27a;
+}
+.act[aria-disabled='true'] {
+  background: #f1efe8;
+  box-shadow: inset 0 0 0 2px #cfccc3;
+  color: #6b687c;
+  cursor: default;
+}
+.act[aria-disabled='true'] svg {
+  opacity: 0.55;
+}
+.ask.on {
+  background: #c4ecff;
+  box-shadow: inset 0 0 0 2px #1f7fb0;
+}
+.act:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+/* A screen held sideways: what there is to say stands beside the buttons, all in one row. */
+@media (orientation: landscape) {
+  .play-area {
+    --card-room: 82px;
+  }
+  .controls {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .acts {
+    justify-content: flex-end;
+  }
+}
+/* A phone held sideways: the desk beside the bath, everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-reward-burst {
+    padding-top: 6px;
+    transform: scale(0.72);
+    transform-origin: 50% 0;
+  }
+  .banner {
+    width: max-content;
+    top: 2px;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 16px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(150px, 27vw, 230px);
+    gap: 8px;
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+  }
+  .controls {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    align-items: stretch;
+    block-size: 100%;
+    gap: 6px;
+    padding: 8px;
+  }
+  .note {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .note p {
+    font-size: 16px;
+  }
+  .acts {
+    gap: 6px;
+  }
+  .act {
+    min-width: 40px;
+    min-height: 46px;
+    padding: 0 4px;
+  }
+  .act span {
+    display: none;
+  }
+  .acts {
+    flex-wrap: wrap;
+  }
+  .go {
+    min-height: 46px;
+    padding-inline: 8px;
+    font-size: 18px;
+    line-height: 1.1;
+  }
+  .beads span {
+    width: min(38px, calc((100vw - 336px) / var(--n) - 4px));
+  }
+  /* The time track runs between the suns of the round and the help. */
+  .board ui-time-track {
+    top: -48px;
+    left: calc(min(42px, (100vw - 336px) / var(--beads)) * var(--beads) + 6px);
+    right: -20px;
+  }
+  .board.timed .banner {
+    top: 8px;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .play-area {
+    --above: 132px;
+    --edge: 9px;
+    --card-room: 134px;
+  }
+  .note p {
+    font-size: 17px;
+  }
+  .act {
+    min-height: 50px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 15px;
+  }
+  .act svg {
+    width: 26px;
+    height: 26px;
+  }
+  .go {
+    min-height: 50px;
+    font-size: 20px;
+  }
+  .acts {
+    gap: 7px;
+  }
+}
+/* The smallest phones: every pixel for the bath. */
+@media (max-width: 359px) and (orientation: portrait) {
+  .play-area {
+    --edge: 6px;
+    --card-room: 118px;
+  }
+  .note p {
+    font-size: 15.5px;
+  }
+  .act {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .go {
+    min-height: 44px;
+  }
+}

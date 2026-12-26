@@ -118,6 +118,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'wet-paint': 'Your paint pots',
     'sunbeam-palace': 'Your awake animals',
     'music-box': 'Things with cogs inside',
+    'bathtub-harbour': 'Swimmers and sinkers',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -174,6 +175,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'wet-paint': 'Deine Farbtöpfe',
     'sunbeam-palace': 'Deine wachen Tiere',
     'music-box': 'Dinge mit Zahnrädern',
+    'bathtub-harbour': 'Schwimmer und Taucher',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -230,6 +232,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'wet-paint': 'Tus botes de pintura',
     'sunbeam-palace': 'Tus animales despiertos',
     'music-box': 'Cosas con ruedas dentadas',
+    'bathtub-harbour': 'Los que flotan y los que se hunden',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -286,6 +289,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'wet-paint': 'Tes pots de peinture',
     'sunbeam-palace': 'Tes animaux réveillés',
     'music-box': 'Objets à roues dentées',
+    'bathtub-harbour': 'Ce qui flotte et ce qui plonge',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

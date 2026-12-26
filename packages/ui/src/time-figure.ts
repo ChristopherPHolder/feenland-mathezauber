@@ -26,7 +26,8 @@ export type TimeFigureKind =
   | 'train'
   | 'wave'
   | 'wind'
-  | 'yawn';
+  | 'yawn'
+  | 'shark';
 
 /** A figure of `ui-time-track`, 40 x 40, looking to the right. Decoration: the track speaks. */
 @Component({
@@ -121,6 +122,17 @@ export type TimeFigureKind =
         <circle cx="22" cy="11" r="6.5" fill="#b79cf0" />
         <circle cx="29" cy="16" r="4" fill="#9b7bd8" />
         <circle cx="20" cy="8.5" r="1.8" fill="#fff" />
+      }
+      @case ('shark') {
+        <path d="M11 25Q13 9 24 4q-2 12 9 21z" fill="#5d7fa8" />
+        <path d="M24 4q-2 12 9 21h-6Q20 15 24 4z" fill="#46658c" />
+        <path
+          d="M2 27q4.500-5 9 0t9 0 9 0 9 0v8H2z"
+          fill="#4db4e2"
+          stroke="#2583bd"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
       }
       @case ('candle') {
         <path d="M13 20q7-3 14 0v14H13z" fill="#fff3d6" />

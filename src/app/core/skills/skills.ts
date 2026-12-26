@@ -63,6 +63,7 @@ export const SKILL_IDS = [
   'history',
   'light',
   'gears',
+  'floating',
 ] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
@@ -119,6 +120,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   history: 'history',
   light: 'light',
   gears: 'gears',
+  floating: 'floating',
   directions: 'routes',
   networks: 'networks',
   logic: 'logic',

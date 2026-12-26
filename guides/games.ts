@@ -608,6 +608,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'tub-1',
+    'tubChapter',
+    [
+      'Der Badewannenhafen',
+      'The Bathtub Harbour',
+      'Le port de la baignoire',
+      'El puerto de la bañera',
+    ],
+    [
+      'was schwimmt und was untergeht: Es kommt auf das Material an, nicht auf Größe oder Gewicht. Dazu, wie weit Wasser steigt und wie ein Floß im Gleichgewicht bleibt',
+      'what floats and what sinks: the material decides, not size or weight; also how far water rises, and how a raft keeps its balance',
+      'ce qui flotte et ce qui coule : c’est la matière qui décide, pas la taille ni le poids ; et aussi jusqu’où l’eau monte et comment un radeau reste en équilibre',
+      'qué flota y qué se hunde: lo decide el material, no el tamaño ni el peso; y también cuánto sube el agua y cómo se mantiene en equilibrio una balsa',
+    ],
+  ),
+  game(
     'ray-1',
     'rayChapter',
     [

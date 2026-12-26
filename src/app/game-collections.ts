@@ -57,6 +57,8 @@ import { TOTAL_STAGES as HOUSE_LAMPS } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';
 import { TOTAL_STAGES as COG_THINGS } from './pages/cogs/cog-levels';
 import { CogScores } from './pages/cogs/cog-scores';
+import { TOTAL_STAGES as TUB_THINGS } from './pages/tub/tub-levels';
+import { TubScores } from './pages/tub/tub-scores';
 import { TOTAL_STAGES as RAY_ANIMALS } from './pages/ray/ray-levels';
 import { RayScores } from './pages/ray/ray-scores';
 import { TOTAL_STAGES as PAINT_POTS } from './pages/paint/paint-levels';
@@ -127,6 +129,7 @@ export function gameCollections(): readonly GameCollection[] {
   const paint = inject(PaintScores);
   const ray = inject(RayScores);
   const cog = inject(CogScores);
+  const tub = inject(TubScores);
   const museum = inject(MuseumScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
@@ -204,6 +207,7 @@ export function gameCollections(): readonly GameCollection[] {
     'little-wilderness': { have: () => wild.found().length, total: WILD_PHOTOS },
     'dark-dollhouse': { have: () => volt.found().length, total: HOUSE_LAMPS },
     'music-box': { have: () => cog.found().length, total: COG_THINGS },
+    'bathtub-harbour': { have: () => tub.found().length, total: TUB_THINGS },
     'sunbeam-palace': { have: () => ray.found().length, total: RAY_ANIMALS },
     'wet-paint': { have: () => paint.found().length, total: PAINT_POTS },
     'ghost-hotel': { have: () => hotel.found().length, total: HOTEL_GUESTS },
