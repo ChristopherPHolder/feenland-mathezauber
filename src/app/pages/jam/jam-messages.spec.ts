@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { TOTAL_STAGES } from './jam-levels';
+import { TOTAL_STAGES } from './jam-cards';
 import { jamText, jamTranslations } from './jam-messages';
 
 describe('the words of Caterpillar Jam', () => {

@@ -26,6 +26,14 @@ const en = {
   tip12: 'A hand is about 10\u00a0cm wide, a finger about 1\u00a0cm. A big step is about 1\u00a0m.',
   tip13: 'The sign and the piece speak in different units. Think of both in the same one first.',
   tip14: 'Every log is marked in a unit of its own. Which one is as long as the gap?',
+  tip15: 'The little mark between two numbers is half a centimetre.',
+  tip16: 'Benno’s ruler broke, and its start is gone. Count the steps from its first mark.',
+  tip17: 'Fish of one colour are all equally long. The tag says how long one is.',
+  tip18:
+    'A piece lies at each end, and the hole is in the middle. All three pieces must fill the gap.',
+  tip19:
+    'All pieces are equally long, and one is missing. The sign says how long they are together.',
+  tip20: 'This gap takes two logs, one after the other. Which two together are just long enough?',
   friendRow: 'Friends at the lodge',
   friendProgress: '{n} of {total} friends',
   friendHelp: 'Finish a level, and its friend stays at the lodge and lights a lantern.',
@@ -35,6 +43,24 @@ const en = {
   askBody: 'Hands and fingers lie across the gap. How long must the log be?',
   askStep: 'A big step and some hands lie across the gap. How long must the log be?',
   askLogs: 'Which length fits the gap? Tap it, and Benno cuts the log.',
+  askBroken: 'The ruler under the log has lost its start! Cut the log to fit the gap.',
+  askFish: 'Fish lie across the gap. How long must the log be?',
+  askMiddle: 'The hole is in the middle. Cut the piece that is missing.',
+  askEqual: '{n} equal pieces fill the gap. Cut the missing one.',
+  askPair: 'Which two logs fill the gap together? Tap both.',
+  helpHalf: 'The little mark in the middle is half a centimetre more than the number before it.',
+  helpBroken: 'The ruler under the log does not start at 0. Count the steps from its first mark.',
+  helpFish: 'The tag says how long one fish is. Jump along the ruler, fish by fish.',
+  helpMiddle: 'Two pieces already lie in the gap. All three together must fill it.',
+  helpEqual: 'Every piece is equally long, and all together they are as long as the sign says.',
+  helpPair: 'Both logs together must be as long as the sign says.',
+  fish: '{n} fish, each {w} long',
+  oneFish: '1 fish, {w} long',
+  srBroken: 'The ruler under the log is broken: the log begins at its mark {from}.',
+  srMiddle:
+    'A sign over the gap says {whole}. A piece of {piece} lies at its left end and one of {last} at its right end.',
+  srEqual:
+    'A sign over the gap says {whole}. It takes {n} pieces of the same length, and one of them is missing.',
   helpHand: 'A hand is 10\u00a0cm here. A finger is 1\u00a0cm.',
   helpStep: 'A big step is 1\u00a0m here, that is 100\u00a0cm. A hand is 10\u00a0cm.',
   srBody: 'Across the gap lie: {list}.',
@@ -165,6 +191,16 @@ const de: Messages = {
     'Eine Hand ist etwa 10\u00a0cm breit, ein Finger etwa 1\u00a0cm. Ein großer Schritt ist etwa 1\u00a0m.',
   tip13: 'Schild und Stück haben verschiedene Einheiten. Denk dir zuerst beides in derselben.',
   tip14: 'Jeder Stamm ist in einer anderen Einheit beschriftet. Welcher ist so lang wie die Lücke?',
+  tip15: 'Der kleine Strich zwischen zwei Zahlen ist ein halber Zentimeter.',
+  tip16:
+    'Bennos Lineal ist abgebrochen, der Anfang fehlt. Zähle die Schritte ab dem ersten Strich.',
+  tip17: 'Fische einer Farbe sind alle gleich lang. Das Schildchen sagt, wie lang einer ist.',
+  tip18:
+    'An jedem Ende liegt ein Stück, das Loch ist in der Mitte. Alle drei Stücke zusammen müssen die Lücke füllen.',
+  tip19:
+    'Alle Stücke sind gleich lang, und eines fehlt. Das Schild sagt, wie lang sie zusammen sind.',
+  tip20:
+    'In diese Lücke kommen zwei Stämme hintereinander. Welche zwei sind zusammen genau lang genug?',
   friendRow: 'Freunde an der Biberburg',
   friendProgress: '{n} von {total} Freunden',
   friendHelp:
@@ -175,6 +211,27 @@ const de: Messages = {
   askBody: 'Hände und Finger liegen über der Lücke. Wie lang muss der Stamm sein?',
   askStep: 'Ein großer Schritt und Hände liegen über der Lücke. Wie lang muss der Stamm sein?',
   askLogs: 'Welche Länge passt in die Lücke? Tippe sie an, und Benno nagt den Stamm ab.',
+  askBroken: 'Dem Lineal unter dem Stamm fehlt der Anfang! Schneide den Stamm passend ab.',
+  askFish: 'Fische liegen über der Lücke. Wie lang muss der Stamm sein?',
+  askMiddle: 'Das Loch ist in der Mitte. Schneide das Stück, das noch fehlt.',
+  askEqual: '{n} gleich lange Stücke füllen die Lücke. Schneide das fehlende.',
+  askPair: 'Welche zwei Stämme füllen zusammen die Lücke? Tippe beide an.',
+  helpHalf: 'Der kleine Strich in der Mitte ist ein halber Zentimeter mehr als die Zahl davor.',
+  helpBroken:
+    'Das Lineal unter dem Stamm beginnt nicht bei 0. Zähle die Schritte ab seinem ersten Strich.',
+  helpFish:
+    'Das Schildchen sagt, wie lang ein Fisch ist. Hüpfe am Lineal entlang, Fisch für Fisch.',
+  helpMiddle: 'In der Lücke liegen schon zwei Stücke. Alle drei zusammen müssen sie füllen.',
+  helpEqual: 'Jedes Stück ist gleich lang, und alle zusammen sind so lang, wie das Schild sagt.',
+  helpPair: 'Beide Stämme zusammen müssen so lang sein, wie das Schild sagt.',
+  fish: '{n} Fische, jeder {w} lang',
+  oneFish: '1 Fisch, {w} lang',
+  srBroken:
+    'Das Lineal unter dem Stamm ist abgebrochen: Der Stamm beginnt bei seinem Strich {from}.',
+  srMiddle:
+    'Auf einem Schild über der Lücke steht {whole}. Links liegt ein Stück von {piece} darin, rechts eines von {last}.',
+  srEqual:
+    'Auf einem Schild über der Lücke steht {whole}. Hinein gehören {n} gleich lange Stücke, und eines fehlt.',
   helpHand: 'Eine Hand ist hier 10\u00a0cm breit. Ein Finger ist 1\u00a0cm breit.',
   helpStep:
     'Ein großer Schritt ist hier 1\u00a0m, das sind 100\u00a0cm. Eine Hand ist 10\u00a0cm breit.',
@@ -304,6 +361,14 @@ const es: Messages = {
     'Una mano mide unos 10\u00a0cm de ancho, un dedo más o menos 1\u00a0cm. Un paso grande mide cerca de 1\u00a0m.',
   tip13: 'El cartel y el trozo usan unidades distintas. Piensa primero los dos en la misma.',
   tip14: 'Cada tronco lleva su propia unidad. ¿Cuál es tan largo como el hueco?',
+  tip15: 'La rayita entre dos números es medio centímetro.',
+  tip16:
+    'La regla de Benno se rompió y le falta el principio. Cuenta los pasos desde la primera raya.',
+  tip17: 'Los peces del mismo color miden lo mismo. La etiqueta dice cuánto mide uno.',
+  tip18:
+    'Hay un trozo en cada lado y el agujero está en medio. Los tres trozos juntos llenan el hueco.',
+  tip19: 'Todos los trozos miden lo mismo y falta uno. El cartel dice cuánto miden juntos.',
+  tip20: 'En este hueco van dos troncos, uno tras otro. ¿Qué dos juntos miden lo justo?',
   friendRow: 'Amigos en la madriguera',
   friendProgress: '{n} de {total} amigos',
   friendHelp: 'Termina un nivel y su amigo se queda en la madriguera y enciende un farol.',
@@ -313,6 +378,23 @@ const es: Messages = {
   askBody: 'Hay manos y dedos sobre el hueco. ¿Cuánto debe medir el tronco?',
   askStep: 'Hay un paso grande y manos sobre el hueco. ¿Cuánto debe medir el tronco?',
   askLogs: '¿Qué medida encaja en el hueco? Tócala y Benno corta el tronco.',
+  askBroken: '¡A la regla de abajo le falta el principio! Corta el tronco a medida.',
+  askFish: 'Hay peces sobre el hueco. ¿Cuánto debe medir el tronco?',
+  askMiddle: 'El agujero está en medio. Corta el trozo que falta.',
+  askEqual: '{n} trozos iguales llenan el hueco. Corta el que falta.',
+  askPair: '¿Qué dos troncos llenan juntos el hueco? Toca los dos.',
+  helpHalf: 'La rayita del medio es medio centímetro más que el número de antes.',
+  helpBroken: 'La regla de abajo no empieza en 0. Cuenta los pasos desde su primera raya.',
+  helpFish: 'La etiqueta dice cuánto mide un pez. Salta por la regla, pez a pez.',
+  helpMiddle: 'Ya hay dos trozos en el hueco. Los tres juntos tienen que llenarlo.',
+  helpEqual: 'Todos los trozos miden lo mismo y juntos miden lo que dice el cartel.',
+  helpPair: 'Los dos troncos juntos tienen que medir lo que dice el cartel.',
+  fish: '{n} peces, cada uno de {w}',
+  oneFish: '1 pez de {w}',
+  srBroken: 'La regla bajo el tronco está rota: el tronco empieza en la marca de {from}.',
+  srMiddle:
+    'Un cartel sobre el hueco dice {whole}. A la izquierda hay un trozo de {piece} y a la derecha uno de {last}.',
+  srEqual: 'Un cartel sobre el hueco dice {whole}. Lleva {n} trozos iguales y falta uno.',
   helpHand: 'Aquí una mano mide 10\u00a0cm. Un dedo mide 1\u00a0cm.',
   helpStep: 'Aquí un paso grande mide 1\u00a0m, que son 100\u00a0cm. Una mano mide 10\u00a0cm.',
   srBody: 'Sobre el hueco hay: {list}.',
@@ -440,6 +522,16 @@ const fr: Messages = {
     'Une main fait environ 10\u00a0cm de large, un doigt environ 1\u00a0cm. Un grand pas fait environ 1\u00a0m.',
   tip13: 'Le panneau et le morceau ont des unités différentes. Mets d’abord les deux dans la même.',
   tip14: 'Chaque rondin a sa propre unité. Lequel est aussi long que le trou ?',
+  tip15: 'Le petit trait entre deux nombres, c’est un demi-centimètre.',
+  tip16:
+    'La règle de Benno s’est cassée, il manque le début. Compte les pas depuis le premier trait.',
+  tip17: 'Les poissons d’une couleur ont tous la même longueur. L’étiquette dit celle d’un seul.',
+  tip18:
+    'Il y a un morceau de chaque côté et le vide est au milieu. Les trois ensemble remplissent le trou.',
+  tip19:
+    'Tous les morceaux ont la même longueur et il en manque un. Le panneau dit leur longueur à tous.',
+  tip20:
+    'Dans ce trou vont deux rondins, l’un après l’autre. Lesquels font ensemble la bonne longueur ?',
   friendRow: 'Les amis à la hutte',
   friendProgress: '{n} amis sur {total}',
   friendHelp: 'Finis un niveau : son ami reste à la hutte et allume une lanterne.',
@@ -449,6 +541,26 @@ const fr: Messages = {
   askBody: 'Des mains et des doigts couvrent le trou. Quelle longueur faut-il ?',
   askStep: 'Un grand pas et des mains couvrent le trou. Quelle longueur faut-il ?',
   askLogs: 'Quelle longueur va dans le trou ? Touche-la et Benno coupe le rondin.',
+  askBroken: 'La règle sous le tronc a perdu son début ! Coupe le tronc à la bonne longueur.',
+  askFish: 'Des poissons couvrent le trou. Quelle longueur faut-il ?',
+  askMiddle: 'Le vide est au milieu. Coupe le morceau qui manque.',
+  askEqual: '{n} morceaux égaux remplissent le trou. Coupe celui qui manque.',
+  askPair: 'Quels rondins remplissent le trou à deux ? Touche-les.',
+  helpHalf: 'Le petit trait du milieu, c’est un demi-centimètre de plus que le nombre d’avant.',
+  helpBroken:
+    'La règle sous le tronc ne commence pas à 0. Compte les pas depuis son premier trait.',
+  helpFish:
+    'L’étiquette dit la longueur d’un poisson. Saute le long de la règle, poisson par poisson.',
+  helpMiddle: 'Deux morceaux sont déjà dans le trou. Les trois ensemble doivent le remplir.',
+  helpEqual: 'Chaque morceau a la même longueur, et tous ensemble font ce que dit le panneau.',
+  helpPair: 'Les deux rondins ensemble doivent faire la longueur du panneau.',
+  fish: '{n} poissons de {w} chacun',
+  oneFish: '1 poisson de {w}',
+  srBroken: 'La règle sous le tronc est cassée : le tronc commence à son trait de {from}.',
+  srMiddle:
+    'Un panneau au-dessus du trou indique {whole}. À gauche se trouve un morceau de {piece}, à droite un de {last}.',
+  srEqual:
+    'Un panneau au-dessus du trou indique {whole}. Il faut {n} morceaux de même longueur, et il en manque un.',
   helpHand: 'Ici, une main fait 10\u00a0cm. Un doigt fait 1\u00a0cm.',
   helpStep: 'Ici, un grand pas fait 1\u00a0m, donc 100\u00a0cm. Une main fait 10\u00a0cm.',
   srBody: 'Sur le trou, il y a : {list}.',

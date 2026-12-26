@@ -23,6 +23,9 @@ describe('a round in the Calendar House', () => {
         sleepySeconds(id, { kind: 'near' }),
       );
     }
+    // Four birthdays, or two clues, are more to read than one date.
+    for (const kind of ['row', 'secret', 'rhythm'] as const)
+      expect(sleepySeconds('normal', { kind })).toBeGreaterThanOrEqual(40);
     const near = CALENDAR_PACES.map(({ id }) => sleepySeconds(id, { kind: 'near' }));
     expect(near).toEqual([0, 45, 28, 17]);
   });

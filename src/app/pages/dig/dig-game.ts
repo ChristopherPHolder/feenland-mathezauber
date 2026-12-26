@@ -1,4 +1,12 @@
-import { clueAt, type Known, type Line, linesOf, readLine, squaresOf, waysOf } from './dig-lines';
+import {
+  countWays,
+  type Known,
+  type Line,
+  linesOf,
+  readLine,
+  squaresOf,
+  twinOf,
+} from './dig-lines';
 import type { DigTask } from './dig-stages';
 
 /**
@@ -9,7 +17,7 @@ export type Square = 'sand' | 'flag' | 'stone' | 'bare';
 export interface DigPlay {
   readonly task: DigTask;
   readonly squares: readonly Square[];
-  /** The stones in the order they were found: a storm covers the last ones again. */
+  /** The stones in the order the child found them: a storm covers the last ones again. */
   readonly order: readonly number[];
   /** How often the brush found nothing. */
   readonly slips: number;
@@ -17,7 +25,8 @@ export interface DigPlay {
 export const startPlay = (task: DigTask): DigPlay =>
   sweep({
     task,
-    squares: task.picture.squares.map(() => 'sand'),
+    // Some stones may lie free already: the wind was here before.
+    squares: task.picture.squares.map((_, n) => (task.found.includes(n) ? 'stone' : 'sand')),
     order: [],
     slips: 0,
   });
@@ -40,17 +49,21 @@ function sweep(play: DigPlay): DigPlay {
   if (!bare.size) return play;
   return { ...play, squares: play.squares.map((square, n) => (bare.has(n) ? 'bare' : square)) };
 }
-const change = (play: DigPlay, n: number, to: Square): DigPlay => ({
-  ...play,
-  squares: play.squares.map((square, k) => (k === n ? to : square)),
-});
+/** Where the two halves of a wall are the same, what happens on one happens on the other. */
+const twins = ({ task }: DigPlay, n: number): readonly number[] => [
+  ...new Set([n, twinOf(task.clues, n)]),
+];
+const change = (play: DigPlay, n: number, to: Square): DigPlay => {
+  const both = twins(play, n);
+  return { ...play, squares: play.squares.map((square, k) => (both.includes(k) ? to : square)) };
+};
 
 /** Brushes the sand off a square. A flag on it is taken away first. */
 export function dig(play: DigPlay, n: number): DigPlay {
   if (play.squares[n] === 'flag') return change(play, n, 'sand');
   if (play.squares[n] !== 'sand') return play;
   if (!isStone(play, n)) return { ...change(play, n, 'bare'), slips: play.slips + 1 };
-  return sweep({ ...change(play, n, 'stone'), order: [...play.order, n] });
+  return sweep({ ...change(play, n, 'stone'), order: [...play.order, ...twins(play, n)] });
 }
 /** Puts up a flag, or takes it down. */
 export function flag(play: DigPlay, n: number): DigPlay {
@@ -63,7 +76,7 @@ export function flag(play: DigPlay, n: number): DigPlay {
 const STORM = 3;
 export function storm(play: DigPlay): DigPlay {
   if (isDone(play)) return play;
-  const covered = new Set(play.order.slice(-STORM));
+  const covered = new Set(play.order.slice(-STORM).flatMap((n) => twins(play, n)));
   if (!covered.size) return play;
   return {
     ...play,
@@ -74,10 +87,16 @@ export function storm(play: DigPlay): DigPlay {
 
 // ---- The help --------------------------------------------------------------------------------------
 
+/** A stone that lies free shows its colour as well. */
+const stoneAt = ({ task }: DigPlay, n: number): Known => {
+  const glazes = task.clues.tones?.glazes;
+  if (!glazes) return 'stone';
+  return task.picture.squares[n] === glazes[0] ? 'first' : 'second';
+};
 const knownOf = (play: DigPlay): readonly Known[] =>
   play.squares.map((square, n) =>
     square === 'stone'
-      ? 'stone'
+      ? stoneAt(play, n)
       : square === 'bare' || (square === 'flag' && !isStone(play, n))
         ? 'none'
         : 'sand',
@@ -104,10 +123,7 @@ export function adviceFor(play: DigPlay, again: boolean): Advice | null {
     .flatMap((line) => {
       const news = readLine(clues, known, line);
       if (!news.length) return [];
-      const ways = waysOf(
-        clueAt(clues, line),
-        squaresOf(clues, line).map((n) => known[n]!),
-      ).length;
+      const ways = countWays(clues, known, line);
       // The easiest line first, and rather one with a stone in it.
       return [{ line, news, hard: ways + (news.some(({ is }) => is === 'stone') ? 0 : 50) }];
     })
@@ -115,7 +131,8 @@ export function adviceFor(play: DigPlay, again: boolean): Advice | null {
   if (!best) return null;
   const { line, news } = best;
   if (!again) return { kind: 'line', line };
-  return { kind: 'square', line, ...(news.find(({ is }) => is === 'stone') ?? news[0]!) };
+  const { square, is } = news.find((one) => one.is === 'stone') ?? news[0]!;
+  return { kind: 'square', line, square, is };
 }
 
 // ---- Stars, points and time ----------------------------------------------------------------------

@@ -1,7 +1,10 @@
+import { jamLevels } from './jam-cards';
+
 /**
  * The leaves of every level, each with the fewest moves it takes ("jam-leaf.spec.ts" works every
  * one out again). A plan is read row by row: "." is free, "o" a dewdrop, and every letter a
- * caterpillar. "A" is Rosa, who leaves to the right; "B" is Benno, who leaves at the top.
+ * caterpillar. "A" is Rosa, who leaves to the right; "B" is Benno, who leaves at the top. "x" is the
+ * ladybird, "s" and "t" are the two friends, and a "*" at the end is Rosa's strawberry.
  */
 export interface JamStage {
   readonly stage: number;
@@ -10,11 +13,18 @@ export interface JamStage {
   /** Benno is there too. */
   readonly duo: boolean;
   readonly dew: boolean;
+  /** A ladybird, who crawls every way. */
+  readonly bird?: boolean;
+  /** Rosa wants her strawberry before she goes. */
+  readonly berry?: boolean;
+  /** Two caterpillars on one daisy chain. */
+  readonly friends?: boolean;
   /** Leaves to draw from, by their fewest moves. */
   readonly jams: Readonly<Record<number, readonly string[]>>;
 }
 
-export const jamStages: readonly JamStage[] = [
+/** By the number of the level; they are played in the order of `jam-cards.ts`. */
+const RULES: readonly JamStage[] = [
   {
     stage: 1,
     moves: [1, 1, 2, 2],
@@ -459,7 +469,222 @@ export const jamStages: readonly JamStage[] = [
       ],
     },
   },
+  {
+    stage: 15,
+    moves: [2, 3, 4],
+    duo: false,
+    dew: false,
+    bird: true,
+    jams: {
+      2: [
+        '..b../AAb.x/...../...../..aa.',
+        '...../...../.AAax/...a./.ccbb',
+        '...../AAax./..a.b/....b/.....',
+        '..a../..a.b/AA.xb/cc.../.....',
+        '...b./.AAb./..d.a/..dxa/cc...',
+        '...../.AAbx/..ab./..a../...cc',
+        '...../AAbx./c.b../c..../...aa',
+        'bc.../bcx.d/....d/AAa../..a..',
+      ],
+      3: [
+        '...b./AAxb./...../..aa./.....',
+        '...aa/AAbxc/..b.c/...../.....',
+        '...c./AA.c./.xbb./a..../a....',
+        '.aa.b/..x.b/..cc./AAd../..d..',
+        '..cc./..xaa/...../AA..d/.bb.d',
+        '...a./AAxa./d..cc/d..../..bb.',
+        '..bc./AAbc./...xd/....d/.aa..',
+        '...b./AAcbx/d.c../d..../...aa',
+      ],
+      4: [
+        '..d../AAdx./.ccbb/.aa../.....',
+        '...../...../..bxc/AAbac/...a.',
+        '...dd/...../AAcax/..ca./..bb.',
+        '...../..x../...bb/AAc.a/..c.a',
+        '..cc./.aa../..x.d/AAb.d/..b..',
+        '...cc/x..aa/..d../AAd.b/....b',
+        '..ca./AAca./..xbb/....d/....d',
+        '...c./AAac./..ax./...bb/.....',
+      ],
+    },
+  },
+  {
+    stage: 16,
+    moves: [6, 6, 7],
+    duo: false,
+    dew: false,
+    jams: {
+      6: [
+        '.ii..c/b.a..c/b.aged/b.aged/AAafh./...fh.',
+        '..aaaa/.bbbhc/e.gghc/e.dd.c/.AAif./...if.',
+        '.ff.a./.AAhae/d..hae/dbbba./.ccc.g/...iig',
+        'aaaa../....hh/f.ii.c/f.bdec/AAbde./..bgg.',
+        '....a./AA..a./.cc.ae/..bfae/..bfdd/..b...',
+        '.egff./cegbbb/c..add/c..a../.AAa../...a..',
+        '..a.ce/AAa.ce/..a.c./f.a.../f...dd/.bbb..',
+        '...fd./gAAfda/gbbbia/ccc.ia/hh...a/.ee...',
+      ],
+      7: [
+        '..eii./AAe.da/f.ggda/f...ha/ccc.ha/.bbb..',
+        '.f..../.fggee/..aaaa/cAAd.b/c..d.b/c....b',
+        'b..ii./b.a.f./beadfh/.eadch/AAa.cg/.....g',
+        '.....f/AAdabf/.gdab./.g.ab./...aee/.ccc..',
+        'bbb.../.chhii/fc..a./f.d.a./AAdeag/...eag',
+        '.....a/cAAg.a/c..g.a/...fda/ehifd./ehibbb',
+        '.ddfg./AA.fga/.cccha/ebbbha/e....a/.ii...',
+        'geaaaa/ge..../..hhb./AA.dbc/...dbc/...ffc',
+      ],
+    },
+  },
+  {
+    stage: 17,
+    moves: [4, 5, 6],
+    duo: false,
+    dew: false,
+    berry: true,
+    jams: {
+      4: [
+        '..eaaa/..e.../.gg..f/c..ddf/cAA.b./....b.*',
+        '....../aAA.c./a...c./abbbe./.d..e./.d....*',
+        '....dd/....../....../..aAAb/..a.cb/..a.cb*',
+        'ff.dd./aAA.e./a...e./a.c.g./..c.g./bb....*',
+        '....../.e..cc/.e.bb./a...g./aAA.g./addff.*',
+        '....c./a.AAc./a...../....bb/..d.../..d...*',
+        '.....c/a...bc/a.AAbd/a....d/....../......*',
+        '.ecc../.e..../a.g.../a.gbf./aAAbf./dd.b..*',
+      ],
+      5: [
+        '...a../...ag./..fag./e.f.db/e.AAdb/..cc.b*',
+        '.....c/bAA.ac/b...a./b.eea./...dd./......*',
+        '..d..b/..dAAb/..e.../.ce.ff/.c..../...aaa*',
+        '.....e/aAAgce/a..gc./a.d.../.bd.../.b..ff*',
+        '...fd./aAAfd./a...../a..ggc/.b.e.c/.b.e..*',
+        '.aaa../.bbb.f/.d...f/.d.AAc/.....c/ee..gg*',
+        '....gb/.dAAgb/.d..../a..ff./a.ec../a.ec..*',
+        '.....d/b.AAfd/b..cfe/...c.e/....../..aa..*',
+      ],
+      6: [
+        '.ebbb./.e..dd/....../.cAAa./.c..a./....a.*',
+        '.b..ff/.b..../.b.ad./...ad./cAAae./c...e.*',
+        '....../...c../a.ecbb/a.e.f./aAA.f./.dd...*',
+        '....../cc..../..bbaa/f...e./f.AAe./....dd*',
+        'cf..eb/cfAAeb/..aaa./....../..d.../..d...*',
+        '....../..bb../....../aaa.cc/dAA..e/d....e*',
+        '..b..c/..beec/...agg/...ad./f.AAd./f.....*',
+        'a...f./a.AAf./.gge../db.ecc/db..../......*',
+      ],
+    },
+  },
+  {
+    stage: 18,
+    moves: [6, 7, 8],
+    duo: false,
+    dew: true,
+    berry: true,
+    jams: {
+      6: [
+        'cg..../cg..a./.fAAae/hfo.ae/h..bdd/.o.b..*',
+        '..hheo/dAA.e./d..aaa/..fgg./..fboc/...b.c*',
+        '...hh./eAAfbc/e.dfbc/.adg../.a.g../.ao..o*',
+        '....o./.dgb../adgb../a....c/aAAefc/o..ef.*',
+        'cc..oh/..aaah/.f.b../dfobgg/dAAb.e/.....e*',
+        '....a./oecca./.eAAa./....../of.dd./.fbbb.*',
+        '.o.hh./.o..../.gAAdf/ageedf/abb.c./a...c.*',
+        'dd..../hhagc./..agc./eea.oo/bAAf../b..f..*',
+      ],
+      7: [
+        '...o../.o..../...cdd/b..cea/b.AAea/.....a*',
+        'o....a/.....a/.bbb.a/c...../c.dAA./.odee.*',
+        '...bbb/....ff/.g...e/cga.oe/c.aAAd/.oa..d*',
+        'e..ag./e..ago/...acc/d..bb./d.AAf./....fo*',
+        '....f./....f./bbb.../dcegga/dceAAa/.o..oa*',
+        '.ff.../cod.../c.dbbb/....oa/e.AA.a/e....a*',
+        '..hhbd/..o.bd/caAAbg/ca.o.g/.a..ff/...ee.*',
+        'bb..../..cgo./ffcg.a/e....a/eAAd.a/.o.d..*',
+      ],
+      8: [
+        '..o.ff/c.o.../c..aaa/eb..../ebAAd./.b..d.*',
+        '....../a.bbdd/a.o.go/a.AAgc/.hhfec/...fe.*',
+        '.o..b./cAA.b./ch..go/ehf.g./e.f.dd/aaa...*',
+        'co...d/cAAa.d/...a../...a../ebbb../e..o..*',
+        'cee.o./cggaaa/...ofb/d...fb/d.AA.b/......*',
+        'h.ee.f/h..AAf/dob.../dgbaaa/.gb.../...cco*',
+        '...g.b/.hag.b/.haee./doac.f/dAAc.f/o.....*',
+        '...bba/c.ogga/cAA..a/...f../.defhh/.de.o.*',
+      ],
+    },
+  },
+  {
+    stage: 19,
+    moves: [5, 6, 7],
+    duo: false,
+    dew: false,
+    friends: true,
+    jams: {
+      5: [
+        '....../..add./cca.../..asb./AA.sbt/....bt',
+        '..aaa./cesff./cest../AA.t.b/.....b/....dd',
+        'dccbb./dAAe../...ess/..att./..a.gg/....ff',
+        '.eea../AAda../..da../.bbb../..ss../cctt..',
+        '..ee../..b.../.dbcss/.d.ctt/.AA.f./aaa.f.',
+        '.dd.../aaa.../..see./..sbt./AA.bt./..cc..',
+        '..cc../...b.t/AAebst/a.e.s./aff.../a..dd.',
+        '....te/AAs.te/..s..c/a.dd.c/a...b./....b.',
+      ],
+      6: [
+        '....ff/AAt.ag/.stbag/.s.bad/...ccd/....ee',
+        '....../fdaa../fd.gst/cAAgst/c..b../...bee',
+        '....cf/.AA.cf/....be/...abe/sgta../sgt.dd',
+        'dd.st./AA.st./c.aaa./c...b./ee..bf/...ggf',
+        '..bs.t/AAbs.t/..aaa./.....d/..cc.d/......',
+        '.cc.../AAd.st/f.d.st/f.ee.g/bb...g/.aa...',
+        '...dd./.eabb./.eacct/.AA.st/....s./.ff...',
+        '.gg..t/d..cst/dAAcs./..ff../...baa/ee.b..',
+      ],
+      7: [
+        'c..d../cb.dgg/.b..ea/AA..ea/f.ss.a/ftt...',
+        '..ca../..cabb/.AA.f./.st.f./.st.ee/....dd',
+        'd..bss/d..btt/...bag/..c.ag/AAc.af/..ee.f',
+        'ff..../.AAgst/..egst/..ebbc/.dd..c/....aa',
+        '....../..ccd./..bbd./.aaa../AAe.st/..e.st',
+        '.ess../.e..d./.tt.dc/..f..c/AAf..a/bb...a',
+        '....s./.AA.st/.cafft/.ca.../.e.bdd/.e.bgg',
+        '....../cc..b./aaasb./..est./AAe.t./dd..ff',
+      ],
+    },
+  },
+  {
+    stage: 20,
+    moves: [7, 8, 9],
+    duo: false,
+    dew: false,
+    friends: true,
+    bird: true,
+    jams: {
+      7: [
+        'bccc../baaa../b....d/...sed/AAxset/.....t',
+        '.e..../.exaaa/...bs./AAdbst/ccd..t/......',
+        'bbbfa./.AAfac/..ssac/.tte.c/..de.x/..dgg.',
+        'bb.x.h/.aaa.h/steegg/stcc../AA.d../ff.d..',
+      ],
+      8: [
+        'ccc.a./effxa./eAA.a./g..bss/gddb../...btt',
+        '.aaacc/AA.sth/f.esth/f.exdd/bbb.g./....g.',
+        'dd..c./.AA.ce/s...xe/sftaaa/.ft.hh/ggbbb.',
+      ],
+      9: [
+        '..ahhe/AAa.xe/..a.ss/ccc..d/gg.ttd/ffbbb.',
+        '.xeaaa/b.e.c./bdd.c./b..s../.AAstg/ff..tg',
+        '.dd.../...sx./.AAst./a.cct./ab..ee/ab....',
+        '....st/.AA.st/ggaffx/e.acdd/ebac../.b....',
+      ],
+    },
+  },
 ];
 
+/** The levels in the order they are played. */
+export const jamStages: readonly JamStage[] = jamLevels.map(({ id }) =>
+  RULES.find(({ stage }) => id === `jam-${stage}`)!,
+);
 export const jamStage = (id: string | null | undefined): JamStage | undefined =>
   jamStages.find(({ stage }) => id === `jam-${stage}`);

@@ -6,11 +6,13 @@ import {
   fits,
   flip,
   freeCells,
+  freeOf,
   freeTakes,
   hiccup,
   isDone,
   parseRobotsPace,
   pieceAt,
+  plain,
   put,
   type RobotPlay,
   snap,
@@ -90,6 +92,27 @@ describe('filling a robot', () => {
     expect(poseCells('spring', turn(play, 0).poses[0]!)).toHaveLength(3);
     // Turning over is for later levels.
     expect(flip(play, 1)).toBe(play);
+  });
+
+  it('never turns a rusty part, and keeps a square with a picture for one part', () => {
+    const rusty: RobotTask = {
+      ...small,
+      freedom: 'flip',
+      belly: { ...small.belly, sockets: [{ cell: [2, 1], part: 'fuse' }] },
+      pieces: small.pieces.map((one, n) => (n === 1 ? { ...one, rusty: true } : one)),
+    };
+    const play = startPlay(rusty);
+    expect(turn(play, 1)).toBe(play);
+    expect(flip(play, 1)).toBe(play);
+    expect(freeOf(play, 1)).toBe('still');
+    expect(freeOf(play, 0)).toBe('flip');
+    expect(fits(play, 2, [1, 0])).toBe(false);
+    expect(fits(plain(play), 2, [1, 0])).toBe(true);
+    expect(fits(play, 2, [0, 0])).toBe(true);
+    expect(fits(play, 3, [2, 0])).toBe(true);
+    // The part in the picture may still go astray: then the lamp finds it in the way.
+    const astray = put(play, 3, [0, 0]);
+    expect(adviceFor(astray, false)).toEqual({ kind: 'wrong', piece: 3 });
   });
 
   it('counts what the child takes out, but not what a hiccup throws out', () => {

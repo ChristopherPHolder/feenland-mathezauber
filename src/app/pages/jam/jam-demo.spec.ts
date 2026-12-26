@@ -8,7 +8,7 @@ import { blockersOf, crawlerOf, isDone, leaverOf } from './jam-leaf';
 import { jamTranslations } from './jam-messages';
 import { jamStages } from './jam-stages';
 
-const KINDS: readonly DemoKind[] = ['one', 'dew', 'two'];
+const KINDS: readonly DemoKind[] = ['one', 'dew', 'two', 'bird', 'berry', 'friends'];
 const en = jamTranslations.en;
 
 describe('the film of Caterpillar Jam', () => {

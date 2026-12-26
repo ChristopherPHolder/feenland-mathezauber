@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './robots-levels';
+import { TOTAL_STAGES } from './robots-cards';
 
 const KEY = 'feenland.robots.v1';
 

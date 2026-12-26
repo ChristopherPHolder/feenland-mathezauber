@@ -1,9 +1,10 @@
 import { computed, Service } from '@angular/core';
+import { isLevelOf } from '../../core/level-cards';
 import { saved } from '../../core/saved';
 import { type Month, MONTHS } from './calendar-dates';
+import { calendarLevels } from './calendar-levels';
 
 const KEY = 'feenland.calendar.v1';
-const LEVEL_ID = /^calendar-([1-9]|1[0-4])$/;
 
 /** So many things live behind the windows of each month. */
 export const PER_MONTH = 4;
@@ -49,7 +50,7 @@ export function parseCalendar(value: unknown): CalendarRecord {
   const raw = value as Partial<Record<keyof CalendarRecord, unknown>>;
   return {
     version: 1,
-    best: numbers(raw.best, (key) => LEVEL_ID.test(key), Infinity),
+    best: numbers(raw.best, (key) => isLevelOf(calendarLevels, key), Infinity),
     house: numbers(raw.house, (key) => MONTHS.some((month) => `${month}` === key), PER_MONTH),
   };
 }

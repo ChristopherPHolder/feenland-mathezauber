@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { SleepyRobots } from './robots';
 import type { RobotsFrame } from './robots-frame';
-import { type Advice, adviceFor, pieceAt, type RobotPlay, spotFor } from './robots-game';
+import { type Advice, adviceFor, pieceAt, plain, type RobotPlay, spotFor } from './robots-game';
 import type { RobotLayout } from './robots-layout';
 import { robotsTranslations } from './robots-messages';
 import { type Cell, extentOf, poseCells, sameCells, turned } from './robots-parts';
@@ -225,6 +225,71 @@ describe('The Sleepy Robots', () => {
     expect(shop.text('.status')).toBe(en.noFitTurn);
     expect(shop.game.round().held).toBe(piece);
     expect(shop.page.querySelector('.tool.turn.calls')).toBeTruthy();
+  });
+
+  it('leaves a rusty part the way it lies, and says why', () => {
+    const shop = setup('robots-15');
+    shop.begin();
+    expect(shop.text('.status')).toBe(en.takeRusty);
+    const { pieces } = shop.play().task;
+    const rusty = pieces.findIndex((one) => one.rusty);
+    expect(shop.all('.part')[rusty]!.getAttribute('aria-label')).toContain('rusty');
+    shop.take(rusty);
+    expect(shop.text('.status')).toBe(en.putStill);
+    expect(shop.all('.tool.turn')[0]!.disabled).toBe(true);
+    const before = shop.play().poses[rusty];
+    shop.take(rusty);
+    expect(shop.play().poses[rusty]).toEqual(before);
+    expect(shop.text('.status')).toBe(en.rusty);
+    expect(shop.page.querySelector('.part.stiff')).toBeTruthy();
+    expect(shop.game.round().held).toBe(rusty);
+    shop.take(rusty ? 0 : 1);
+    expect(shop.all('.tool.turn')[0]!.disabled).toBe(false);
+    expect(shop.page.querySelector('.part.stiff')).toBeNull();
+  });
+
+  it('keeps a square with a picture for the part in the picture', () => {
+    // Which part of a round fits over the picture by its shape is up to chance: look for one.
+    for (let tries = 0; tries < 40; tries++) {
+      TestBed.resetTestingModule();
+      const shop = setup('robots-18');
+      shop.begin();
+      expect(shop.text('.status')).toBe(en.takeSocket);
+      const { belly, pieces } = shop.play().task;
+      const { cell, part } = belly.sockets![0]!;
+      const n = belly.cells.findIndex(([x, y]) => x === cell[0] && y === cell[1]);
+      expect(shop.all(`.square[data-n="${n}"]`)[0]!.getAttribute('aria-label')).toContain(
+        en[`part.${part}`],
+      );
+      const other = pieces.findIndex(
+        (one, k) => one.part !== part && spotFor(plain(shop.play()), k, cell),
+      );
+      if (other < 0) continue;
+      expect(spotFor(shop.play(), other, cell)).toBeNull();
+      shop.take(other);
+      shop.square(cell);
+      expect(shop.text('.status')).toBe(en.noFitSocket);
+      expect(shop.play().at[other]).toBeNull();
+      // It is not the way it lies that is wrong: no button asks to be pressed.
+      expect(shop.page.querySelector('.tool.calls')).toBeNull();
+      return;
+    }
+    throw new Error('No part ever fitted over the picture');
+  });
+
+  it('says what is new about the special robots, and leads on in the order of the cards', () => {
+    const says = (id: string) => {
+      TestBed.resetTestingModule();
+      const shop = setup(id);
+      expect(shop.all('ui-level-row a')).toHaveLength(20);
+      const here = shop.page.querySelector('ui-level-row [aria-current="page"]')!;
+      shop.begin();
+      return [here.textContent!.trim(), shop.text('.status')];
+    };
+    expect(says('robots-17')).toEqual(['11', en.takeTwo]);
+    expect(says('robots-16')).toEqual(['13', en.takeMirror]);
+    expect(says('robots-20')).toEqual(['20', en.spareOne]);
+    expect(says('robots-6')).toEqual(['7', en.take]);
   });
 
   it('gives a part back when it is tapped in the belly, and that costs only the extra points', () => {

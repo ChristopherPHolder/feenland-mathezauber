@@ -23,23 +23,40 @@ export const BANK_EDGE = RULER_WIDTH / 2 + 0.55;
 /** How far the bridge slides on when the round is over, so the lodge comes into view. */
 export const FINISH_SHIFT = 4.6;
 
-export type GapShape = Pick<BridgeFrame, 'span' | 'gapAt' | 'placed' | 'length'>;
+export type GapShape = Pick<
+  BridgeFrame,
+  'span' | 'gapAt' | 'placed' | 'pieces' | 'length' | 'after'
+>;
 
 export interface GapSpan {
   /** The gap's left edge. */
   readonly left: number;
   /** Where the piece already lying in it ends and the open part begins. */
   readonly open: number;
-  /** The gap's right edge. */
+  /** Where the open part ends: the gap's right edge, or a second piece that lies there. */
   readonly right: number;
+  /** The gap's right edge. */
+  readonly far: number;
+  /** Pilings in the gap: under the joints of pieces of one length, or at both ends of a hole. */
+  readonly props: readonly number[];
 }
 
 /** A gap's edges along the bridge, with its ruler's middle at `origin`. */
 export function gapSpan(shape: GapShape, origin = 0): GapSpan {
+  const at = (steps: number) => origin + stepX(shape.span, shape.gapAt + steps);
+  const { placed, length, after = 0, pieces = 0 } = shape;
+  const props =
+    pieces > 0
+      ? Array.from({ length: pieces }, (_, index) => at(((index + 1) * placed) / pieces))
+      : after > 0
+        ? [at(placed), at(placed + length)]
+        : [];
   return {
-    left: origin + stepX(shape.span, shape.gapAt),
-    open: origin + stepX(shape.span, shape.gapAt + shape.placed),
-    right: origin + stepX(shape.span, shape.gapAt + shape.placed + shape.length),
+    left: at(0),
+    open: at(placed),
+    right: at(placed + length),
+    far: at(placed + length + after),
+    props,
   };
 }
 
@@ -74,9 +91,9 @@ export function deckSections(
     }
   };
   for (const hole of holes) {
-    if (hole.right <= at || hole.left >= to) continue;
+    if (hole.far <= at || hole.left >= to) continue;
     fill(Math.max(at, hole.left));
-    at = Math.max(at, hole.right);
+    at = Math.max(at, hole.far);
   }
   fill(to);
   return sections;
@@ -93,11 +110,11 @@ export function pilingSpots(
   joint: number = JOINT,
 ): number[] {
   const shelves = gaps
-    .flatMap((gap) => [gap.left - SHELF, gap.right + SHELF])
+    .flatMap((gap) => [gap.left - SHELF, ...gap.props, gap.far + SHELF])
     .filter((x) => x >= from && x <= to);
   const spots: number[] = [];
   for (let x = Math.ceil(from / joint) * joint; x <= to + 1e-6; x += joint) {
-    const inGap = gaps.some((gap) => x > gap.left - SHELF && x < gap.right + SHELF);
+    const inGap = gaps.some((gap) => x > gap.left - SHELF && x < gap.far + SHELF);
     const crowded = shelves.some((shelf) => Math.abs(shelf - x) < 0.7);
     if (!inGap && !crowded) spots.push(x);
   }

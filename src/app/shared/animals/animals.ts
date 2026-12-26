@@ -20,6 +20,7 @@ export const ANIMALS = [
   'lion',
   'cow',
   'penguin',
+  'hamster',
 ] as const;
 
 export type AnimalKind = (typeof ANIMALS)[number];
@@ -56,4 +57,5 @@ export const ANIMAL_LOOKS: Record<AnimalKind, AnimalLook> = {
   lion: { fur: '#f2b950', light: '#fff0cf', dark: '#b4622a', ears: 'round', snout: 'nose' },
   cow: { fur: '#fbf7f0', light: '#f6d9cf', dark: '#6b4a3a', ears: 'floppy', snout: 'disc' },
   penguin: { fur: '#3d4760', light: '#ffffff', dark: '#f39a2b', ears: 'none', snout: 'beak' },
+  hamster: { fur: '#eda15a', light: '#fff7ea', dark: '#d98a86', ears: 'round', snout: 'button' },
 };

@@ -172,3 +172,16 @@ text {
 :host-context(.calm-motion) .foam {
   animation: none;
 }
+/* The marks up a measuring jug. */
+.jug-mark {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #3a2418;
+  text-anchor: start;
+}
+.jug-mark.unit {
+  fill: #8c1f49;
+}
+.target.solid {
+  stroke-dasharray: none;
+}

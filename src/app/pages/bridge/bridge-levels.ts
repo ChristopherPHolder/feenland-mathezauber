@@ -17,12 +17,21 @@ export interface Amount {
   readonly unit: LengthUnit;
 }
 
-export type RulerId = 'cm10' | 'cm15' | 'cm20' | 'cm20fives' | 'cm30' | 'mm50' | 'tape' | 'tapeM';
+export type RulerId =
+  | 'cm10'
+  | 'cm15'
+  | 'cm20'
+  | 'cm20fives'
+  | 'cm30'
+  | 'half12'
+  | 'mm50'
+  | 'tape'
+  | 'tapeM';
 
 /**
  * A ruler: the one under Benno's log and the one laid across a gap. Places on it are whole
- * steps from its zero end; a step is a centimetre on the school ruler, a millimetre on the fine
- * ruler and ten centimetres on the measuring tape.
+ * steps from its zero end; a step is a centimetre on the school ruler (half a one on the ruler
+ * with half marks), a millimetre on the fine ruler and ten centimetres on the measuring tape.
  */
 export interface Ruler {
   readonly id: RulerId;
@@ -98,6 +107,17 @@ export const RULERS: Readonly<Record<RulerId, Ruler>> = {
     midEvery: 0,
     band: { every: 10, unit: 'dm' },
   },
+  /** Twelve centimetres with a little mark in the middle of each. */
+  half12: {
+    id: 'half12',
+    step: 5,
+    span: 24,
+    numberEvery: 2,
+    numbers: 'cm',
+    longEvery: 2,
+    midEvery: 0,
+    band: null,
+  },
   /** Five centimetres with every millimetre marked. */
   mm50: {
     id: 'mm50',
@@ -169,9 +189,14 @@ export function amountsFor(ruler: Ruler, steps: number, units: readonly LengthUn
   return parts;
 }
 
+/** "7", or "7½" for a length that ends on a half mark. */
+function numberText(value: number): string {
+  return value % 1 === 0.5 ? `${Math.floor(value) || ''}½` : String(value);
+}
+
 /** "1 dm 4 cm": unit signs are the same in every language the game speaks. */
 export function amountText(parts: readonly Amount[]): string {
-  return parts.map((part) => `${part.value}\u00a0${part.unit}`).join(' ');
+  return parts.map((part) => `${numberText(part.value)}\u00a0${part.unit}`).join(' ');
 }
 
 // ---- Tasks ---------------------------------------------------------------------------------------
@@ -182,31 +207,51 @@ export function amountText(parts: readonly Amount[]): string {
  *   properly, more on a ruler that was put down any old way).
  * - `sign`: a sign over the gap names the width, often in other units than the log's ruler.
  * - `rest`: a sign names the whole gap and a labelled piece already lies in it; the child cuts
- *   the rest.
- * - `body`: hands and fingers (or big steps and hands) lie across it in a row.
+ *   the rest. With `last` another labelled piece lies at its far end, and the hole is between.
+ * - `equal`: a sign names the whole gap, which takes `pieces` pieces of one length; all but one
+ *   lie there already, without a label.
+ * - `body`: hands and fingers (or big steps and hands, or fish) lie across it in a row.
  * - `eye`: nothing at all. The child judges by eye and a near miss still fits.
  */
 export type GapTell =
   | { readonly kind: 'ruler'; readonly from: number }
   | { readonly kind: 'sign'; readonly parts: readonly Amount[] }
-  | { readonly kind: 'rest'; readonly whole: readonly Amount[]; readonly piece: readonly Amount[] }
+  | {
+      readonly kind: 'rest';
+      readonly whole: readonly Amount[];
+      readonly piece: readonly Amount[];
+      readonly last?: readonly Amount[];
+    }
+  | { readonly kind: 'equal'; readonly whole: readonly Amount[]; readonly pieces: number }
   | { readonly kind: 'body'; readonly parts: readonly BodyPart[] }
   | { readonly kind: 'eye' };
 
-/** What everybody carries along to measure with: a finger, a hand, a big step. */
-export type BodyMeasure = 'finger' | 'hand' | 'step';
+/** What everybody carries along to measure with: a finger, a hand, a big step. Or a row of fish. */
+export type BodyMeasure = 'finger' | 'hand' | 'step' | 'fish';
 
 export interface BodyPart {
   readonly measure: BodyMeasure;
   readonly count: number;
+  /** How long one fish of this kind is, in millimetres: its label says so. */
+  readonly each?: number;
 }
 
-/** About how long one of each is, in millimetres. Benno's are exactly this. */
-export const BODY_MM: Readonly<Record<BodyMeasure, number>> = { finger: 10, hand: 100, step: 1000 };
+/** About how long one of each is, in millimetres. Benno's are exactly this; fish differ. */
+const BODY_MM: Readonly<Record<BodyMeasure, number>> = {
+  finger: 10,
+  hand: 100,
+  step: 1000,
+  fish: 10,
+};
+
+/** How long one of a part is, in millimetres. */
+export function partMm(part: BodyPart): number {
+  return part.each ?? BODY_MM[part.measure];
+}
 
 /** Steps on a ruler for a row of hands and fingers. */
 export function bodySteps(ruler: Ruler, parts: readonly BodyPart[]): number {
-  return parts.reduce((sum, part) => sum + part.count * BODY_MM[part.measure], 0) / ruler.step;
+  return parts.reduce((sum, part) => sum + part.count * partMm(part), 0) / ruler.step;
 }
 
 /** One of the logs to pick from: what is written on it, and how long it is. */
@@ -217,7 +262,23 @@ export interface LogChoice {
 }
 
 /** The rule a hint names after a slip. Hints say the rule, never the length. */
-export type Rule = 'read' | 'marks' | 'zero' | 'dm' | 'm' | 'mm' | 'rest' | 'hand' | 'step' | 'eye';
+export type Rule =
+  | 'read'
+  | 'marks'
+  | 'zero'
+  | 'half'
+  | 'broken'
+  | 'dm'
+  | 'm'
+  | 'mm'
+  | 'rest'
+  | 'middle'
+  | 'equal'
+  | 'hand'
+  | 'step'
+  | 'fish'
+  | 'eye'
+  | 'pair';
 
 export interface Task {
   readonly ruler: RulerId;
@@ -225,14 +286,31 @@ export interface Task {
   readonly length: number;
   /** Steps from the log ruler's zero to the left post of the gap, so the two never line up. */
   readonly gapAt: number;
-  /** Steps of the gap a piece already bridges from the left post (`rest` tasks), else 0. */
+  /** Steps of the gap a piece already bridges from the left post (`rest`, `equal`), else 0. */
   readonly placed: number;
+  /** Steps a second piece bridges at the far end of the gap; the hole is between the two. */
+  readonly after?: number;
+  /** The log's ruler has lost its start: the number at the log's left end (0 on a whole one). */
+  readonly logFrom?: number;
   readonly tell: GapTell;
   /** How many steps off still fits (only by-eye gaps allow any). */
   readonly tolerance: number;
   readonly rule: Rule;
   /** Logs that are cut already: the child picks the one that fits instead of cutting. */
   readonly logs?: readonly LogChoice[];
+  /** How many of the logs go into the gap one after the other; one when left out. */
+  readonly pick?: 2;
+}
+
+/** The whole gap in steps: what is open and what already lies in it. */
+export function wholeGap(task: Task): number {
+  return task.placed + task.length + (task.after ?? 0);
+}
+
+/** The ruler under the log: on a broken one the marks go on past its usual end. */
+export function logRulerOf(task: Task): Ruler {
+  const ruler = RULERS[task.ruler];
+  return task.logFrom ? { ...ruler, span: ruler.span + task.logFrom } : ruler;
 }
 
 export type Verdict = 'fit' | 'short' | 'long';
@@ -254,7 +332,8 @@ export function slipOf(task: Task, cut: number): Slip {
   if (judge(task, cut) === 'fit') return null;
   if (task.tell.kind === 'ruler' && task.tell.from > 0 && cut === task.tell.from + task.length)
     return 'endMark';
-  if (task.tell.kind === 'rest' && cut === task.placed + task.length) return 'whole';
+  if ((task.tell.kind === 'rest' || task.tell.kind === 'equal') && cut === wholeGap(task))
+    return 'whole';
   if (task.tell.kind === 'sign') {
     // Read the sign's numbers without their units: "1 dm 4 cm" cut at 5, or "30 mm" at 30.
     const plain = task.tell.parts.reduce((sum, part) => sum + part.value, 0);
@@ -276,11 +355,14 @@ export function taskKey(task: Task): string {
       : task.tell.kind === 'sign'
         ? `s${amountText(task.tell.parts)}`
         : task.tell.kind === 'rest'
-          ? `p${task.placed}`
-          : task.tell.kind === 'body'
-            ? 'b'
-            : 'e';
-  return `${task.ruler}:${task.length}:${tell}${task.logs ? ':pick' : ''}`;
+          ? `p${task.placed}${task.after ? `+${task.after}` : ''}`
+          : task.tell.kind === 'equal'
+            ? `q${task.tell.pieces}`
+            : task.tell.kind === 'body'
+              ? 'b'
+              : 'e';
+  const from = task.logFrom ? `:from${task.logFrom}` : '';
+  return `${task.ruler}:${task.length}:${tell}${from}${task.logs ? ':pick' : ''}`;
 }
 
 // ---- Making gaps ---------------------------------------------------------------------------------
@@ -358,6 +440,26 @@ function offRuler(random: Random, index: number): Task {
   // Room for the ruler's own start before the gap and for its tail after it.
   const from = randomInt(random, 1, Math.min(5, 15 - length - rulerTail(RULERS.cm15)));
   return rulerTask(random, 'cm15', length, 'zero', from);
+}
+
+/** Level 15: half centimetres. Between two numbers is a little mark, and the gap ends on it. */
+function halves(random: Random, index: number): Task {
+  // In half centimetres, always an odd number of them.
+  const length = 2 * (index === GAPS ? randomInt(random, 9, 10) : randomInt(random, 2, 8)) + 1;
+  return index % 2 === 0
+    ? rulerTask(random, 'half12', length, 'half')
+    : signTask(random, 'half12', length, ['cm'], 'half');
+}
+
+/** Level 16: the ruler under the log has lost its start, so the log begins at 4, not at 0. */
+function brokenRuler(random: Random, index: number): Task {
+  const length = index === GAPS ? randomInt(random, 11, 12) : randomInt(random, 3, 9);
+  const logFrom = index < 2 ? randomInt(random, 1, 3) : randomInt(random, 2, 8);
+  const task =
+    index % 2 === 0
+      ? signTask(random, 'cm15', length, ['cm'], 'broken')
+      : rulerTask(random, 'cm15', length, 'broken');
+  return { ...task, logFrom };
 }
 
 /** Level 5: decimetres. The sign says "1 dm 4 cm", the ruler counts centimetres. */
@@ -472,6 +574,92 @@ function handsAndFingers(random: Random, index: number): Task {
   };
 }
 
+/** Level 17: a row of fish across the gap, all of one length; later two kinds in one row. */
+function rowOfFish(random: Random, index: number): Task {
+  const ruler = RULERS.cm20;
+  const shoal = (each: number, count: number): BodyPart => ({
+    measure: 'fish',
+    count,
+    each: each * 10,
+  });
+  const two = index === 3 || index === 5 || index === GAPS;
+  const [least, most] = index === GAPS ? [16, 18] : [6, 15];
+  let parts: BodyPart[];
+  let length: number;
+  do {
+    parts = two
+      ? [
+          shoal(randomInt(random, 4, 5), randomInt(random, 1, 2)),
+          shoal(randomInt(random, 2, 3), randomInt(random, 2, 3)),
+        ]
+      : [shoal(randomInt(random, 2, 5), randomInt(random, 2, 5))];
+    length = bodySteps(ruler, parts);
+  } while (length < least || length > most);
+  return {
+    ruler: 'cm20',
+    length,
+    gapAt: placeGap(random, ruler, length),
+    placed: 0,
+    tell: { kind: 'body', parts },
+    tolerance: 0,
+    rule: 'fish',
+  };
+}
+
+/** Level 18: a piece at each end of the gap, and the hole is in the middle. */
+function holeInTheMiddle(random: Random, index: number): Task {
+  const long = index === GAPS;
+  const id: RulerId = long ? 'cm30' : 'cm20';
+  const ruler = RULERS[id];
+  const whole = long ? randomInt(random, 23, 28) : randomInt(random, 11, 18);
+  const placed = randomInt(random, long ? 6 : 2, long ? 9 : Math.min(7, whole - 5));
+  const after = randomInt(random, long ? 4 : 2, long ? 8 : Math.min(7, whole - placed - 3));
+  return {
+    ruler: id,
+    length: whole - placed - after,
+    gapAt: placeGap(random, ruler, whole, 0),
+    placed,
+    after,
+    tell: {
+      kind: 'rest',
+      whole: amountsFor(ruler, whole, long ? ['dm', 'cm'] : ['cm']),
+      piece: [cm(placed)],
+      last: [cm(after)],
+    },
+    tolerance: 0,
+    rule: 'middle',
+  };
+}
+
+/** Level 19: the gap takes two to five pieces of one length, and one is missing. */
+function equalPieces(random: Random, index: number): Task {
+  const long = index === GAPS;
+  const id: RulerId = long ? 'cm30' : 'cm20';
+  const ruler = RULERS[id];
+  const pieces = long ? randomInt(random, 4, 5) : [2, 3, 2, 4, 3, 4][index % GAPS];
+  const [least, most] = long
+    ? [5, 6]
+    : [
+        [4, 9],
+        [3, 6],
+        [3, 5],
+      ][pieces - 2];
+  const length = randomInt(random, least, most);
+  return {
+    ruler: id,
+    length,
+    gapAt: placeGap(random, ruler, length * pieces, 0),
+    placed: length * (pieces - 1),
+    tell: {
+      kind: 'equal',
+      whole: amountsFor(ruler, length * pieces, long ? ['dm', 'cm'] : ['cm']),
+      pieces,
+    },
+    tolerance: 0,
+    rule: 'equal',
+  };
+}
+
 /** Level 13: the sign speaks in one unit, the piece in the gap in another. Cut the rest. */
 function restInTwoUnits(random: Random, index: number): Task {
   const long = index === GAPS;
@@ -577,6 +765,40 @@ function whichLog(random: Random, index: number): Task {
   return { ...task, logs: shuffle(random, logs) };
 }
 
+/** Four logs on the bench where two of them go into the gap. */
+export const PAIR_LOGS = 4;
+
+/** Level 20: two of the four logs together are as long as the gap, and only those two. */
+function twoLogs(random: Random, index: number): Task {
+  const long = index >= 4;
+  const id: RulerId = long ? 'cm30' : 'cm20';
+  const { span } = RULERS[id];
+  const whole = long ? pick(random, [21, 22, 23, 24, 25, 26]) : randomInt(random, 11, 16);
+  let lengths: number[];
+  let sums: number[];
+  do {
+    const first = randomInt(random, long ? 6 : 3, whole - (long ? 6 : 3));
+    const second = whole - first;
+    // One wrong log is only a centimetre off, so it takes the sum and not a glance.
+    const near = second + pick(random, [-1, 1]);
+    lengths = [first, second, near, randomInt(random, 2, long ? 14 : 9)];
+    sums = lengths.flatMap((a, at) => lengths.slice(at + 1).map((b) => a + b));
+  } while (
+    new Set(lengths).size < PAIR_LOGS ||
+    lengths.some((length) => length < 2 || length === whole) ||
+    sums.filter((sum) => sum === whole).length !== 1 ||
+    sums.some((sum) => sum > span)
+  );
+  return {
+    ...signTask(random, id, whole, long ? ['dm', 'cm'] : ['cm'], 'pair'),
+    logs: shuffle(
+      random,
+      lengths.map((length) => ({ parts: [cm(length)], steps: length })),
+    ),
+    pick: 2,
+  };
+}
+
 /** A length whose two digits differ and are not 0, with `tens` in front: 14, never 11 or 20. */
 function twoPart(random: Random, tens: number): number {
   const ones = pick(
@@ -605,7 +827,13 @@ export type DemoKind =
   | 'rest'
   | 'eye'
   | 'body'
-  | 'pick';
+  | 'pick'
+  | 'half'
+  | 'broken'
+  | 'fish'
+  | 'middle'
+  | 'equal'
+  | 'pair';
 
 export interface BridgeStage {
   readonly stage: number;
@@ -643,6 +871,8 @@ export const bridgeStages = stagesFrom<BridgeStage>(bridgeLevels, [
     demo: 'zero',
     make: offRuler,
   },
+  { stage: 15, masteryStars: 2, demo: 'half', make: halves },
+  { stage: 16, masteryStars: 2, demo: 'broken', make: brokenRuler },
   {
     stage: 5,
     masteryStars: 2,
@@ -655,6 +885,7 @@ export const bridgeStages = stagesFrom<BridgeStage>(bridgeLevels, [
     demo: 'body',
     make: handsAndFingers,
   },
+  { stage: 17, masteryStars: 2, demo: 'fish', make: rowOfFish },
   {
     stage: 6,
     masteryStars: 2,
@@ -673,6 +904,8 @@ export const bridgeStages = stagesFrom<BridgeStage>(bridgeLevels, [
     demo: 'rest',
     make: restOfGap,
   },
+  { stage: 18, masteryStars: 2, demo: 'middle', make: holeInTheMiddle },
+  { stage: 19, masteryStars: 2, demo: 'equal', make: equalPieces },
   {
     stage: 13,
     masteryStars: 2,
@@ -692,6 +925,7 @@ export const bridgeStages = stagesFrom<BridgeStage>(bridgeLevels, [
     demo: 'pick',
     make: whichLog,
   },
+  { stage: 20, masteryStars: 2, demo: 'pair', make: twoLogs },
   {
     stage: 11,
     masteryStars: 3,
@@ -745,7 +979,7 @@ export const MAX_COMEBACKS = 2;
 /** Two gaps of one kind: the same ruler, the same rule and the same way of telling the width. */
 export function sameKind(a: Task, b: Task): boolean {
   if (a.ruler !== b.ruler || a.rule !== b.rule || a.tell.kind !== b.tell.kind) return false;
-  if (!a.logs !== !b.logs) return false;
+  if (!a.logs !== !b.logs || a.pick !== b.pick) return false;
   if (a.tell.kind === 'ruler' && b.tell.kind === 'ruler')
     return a.tell.from > 0 === b.tell.from > 0;
   return true;
@@ -826,13 +1060,19 @@ const PACE_SHARE: Readonly<Record<Rule, number>> = {
   read: 0.8,
   marks: 1,
   zero: 1,
+  half: 1,
+  broken: 1.2,
   dm: 1,
   m: 1,
   mm: 1.25,
   rest: 1,
+  middle: 1.2,
+  equal: 1.2,
   hand: 1,
   step: 1,
+  fish: 1.2,
   eye: 0.8,
+  pair: 1.25,
 };
 
 export function cloudSeconds(pace: BridgePace, rule: Rule): number {

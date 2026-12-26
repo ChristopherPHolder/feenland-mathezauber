@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { TOTAL_STAGES } from './robots-levels';
+import { TOTAL_STAGES } from './robots-cards';
 import { type RobotsMessageKey, robotsTranslations } from './robots-messages';
 import { ROBOTS } from './robots-looks';
 import { PARTS } from './robots-parts';

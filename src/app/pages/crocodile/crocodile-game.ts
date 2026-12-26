@@ -222,7 +222,11 @@ export class CrocodileGame {
   );
   protected readonly heron = signal<HeronFlight | null>(null);
   /** Whole seconds until the heron lands, shown on its time track. */
-  protected readonly secondsLeft = signal(0);
+  /** Seconds until the heron lands; the whole flight before he has taken off. */
+  protected readonly secondsLeft = computed(() =>
+    this.heron() ? this.flightSeconds() : Math.ceil(this.flightTime() / 1000),
+  );
+  private readonly flightSeconds = signal(0);
   /** The share of its flight the heron still has to go, and what being quicker is worth now. */
   protected readonly flightLeft = signal(1);
   protected readonly quickPoints = computed(() => quickBonus(this.flightLeft()));
@@ -690,7 +694,7 @@ export class CrocodileGame {
     this.heronTimer = setTimeout(() => this.steal(), this.heronRemaining);
     const countdown = () => {
       const left = Math.max(0, this.heronDue - Date.now());
-      this.secondsLeft.set(Math.ceil(left / 1000));
+      this.flightSeconds.set(Math.ceil(left / 1000));
       this.flightLeft.set(left / this.flightLength);
       // The band hurries while the heron is about to land.
       this.music.hurry(left > 0 && left <= HURRY_MS);
@@ -728,7 +732,7 @@ export class CrocodileGame {
     this.wrongPick.set(null);
     this.peek.set(null);
     this.stopTick();
-    this.secondsLeft.set(0);
+    this.flightSeconds.set(0);
     this.flightLeft.set(0);
     this.heron.set({ ...heron, state: 'stole', paused: false });
     this.round.set({

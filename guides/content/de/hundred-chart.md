@@ -40,4 +40,4 @@ Zeichne ein Kreuz aus fünf Kästchen auf einen Zettel und schreib eine Zahl in 
 
 ## Spiel: Der Hundertergarten
 
-Im [Hundertergarten](play:/adventure/garden-1) ist das Feld ein Garten mit 100 Trittsteinen in der Nacht. Einige Steine leuchten auf, einer zeigt seine Zahl, und dein Kind schreibt die anderen. Fünfzehn Level gehen von den Nachbarn über Wege wie auf einer Schatzkarte (32, rechts, rechts, runter) bis zu Rätseln wie „drei Reihen über 74“.
+Im [Hundertergarten](play:/adventure/garden-1) ist das Feld ein Garten mit 100 Trittsteinen in der Nacht. Einige Steine leuchten auf, einer zeigt seine Zahl, und dein Kind schreibt die anderen. Zwanzig Level gehen von den Nachbarn über Wege wie auf einer Schatzkarte (32, rechts, rechts, runter) bis zu Rätseln wie „drei Reihen über 74“.

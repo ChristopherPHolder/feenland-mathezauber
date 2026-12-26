@@ -14,14 +14,35 @@ export interface Belly {
   readonly cells: readonly Cell[];
   readonly width: number;
   readonly height: number;
+  /** Squares with a picture: only the part in the picture goes there. */
+  readonly sockets?: readonly Socket[];
+  /** The robot has two sides alike, and a line between them. */
+  readonly mirror?: boolean;
+}
+export interface Socket {
+  readonly cell: Cell;
+  readonly part: Part;
 }
 export const bellyOf = (cells: readonly Cell[]): Belly => ({ cells, ...extentOf(cells) });
+
+/** Not every square can be reached from the first one: the robot has two bellies. */
+export function inTwo({ cells }: Belly): boolean {
+  const near = new Set([cells[0]!]);
+  for (const [x, y] of near)
+    for (const cell of cells)
+      if (Math.abs(cell[0] - x) + Math.abs(cell[1] - y) === 1) near.add(cell);
+  return near.size < cells.length;
+}
 
 /** A part with the pose it lies in. */
 export interface Piece {
   readonly part: Part;
   readonly pose: Pose;
+  /** It is rusty and stays the way it lies. */
+  readonly rusty?: boolean;
 }
+export const freedomOf = ({ rusty }: Piece, freedom: Freedom): Freedom =>
+  rusty ? 'still' : freedom;
 /** A part in the belly, its upper left corner at `at`. */
 export interface Placed extends Piece {
   readonly at: Cell;
@@ -29,12 +50,14 @@ export interface Placed extends Piece {
 
 const indexOf = ({ cells }: Belly, x: number, y: number) =>
   cells.findIndex(([cx, cy]) => cx === x && cy === y);
-/** The squares a part covers, as bits; 0 when it sticks out of the belly. */
+/** The squares a part covers, as bits; 0 when it sticks out or lies on a square for another one. */
 export function maskOf(belly: Belly, { part, pose, at }: Placed): number {
   let mask = 0;
   for (const [x, y] of poseCells(part, pose)) {
     const n = indexOf(belly, x + at[0], y + at[1]);
     if (n < 0) return 0;
+    if (belly.sockets?.some(({ cell, part: own }) => own !== part && indexOf(belly, ...cell) === n))
+      return 0;
     mask |= 1 << n;
   }
   return mask;
@@ -52,8 +75,9 @@ export function optionsOf(
   pieces: readonly Piece[],
   freedom: Freedom,
 ): readonly Option[] {
-  return pieces.flatMap(({ part, pose: from }, piece) =>
-    posesOf(part, from, freedom).flatMap((pose) => {
+  return pieces.flatMap((one, piece) => {
+    const { part } = one;
+    return posesOf(part, one.pose, freedomOf(one, freedom)).flatMap((pose) => {
       const { width, height } = extentOf(poseCells(part, pose));
       const found: Option[] = [];
       for (let y = 0; y + height <= belly.height; y++)
@@ -62,8 +86,8 @@ export function optionsOf(
           if (mask) found.push({ piece, part, pose, at: [x, y], mask });
         }
       return found;
-    }),
-  );
+    });
+  });
 }
 
 export interface SearchLimits {

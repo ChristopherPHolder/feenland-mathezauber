@@ -16,6 +16,8 @@ export const RIM = 0.3;
 /** The branch runs along the right side of the leaf, this far from its last cell. */
 export const BRANCH = 0.9;
 const BIGGEST = 112;
+/** Rosa's strawberry lies on the left edge of the leaf, this far from the first cell of her row. */
+export const BERRY = 0.42;
 
 export interface Grid {
   readonly cols: number;
@@ -76,7 +78,11 @@ export function layoutFor(
   boxWidth: number,
   boxHeight: number,
   { cols, rows }: Grid,
-  { timed = false, duo = false }: { timed?: boolean; duo?: boolean } = {},
+  {
+    timed = false,
+    duo = false,
+    berry = false,
+  }: { timed?: boolean; duo?: boolean; berry?: boolean } = {},
 ): Layout {
   const width = boxWidth || DEFAULT.width;
   const full = boxHeight || DEFAULT.height;
@@ -90,7 +96,7 @@ export function layoutFor(
   const top = project(unit, 0, duo ? 0.2 : 0.55, -back).y;
   const bottom = project(unit, 0, 0, rows / 2 + RIM).y;
   const right = cols / 2 + BRANCH + 0.42;
-  const left = -cols / 2 - RIM;
+  const left = -cols / 2 - (berry ? BERRY + 0.36 : RIM);
   const scale = Math.min(
     (width - 2 * pad) / (right - left),
     (height - 2 * pad) / (bottom - top),
@@ -113,6 +119,11 @@ export function crawlerBox(at: Layout, one: Crawler) {
   const to = project(at, x + w / 2, 0, z + d / 2);
   const left = Math.min(from.x, project(at, x - w / 2, 0, z + d / 2).x);
   return { x: left, y: from.y, width: to.x - left, height: to.y - from.y };
+}
+/** Where Rosa's strawberry lies. */
+export function berryAt(grid: Grid, rosa: Crawler): Spot {
+  const { z } = middleOf(grid, rosa);
+  return { x: -grid.cols / 2 - BERRY, z };
 }
 /** The caterpillar under a finger, or the nearest one when it lands just beside. */
 export function crawlerUnder(

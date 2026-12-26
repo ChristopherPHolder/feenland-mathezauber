@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { RobotPart } from './robots-art';
-import { canFlip, type RobotPlay } from './robots-game';
+import { canFlip, freeOf, type RobotPlay } from './robots-game';
 import { benchLayout } from './robots-layout';
 import { robotsText, type RobotsMessageKey } from './robots-messages';
 import { extentOf, poseCells, sizeOf } from './robots-parts';
@@ -36,13 +36,14 @@ import { extentOf, poseCells, sizeOf } from './robots-parts';
             [class.gone]="slot.inside"
             [class.pulled]="slot.piece === pulled()"
             [class.calls]="calls() && slot.first"
+            [class.stiff]="stiff() && slot.piece === held()"
             [attr.aria-label]="slot.label"
             [attr.aria-pressed]="slot.piece === held()"
             [disabled]="disabled() || slot.inside"
             (click)="chosen.emit(slot.piece)"
           >
             <svg [attr.viewBox]="slot.box" aria-hidden="true">
-              <g [appRobotPart]="slot.part" [pose]="slot.pose" />
+              <g [appRobotPart]="slot.part" [pose]="slot.pose" [rusty]="slot.rusty" />
             </svg>
           </button>
         </li>
@@ -53,8 +54,8 @@ import { extentOf, poseCells, sizeOf } from './robots-parts';
         <button
           type="button"
           class="tool turn"
-          [class.calls]="stuck() && !flips()"
-          [disabled]="disabled() || held() === null"
+          [class.calls]="stuck() && turns() && !flips()"
+          [disabled]="disabled() || !turns()"
           [attr.aria-label]="t('turn')"
           (click)="turned.emit()"
         >
@@ -204,6 +205,19 @@ import { extentOf, poseCells, sizeOf } from './robots-parts';
       .calls {
         animation: hop 1.6s ease-in-out infinite;
       }
+      .stiff svg {
+        animation: stiff 0.36s ease-in-out;
+      }
+    }
+    @keyframes stiff {
+      20%,
+      60% {
+        transform: rotate(-7deg);
+      }
+      40%,
+      80% {
+        transform: rotate(7deg);
+      }
     }
     @keyframes hop {
       0%,
@@ -218,7 +232,8 @@ import { extentOf, poseCells, sizeOf } from './robots-parts';
         transform: translateY(-3px);
       }
     }
-    :host-context(.calm-motion) .calls {
+    :host-context(.calm-motion) .calls,
+    :host-context(.calm-motion) .stiff svg {
       animation: none;
     }
   `,
@@ -233,6 +248,8 @@ export class RobotsBench {
   readonly calls = input(false);
   /** The held part did not fit the way it lies. */
   readonly stuck = input(false);
+  /** Somebody tries to turn the held part, but it is rusty. */
+  readonly stiff = input(false);
   readonly disabled = input(false);
   readonly chosen = output<number>();
   readonly turned = output();
@@ -243,6 +260,11 @@ export class RobotsBench {
   protected readonly flips = computed(() => {
     const held = this.held();
     return held !== null && canFlip(this.play(), held);
+  });
+
+  protected readonly turns = computed(() => {
+    const held = this.held();
+    return held !== null && freeOf(this.play(), held) !== 'still';
   });
 
   private readonly reaches = computed(() =>
@@ -257,17 +279,18 @@ export class RobotsBench {
     const { slots, cell } = benchLayout(width, height, this.reaches());
     const first = at.findIndex((here) => !here);
     return slots.map((slot, piece) => {
-      const { part } = task.pieces[piece]!;
+      const { part, rusty } = task.pieces[piece]!;
       const reach = slot.size / cell;
       return {
         ...slot,
         piece,
         part,
+        rusty,
         pose: poses[piece]!,
         inside: !!at[piece],
         first: piece === first,
         box: `${-reach / 2} ${-reach / 2} ${reach} ${reach}`,
-        label: robotsText(this.i.locale(), 'partOnBench', {
+        label: robotsText(this.i.locale(), rusty ? 'partRusty' : 'partOnBench', {
           name: this.t(`part.${part}`),
           n: sizeOf(part),
         }),

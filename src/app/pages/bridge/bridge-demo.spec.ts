@@ -16,6 +16,12 @@ const KINDS: readonly DemoKind[] = [
   'eye',
   'body',
   'pick',
+  'half',
+  'broken',
+  'fish',
+  'middle',
+  'equal',
+  'pair',
 ];
 const LOCALES = ['en', 'de', 'es', 'fr'] as const;
 
@@ -55,7 +61,7 @@ describe('the pictures of the bridge films', () => {
 
   it.each(KINDS)('%s: the gap, its ruler and the far bank fit the picture', (kind) => {
     const set = demoSet(kind);
-    const whole = set.gapAt + set.placed + set.length;
+    const whole = set.gapAt + set.placed + set.length + (set.after ?? 0);
     // The far bank keeps at least one step of the log's ruler.
     expect(whole).toBeLessThan(set.ruler.span);
     if (set.tell === 'ruler') {

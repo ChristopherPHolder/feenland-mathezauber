@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   dialAngle,
   dialMarks,
+  eitherPan,
   fewestWeights,
   formatAmount,
   MAX_TILT,
@@ -48,6 +49,12 @@ describe('fewest weights', () => {
 
   it('finds the fewest even where biggest-first would not', () => {
     expect(fewestWeights(6, [4, 3, 1])).toEqual([3, 3]);
+  });
+
+  it('lays each weight once, on either pan', () => {
+    expect(eitherPan(2, [3, 1])).toEqual({ mine: [3], across: [1] });
+    expect(eitherPan(20, [27, 9, 3, 1])).toEqual({ mine: [27, 3], across: [9, 1] });
+    expect(eitherPan(7, [3, 1])).toBeNull();
   });
 
   it('says when no mix of the weights makes the amount', () => {
@@ -100,6 +107,12 @@ describe('amounts', () => {
     expect(formatAmount(82, 'dag', 'de')).toBe('82 dag');
     expect(formatAmount(2000, 'ml', 'fr')).toBe('2 l');
     expect(formatAmount(750, 'ml', 'fr')).toBe('750 ml');
+  });
+
+  it('writes parts of a kilogram as a recipe does', () => {
+    expect([250, 500, 750, 1000, 1250, 3500].map((n) => formatAmount(n, 'part', 'de'))).toEqual(
+      ['¼', '½', '¾', '1', '1¼', '3½'].map((text) => `${text}\u00a0kg`),
+    );
   });
 
   it('asks the messages for the word for blocks', () => {

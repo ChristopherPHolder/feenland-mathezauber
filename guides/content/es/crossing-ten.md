@@ -49,4 +49,4 @@ Hay quien prefiere restar del diez: para 13 − 9 se hace 10 − 9 = 1, y los 3 
 
 ## A jugar: El teleférico de la montaña
 
-En [El teleférico de la montaña](play:/adventure/gondola-1) caben justo diez conejos en cada cabina. Ocho están sentados y cinco esperan. Hay que decidir cuántos suben, la cabina llena se pone en marcha y los que se quedan muestran el resto. Doce niveles llevan de 9 + 4 a 38 + 25 y a trucos como 34 + 9 = 34 + 10 − 1.
+En [El teleférico de la montaña](play:/adventure/gondola-1) caben justo diez conejos en cada cabina. Ocho están sentados y cinco esperan. Hay que decidir cuántos suben, la cabina llena se pone en marcha y los que se quedan muestran el resto. Veinte niveles llevan de 9 + 4 a 38 + 25 y a trucos como 34 + 9 = 34 + 10 − 1.

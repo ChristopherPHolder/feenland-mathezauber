@@ -43,14 +43,18 @@ describe('the harbour on every screen', () => {
       for (const task of TASKS) {
         const at = layoutFor(width, height, harbourOf(task));
         if (height > 200) smallest = Math.min(smallest, at.p);
-        for (let place = 0; place < at.p && place < task.n; place++) {
-          if (place >= harbourOf(task).ashore) break;
+        // One check per task: an `expect` for each penguin made this the slowest test of all.
+        const crowd = Array.from({ length: Math.min(harbourOf(task).ashore, task.n) });
+        const off = crowd.findIndex((_, place) => {
           const { x, y } = placeAt(at, place);
-          expect(x - at.p * 0.4).toBeGreaterThanOrEqual(at.quay.x);
-          expect(x + at.p * 0.4).toBeLessThanOrEqual(at.quay.x + at.quay.width);
-          expect(y - at.p * 0.6).toBeGreaterThanOrEqual(at.quay.y - 1);
-          expect(y).toBeLessThanOrEqual(height);
-        }
+          return (
+            x - at.p * 0.4 < at.quay.x ||
+            x + at.p * 0.4 > at.quay.x + at.quay.width ||
+            y - at.p * 0.6 < at.quay.y - 1 ||
+            y > height
+          );
+        });
+        if (off >= 0) expect.fail(`${width}x${height} penguin ${off} of ${JSON.stringify(task)}`);
       }
     expect(smallest).toBeGreaterThan(13);
   });
@@ -81,9 +85,7 @@ describe('the harbour on every screen', () => {
           for (const other of together.slice(n + 1)) {
             const across = Math.min(one.right, other.right) - Math.max(one.left, other.left);
             const down = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
-            expect(across > 2 && down > 2, `${width}x${height} ${JSON.stringify(task)}`).toBe(
-              false,
-            );
+            if (across > 2 && down > 2) expect.fail(`${width}x${height} ${JSON.stringify(task)}`);
           }
         });
         const key = `${width}x${height}`;

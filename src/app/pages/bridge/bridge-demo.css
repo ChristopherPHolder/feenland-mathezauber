@@ -101,6 +101,15 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* The first log of two, laid along the ruler. */
+.laid {
+  top: 108px;
+  height: 17px;
+  box-sizing: border-box;
+  border: 2.5px solid #ffffffe6;
+  border-radius: 8px;
+  background: #fff8d680;
+}
 .open {
   top: 46px;
   height: 15px;

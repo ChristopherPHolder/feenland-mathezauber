@@ -40,4 +40,4 @@ Dibuja en un papel una cruz de cinco casillas y escribe un número en el centro.
 
 ## A jugar: El jardín del cien
 
-En [El jardín del cien](play:/adventure/garden-1) la tabla es un jardín de noche con 100 piedras. Unas cuantas se iluminan, una de ellas enseña su número y hay que escribir los demás. Quince niveles van de los vecinos a los caminos de un mapa del tesoro (32, derecha, derecha, abajo) y a acertijos como «tres filas por encima del 74».
+En [El jardín del cien](play:/adventure/garden-1) la tabla es un jardín de noche con 100 piedras. Unas cuantas se iluminan, una de ellas enseña su número y hay que escribir los demás. Veinte niveles van de los vecinos a los caminos de un mapa del tesoro (32, derecha, derecha, abajo) y a acertijos como «tres filas por encima del 74».

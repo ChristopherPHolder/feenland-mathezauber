@@ -63,11 +63,11 @@ import {
 } from './dig-game';
 import { GUIDE_KEY, GUIDED_TASKS, IDLE_GUIDE } from './dig-guide';
 import { digLayout, squareSpot, squareUnder } from './dig-layout';
-import { TOTAL_STAGES } from './dig-levels';
-import type { Clue } from './dig-lines';
+import { TOTAL_STAGES } from './dig-cards';
+import { clueAt, type Line, readingOf, twinOf } from './dig-lines';
 import { digText, type DigMessageKey } from './dig-messages';
 import { DIG_MUSIC } from './dig-music';
-import type { PictureId } from './dig-pictures';
+import type { Glaze, PictureId } from './dig-pictures';
 import { DigScene } from './dig-scene';
 import { DigScores } from './dig-scores';
 import { DigSounds } from './dig-sounds';
@@ -161,15 +161,17 @@ export class MeerkatDig {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => digStage(this.params()?.get('id')) ?? digStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `dig-${this.position()}`);
-  protected readonly levelLinks = digStages.map(({ stage }) => ({
+  /** The number of its id: scores, tips and mosaics are kept by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where the level stands in the strip. */
+  protected readonly position = computed(() => digStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `dig-${this.number()}`);
+  protected readonly levelLinks = digStages.map(({ stage }, index) => ({
     stage,
+    position: index + 1,
     route: ['/adventure', `dig-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `dig-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -297,7 +299,18 @@ export class MeerkatDig {
     const { width, height } = picture;
     const at = this.layout();
     const focused = this.focused();
-    const says = (clue: Clue) => clue?.join(' ') ?? this.t('wornNumber');
+    const says = (line: Line) => {
+      const clue = clueAt(clues, line);
+      if (!clue) return this.t('wornNumber');
+      const { round, tones } = readingOf(clues, line);
+      if (round) return this.t('inAll', { n: clue[0]! });
+      if (!tones?.length) return clue.join(' ');
+      return clue
+        .map((n, k) =>
+          this.t('stonesIn', { n, color: this.color(clues.tones!.glazes[tones[k]! - 1]!) }),
+        )
+        .join(', ');
+    };
     return Array.from({ length: height }, (_, y) =>
       Array.from({ length: width }, (_, x) => {
         const n = y * width + x;
@@ -308,9 +321,12 @@ export class MeerkatDig {
           label: this.t('square', {
             x: x + 1,
             y: y + 1,
-            what: this.t(WHAT[square]),
-            row: says(clues.rows[y]!),
-            column: says(clues.columns[x]!),
+            what:
+              square === 'stone' && clues.tones
+                ? this.t('stoneIn', { color: this.color(picture.squares[n]!) })
+                : this.t(WHAT[square]),
+            row: says({ way: 'row', n: y }),
+            column: says({ way: 'column', n: x }),
           }),
           tab: n === focused ? 0 : -1,
           ...squareSpot(at, width, n),
@@ -400,8 +416,11 @@ export class MeerkatDig {
   protected pictureName(picture: PictureId) {
     return this.t(`is.${picture}`);
   }
+  private color(glaze: Glaze) {
+    return this.t(`in.${glaze}` as DigMessageKey);
+  }
   protected starOf(stage: number) {
-    return digStages[stage - 1]!.star;
+    return digStages.find((one) => one.stage === stage)!.star;
   }
   protected tells(stage: number) {
     return this.t(`tells${stage}` as DigMessageKey);
@@ -489,8 +508,10 @@ export class MeerkatDig {
       this.finishTask();
       return false;
     }
-    // More than one square has changed: a number is done, and the rest of its sand is gone.
-    const lineDone = next.squares.filter((one, n) => one !== play.squares[n]).length > 1;
+    // More has changed than this stone (and its twin): a number is done, and the rest of its sand
+    // is gone.
+    const own = twinOf(play.task.clues, square) === square ? 1 : 2;
+    const lineDone = next.squares.filter((one, n) => one !== play.squares[n]).length > own;
     this.sounds.play('stone', next.order.length);
     if (lineDone) {
       this.sounds.play('line', next.order.length, 0.1);
@@ -624,7 +645,7 @@ export class MeerkatDig {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.number(), round.score);
     this.newBest.set(result.best);
     this.newPicture.set(result.first);
     // The winner's fanfare by stars, then the new best and the new mosaic.
@@ -693,13 +714,19 @@ export class MeerkatDig {
     if (phase === 'done') {
       const name = `${this.pictureName(picture.id)}!`;
       const star = this.stage().star === picture.id;
-      return star ? `${name} ${this.tells(this.position())}` : name;
+      return star ? `${name} ${this.tells(this.number())}` : name;
     }
     if (said) return this.t(said);
     if (play.order.length) {
-      const left = picture.squares.filter(Boolean).length - play.order.length;
+      const left = picture.squares.filter(
+        (glaze, n) => glaze && play.squares[n] !== 'stone',
+      ).length;
       return this.t(left === 1 ? 'stoneOne' : 'stoneMany', { n: left });
     }
+    if (clues.tones) return this.t('lookTones');
+    if (clues.mirror) return this.t('lookMirror');
+    if (clues.round) return this.t('lookRound');
+    if (play.task.found.length) return this.t('lookFound');
     const all = [...clues.rows, ...clues.columns];
     if (all.includes(null)) return this.t('lookLost');
     return this.t(all.some((clue) => clue!.length > 1) ? 'lookTwo' : 'look');
@@ -727,10 +754,16 @@ export class MeerkatDig {
   /** The mosaic of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return digStages.map(({ stage, star }) => {
+    return digStages.map(({ stage, star }, index) => {
       const mine = found.includes(stage);
-      const values = { n: stage, name: this.pictureName(star) };
-      return { stage, star, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+      const values = { n: index + 1, name: this.pictureName(star) };
+      return {
+        stage,
+        position: index + 1,
+        star,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
 

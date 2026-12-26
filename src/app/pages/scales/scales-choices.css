@@ -1,0 +1,186 @@
+/* The controls of the two levels where the child decides what lies where: things to weigh against
+   each other, and weights that may lie on either pan. */
+:host {
+  display: grid;
+  gap: 6px;
+}
+:host(.is-pans) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.pan {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius-tile);
+  background: var(--warm-ground);
+}
+.pan .title {
+  justify-content: center;
+  min-height: 34px;
+  color: var(--ink);
+}
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.weights-row {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+}
+button {
+  border: 0;
+  color: var(--ink);
+  font: 600 15px var(--font-sans);
+  cursor: pointer;
+}
+.put,
+.choose {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 50px;
+  padding: 4px 2px;
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px #c9dbe6,
+    0 4px 0 #9fb4c4;
+  line-height: 1.15;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.put {
+  min-height: 72px;
+}
+.put app-scales-item,
+.choose app-scales-item {
+  font-size: 19px;
+}
+.choose {
+  box-shadow:
+    inset 0 0 0 2px var(--pink),
+    0 4px 0 #8c1f49;
+}
+.lay {
+  min-height: 48px;
+  padding: 0 2px;
+  border-radius: 14px 14px 10px 10px;
+  background: linear-gradient(#f6d77a, #c9a24a);
+  color: #2e1d05;
+  box-shadow: inset 0 -4px 0 #8a6421;
+  font-size: 17px;
+  white-space: nowrap;
+}
+/* On a pan: sunk in, with a ring that does not lean on colour alone. */
+button[aria-pressed='true'] {
+  translate: 0 3px;
+  background: var(--sun);
+  box-shadow: inset 0 0 0 4px var(--ink);
+}
+button[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+button.hop {
+  outline: 4px solid var(--sun);
+  outline-offset: 2px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :host {
+    gap: 4px;
+  }
+  .title {
+    font-size: 13px;
+  }
+  .put {
+    min-height: 56px;
+    font-size: 13px;
+  }
+  .choose {
+    min-height: 40px;
+  }
+  .put app-scales-item,
+  .choose app-scales-item {
+    font-size: 15px;
+  }
+  .pan {
+    gap: 4px;
+    padding: 4px;
+  }
+  .pan .title {
+    min-height: 22px;
+  }
+  .weights-row {
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    gap: 5px;
+  }
+  .lay {
+    min-height: 40px;
+  }
+}
+@media (max-width: 520px) {
+  .put {
+    min-height: 64px;
+    font-size: 13px;
+  }
+  :host(.is-pans) {
+    gap: 6px;
+  }
+  .weights-row {
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    gap: 6px;
+  }
+}
+@media (max-width: 520px) and (max-height: 660px) {
+  .pan {
+    padding: 5px;
+  }
+  .pan .title {
+    min-height: 26px;
+  }
+  .lay {
+    min-height: 42px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.hop {
+    animation: hop 1.6s ease-in-out infinite;
+  }
+}
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-8px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+  88% {
+    transform: translateY(-3px);
+  }
+}
+:host-context(.calm-motion) button.hop {
+  animation: none;
+}

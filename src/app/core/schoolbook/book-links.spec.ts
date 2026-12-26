@@ -4,11 +4,12 @@ import { worlds } from '../../game-catalog';
 import { practiceConfig, questionPool } from '../practice';
 import { bakeryStage, createRound as bakeryRound } from '../../pages/bakery/bakery-levels';
 import {
-  BODY_MM,
   bridgeStage,
   createRound as bridgeRound,
   type LengthUnit,
   RULERS,
+  partMm,
+  wholeGap,
 } from '../../pages/bridge/bridge-levels';
 import { calendarStage, createGuests, type TaskKind } from '../../pages/calendar/calendar-tasks';
 import { clockStage, createRound as clockRound } from '../../pages/clock/clock-levels';
@@ -495,16 +496,21 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
       }
       if (task.tell.kind === 'body') {
         // "2 hands and 4 fingers" is 20 + 4, "1 step and 3 hands" is 100 + 30.
-        const [big, small] = task.tell.parts.map(
-          ({ measure, count }) => (count * BODY_MM[measure]) / 10,
-        );
+        const [big, small] = task.tell.parts.map((part) => (part.count * partMm(part)) / 10);
         asks.push(small === undefined ? shown(big!) : chain('+', [big!, small]));
         if (task.tell.parts.some(({ measure }) => measure === 'step')) needs('m');
       }
       if (task.tell.kind === 'rest')
         asks.push(
-          ask(`${cm(task.placed)} + □ = ${cm(task.placed + task.length)}`, cm(task.length)),
+          ask(
+            `${cm(task.placed + (task.after ?? 0))} + □ = ${cm(wholeGap(task))}`,
+            cm(task.length),
+          ),
         );
+      // "Three equal pieces are 15 cm" is 15 ÷ 3; the book never writes half centimetres.
+      if (task.tell.kind === 'equal')
+        asks.push(ask(`${cm(wholeGap(task))} ÷ ${task.tell.pieces} = □`, cm(task.length)));
+      if (task.rule === 'half') problems.push('measures in half centimetres');
     }
     return { asks, problems };
   }

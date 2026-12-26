@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { TOTAL_STAGES } from './dig-levels';
+import { TOTAL_STAGES } from './dig-cards';
 import { type DigMessageKey, digTranslations } from './dig-messages';
 import { PICTURES } from './dig-pictures';
 

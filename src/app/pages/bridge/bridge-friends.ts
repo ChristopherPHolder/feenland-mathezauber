@@ -19,6 +19,12 @@ export const BRIDGE_FRIENDS: readonly AnimalKind[] = [
   'raccoon',
   'lamb',
   'badger',
+  'panda',
+  'koala',
+  'pig',
+  'lion',
+  'cow',
+  'hamster',
 ];
 
 export function bridgeFriend(stage: number): AnimalKind {

@@ -17,6 +17,8 @@ export const WALL = {
   hollow: '#6a4828',
 } as const;
 export const PLAQUE = { plain: '#f6e3bb', read: '#c9ab7b', look: '#ffd84a' } as const;
+/** A round number: all the stones of its line. */
+export const ROUND = '#6a48a8';
 export const SAND = { base: '#f0cb84', light: '#fbe3ae', dark: '#d6a85c' } as const;
 export const FLAG = '#e0454f';
 export const STORM = '#c98f4a';

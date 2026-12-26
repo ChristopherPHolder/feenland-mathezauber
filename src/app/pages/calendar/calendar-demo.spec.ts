@@ -12,17 +12,16 @@ import {
 } from './calendar-demo-text';
 import { knuckleOf } from './calendar-fists';
 import { filmFrame, filmOf } from './calendar-films';
-import { CALENDAR_CARDS, type DemoKind } from './calendar-levels';
+import { demoOf, type DemoKind } from './calendar-levels';
 import { calendarStages, doorsOf, meaningOf } from './calendar-tasks';
 
-const KINDS = [...new Set(CALENDAR_CARDS.map(({ demo }) => demo))];
+const KINDS = [...new Set(calendarStages.map(({ stage }) => demoOf(stage)))];
 const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr'];
 
 describe('the films of the Calendar House', () => {
   it('show for every level a question that level asks', () => {
-    for (const { stage } of calendarStages) {
-      const { kind, tap } = filmOf(CALENDAR_CARDS[stage - 1]!.demo).task;
-      const { orders } = calendarStages[stage - 1]!;
+    for (const { stage, orders } of calendarStages) {
+      const { kind, tap } = filmOf(demoOf(stage)).task;
       expect(
         orders.some((order) => order.kind === kind),
         `level ${stage}: ${kind}`,
@@ -58,6 +57,14 @@ describe('the films of the Calendar House', () => {
     expect(weekdayOf({ year: 2027, month: 3, day: 17 })).toBe(3);
     expect(weekdayOf({ year: 2027, month: 6, day: 14 })).toBe(1);
     expect(exists({ year: 2027, month: 4, day: 31 })).toBe(false);
+    for (const [kind, weekday] of [
+      ['every', 3],
+      ['secret', 5],
+    ] as const)
+      for (const { at } of filmOf(kind).task.hops) {
+        const meaning = meaningOf(at);
+        expect(meaning.is === 'date' && weekdayOf(meaning.date)).toBe(weekday);
+      }
   });
 
   it('counts the months along the fists: long on a bump, short in a dip', () => {

@@ -31,13 +31,28 @@ import { benchLayout, robotLayout } from './robots-layout';
 import { robotsText, type RobotsMessageKey } from './robots-messages';
 import { type Cell, cellsOf, extentOf, type Freedom, type Part, poseCells } from './robots-parts';
 import { RobotsScene } from './robots-scene';
-import { bellyOf } from './robots-solver';
+import { type Belly, bellyOf } from './robots-solver';
 import type { RobotsStage, RobotTask } from './robots-stages';
 
-/** The films: put parts in, turn them, flip them, and leave one out. */
-export type DemoKind = 'fit' | 'turn' | 'flip' | 'spare';
+/**
+ * The films: put parts in, turn them, flip them, leave one out; and what is new about the special
+ * robots: a rusty part, two sides alike, two bellies, a picture on a square, or rust and pictures.
+ */
+export type DemoKind =
+  | 'fit'
+  | 'turn'
+  | 'flip'
+  | 'spare'
+  | 'rust'
+  | 'mirror'
+  | 'two'
+  | 'socket'
+  | 'mix';
 export function demoOf({ robots }: Pick<RobotsStage, 'robots'>): DemoKind {
-  const { spare, freedom } = robots[0]!;
+  const { spare, freedom, bellies, rusty, sockets } = robots[0]!;
+  if (bellies !== 'one') return bellies;
+  if (rusty) return sockets ? 'mix' : 'rust';
+  if (sockets) return 'socket';
   return spare ? 'spare' : freedom === 'still' ? 'fit' : freedom;
 }
 
@@ -55,14 +70,15 @@ const task = (
   robot: number,
   freedom: Freedom,
   belly: string,
-  parts: readonly (readonly [Part, number])[],
+  parts: readonly (readonly [part: Part, turn: number, rusty?: boolean])[],
   spare = 0,
+  more: Pick<Belly, 'sockets' | 'mirror'> = {},
 ): RobotTask => ({
   robot,
   freedom,
   spare,
-  belly: bellyOf(cellsOf(belly)),
-  pieces: parts.map(([part, turn]) => ({ part, pose: { turn, mirror: false } })),
+  belly: { ...bellyOf(cellsOf(belly)), ...more },
+  pieces: parts.map(([part, turn, rusty]) => ({ part, rusty, pose: { turn, mirror: false } })),
 });
 /** The small robots of the films. Each film plays the game itself on one of them. */
 const TASKS: Readonly<Record<DemoKind, RobotTask>> = {
@@ -88,6 +104,47 @@ const TASKS: Readonly<Record<DemoKind, RobotTask>> = {
       ['lever', 0],
     ],
     1,
+  ),
+  rust: task(15, 'turn', '####/####', [
+    ['spring', 1],
+    ['lever', 0, true],
+  ]),
+  mirror: task(
+    16,
+    'flip',
+    '####/####/#..#',
+    [
+      ['motor', 0],
+      ['motor', 0],
+    ],
+    0,
+    { mirror: true },
+  ),
+  two: task(17, 'turn', '##.#/##.#/...#', [
+    ['spring', 0],
+    ['battery', 0],
+  ]),
+  socket: task(
+    18,
+    'flip',
+    '###/###',
+    [
+      ['battery', 0],
+      ['fuse', 1],
+    ],
+    0,
+    { sockets: [{ cell: [0, 0], part: 'fuse' }] },
+  ),
+  mix: task(
+    20,
+    'flip',
+    '####/####',
+    [
+      ['lever', 0, true],
+      ['spring', 0],
+    ],
+    0,
+    { sockets: [{ cell: [2, 1], part: 'spring' }] },
   ),
 };
 
@@ -151,6 +208,57 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
       takes('capMore', 1, 700);
       puts('capMore', 1, [1, 1], 700);
       break;
+    case 'rust':
+      show('capTake', 1000);
+      takes('capTake', 1, 800);
+      show('capRusty', 2400, { held: 1, finger: 'turn' });
+      puts('capAsIs', 1, [0, 0], 1500);
+      show('capAsIs', 700);
+      takes('capTurn', 0, 700);
+      show('capTurn', 900, { held: 0, finger: 'turn' });
+      play = turn(play, 0);
+      puts('capFits', 0, [1, 1]);
+      break;
+    case 'mirror':
+      show('capTwice', 1900);
+      takes('capPut', 0, 700);
+      puts('capPut', 0, [0, 0]);
+      show('capPut', 600);
+      takes('capFlip', 1, 700);
+      show('capFlip', 1000, { held: 1, finger: 'flip' });
+      play = flip(play, 1);
+      show('capFlip', 900, { held: 1, finger: 'flip' });
+      puts('capMirror', 1, [2, 0], 1100);
+      break;
+    case 'two':
+      show('capTwo', 1800);
+      takes('capPut', 1, 700);
+      puts('capPut', 1, [0, 0]);
+      show('capBoth', 1800);
+      takes('capTurn', 0, 700);
+      show('capTurn', 900, { held: 0, finger: 'turn' });
+      play = turn(play, 0);
+      puts('capFits', 0, [3, 0]);
+      break;
+    case 'socket':
+      show('capPicture', 1700);
+      takes('capTake', 0, 700);
+      show('capSocket', 1700, { held: 0, finger: { cell: [0, 0] } });
+      takes('capPicture', 1, 900);
+      puts('capFits', 1, [0, 0], 1100);
+      show('capFits', 700);
+      takes('capMore', 0, 700);
+      puts('capMore', 0, [1, 0], 800);
+      break;
+    case 'mix':
+      show('capPicture', 1800);
+      takes('capPicture', 1, 800);
+      puts('capFits', 1, [1, 1], 1100);
+      show('capFits', 700);
+      takes('capRusty', 0, 700);
+      show('capRusty', 1700, { held: 0, finger: 'turn' });
+      puts('capAsIs', 0, [0, 0], 1500);
+      break;
   }
   show('capWakes', 2600);
   if (kind === 'spare') show('capSpare', 2200, { finger: { piece: 0 } });
@@ -188,6 +296,11 @@ const SUMMARY: Readonly<Record<DemoKind, RobotsMessageKey>> = {
   turn: 'summaryTurn',
   flip: 'summaryFlip',
   spare: 'summarySpare',
+  rust: 'summaryRust',
+  mirror: 'summaryMirror',
+  two: 'summaryTwo',
+  socket: 'summarySocket',
+  mix: 'summaryMix',
 };
 
 /**
@@ -214,7 +327,7 @@ const SUMMARY: Readonly<Record<DemoKind, RobotsMessageKey>> = {
               [style.top.px]="one.y"
               [style.width.px]="one.size"
             >
-              <g [appRobotPart]="one.part" [pose]="one.pose" />
+              <g [appRobotPart]="one.part" [pose]="one.pose" [rusty]="one.rusty" />
             </svg>
           }
           @if (tools().length) {
@@ -315,7 +428,7 @@ export class RobotsDemo {
       const reach = size / cell;
       return {
         piece,
-        part: pieces[piece]!.part,
+        ...pieces[piece]!,
         pose: play.poses[piece]!,
         inside: !!play.at[piece],
         held: piece === held,

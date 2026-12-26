@@ -5,7 +5,7 @@ import type { Dial } from './scales-math';
 export interface PanThing {
   readonly kind: 'item' | 'weight' | 'mystery' | 'sack';
   readonly item: ItemId | null;
-  /** 0 to 1: how big a weight looks next to the biggest one on offer. */
+  /** 0 to 1: how big a weight looks next to the biggest one, or a thing next to its usual size. */
   readonly size: number;
   /** "5 kg", "?" or empty for an ingredient whose weight is the question. */
   readonly label: string;
@@ -22,14 +22,25 @@ export interface DialView {
   readonly item: ItemId;
 }
 
+/** The scale up the side of a measuring jug. */
+export interface JugMarks {
+  readonly dial: Dial;
+  /** One per numbered mark, from 0 up. */
+  readonly labels: readonly string[];
+  readonly unit: string;
+}
+
 export interface PotView {
   readonly capacity: number;
-  readonly target: number;
+  /** The line to fill to, or null on a measuring jug that is only read. */
+  readonly target: number | null;
   readonly filled: number;
   /** The line's label, like "1,5 l". */
   readonly line: string;
   readonly item: ItemId;
   readonly jugs: readonly { readonly amount: number; readonly label: string }[];
+  /** The marks up the side of a measuring jug, with their numbers and unit. */
+  readonly marks: JugMarks | null;
   /** The jug that poured last, so the world can tip it. */
   readonly lastJug: number;
 }
@@ -38,7 +49,7 @@ export interface PotView {
 export interface ScalesFrame {
   /** Which recipe line this is, so the scene starts each line fresh. */
   readonly line: number;
-  readonly mode: 'balance' | 'dial' | 'pour';
+  readonly mode: 'balance' | 'dial' | 'pour' | 'jug';
   readonly left: readonly PanThing[];
   readonly right: readonly PanThing[];
   /** Where the beam settles, in radians: positive tips the left pan down. */
@@ -92,6 +103,11 @@ export const DISHES: readonly { readonly color: string; readonly top: string }[]
   { color: '#b5533c', top: '#ffe9c9' },
   { color: '#5f8f3e', top: '#dcefc2' },
   { color: '#7a4a2b', top: '#fff3e0' },
+  { color: '#d9a441', top: '#8cc06a' },
+  { color: '#c96b3b', top: '#ffd9a8' },
+  { color: '#e3a018', top: '#fff3c4' },
+  { color: '#4b4fa6', top: '#c9cdf5' },
+  { color: '#b98ee0', top: '#f1e4ff' },
 ];
 
 /** What each ingredient looks like, for the 3D world and the flat picture alike. */
@@ -131,7 +147,7 @@ export function thingSize(thing: PanThing): { w: number; h: number } {
   switch (thing.kind) {
     case 'item': {
       const size = thing.item ? ITEM_LOOKS[thing.item].size : 0.8;
-      return { w: 30 + 26 * size, h: 24 + 22 * size };
+      return { w: (30 + 26 * size) * thing.size, h: (24 + 22 * size) * thing.size };
     }
     case 'weight':
       return { w: 26 + 15 * thing.size, h: 23 + 13 * thing.size };

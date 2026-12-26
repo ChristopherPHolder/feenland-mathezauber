@@ -165,11 +165,11 @@ export class CalendarDemo {
   });
   protected readonly cards = computed(() => {
     const { cards, kind, right } = this.film().task;
-    const { finger, found } = this.shot();
+    const { finger, found, picked } = this.shot();
     return cards.map((card) => ({
       text: cardText(this.i.locale(), kind, card),
       finger: finger === card,
-      right: found && right.includes(card),
+      right: picked.includes(card) || (found && right.includes(card)),
     }));
   });
   constructor() {

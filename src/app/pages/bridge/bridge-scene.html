@@ -128,6 +128,15 @@
         [attr.width]="p.deck.pileWidth"
         [attr.height]="p.deck.pileHeight"
       />
+      @for (x of p.props; track $index) {
+        <rect
+          class="pile"
+          [attr.x]="x - p.deck.pileWidth / 2"
+          [attr.y]="p.deck.top + p.deck.face"
+          [attr.width]="p.deck.pileWidth"
+          [attr.height]="p.deck.pileHeight"
+        />
+      }
       <!-- Left half: up to the gap. -->
       <rect
         class="deck-top"
@@ -173,7 +182,7 @@
         [attr.height]="p.deck.face"
       />
       <!-- A piece that already lies in the gap. -->
-      @if (p.placed; as placed) {
+      @for (placed of p.placed; track $index) {
         <rect
           class="placed-top"
           [attr.x]="placed.x"
@@ -188,6 +197,22 @@
           [attr.width]="placed.width"
           [attr.height]="p.deck.face"
         />
+        @if (p.placed.length > 1) {
+          <rect
+            class="placed-end"
+            [attr.x]="placed.x"
+            [attr.y]="p.deck.back"
+            [attr.width]="2"
+            [attr.height]="p.deck.surface + p.deck.face"
+          />
+          <rect
+            class="placed-end"
+            [attr.x]="placed.x + placed.width - 2"
+            [attr.y]="p.deck.back"
+            [attr.width]="2"
+            [attr.height]="p.deck.surface + p.deck.face"
+          />
+        }
       }
       <!-- The hedgehog family. -->
       <g class="hedgehogs" [class.is-over]="f.mended || f.finished" [style.--walk.px]="p.walk">

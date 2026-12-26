@@ -13,6 +13,8 @@ export type JamSound =
   | 'bump'
   | 'undo'
   | 'lamp'
+  /** Rosa munches her strawberry. */
+  | 'eat'
   /** The way is free, and off she crawls. */
   | 'free'
   /** The cocoon is spun (`level` = how many hang there now). */
@@ -61,6 +63,12 @@ const VOICES: Record<JamSound, Voice> = {
   lamp: (s, at, key) => {
     s.synth.note('glock', s.out, at, key + 7, 0.4, 0.4);
     s.synth.note('glock', s.out, at + 0.1, key + 12, 0.5, 0.45);
+  },
+  eat: (s, at, key) => {
+    for (let n = 0; n < 3; n++) {
+      s.synth.drum('tock', s.out, at + n * 0.13, 0.2);
+      s.synth.note('pizz', s.out, at + n * 0.13, key + degree(s, n * 2), 0.16, 0.6);
+    }
   },
   free: (s, at, key) => {
     for (let n = 0; n < 8; n++) {

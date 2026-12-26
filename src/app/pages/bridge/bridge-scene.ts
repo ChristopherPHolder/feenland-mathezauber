@@ -163,7 +163,9 @@ export class BridgeScene {
     const deckTop = at(0, DECK.top, DECK.front).y;
     const deckBottom = at(0, DECK.top - 2 * DECK.radius, DECK.front).y;
     const waterAtDeck = at(0, 0, DECK.front).y;
-    const whole = frame.placed + frame.length;
+    const after = frame.after ?? 0;
+    const pieces = frame.pieces ?? 1;
+    const whole = frame.placed + frame.length + after;
     const gapLeft = stepAt(frame.gapAt, DECK.top, DECK.front).x;
     const gapRight = stepAt(frame.gapAt + whole, DECK.top, DECK.front).x;
     const gapStep = whole > 0 ? (gapRight - gapLeft) / whole : logStep;
@@ -229,7 +231,25 @@ export class BridgeScene {
         pileHeight: Math.max(0, waterAtDeck - deckBottom),
         pileWidth: Math.max(4, deckUnit * 0.22),
       },
-      placed: frame.placed > 0 ? { x: gapLeft, width: gapOpen - gapLeft } : null,
+      placed: [
+        ...(frame.placed > 0
+          ? Array.from({ length: pieces }, (_, index) => ({
+              x: gapLeft + (index * (gapOpen - gapLeft)) / pieces,
+              width: (gapOpen - gapLeft) / pieces,
+            }))
+          : []),
+        ...(after > 0 ? [{ x: gapRight - after * gapStep, width: after * gapStep }] : []),
+      ],
+      // Pilings in the gap, where pieces of one length meet or at both ends of a hole.
+      props:
+        frame.pieces && frame.placed > 0
+          ? Array.from(
+              { length: pieces },
+              (_, index) => gapLeft + ((index + 1) * (gapOpen - gapLeft)) / pieces,
+            )
+          : after > 0
+            ? [gapOpen, gapRight - after * gapStep]
+            : [],
       piece,
       post:
         frame.signpost && !frame.mended

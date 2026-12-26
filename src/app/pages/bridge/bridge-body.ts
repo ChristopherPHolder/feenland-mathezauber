@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { BODY_MM, type BodyMeasure, type BodyPart, type Ruler } from './bridge-levels';
+import { amountText, type BodyMeasure, type BodyPart, partMm, type Ruler } from './bridge-levels';
 
 /** Under this width in pixels an open hand is only a blot: a closed one is drawn instead. */
 const OPEN_HAND = 60;
@@ -12,7 +12,15 @@ const OPEN_HAND = 60;
   selector: 'app-bridge-body',
   template: `
     @for (unit of units(); track $index) {
-      <span class="unit" [class.odd]="$index % 2" [style.width.px]="unit.width">
+      <span
+        class="unit"
+        [class.odd]="$index % 2"
+        [class.big]="unit.big"
+        [style.width.px]="unit.width"
+      >
+        @if (unit.label) {
+          <b class="tag">{{ unit.label }}</b>
+        }
         @switch (unit.picture) {
           @case ('open') {
             <svg viewBox="0 0 100 56" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -38,6 +46,22 @@ const OPEN_HAND = 60;
             <svg viewBox="0 0 10 46" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
               <rect class="tip" x="0.9" y="1" width="8.2" height="50" rx="4.1" />
               <rect class="nail" x="2.9" y="3.5" width="4.2" height="7" rx="2.1" />
+            </svg>
+          }
+          @case ('fish') {
+            <svg
+              viewBox="0 0 60 34"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              [style.height.px]="unit.tall"
+            >
+              <path class="fin" d="M27 8Q34-1 41 7M28 28q6 7 11 1" />
+              <path
+                class="fish"
+                d="M15 17 2 6Q6 17 2 28zM12 17Q24 4 42 6q14 3 17 11-3 9-17 11-18 2-30-11z"
+              />
+              <path class="stripe" d="M27 9q5 8 0 16M35 7q5 10 0 20" />
+              <circle class="eye" cx="49" cy="14" r="2.4" />
             </svg>
           }
           @case ('step') {
@@ -67,6 +91,58 @@ const OPEN_HAND = 60;
     }
     .unit.odd {
       background-image: linear-gradient(#ff9f68, #ff9f68);
+    }
+    /* How long a fish of this kind is, over the first one. */
+    .tag {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      z-index: 1;
+      translate: -50% 0;
+      padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: var(--parchment);
+      box-shadow:
+        inset 0 0 0 2px var(--parchment-deep),
+        0 2px 4px #4a342433;
+      color: var(--ink);
+      font-size: clamp(13px, 2.4vw, 17px);
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .unit:has(.fish) {
+      position: relative;
+      grid-template-rows: 1fr;
+    }
+    .unit:has(.fish) svg {
+      align-self: end;
+      padding-inline: 1px;
+      box-sizing: border-box;
+    }
+    .fish {
+      fill: #4fb3d9;
+      stroke: #1b4f6b;
+      stroke-width: 2;
+      vector-effect: non-scaling-stroke;
+    }
+    .big .fish {
+      fill: #f0843c;
+      stroke: #7a3410;
+    }
+    .fin {
+      fill: #2f8fb8;
+    }
+    .big .fin {
+      fill: #cf5f1d;
+    }
+    .stripe {
+      stroke: #ffffffb0;
+      stroke-width: 2.4;
+      vector-effect: non-scaling-stroke;
+    }
+    .eye {
+      fill: #14222b;
     }
     svg {
       width: 100%;
@@ -124,9 +200,18 @@ export class BridgeBody {
   protected readonly boot = 'M3 39V16h11v11q9 1 11 7v5z';
 
   protected readonly units = computed(() =>
-    this.parts().flatMap(({ measure, count }) => {
-      const width = (BODY_MM[measure] / this.ruler().step) * this.step();
-      return Array.from({ length: count }, () => ({ width, picture: picture(measure, width) }));
+    this.parts().flatMap((part) => {
+      const width = (partMm(part) / this.ruler().step) * this.step();
+      const label = part.each ? amountText([{ value: part.each / 10, unit: 'cm' }]) : '';
+      return Array.from({ length: part.count }, (_, index) => ({
+        width,
+        picture: picture(part.measure, width),
+        label: index === 0 ? label : '',
+        // A short fish stays a fish: never taller than it is long.
+        tall: Math.min(34, width * 0.75),
+        // Big fish are orange and small ones blue, so two kinds in a row are told apart.
+        big: partMm(part) >= 40,
+      }));
     }),
   );
 }

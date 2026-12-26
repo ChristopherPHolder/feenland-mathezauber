@@ -7,6 +7,7 @@ export interface Lying {
   readonly piece: number;
   readonly part: Part;
   readonly pose: Pose;
+  readonly rusty?: boolean;
   readonly at: Cell;
 }
 

@@ -247,6 +247,9 @@
               <strong>{{ card.amount }}</strong>
             </p>
           }
+          @if (trade(); as facts) {
+            <app-scales-facts class="facts" [facts]="facts" />
+          }
           @if (equation(); as sum) {
             <div class="equation" [class.solved]="line().done">
               <p>
@@ -347,50 +350,87 @@
                 </div>
               }
             }
+            @case ('order') {
+              <app-scales-sorter
+                [task]="orderTask()!"
+                [line]="line()"
+                [guide]="nextTap()"
+                (put)="putOnPan($event)"
+                (choose)="choose($event)"
+              />
+            }
             @case ('balance') {
-              <div class="weights" role="group" [attr.aria-label]="t('weightsLabel')">
-                @for (size of sizes(); track size) {
-                  <button
-                    type="button"
-                    class="weight-button"
-                    [style.--s]="size / sizes()[0]"
-                    [attr.aria-label]="t('addWeight', { w: weightLabel(size) })"
-                    [disabled]="line().placed.length >= maxPieces"
-                    (click)="add(size)"
-                  >
-                    @if (unit() === 'dag') {
-                      <span class="set-label" aria-hidden="true"
-                        >{{ chipLabel(size) }}<small>dag</small></span
-                      >
-                    } @else {
-                      <span aria-hidden="true">{{ weightLabel(size) }}</span>
-                    }
-                  </button>
-                }
-              </div>
-              <div class="pan-row">
-                <span class="pan-title">{{ t('panLabel') }}</span>
-                <ul class="pan-chips">
-                  @for (amount of line().placed; track $index) {
-                    <li>
-                      <button
-                        type="button"
-                        class="pan-chip"
-                        [attr.aria-label]="t('removeWeight', { w: weightLabel(amount) })"
-                        (click)="remove($index)"
-                      >
-                        {{ chipLabel(amount) }}<span aria-hidden="true" class="x">×</span>
-                      </button>
-                    </li>
-                  } @empty {
-                    <li class="pan-empty">{{ t('panEmpty') }}</li>
+              @if (eitherTask(); as either) {
+                <app-scales-pans
+                  [task]="either"
+                  [line]="line()"
+                  [guide]="nextTap()"
+                  (lay)="lay($event.size, $event.side)"
+                />
+              } @else {
+                <div class="weights" role="group" [attr.aria-label]="t('weightsLabel')">
+                  @for (size of sizes(); track size) {
+                    <button
+                      type="button"
+                      class="weight-button"
+                      [style.--s]="size / sizes()[0]"
+                      [attr.aria-label]="t('addWeight', { w: weightLabel(size) })"
+                      [disabled]="line().placed.length >= maxPieces"
+                      (click)="add(size)"
+                    >
+                      @if (smallThing(); as thing) {
+                        <span class="thing-label"><app-scales-item [item]="thing" /></span>
+                      } @else if (unit() === 'dag') {
+                        <span class="set-label" aria-hidden="true"
+                          >{{ chipLabel(size) }}<small>dag</small></span
+                        >
+                      } @else {
+                        <span aria-hidden="true">{{ weightLabel(size) }}</span>
+                      }
+                    </button>
                   }
-                </ul>
-              </div>
+                </div>
+                <div class="pan-row">
+                  <span class="pan-title">{{ t('panLabel') }}</span>
+                  <ul class="pan-chips">
+                    @if (smallThing(); as thing) {
+                      @if (hasPieces()) {
+                        <li>
+                          <button
+                            type="button"
+                            class="pan-chip"
+                            [attr.aria-label]="t('takeOneOff', { w: t(thing) })"
+                            (click)="remove(line().placed.length - 1)"
+                          >
+                            <span class="one-less"><app-scales-item [item]="thing" /></span>
+                          </button>
+                        </li>
+                      } @else {
+                        <li class="pan-empty">{{ t('panEmptyThing') }}</li>
+                      }
+                    } @else {
+                      @for (amount of line().placed; track $index) {
+                        <li>
+                          <button
+                            type="button"
+                            class="pan-chip"
+                            [attr.aria-label]="t('removeWeight', { w: weightLabel(amount) })"
+                            (click)="remove($index)"
+                          >
+                            {{ chipLabel(amount) }}<span aria-hidden="true" class="x">×</span>
+                          </button>
+                        </li>
+                      } @empty {
+                        <li class="pan-empty">{{ t('panEmpty') }}</li>
+                      }
+                    }
+                  </ul>
+                </div>
+              }
               <button
                 type="button"
                 class="button primary weigh"
-                [disabled]="!line().placed.length || !line().held"
+                [disabled]="!hasPieces() || !line().held"
                 (click)="weighIt()"
               >
                 {{ t('weigh') }}

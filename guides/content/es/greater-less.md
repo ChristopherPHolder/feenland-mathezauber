@@ -40,4 +40,4 @@ Es un truco para recordar, nada más. Ayuda con la dirección del signo, pero no
 
 ## A jugar: El cocodrilo hambriento
 
-[El cocodrilo Kiki](play:/adventure/crocodile-1) nada entre dos nenúfares y quiere el bocado más grande. Diecisiete niveles llevan de los números hasta el 10 a las tablas en los dos lados, como 6 × 7 y 8 × 5. Si quieres, una garza glotona añade un poco de prisa. Sin ella, Kiki espera todo lo que haga falta.
+[El cocodrilo Kiki](play:/adventure/crocodile-1) nada entre dos nenúfares y quiere el bocado más grande. Veinte niveles llevan de los números hasta el 10 a las tablas en los dos lados, como 6 × 7 y 8 × 5. Si quieres, una garza glotona añade un poco de prisa. Sin ella, Kiki espera todo lo que haga falta.

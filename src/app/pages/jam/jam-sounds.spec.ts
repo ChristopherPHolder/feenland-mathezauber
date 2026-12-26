@@ -12,6 +12,7 @@ const SOUNDS: Readonly<Record<JamSound, true>> = {
   bump: true,
   undo: true,
   lamp: true,
+  eat: true,
   free: true,
   cocoon: true,
   clean: true,

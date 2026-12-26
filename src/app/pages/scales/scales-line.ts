@@ -1,10 +1,11 @@
 import {
   compareAnswer,
-  DialTask,
   fewestFor,
   Load,
   MAX_PIECES,
   MissingTask,
+  jugAnswer,
+  orderAnswer,
   Side,
   Task,
 } from './scales-levels';
@@ -33,14 +34,21 @@ export type Pick = Side | 'yes' | 'no';
  *   other side's total, leaving out what already sits beside it.
  * - `eachMark`: every mark on the dial counted as 1, when one mark is worth more.
  * - `nearMark`: the needle read one mark off.
+ * - `wholeJug`: asked what is missing up to the line, the child read what is in the jug, or the line.
  */
-export type Mistake = 'sameAs' | 'eachMark' | 'nearMark';
+export type Mistake = 'sameAs' | 'eachMark' | 'nearMark' | 'wholeJug';
 
 /** One recipe line as the child works on it. */
 export interface LineState {
   readonly task: Task;
   /** Weights the child put on the pan, or what they poured, in order. */
   readonly placed: readonly number[];
+  /** Weights laid across, beside the food, where they may lie on either pan. */
+  readonly across: readonly number[];
+  /** Which of the things to sort lies on the left and on the right pan, by index. */
+  readonly pans: readonly [number | null, number | null];
+  /** The pairs of things weighed against each other so far, each once. */
+  readonly weighings: readonly string[];
   /** The number typed for a dial or a mystery box. */
   readonly entry: string;
   /**
@@ -61,6 +69,9 @@ export function startLine(task: Task): LineState {
   return {
     task,
     placed: [],
+    across: [],
+    pans: [null, null],
+    weighings: [],
     entry: '',
     held: task.kind === 'compare' && task.labelled,
     guess: null,
@@ -80,8 +91,13 @@ export function difference(line: LineState): number {
   switch (task.kind) {
     case 'compare':
       return task.left.amount - task.right.amount;
+    case 'order': {
+      const [left, right] = line.pans.map((at) => (at === null ? 0 : task.things[at].amount));
+      return left - right;
+    }
     case 'balance': {
-      const added = sum(line.placed);
+      // What lies across pulls the other way.
+      const added = sum(line.placed) - sum(line.across);
       return (
         sum(task.left.map((l) => l.amount)) +
         (task.side === 'left' ? added : 0) -
@@ -108,11 +124,12 @@ function tiltRange(task: Task): number {
 /** Where the beam settles now: level while Bramble holds it. */
 export function lineTilt(line: LineState): number {
   if (line.held || line.task.kind === 'dial' || line.task.kind === 'pour') return 0;
+  if (line.task.kind === 'jug') return 0;
   return tiltFor(difference(line), tiltRange(line.task));
 }
 
 /** The pieces on the pan or poured so far. */
-export const pieces = (line: LineState) => line.placed.length;
+export const pieces = (line: LineState) => line.placed.length + line.across.length;
 
 export function poured(line: LineState): number {
   return line.task.kind === 'pour' ? sum(line.placed) : 0;
@@ -138,9 +155,66 @@ export function removeWeight(line: LineState, index: number): LineState {
   };
 }
 
+/**
+ * Where each weight is there once: lays it on a pan, moves it over from the other one, or takes it
+ * off again when it already lies there.
+ */
+export function layWeight(line: LineState, size: number, side: Side): LineState {
+  const task = line.task;
+  if (line.done || task.kind !== 'balance' || !task.either || !task.sizes.includes(size))
+    return line;
+  const mine = side === task.side;
+  const lay = (loads: readonly number[], here: boolean) =>
+    here && !loads.includes(size) ? [...loads, size] : loads.filter((one) => one !== size);
+  return {
+    ...line,
+    placed: lay(line.placed, mine),
+    across: lay(line.across, !mine),
+    held: true,
+    verdict: null,
+    mistake: null,
+  };
+}
+
+// ---- Which is the heaviest of all? ---------------------------------------------------------------
+
+/** Puts a thing on the free pan, or takes it off. With both pans full, one has to go first. */
+export function togglePan(line: LineState, index: number): LineState {
+  const task = line.task;
+  if (line.done || task.kind !== 'order' || !task.things[index]) return line;
+  const [left, right] = line.pans;
+  const pans: LineState['pans'] =
+    left === index
+      ? [null, right]
+      : right === index
+        ? [left, null]
+        : left === null
+          ? [index, right]
+          : right === null
+            ? [left, index]
+            : line.pans;
+  if (pans === line.pans) return line;
+  const pair = pans.includes(null) ? null : [...pans].sort((a, b) => a! - b!).join('-');
+  const weighings =
+    pair && !line.weighings.includes(pair) ? [...line.weighings, pair] : line.weighings;
+  return { ...line, pans, weighings, verdict: null, mistake: null };
+}
+
+/** Before this many weighings nobody can know the heaviest of all. */
+export function weighedEnough(line: LineState): boolean {
+  return line.task.kind === 'order' && line.weighings.length >= line.task.things.length - 1;
+}
+
+/** "This one is the heaviest of all." */
+export function chooseThing(line: LineState, index: number): LineState {
+  if (line.done || line.task.kind !== 'order' || !weighedEnough(line)) return line;
+  if (index === orderAnswer(line.task)) return { ...line, verdict: 'level', done: true };
+  return { ...line, slips: line.slips + 1, verdict: 'wrongPick', mistake: null };
+}
+
 /** Bramble lets go: level cooks the line, anything else tips the beam and counts a slip. */
 export function weigh(line: LineState): LineState {
-  if (line.done || line.task.kind !== 'balance' || !line.placed.length) return line;
+  if (line.done || line.task.kind !== 'balance' || !pieces(line)) return line;
   const diff = difference(line);
   if (diff === 0) return { ...line, held: false, verdict: 'level', done: true };
   return {
@@ -177,10 +251,9 @@ function boxMistake(task: MissingTask, value: number): Mistake | null {
 }
 
 /** 300 g read as 3 (each mark counted as 1), or the needle read one mark off. */
-function dialMistake(task: DialTask, value: number): Mistake | null {
-  const { step } = task.dial;
-  if (step > 1 && value * step === task.amount) return 'eachMark';
-  if (Math.abs(value - task.amount) === step) return 'nearMark';
+function markMistake(step: number, answer: number, value: number): Mistake | null {
+  if (step > 1 && value * step === answer) return 'eachMark';
+  if (Math.abs(value - answer) === step) return 'nearMark';
   return null;
 }
 
@@ -216,9 +289,13 @@ export function checkPour(line: LineState): LineState {
   };
 }
 
+/** Lines answered with the number pad. */
+export const typed = (task: Task) =>
+  task.kind === 'dial' || task.kind === 'missing' || task.kind === 'jug';
+
 /** Digits for a dial reading or a mystery box: up to four (2000 g), no leading zero. */
 export function typeDigit(line: LineState, digit: number): LineState {
-  if (line.done || (line.task.kind !== 'dial' && line.task.kind !== 'missing')) return line;
+  if (line.done || !typed(line.task)) return line;
   if (line.entry.length >= 4) return line;
   const entry = line.entry === '0' ? String(digit) : line.entry + digit;
   return { ...line, entry, guess: null, verdict: null, mistake: null };
@@ -237,15 +314,20 @@ export function submitEntry(line: LineState): LineState {
   const task = line.task;
   if (line.done || !line.entry) return line;
   const value = Number(line.entry);
-  if (task.kind === 'dial') {
-    return value === task.amount
+  if (task.kind === 'dial' || task.kind === 'jug') {
+    const answer = task.kind === 'jug' ? jugAnswer(task) : task.amount;
+    const whole =
+      task.kind === 'jug' &&
+      task.target !== null &&
+      (value === task.target || value === task.amount);
+    return value === answer
       ? { ...line, verdict: 'level', done: true }
       : {
           ...line,
           entry: '',
           slips: line.slips + 1,
           verdict: 'misread',
-          mistake: dialMistake(task, value),
+          mistake: whole ? 'wholeJug' : markMistake(task.dial.step, answer, value),
         };
   }
   if (task.kind !== 'missing') return line;
@@ -271,5 +353,6 @@ export function answerCompare(line: LineState, choice: Pick): LineState {
 /** Cooked with as few weights or pours as possible. */
 export function usedFewest(line: LineState): boolean {
   const fewest = fewestFor(line.task);
-  return fewest > 0 && line.done && line.placed.length === fewest;
+  const used = line.task.kind === 'order' ? line.weighings.length : pieces(line);
+  return fewest > 0 && line.done && used === fewest;
 }

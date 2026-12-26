@@ -47,4 +47,4 @@ Some children prefer to take from the ten: 13 − 9 is 10 − 9 = 1, and the 3 a
 
 ## Play it: The Mountain Gondola
 
-In [The Mountain Gondola](play:/adventure/gondola-1) every cabin holds exactly ten bunnies. Eight sit inside and five are waiting. Your child decides how many hop in, the full cabin sets off, and the ones who stay behind show the rest. Twelve levels lead from 9 + 4 to 38 + 25 and to clever tricks such as 34 + 9 = 34 + 10 − 1.
+In [The Mountain Gondola](play:/adventure/gondola-1) every cabin holds exactly ten bunnies. Eight sit inside and five are waiting. Your child decides how many hop in, the full cabin sets off, and the ones who stay behind show the rest. Twenty levels lead from 9 + 4 to 38 + 25 and to clever tricks such as 34 + 9 = 34 + 10 − 1.

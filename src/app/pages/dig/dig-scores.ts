@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './dig-levels';
+import { TOTAL_STAGES } from './dig-cards';
 
 const KEY = 'feenland.dig.v1';
 

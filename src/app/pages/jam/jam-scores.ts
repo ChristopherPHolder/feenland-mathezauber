@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './jam-levels';
+import { jamLevels } from './jam-cards';
 
 const KEY = 'feenland.jam.v1';
 
@@ -9,7 +9,7 @@ export interface JamRecord {
   /** Most points per level. A level that is in here has given its butterfly. */
   readonly best: Readonly<Record<string, number>>;
 }
-const LEVEL_IDS = Array.from({ length: TOTAL_STAGES }, (_, n) => `jam-${n + 1}`);
+const LEVEL_IDS = jamLevels.map(({ id }) => id);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -35,11 +35,14 @@ export class JamScores {
   private readonly state = saved(KEY, parseJam);
   readonly best = computed(() => this.state().best);
   /** The butterflies found, by the number of their level. */
-  readonly found = computed(() => LEVEL_IDS.flatMap((id, n) => (id in this.best() ? [n + 1] : [])));
+  readonly found = computed(() =>
+    LEVEL_IDS.filter((id) => id in this.best()).map((id) => Number(id.slice(4))),
+  );
   readonly saveFailed = this.state.saveFailed;
 
-  finish(position: number, score: number): { best: boolean; first: boolean } {
-    const levelId = LEVEL_IDS[position - 1]!;
+  /** `stage` is the number in the level's id. */
+  finish(stage: number, score: number): { best: boolean; first: boolean } {
+    const levelId = `jam-${stage}`;
     const { best } = this.state();
     const first = !(levelId in best);
     const better = first || best[levelId]! < score;

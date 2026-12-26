@@ -1,4 +1,5 @@
 import { type Month, type Season, seasonOf } from './calendar-dates';
+import type { Thing } from './calendar-scores';
 
 /** The colours the flat scene and the 3D world share. */
 
@@ -23,6 +24,17 @@ export const HEAD_COLORS = [
   '#14626c',
   '#9e2b26',
 ] as const;
+
+/** A column whose weekday is gone. */
+export const NO_HEAD = '#5d6582';
+
+/** A picture for each season: on its card, and on a page that has lost its name. */
+export const SEASON_THINGS: Readonly<Record<Season, Thing>> = {
+  spring: { month: 3, nr: 0 },
+  summer: { month: 6, nr: 2 },
+  autumn: { month: 11, nr: 1 },
+  winter: { month: 12, nr: 0 },
+};
 
 export interface SeasonLook {
   readonly sky: readonly [string, string];

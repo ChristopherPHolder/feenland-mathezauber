@@ -40,4 +40,4 @@ C’est un moyen de se souvenir, rien de plus. Il aide pour le sens du signe, ma
 
 ## Le jeu : Le crocodile affamé
 
-[Kiki le crocodile](play:/adventure/crocodile-1) nage entre deux nénuphars et veut la plus grosse collation. Dix-sept niveaux mènent des nombres jusqu’à 10 aux multiplications des deux côtés, comme 6 × 7 et 8 × 5. Si vous le souhaitez, un héron gourmand presse un peu le jeu. Sans lui, Kiki attend aussi longtemps qu’il le faut.
+[Kiki le crocodile](play:/adventure/crocodile-1) nage entre deux nénuphars et veut la plus grosse collation. Vingt niveaux mènent des nombres jusqu’à 10 aux multiplications des deux côtés, comme 6 × 7 et 8 × 5. Si vous le souhaitez, un héron gourmand presse un peu le jeu. Sans lui, Kiki attend aussi longtemps qu’il le faut.

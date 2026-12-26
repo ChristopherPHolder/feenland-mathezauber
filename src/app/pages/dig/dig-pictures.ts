@@ -1,4 +1,4 @@
-import { clueOf, type Clues } from './dig-lines';
+import { clueOf, type Clues, type Lies, toneClueOf } from './dig-lines';
 
 /** The glazes of the stones, and what the wall behind a picture is laid with. */
 export const GLAZES = {
@@ -66,6 +66,31 @@ const DRAWN = {
   sun: ['c', 'y.yy.y/.yyyy./yyyyyy/yyyyyy/.yyyy./y.yy.y'],
   turtle: ['y', '...gg./..gggg/tggggg/tttttt/.tt.tt'],
   crab: ['t', 'r....r/rr..rr/.rrrr./rkrrkr/.rrrr./r.rr.r'],
+  // In two colours: the numbers have them as well, and two colours may touch.
+  melon: ['c', 'd...d/dpppd/dpppd/.ddd.'],
+  flag: ['c', 'kyyyy/kyyyy/kyyyy/k..../k....'],
+  candle: ['c', '..y../..y../.vvv./.vvv./vvvvv'],
+  gift: ['c', '.y.y./vvyvv/vvyvv/yyyyy/vvyvv'],
+  orca: ['c', '...k..../..kkk..k/kkkkkkkk/kkwwkkkk/wwwwwkk./.www....'],
+  snowman: ['b', '..www../..www../.rrrrr./.wwwww./wwwwwww/wwwwwww/.wwwww.'],
+  lighthouse: ['c', '..rrr../..www../..www../.rrrrr./.rrrrr./.wwwww./.wwwww.'],
+  panda: ['g', 'kk...kk/kwwwwwk/.wkwkw./.wwwww./.wwkww./kkwwwkk/kk...kk'],
+  // For round numbers.
+  octopus: ['c', '..vvv../.vvvvv./.vkvkv./.vvvvv./vvvvvvv/v.v.v.v/v.v.v.v'],
+  ghost: ['v', '.wwww./wwwwww/w.ww.w/wwwwww/wwwwww/w.ww.w'],
+  bat: ['y', 'k.....k/kk.k.kk/kkkkkkk/..kkk../...k...'],
+  // Hardly any numbers, but some stones to begin with.
+  amphora: ['y', '.nnnnn./n.nnn.n/n.nnn.n/.ooooo./.nnnnn./..nnn../..nnn..'],
+  scarab: ['y', '..ddd../g.ddd.g/.ggggg./g.ggg.g/.ggggg./g.ggg.g/..ggg..'],
+  snake: ['t', 'ggg..../gkg.ggg/..g.g.g/..ggg.g/......g/.....gg'],
+  // The same on the left and on the right.
+  mask: ['k', '..yyyy../.yybbyy./bb.yy.bb/yyyyyyyy/bbyyyybb/yy.yy.yy/bb.bb.bb/yy....yy'],
+  spider: ['t', 'kk....kk/.k.kk.k./.kkkkkk./..rkkr../kkkkkkkk/k.kkkk.k/k..kk..k'],
+  dragonfly: ['y', '...d.../ccc.ccc/.ccdcc./ccc.ccc/...d.../...d.../...d...'],
+  // The masterpieces.
+  falcon: ['c', '...nn.../...yn.../bb.nn.bb/bbbnnbbb/bbbnnbbb/.b.nn.b./..nnnn../..y..y..'],
+  scorpion: ['t', '..kkkkk./..kk..kk/......kk/kk....kk/k.k..kkk/kkkkkkk./.kkkkkk./.k.k.k..'],
+  flamingo: ['c', '.ppk..../.p....../.pp...../..ppppp./...ppppp/....ppp./....p.../...pp...'],
   // Seven by seven.
   elephant: ['y', '..ssss./ssssss./sksssss/s.sssss/s.sssss/..s..s./..s..s.'],
   spaceship: ['k', '...r.../..www../..wcw../..www../.rwwwr./rr.w.rr/...o...'],
@@ -108,6 +133,27 @@ export function pictureOf(id: PictureId, mirrored = false): Picture {
     width: rows[0]!.length,
     height: rows.length,
     squares: rows.flat().map((letter) => (letter === '.' ? null : (letter as Glaze))),
+  };
+}
+/** The numbers of a picture in two colours, with a colour for every number. */
+export function toneCluesOf({ width, height, squares }: Picture): Clues {
+  const [first, second, ...more] = new Set(squares.filter((glaze) => glaze !== null));
+  if (!first || !second || more.length) throw new Error('A picture in two colours needs two');
+  const lies = (x: number, y: number): Lies => {
+    const glaze = squares[y * width + x];
+    return glaze ? (glaze === first ? 1 : 2) : 0;
+  };
+  const count = (n: number) => Array.from({ length: n }, (_, k) => k);
+  const rows = count(height).map((y) => toneClueOf(count(width).map((x) => lies(x, y))));
+  const columns = count(width).map((x) => toneClueOf(count(height).map((y) => lies(x, y))));
+  return {
+    rows: rows.map(({ clue }) => clue),
+    columns: columns.map(({ clue }) => clue),
+    tones: {
+      rows: rows.map(({ tones }) => tones),
+      columns: columns.map(({ tones }) => tones),
+      glazes: [first, second],
+    },
   };
 }
 export function cluesOf({ width, height, squares }: Picture): Clues {

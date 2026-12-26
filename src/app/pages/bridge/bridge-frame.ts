@@ -17,6 +17,10 @@ export interface BridgeFrame {
   readonly gapAt: number;
   /** Steps a piece already bridges from the left post (drawn lying there), else 0. */
   readonly placed: number;
+  /** The placed part is this many pieces of one length, side by side; one when left out. */
+  readonly pieces?: number;
+  /** Steps of the gap a second piece bridges at its far end; none when left out. */
+  readonly after?: number;
   /** Steps of the gap still open: what a fitting piece measures. */
   readonly length: number;
   /** Where the cut mark is, in steps. Benno stands there. */
@@ -88,4 +92,10 @@ export const LANTERN_COLORS: readonly string[] = [
   '#f4a7d3',
   '#9be7ff',
   '#e2c290',
+  '#ff8a5c',
+  '#7ee0c0',
+  '#d6b3ff',
+  '#ffc94d',
+  '#8fc7ff',
+  '#ff9ec4',
 ];

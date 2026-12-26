@@ -1,6 +1,22 @@
-import { type Cell, flipped, hasTwoSides, type Pose, poseCells, turned } from './robots-parts';
+import {
+  type Cell,
+  flipped,
+  type Freedom,
+  hasTwoSides,
+  type Pose,
+  poseCells,
+  turned,
+} from './robots-parts';
 import type { RobotTask } from './robots-stages';
-import { fillings, fullMask, maskOf, type Option, optionsOf, type Placed } from './robots-solver';
+import {
+  fillings,
+  freedomOf,
+  fullMask,
+  maskOf,
+  type Option,
+  optionsOf,
+  type Placed,
+} from './robots-solver';
 
 export interface RobotPlay {
   readonly task: RobotTask;
@@ -23,7 +39,7 @@ export const startPlay = (task: RobotTask): RobotPlay => ({
 
 export const placedOf = ({ task, poses, at }: RobotPlay, piece: number): Placed | null => {
   const here = at[piece];
-  return here ? { part: task.pieces[piece]!.part, pose: poses[piece]!, at: here } : null;
+  return here ? { ...task.pieces[piece]!, pose: poses[piece]!, at: here } : null;
 };
 const covered = (play: RobotPlay, without = -1): number =>
   play.at.reduce((mask, here, piece) => {
@@ -78,17 +94,25 @@ export function hiccup(play: RobotPlay): RobotPlay {
   if (last === undefined || isDone(play)) return play;
   return { ...takeOut(play, last), takes: play.takes };
 }
+/** What may be done with this part: a rusty one stays the way it lies. */
+export const freeOf = ({ task }: RobotPlay, piece: number): Freedom =>
+  freedomOf(task.pieces[piece]!, task.freedom);
 /** Only a part on the table can be turned. */
 export function turn(play: RobotPlay, piece: number): RobotPlay {
-  if (play.at[piece] || play.task.freedom === 'still') return play;
+  if (play.at[piece] || freeOf(play, piece) === 'still') return play;
   return { ...play, poses: set(play.poses, piece, turned(play.poses[piece]!)) };
 }
 export function flip(play: RobotPlay, piece: number): RobotPlay {
-  if (play.at[piece] || play.task.freedom !== 'flip') return play;
+  if (play.at[piece] || freeOf(play, piece) !== 'flip') return play;
   return { ...play, poses: set(play.poses, piece, flipped(play.poses[piece]!)) };
 }
-export const canFlip = ({ task }: RobotPlay, piece: number): boolean =>
-  task.freedom === 'flip' && hasTwoSides(task.pieces[piece]!.part);
+export const canFlip = (play: RobotPlay, piece: number): boolean =>
+  freeOf(play, piece) === 'flip' && hasTwoSides(play.task.pieces[piece]!.part);
+/** The same belly without the pictures: what fits there now was only kept out by one of them. */
+export const plain = (play: RobotPlay): RobotPlay => ({
+  ...play,
+  task: { ...play.task, belly: { ...play.task.belly, sockets: [] } },
+});
 
 /**
  * Where a part goes when the child taps a square: so that it covers that square, as close as it can

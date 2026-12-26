@@ -2,7 +2,7 @@ import type { MessageKey } from '../../core/messages';
 import { stagesFrom } from '../../core/level-cards';
 import { scalesLevels } from './scales-cards';
 export { scalesLevels, TOTAL_STAGES } from './scales-cards';
-import { Dial, fewestWeights, sum, Unit } from './scales-math';
+import { Dial, eitherPan, fewestWeights, sum, Unit } from './scales-math';
 import { pick, randomInt, shuffle, type Random } from '../../core/random';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
 export { type Random } from '../../core/random';
@@ -55,6 +55,24 @@ export interface CompareTask {
   readonly labelled: boolean;
 }
 
+/**
+ * Three or four things nobody has weighed: the child puts two at a time on the pans until they know
+ * which is the heaviest (or lightest) of all.
+ */
+export interface OrderTask {
+  readonly kind: 'order';
+  readonly unit: 'kg';
+  readonly things: readonly (Load & { kind: 'item' })[];
+  readonly ask: 'heaviest' | 'lightest';
+}
+
+/** One of `item` weighs as much as `count` of `as`. */
+export interface TradeFact {
+  readonly item: ItemId;
+  readonly count: number;
+  readonly as: ItemId;
+}
+
 /** The child taps weights onto one pan until both sides weigh the same. */
 export interface BalanceTask {
   readonly kind: 'balance';
@@ -71,6 +89,12 @@ export interface BalanceTask {
   readonly item: ItemId;
   /** Both pans hold weights and the sum is written as an equation, 7 + □ = 4 + 5. */
   readonly equation: boolean;
+  /** Parts of a kilogram stand on the food (¾ kg) or on the weights (½ kg); the rest is grams. */
+  readonly parts?: 'food' | 'weights';
+  /** There are no weights, only honey jars: what each big thing weighs in smaller ones. */
+  readonly trade?: readonly TradeFact[];
+  /** Each weight is there once and may lie on either pan. */
+  readonly either?: boolean;
 }
 
 /** A mystery box (or a few of the same) sits on a pan: the child types what one weighs. */
@@ -91,6 +115,19 @@ export interface DialTask {
   readonly item: ItemId;
 }
 
+/**
+ * A measuring jug with marks up its side: the child reads how much is in it or, when there is a
+ * `target` line, how much still has to go in.
+ */
+export interface JugTask {
+  readonly kind: 'jug';
+  readonly unit: 'ml';
+  readonly dial: Dial;
+  readonly amount: number;
+  readonly target: number | null;
+  readonly item: ItemId;
+}
+
 /** Pour from the jugs to fill the pot up to the line. Amounts are in millilitres. */
 export interface PourTask {
   readonly kind: 'pour';
@@ -102,7 +139,14 @@ export interface PourTask {
   readonly item: ItemId;
 }
 
-export type Task = CompareTask | BalanceTask | MissingTask | DialTask | PourTask;
+export type Task =
+  | CompareTask
+  | OrderTask
+  | BalanceTask
+  | MissingTask
+  | DialTask
+  | JugTask
+  | PourTask;
 export type TaskKind = Task['kind'];
 
 export interface ScalesStage {
@@ -195,6 +239,25 @@ export function compareAnswer(task: CompareTask): Side | 'yes' | 'no' {
   return task.claim === heavier ? 'yes' : 'no';
 }
 
+/** Three things, then four; the feast hides the lightest in something big. */
+function orderTask(random: Random, index: number): OrderTask {
+  const count = index < 3 ? 3 : 4;
+  const ask = index === 0 || (index < LINES && index % 2 === 0) ? 'heaviest' : 'lightest';
+  for (;;) {
+    const things = shuffle(random, COMPARE_ITEMS).slice(0, count);
+    if (index === LINES && !(['pillow', 'rock'] as const).every((id) => has(things, id))) continue;
+    return { kind: 'order', unit: 'kg', things: things.map((one) => item(one.item, one.kg)), ask };
+  }
+}
+const has = (things: readonly { readonly item: ItemId }[], id: ItemId) =>
+  things.some((thing) => thing.item === id);
+
+/** Which of the things an order task wants, by index. */
+export function orderAnswer(task: OrderTask): number {
+  const amounts = task.things.map((thing) => thing.amount);
+  return amounts.indexOf((task.ask === 'heaviest' ? Math.max : Math.min)(...amounts));
+}
+
 // ---- Balancing with weights ---------------------------------------------------------------------
 
 const KG_ITEMS: readonly ItemId[] = ['pumpkin', 'melon', 'potatoes', 'cheese', 'flour', 'cabbage'];
@@ -251,6 +314,107 @@ function gramTask(random: Random, index: number): BalanceTask {
         ? 1000
         : randomInt(random, 2, 9) * 100;
   return itemBalance('g', GRAMS, need, pick(random, GRAM_ITEMS));
+}
+
+const QUARTERS = [1000, 500, 250] as const;
+
+/** ¾ kg with weights in grams; then the food says 1250 g and the weights say ¼, ½ and 1 kg. */
+function partsTask(random: Random, index: number): BalanceTask {
+  const [from, to] =
+    index === LINES ? [13, 15] : index < 2 ? [1, 6] : index < 4 ? [5, 11] : [2, 11];
+  let quarters = randomInt(random, from, to);
+  while (quarters % 4 === 0) quarters = randomInt(random, from, to);
+  return {
+    ...itemBalance('g', QUARTERS, quarters * 250, pick(random, GRAM_ITEMS)),
+    parts: index === 4 || index === 5 ? 'weights' : 'food',
+  };
+}
+
+const BIG_THINGS: readonly ItemId[] = ['pumpkin', 'potatoes', 'flour'];
+const MIDDLE_THINGS: readonly ItemId[] = ['melon', 'cheese', 'cabbage'];
+const SMALL_THINGS: readonly ItemId[] = ['honey', 'butter', 'salt'];
+
+/**
+ * One pumpkin weighs three honey jars, so how many jars level two pumpkins? Later some jars already
+ * stand beside them, and in the end the pumpkin is told in melons and the melon in jars.
+ */
+function tradeTask(random: Random, index: number): BalanceTask {
+  const [big, middle, small] = [BIG_THINGS, MIDDLE_THINGS, SMALL_THINGS].map((things) =>
+    pick(random, things),
+  );
+  let trade: TradeFact[];
+  let pan: Load[];
+  if (index >= 4) {
+    const a = randomInt(random, 2, 3);
+    const b = randomInt(random, 2, a === 2 ? 4 : 3);
+    trade = [
+      { item: big, count: a, as: middle },
+      { item: middle, count: b, as: small },
+    ];
+    pan = [item(big, a * b), ...(index === LINES ? [item(middle, b)] : [])];
+  } else {
+    const bigs = randomInt(random, 2, 3);
+    const each = randomInt(random, 2, bigs === 2 ? 4 : 3);
+    trade = [{ item: big, count: each, as: small }];
+    const beside = index < 2 ? 0 : randomInt(random, 1, 2);
+    pan = [
+      ...Array.from({ length: bigs }, () => item(big, each)),
+      ...Array.from({ length: beside }, () => item(small, 1)),
+    ];
+  }
+  return {
+    kind: 'balance',
+    unit: 'thing',
+    left: pan,
+    right: [],
+    side: 'right',
+    sizes: [1],
+    need: sum(pan.map((load) => load.amount)),
+    item: big,
+    equation: false,
+    trade,
+  };
+}
+
+/** Bramble's few weights, one of each, for the level where they may lie on either pan. */
+const FEW_WEIGHTS: Readonly<Record<2 | 3 | 4, readonly (readonly number[])[]>> = {
+  2: [
+    [3, 1],
+    [5, 1],
+    [5, 2],
+    [10, 2],
+    [10, 1],
+    [9, 3],
+  ],
+  3: [
+    [9, 3, 1],
+    [10, 5, 2],
+    [10, 5, 1],
+    [10, 3, 1],
+  ],
+  4: [[27, 9, 3, 1]],
+};
+
+/** 2 kg = 3 kg − 1 kg: no pile on the empty pan alone can level it. */
+function eitherTask(random: Random, index: number): BalanceTask {
+  const count = index === LINES ? 4 : index < 2 ? 2 : 3;
+  const pieces = index === 2 || index === 3 ? 2 : count;
+  for (;;) {
+    const sizes = pick(random, FEW_WEIGHTS[count]);
+    const need = randomInt(random, 1, sum(sizes));
+    const way = eitherPan(need, sizes);
+    if (!way?.across.length || way.mine.length + way.across.length !== pieces) continue;
+    if (onOnePan(need, sizes)) continue;
+    const side = random() < 0.3 ? 'left' : 'right';
+    return { ...itemBalance('kg', sizes, need, pick(random, KG_ITEMS), side), either: true };
+  }
+}
+
+/** Whether some of these weights, each used once, make `need` on one pan alone. */
+export function onOnePan(need: number, sizes: readonly number[]): boolean {
+  if (!sizes.length) return need === 0;
+  const [first, ...rest] = sizes;
+  return onOnePan(need, rest) || onOnePan(need - first, rest);
 }
 
 /** 82 dag = 50 + 20 + 10 + 2: whole tens first, one line a whole kilogram, then any number. */
@@ -525,6 +689,35 @@ function millilitreTask(random: Random, index: number): PourTask {
   };
 }
 
+/** Easiest first: 100 ml marks numbered two ways, then 50 ml marks, then up to two litres. */
+const JUG_SCALES: readonly Dial[] = [
+  { max: 1000, step: 100, label: 200 },
+  { max: 1000, step: 100, label: 500 },
+  { max: 500, step: 50, label: 100 },
+  { max: 1000, step: 50, label: 250 },
+  { max: 2000, step: 100, label: 500 },
+];
+
+/** How much is in the jug; on every second line and the feast, how much is missing to the line. */
+function jugTask(random: Random, index: number): JugTask {
+  const dial = JUG_SCALES[index === LINES ? 4 : [0, 1, 0, 2, 1, 3][index]];
+  const missing = index === LINES || index === 2 || index === 4;
+  let amount = dialValue(random, dial);
+  let target: number | null = null;
+  if (missing) {
+    const top = dial.max / dial.step;
+    while (amount > dial.max - 2 * dial.step) amount = dialValue(random, dial);
+    target = randomInt(random, amount / dial.step + 2, top) * dial.step;
+  }
+  // Milk is as pale as the glass, so nobody would see how high it stands.
+  const liquid = pick(random, ['water', 'juice'] as const);
+  return { kind: 'jug', unit: 'ml', dial, amount, target, item: liquid };
+}
+
+/** What the child types for a jug: what is in it, or what is missing up to the line. */
+export const jugAnswer = (task: JugTask) =>
+  task.target === null ? task.amount : task.target - task.amount;
+
 // ---- The levels -----------------------------------------------------------------------------------
 
 const MIXED = [
@@ -537,6 +730,9 @@ const MIXED = [
   timesTask,
   litreTask,
   millilitreTask,
+  partsTask,
+  tradeTask,
+  jugTask,
 ];
 
 export const scalesStages = stagesFrom<ScalesStage>(scalesLevels, [
@@ -598,6 +794,11 @@ export const scalesStages = stagesFrom<ScalesStage>(scalesLevels, [
     masteryStars: 2,
     make: dekaRecipeTask,
   },
+  { stage: 16, masteryStars: 2, make: orderTask },
+  { stage: 17, masteryStars: 2, make: partsTask },
+  { stage: 18, masteryStars: 2, make: tradeTask },
+  { stage: 19, masteryStars: 2, make: jugTask },
+  { stage: 20, masteryStars: 2, make: eitherTask },
 ]);
 
 export function scalesStage(id: string | null | undefined): ScalesStage | undefined {
@@ -614,7 +815,19 @@ export function taskKey(task: Task): string {
   switch (task.kind) {
     case 'compare':
       return `c:${task.left.item}${task.left.amount}:${task.right.item}${task.right.amount}:${task.ask}`;
+    case 'order':
+      return `o:${task.ask}:${task.things
+        .map((thing) => thing.item)
+        .sort()
+        .join('+')}`;
+    case 'jug':
+      return `j:${task.dial.max}/${task.dial.step}:${task.amount}>${task.target ?? ''}`;
     case 'balance':
+      if (task.trade)
+        return `t:${task.left.map((l) => (l.kind === 'item' ? l.item + l.amount : '')).join('+')}`;
+      if (task.either) return `e:${task.need}:${task.sizes.join()}`;
+      if (task.parts) return `q:${task.parts}:${task.need}`;
+      return `b:${task.left.map((l) => l.amount).join('+')}=${task.right.map((l) => l.amount).join('+')}`;
     case 'missing':
       return `${task.kind[0]}:${task.left.map((l) => l.amount).join('+')}=${task.right.map((l) => l.amount).join('+')}`;
     case 'dial':
@@ -653,7 +866,23 @@ export function sameKind(a: Task, b: Task): boolean {
     case 'compare':
       return b.kind === 'compare' && a.ask === b.ask && a.labelled === b.labelled;
     case 'balance':
-      return b.kind === 'balance' && a.equation === b.equation;
+      return (
+        b.kind === 'balance' &&
+        a.equation === b.equation &&
+        a.parts === b.parts &&
+        a.trade?.length === b.trade?.length &&
+        a.either === b.either &&
+        (!a.either || a.sizes.length === b.sizes.length)
+      );
+    case 'order':
+      return b.kind === 'order' && a.ask === b.ask && a.things.length === b.things.length;
+    case 'jug':
+      return (
+        b.kind === 'jug' &&
+        (a.target === null) === (b.target === null) &&
+        a.dial.label === b.dial.label &&
+        a.dial.step === b.dial.step
+      );
     case 'missing': {
       const sacks = (task: Task) =>
         task.kind === 'missing' && [...task.left, ...task.right].some((l) => l.kind === 'sack');
@@ -714,7 +943,15 @@ export function sameSidesTask(
 
 /** The fewest pieces that make it level, for the fewest-weights bonus; 0 for typed answers. */
 export function fewestFor(task: Task): number {
+  if (task.kind === 'balance' && task.either) {
+    const way = eitherPan(task.need, task.sizes);
+    return way ? way.mine.length + way.across.length : 0;
+  }
+  // Honey jars come one by one, so there is nothing to save.
+  if (task.kind === 'balance' && task.trade) return 0;
   if (task.kind === 'balance') return fewestWeights(task.need, task.sizes)?.length ?? 0;
+  // Every weighing can rule out one thing.
+  if (task.kind === 'order') return task.things.length - 1;
   if (task.kind === 'pour') return fewestWeights(task.target, task.jugs)?.length ?? 0;
   return 0;
 }
@@ -724,8 +961,19 @@ export function solvable(task: Task): boolean {
   switch (task.kind) {
     case 'compare':
       return task.left.amount !== task.right.amount;
+    case 'order':
+      return new Set(task.things.map((thing) => thing.amount)).size === task.things.length;
+    case 'jug':
+      return (
+        task.amount > 0 &&
+        task.amount % task.dial.step === 0 &&
+        jugAnswer(task) > 0 &&
+        jugAnswer(task) % task.dial.step === 0 &&
+        (task.target ?? task.amount) <= task.dial.max
+      );
     case 'balance': {
-      const pieces = fewestWeights(task.need, task.sizes);
+      const way = task.either ? eitherPan(task.need, task.sizes) : null;
+      const pieces = way ? [...way.mine, ...way.across] : fewestWeights(task.need, task.sizes);
       const left = sum(task.left.map((l) => l.amount));
       const right = sum(task.right.map((l) => l.amount));
       const gap = task.side === 'left' ? right - left : left - right;
@@ -770,7 +1018,9 @@ export type ScalesPace = (typeof SCALES_PACES)[number]['id'];
 
 const PACE_SHARE: Record<TaskKind, number> = {
   compare: 0.5,
+  order: 1,
   dial: 0.8,
+  jug: 0.9,
   missing: 1,
   balance: 1,
   pour: 1,

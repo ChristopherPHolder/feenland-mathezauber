@@ -28,6 +28,14 @@ export const PART_COLORS: Readonly<Record<Part, string>> = {
   stairs: '#a9cf55',
 };
 
+/** A rusty part looks like no other. */
+export const RUST = { base: '#93431f', spot: '#e2853a', deep: '#6b2c12' } as const;
+/** The card under the picture on a square, and the line in the middle of the mirror robot. */
+export const PICTURE = '#fff3d6';
+/** How much of a square the longest side of a picture takes. */
+export const PICTURE_SIZE = 0.6;
+export const MIRROR = '#9fe3ff';
+
 /** What a robot does when it wakes up. */
 export type Act = 'sway' | 'hop' | 'spin' | 'fly' | 'nod';
 /** And what flies about while it does. */
@@ -151,6 +159,48 @@ export const ROBOTS: readonly RobotLook[] = [
     ['#a3cf4e', '#6b942a', '#d3f08c', '#ffd257'],
     'hop',
     'star',
+  ),
+  look(
+    'Knarr',
+    ['pot', 'spring', 'shoes'],
+    ['#c98563', '#8a4c2f', '#eab99c', '#7fdde0'],
+    'nod',
+    'note',
+  ),
+  look(
+    'Otto',
+    ['cat', 'crown', 'wheels'],
+    ['#7fb2ff', '#3f6cc0', '#bdd6ff', '#ff9ac2'],
+    'sway',
+    'star',
+  ),
+  look(
+    'Dodo',
+    ['dome', 'spring', 'track'],
+    ['#f7a6d8', '#b9609a', '#ffd3ee', '#8fd968'],
+    'hop',
+    'bubble',
+  ),
+  look(
+    'Plock',
+    ['screen', 'funnel', 'spring'],
+    ['#8fd3b6', '#4a8f73', '#c5f0de', '#ff7d5c'],
+    'spin',
+    'star',
+  ),
+  look(
+    'Momo',
+    ['pot', 'propeller', 'wheels'],
+    ['#ffd98a', '#c79632', '#fff0c4', '#b69aff'],
+    'fly',
+    'drop',
+  ),
+  look(
+    'Titan',
+    ['screen', 'crown', 'track'],
+    ['#8d95b8', '#565d80', '#c3c9e2', '#ff8a5c'],
+    'nod',
+    'puff',
   ),
 ];
 /** Robots count from 1, like the levels. */

@@ -40,4 +40,4 @@ Zwei andere Fehler sind genauso häufig:
 
 ## Spiel: Der Uhrenturm
 
-Im [Uhrenturm](play:/adventure/clock-1) lebt ein ganzes Dorf nach der Uhr. Dein Kind stellt die Zeiger und läutet die Glocke, und schon öffnet die Bäckerei oder das Feuerwerk beginnt. Sechzehn Level gehen von vollen Stunden bis zur Minute, zu 15 Uhr und 19 Uhr und zu Fragen wie „Wie lange dauert es noch?“.
+Im [Uhrenturm](play:/adventure/clock-1) lebt ein ganzes Dorf nach der Uhr. Dein Kind stellt die Zeiger und läutet die Glocke, und schon öffnet die Bäckerei oder das Feuerwerk beginnt. Zwanzig Level gehen von vollen Stunden bis zur Minute, zu 15 Uhr und 19 Uhr und zu Fragen wie „Wie lange dauert es noch?“.

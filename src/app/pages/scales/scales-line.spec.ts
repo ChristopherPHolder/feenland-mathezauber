@@ -1,17 +1,29 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { BalanceTask, CompareTask, DialTask, MissingTask, PourTask } from './scales-levels';
+import type {
+  BalanceTask,
+  CompareTask,
+  DialTask,
+  JugTask,
+  MissingTask,
+  OrderTask,
+  PourTask,
+} from './scales-levels';
 import {
   addWeight,
   answerCompare,
   canPour,
   checkPour,
+  chooseThing,
   difference,
   emptyPot,
+  layWeight,
   lineTilt,
+  pieces,
   pour,
   removeWeight,
   startLine,
   submitEntry,
+  togglePan,
   typeDigit,
   usedFewest,
   weigh,
@@ -236,5 +248,93 @@ describe('heavier or lighter', () => {
     line = answerCompare(line, 'right');
     expect(line.done).toBe(true);
     expect(lineTilt(line)).toBeLessThan(0);
+  });
+});
+
+describe('weights on both pans', () => {
+  const task: BalanceTask = {
+    kind: 'balance',
+    unit: 'kg',
+    left: [{ kind: 'item', item: 'cheese', amount: 2 }],
+    right: [],
+    side: 'right',
+    sizes: [3, 1],
+    need: 2,
+    item: 'cheese',
+    equation: false,
+    either: true,
+  };
+
+  it('levels 2 kg with 3 kg across from it and 1 kg beside it', () => {
+    let line = weigh(layWeight(startLine(task), 3, 'right'));
+    expect(line.verdict).toBe('rightDown');
+    line = weigh(layWeight(line, 1, 'left'));
+    expect(line).toMatchObject({ done: true, placed: [3], across: [1], slips: 1 });
+    expect(usedFewest(line)).toBe(true);
+  });
+
+  it('has each weight only once: it moves over, or comes off again', () => {
+    const line = layWeight(layWeight(startLine(task), 1, 'left'), 1, 'right');
+    expect(line).toMatchObject({ placed: [1], across: [] });
+    expect(pieces(layWeight(line, 1, 'right'))).toBe(0);
+    expect(layWeight(line, 5, 'left')).toBe(line);
+  });
+});
+
+describe('finding the heaviest', () => {
+  const task: OrderTask = {
+    kind: 'order',
+    unit: 'kg',
+    things: [
+      { kind: 'item', item: 'pillow', amount: 1 },
+      { kind: 'item', item: 'rock', amount: 7 },
+      { kind: 'item', item: 'honey', amount: 2 },
+    ],
+    ask: 'heaviest',
+  };
+
+  it('tips to the heavier one, and takes no third thing', () => {
+    const line = togglePan(togglePan(startLine(task), 0), 1);
+    expect(lineTilt(line)).toBeLessThan(0);
+    expect(togglePan(line, 2)).toBe(line);
+  });
+
+  it('counts each pair once and answers only after enough weighings', () => {
+    let line = togglePan(togglePan(startLine(task), 0), 1);
+    expect(chooseThing(line, 1)).toBe(line);
+    // The same two again teach nothing new.
+    line = togglePan(togglePan(line, 0), 0);
+    expect(line.weighings).toHaveLength(1);
+    line = togglePan(togglePan(line, 0), 2);
+    expect(chooseThing(line, 2)).toMatchObject({ slips: 1, verdict: 'wrongPick', done: false });
+    const done = chooseThing(line, 1);
+    expect(done.done).toBe(true);
+    expect(usedFewest(done)).toBe(true);
+  });
+});
+
+describe('the measuring jug', () => {
+  const jug: JugTask = {
+    kind: 'jug',
+    unit: 'ml',
+    dial: { max: 1000, step: 100, label: 200 },
+    amount: 300,
+    target: 700,
+    item: 'water',
+  };
+  const answer = (task: JugTask, value: number) =>
+    submitEntry([...String(value)].reduce((s, d) => typeDigit(s, Number(d)), startLine(task)));
+
+  it('wants what is missing up to the line, and spots the water or the line typed instead', () => {
+    expect(answer(jug, 400).done).toBe(true);
+    expect(answer(jug, 300).mistake).toBe('wholeJug');
+    expect(answer(jug, 700).mistake).toBe('wholeJug');
+    expect(answer(jug, 4).mistake).toBe('eachMark');
+    expect(answer(jug, 500).mistake).toBe('nearMark');
+  });
+
+  it('is only read when there is no line', () => {
+    expect(answer({ ...jug, target: null }, 300).done).toBe(true);
+    expect(answer({ ...jug, target: null }, 400).mistake).toBe('nearMark');
   });
 });

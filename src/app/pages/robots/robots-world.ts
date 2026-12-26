@@ -61,7 +61,8 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
   private readonly fx = new ParticleSystem({ capacity: 220 });
   /** Everything round the middle of the belly, one unit a square. */
   private readonly stand = new Group();
-  private readonly actors: Actor[] = [];
+  /** By the number of the part; a part that never went in leaves its place empty. */
+  private readonly actors: (Actor | undefined)[] = [];
   private readonly parts = new Group();
   private readonly glass = new MeshBasicMaterial({
     color: '#dff6ff',
@@ -160,7 +161,7 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
     for (const old of [this.robot?.root, this.hole, this.lid]) old?.removeFromParent();
     const { belly } = frame;
     this.robot = new RobotModel(kit, frame.robot, belly.width, belly.height, at.head);
-    this.hole = makeHole(kit, belly.cells);
+    this.hole = makeHole(kit, belly);
     this.lid = makeLid(kit, belly.cells, this.robot.look, this.glass);
     const corner = [-belly.width / 2, belly.height / 2] as const;
     this.hole.position.set(...corner, 0);
@@ -212,14 +213,14 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
       this.bornAt = now;
       this.wokeAt = this.partyAt = this.hicAt = NEVER;
       this.hiccups.take(frame.hiccups);
-      for (const { mesh } of this.actors) mesh.removeFromParent();
+      for (const actor of this.actors) actor?.mesh.removeFromParent();
       this.actors.length = 0;
     }
     if (this.hiccups.take(frame.hiccups)) this.hicAt = now;
     for (const lying of frame.lying) {
       let actor = this.actors[lying.piece];
       if (!actor) {
-        const mesh = makePart(this.kit, lying.part);
+        const mesh = makePart(this.kit, lying.part, lying.rusty);
         actor = { part: lying.part, mesh, lying: null, putAt: NEVER, outAt: NEVER };
         this.actors[lying.piece] = actor;
         this.parts.add(mesh);
@@ -234,7 +235,7 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
       actor.lying = lying;
     }
     this.actors.forEach((actor, piece) => {
-      if (!actor.lying || frame.lying.some((one) => one.piece === piece)) return;
+      if (!actor?.lying || frame.lying.some((one) => one.piece === piece)) return;
       actor.lying = null;
       // The child takes it out: it is in the hand at once. A hiccup throws it.
       actor.outAt = this.hicAt === now ? now : NEVER;

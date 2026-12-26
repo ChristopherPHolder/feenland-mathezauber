@@ -4,12 +4,22 @@ import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
 import type { ItemId } from './scales-levels';
-import { formatAmount, formatNumber, tiltFor } from './scales-math';
+import { formatAmount, formatNumber, tiltFor, Unit } from './scales-math';
 import { scalesText, ScalesMessageKey } from './scales-messages';
 import { ScalesScene } from './scales-scene';
 
 /** Which film a level shows: the main thing its lines ask for. */
-export type DemoKind = 'balance' | 'compare' | 'dial' | 'pour' | 'missing';
+export type DemoKind =
+  | 'balance'
+  | 'compare'
+  | 'dial'
+  | 'pour'
+  | 'missing'
+  | 'order'
+  | 'parts'
+  | 'trade'
+  | 'jug'
+  | 'either';
 
 interface Step {
   readonly caption: ScalesMessageKey;
@@ -25,6 +35,49 @@ interface Step {
 export function demoSteps(kind: DemoKind, tens = false): readonly Step[] {
   const recipe = { caption: 'demoRecipe', ms: 1300, press: -1 } as const;
   switch (kind) {
+    case 'order':
+      return [
+        recipe,
+        { caption: 'demoFirstTwo', ms: 1100, press: 0 },
+        { caption: 'demoFirstTwo', ms: 1700, press: 1 },
+        { caption: 'demoNextOne', ms: 2400, press: 2 },
+        { caption: 'demoHeaviest', ms: 2400, press: 3 },
+      ];
+    case 'parts':
+      return [
+        recipe,
+        { caption: 'demoAdd', ms: 1200, press: 1 },
+        { caption: 'demoAdd', ms: 1200, press: 2 },
+        { caption: 'demoWeigh', ms: 1600, press: 3 },
+        { caption: 'demoLevel', ms: 2200, press: -1 },
+      ];
+    case 'trade':
+      return [
+        { caption: 'demoSame', ms: 2400, press: -1 },
+        { caption: 'demoTwice', ms: 2000, press: -1 },
+        { caption: 'demoTwice', ms: 900, press: 0 },
+        { caption: 'demoTwice', ms: 900, press: 0 },
+        { caption: 'demoWeigh', ms: 1600, press: 1 },
+        { caption: 'demoLevel', ms: 2200, press: -1 },
+      ];
+    case 'jug':
+      return [
+        recipe,
+        { caption: 'demoArrow', ms: 2400, press: -1 },
+        { caption: 'demoType', ms: 1000, press: 0 },
+        { caption: 'demoType', ms: 800, press: 1 },
+        { caption: 'demoType', ms: 800, press: 1 },
+        { caption: 'demoType', ms: 1300, press: 2 },
+        { caption: 'demoLevel', ms: 2200, press: -1 },
+      ];
+    case 'either':
+      return [
+        recipe,
+        { caption: 'demoTooHeavy', ms: 2200, press: 1 },
+        { caption: 'demoBeside', ms: 2200, press: 0 },
+        { caption: 'demoWeigh', ms: 1600, press: 2 },
+        { caption: 'demoLevel', ms: 2200, press: -1 },
+      ];
     case 'balance':
       return [
         recipe,
@@ -67,6 +120,20 @@ export function demoSteps(kind: DemoKind, tens = false): readonly Step[] {
       ];
   }
 }
+
+/** What a screen reader hears instead of the film. */
+const SUMMARIES: Readonly<Record<DemoKind, ScalesMessageKey>> = {
+  balance: 'demoSummaryBalance',
+  parts: 'demoSummaryBalance',
+  compare: 'demoSummaryCompare',
+  dial: 'demoSummaryDial',
+  pour: 'demoSummaryPour',
+  missing: 'demoSummaryMissing',
+  order: 'demoSummaryOrder',
+  trade: 'demoSummaryTrade',
+  jug: 'demoSummaryJug',
+  either: 'demoSummaryEither',
+};
 
 const BASE: ScalesFrame = {
   line: 0,
@@ -170,19 +237,10 @@ export class ScalesDemo {
   );
   protected readonly pressed = computed(() => this.steps()[this.step()].press);
   protected readonly summary = computed<ScalesMessageKey>(() => {
-    const kind = this.kind();
-    return kind === 'balance'
-      ? 'demoSummaryBalance'
-      : kind === 'compare'
-        ? 'demoSummaryCompare'
-        : kind === 'dial'
-          ? 'demoSummaryDial'
-          : kind === 'pour'
-            ? 'demoSummaryPour'
-            : 'demoSummaryMissing';
+    return SUMMARIES[this.kind()];
   });
 
-  private amount(value: number, unit: 'kg' | 'dag' | 'l') {
+  private amount(value: number, unit: Unit) {
     return formatAmount(value, unit, this.i.locale());
   }
   /** The film's weights: 5, 2 and 1 kg, or 50, 20 and 10 dag. */
@@ -211,6 +269,37 @@ export class ScalesDemo {
           { text: this.amount(1000, 'l'), go: false },
           { text: this.amount(500, 'l'), go: false },
           { text: this.t('donePouring'), go: true },
+        ];
+      case 'order':
+        return [
+          { text: this.t('honey'), go: false },
+          { text: this.t('rock'), go: false },
+          { text: this.t('melon'), go: false },
+          { text: `★ ${this.t('rock')}`, go: true },
+        ];
+      case 'parts':
+        return [
+          { text: this.amount(1000, 'g'), go: false },
+          { text: this.amount(500, 'g'), go: false },
+          { text: this.amount(250, 'g'), go: false },
+          { text: this.t('weigh'), go: true },
+        ];
+      case 'trade':
+        return [
+          { text: `+1 ${this.t('honey')}`, go: false },
+          { text: this.t('weigh'), go: true },
+        ];
+      case 'jug':
+        return [
+          { text: '3', go: false },
+          { text: '0', go: false },
+          { text: this.t('check'), go: true },
+        ];
+      case 'either':
+        return [
+          { text: `← ${kg(1)}`, go: false },
+          { text: `${kg(3)} →`, go: false },
+          { text: this.t('weigh'), go: true },
         ];
       default:
         return [
@@ -249,7 +338,70 @@ export class ScalesDemo {
       label,
       added: false,
     });
+    const small = (id: ItemId, added = false): PanThing => ({ ...item(id), size: 0.85, added });
     switch (this.kind()) {
+      case 'order':
+        return {
+          ...BASE,
+          ...cooked,
+          left: step < 1 ? [] : [item(step < 3 ? 'honey' : 'melon')],
+          right: step < 2 ? [] : [item('rock')],
+          tilt: step < 1 ? 0 : step === 1 ? tiltFor(2, 6) : tiltFor(step === 2 ? -5 : -3, 6),
+        };
+      case 'parts': {
+        const grams = (amount: number): PanThing => ({
+          ...weight(amount / 200),
+          label: this.amount(amount, 'g'),
+        });
+        return {
+          ...BASE,
+          ...cooked,
+          left: [item('nuts', this.amount(750, 'part'))],
+          right: step === 0 ? [] : step === 1 ? [grams(500)] : [grams(500), grams(250)],
+          held: step === 1 || step === 2,
+          tilt: step === 0 ? tiltFor(6, 6) : 0,
+        };
+      }
+      case 'trade': {
+        const jars = step < 2 ? 2 : step === 2 ? 3 : 4;
+        return {
+          ...BASE,
+          ...cooked,
+          left: Array.from({ length: step ? 2 : 1 }, () => small('pumpkin')),
+          right: Array.from({ length: jars }, (_, index) => small('honey', index > 1)),
+          held: step === 2 || step === 3,
+          tilt: step === 1 ? tiltFor(2, 4) : 0,
+        };
+      }
+      case 'jug':
+        return {
+          ...BASE,
+          ...cooked,
+          mode: 'jug',
+          pot: {
+            capacity: 1000,
+            target: null,
+            filled: step === 0 ? 0 : 300,
+            line: '',
+            item: 'water',
+            jugs: [],
+            marks: {
+              dial: { max: 1000, step: 100, label: 200 },
+              labels: [0, 200, 400, 600, 800, 1000].map((n) => formatNumber(n, this.i.locale())),
+              unit: 'ml',
+            },
+            lastJug: 0,
+          },
+        };
+      case 'either':
+        return {
+          ...BASE,
+          ...cooked,
+          left: [item('cheese', this.kilos(2)), ...(step > 1 ? [weight(1)] : [])],
+          right: step > 0 ? [weight(3)] : [],
+          held: step === 2,
+          tilt: step === 0 ? tiltFor(2, 6) : step === 1 ? tiltFor(-1, 6) : 0,
+        };
       case 'balance': {
         const added = step === 0 ? [] : step === 1 ? [weight(5)] : [weight(5), weight(1)];
         const fill = this.deka() === 'fill';
@@ -298,6 +450,7 @@ export class ScalesDemo {
             line: this.amount(1500, 'l'),
             item: 'water',
             jugs: [1000, 500].map((amount) => ({ amount, label: this.amount(amount, 'l') })),
+            marks: null,
             lastJug: step === 1 ? 1000 : 500,
           },
         };

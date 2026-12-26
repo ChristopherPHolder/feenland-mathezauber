@@ -5,6 +5,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { makeHole, makePart, RobotModel } from './robots-models';
 import { cellsOf } from './robots-parts';
+import { bellyOf } from './robots-solver';
 
 const DEG = Math.PI / 180;
 /** The loader's "Loading…" pill sits about this many pixels under the centre line. */
@@ -41,7 +42,7 @@ export class RobotsLoaderWorld extends Stage implements StateWorld<null> {
     sun.position.set(-4, 8, 9);
     sun.intensity = 2;
     fill.intensity = 0.9;
-    const hole = makeHole(this.kit, cellsOf('##/##'));
+    const hole = makeHole(this.kit, bellyOf(cellsOf('##/##')));
     hole.position.set(-1, 1, 0);
     body.add(robot.root, hole, part);
     scene.add(new HemisphereLight('#fff6e4', '#5a4a80', 1.5), body);

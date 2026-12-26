@@ -5,9 +5,19 @@ import { MotionPreference } from '../../core/motion';
 import { type DemoKind, demoOf, demoSteps, RobotsDemo } from './robots-demo';
 import { flip, isDone, put, type RobotPlay, startPlay, takeOut, turn } from './robots-game';
 import { robotsTranslations } from './robots-messages';
-import { robotsStages } from './robots-stages';
+import { robotsStage, robotsStages } from './robots-stages';
 
-const KINDS: readonly DemoKind[] = ['fit', 'turn', 'flip', 'spare'];
+const KINDS: readonly DemoKind[] = [
+  'fit',
+  'turn',
+  'flip',
+  'spare',
+  'rust',
+  'mirror',
+  'two',
+  'socket',
+  'mix',
+];
 const en = robotsTranslations.en;
 const movesFrom = (play: RobotPlay): RobotPlay[] =>
   play.task.pieces.flatMap((_, piece) => [
@@ -31,12 +41,19 @@ describe('the film of The Sleepy Robots', () => {
   });
 
   it('shows on every level how that level is played', () => {
-    const kinds = robotsStages.map(demoOf);
-    expect(kinds[0]).toBe('fit');
-    expect(kinds[3]).toBe('turn');
-    expect(kinds[6]).toBe('flip');
-    expect(kinds[11]).toBe('spare');
-    expect(new Set(kinds)).toEqual(new Set(KINDS));
+    const film = (stage: number) => demoOf(robotsStage(`robots-${stage}`)!);
+    expect([1, 4, 7, 12, 15, 16, 17, 18, 20].map(film)).toEqual([
+      'fit',
+      'turn',
+      'flip',
+      'spare',
+      'rust',
+      'mirror',
+      'two',
+      'socket',
+      'mix',
+    ]);
+    expect(new Set(robotsStages.map(demoOf))).toEqual(new Set(KINDS));
   });
 
   describe('on the page', () => {

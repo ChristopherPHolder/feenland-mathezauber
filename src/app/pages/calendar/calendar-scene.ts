@@ -1,8 +1,17 @@
 import { Component, computed, input } from '@angular/core';
 import { type Art, GAGS, thingArt, tiloArt, VISITOR_ART } from './calendar-art';
+import { seasonOf } from './calendar-dates';
 import type { CalendarFrame } from './calendar-frame';
 import { type Box, type SceneLayout, SIGN_SHARE, type Stand, WHEEL } from './calendar-layout';
-import { HEAD_COLORS, lookOf, MILD, toneOf, WEEKDAY_COLORS } from './calendar-look';
+import {
+  HEAD_COLORS,
+  lookOf,
+  MILD,
+  NO_HEAD,
+  SEASON_THINGS,
+  toneOf,
+  WEEKDAY_COLORS,
+} from './calendar-look';
 import { type Answer, meaningOf } from './calendar-tasks';
 
 interface Leaf {
@@ -131,6 +140,20 @@ const inside = ({ x, y, w, h }: Box, share = 0.86) => {
           <text class="sign" [attr.x]="sign.x" [attr.y]="sign.y" [attr.font-size]="sign.size">
             {{ sign.text }}
           </text>
+        }
+        @for (one of seasonal(); track $index) {
+          <g [attr.transform]="one.look">
+            @for (part of one.art; track $index) {
+              <path
+                class="art"
+                [attr.d]="part.d"
+                [attr.fill]="part.fill ?? 'none'"
+                [attr.fill-rule]="part.hole ? 'evenodd' : null"
+                [attr.stroke]="part.line"
+                [attr.stroke-width]="part.width"
+              />
+            }
+          </g>
         }
         @for (head of heads(); track $index) {
           <g>
@@ -365,15 +388,26 @@ export class CalendarScene {
       y: box.y + box.h * 0.54,
       size: fit(text, box.w * 0.9, box.h * 0.7),
     });
-    return [...(title ? [one(title, page)] : []), ...(foot ? [one(foot, next)] : [])];
+    return [...(title ? [one(title, page || '?')] : []), ...(foot ? [one(foot, next)] : [])];
+  });
+  /** A page without a name has the picture of its season on either side of the question mark. */
+  protected readonly seasonal = computed((): Placed[] => {
+    const { title } = this.layout();
+    const { month, signs } = this.frame();
+    if (!title || !month || signs.page) return [];
+    const art = thingArt(SEASON_THINGS[seasonOf(month)]);
+    return [-1, 1].map((side) => ({
+      art,
+      look: inside({ ...title, x: title.x + side * title.h * 1.6 }, 1),
+    }));
   });
   protected readonly heads = computed(() => {
     const { signs, open, tried } = this.frame();
-    const longest = Math.max(...signs.short.map((name) => name.length));
+    const longest = Math.max(2, ...signs.short.map((name) => name.length));
     return this.layout().heads.map((box, index) => ({
       box,
-      text: signs.short[index]!,
-      fill: HEAD_COLORS[index]!,
+      text: signs.short[index] || '?',
+      fill: signs.short[index] ? HEAD_COLORS[index]! : NO_HEAD,
       size: Math.min(fit('m'.repeat(longest), box.w * 0.94, box.h * 0.74), box.w * 0.42),
       open: open.includes(`w${index + 1}`),
       tried: tried.includes(`w${index + 1}`),

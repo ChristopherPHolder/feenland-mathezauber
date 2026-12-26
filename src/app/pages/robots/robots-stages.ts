@@ -1,6 +1,10 @@
 import { pick, type Random, randomInt, shuffle } from '../../core/random';
+import { robotsLevels } from './robots-cards';
 import {
+  type Cell,
   cellsOf,
+  extentOf,
+  flipped,
   type Freedom,
   hasTwoSides,
   type Part,
@@ -17,6 +21,8 @@ import {
   fullMask,
   optionsOf,
   type Piece,
+  type Placed,
+  type Socket,
 } from './robots-solver';
 
 export interface RobotRules {
@@ -28,6 +34,11 @@ export interface RobotRules {
   readonly spare: number;
   /** At most so many ways to fill it: fewer are harder. */
   readonly ways: number;
+  /** One belly, two side by side, or one whose two sides are alike. */
+  readonly bellies: 'one' | 'two' | 'mirror';
+  /** So many parts are rusty, and so many squares show the part that goes there. */
+  readonly rusty: number;
+  readonly sockets: number;
 }
 export interface RobotsStage {
   readonly stage: number;
@@ -37,10 +48,17 @@ const robot = (
   freedom: Freedom,
   parts: number,
   squares: readonly number[],
-  { spare = 0, ways = 12 }: { spare?: number; ways?: number } = {},
-): RobotRules => ({ freedom, parts, squares, spare, ways });
+  {
+    spare = 0,
+    ways = 12,
+    bellies = 'one',
+    rusty = 0,
+    sockets = 0,
+  }: Partial<Omit<RobotRules, 'freedom' | 'parts' | 'squares'>> = {},
+): RobotRules => ({ freedom, parts, squares, spare, ways, bellies, rusty, sockets });
 
-export const robotsStages: readonly RobotsStage[] = [
+/** The robots of every level, by the number in its id. */
+const RULES: readonly (readonly RobotRules[])[] = [
   // Fit the parts: they lie the right way round.
   [robot('still', 2, [6]), robot('still', 2, [7, 8]), robot('still', 3, [8, 9])],
   [robot('still', 3, [9, 10]), robot('still', 3, [10, 11]), robot('still', 3, [11, 12])],
@@ -71,7 +89,47 @@ export const robotsStages: readonly RobotsStage[] = [
     robot('flip', 4, [15, 16], { spare: 2, ways: 40 }),
     robot('flip', 5, [18, 19, 20], { spare: 2, ways: 90 }),
   ],
-].map((robots, index) => ({ stage: index + 1, robots }));
+  // 15: one or two parts are rusty and stay the way they lie.
+  [
+    robot('turn', 3, [10, 11], { rusty: 1 }),
+    robot('turn', 4, [13, 14], { rusty: 1 }),
+    robot('turn', 4, [15, 16], { rusty: 2 }),
+  ],
+  // 16: every part comes twice, once for each side of the mirror.
+  [
+    robot('flip', 4, [14], { bellies: 'mirror', ways: 40 }),
+    robot('flip', 4, [16], { bellies: 'mirror', ways: 40 }),
+    robot('flip', 6, [18, 20], { bellies: 'mirror', ways: Infinity }),
+  ],
+  // 17: two bellies, and the parts have to be shared out.
+  [
+    robot('turn', 3, [10, 11, 12], { bellies: 'two' }),
+    robot('turn', 4, [13, 14], { bellies: 'two', ways: 16 }),
+    robot('turn', 5, [16, 17, 18], { bellies: 'two', ways: 24 }),
+  ],
+  // 18: a picture on a square says who goes there.
+  [
+    robot('flip', 3, [10, 11], { sockets: 1, ways: 4 }),
+    robot('flip', 4, [14, 15], { sockets: 1, ways: 5 }),
+    robot('flip', 4, [15, 16], { sockets: 2, ways: 4 }),
+  ],
+  // 19: two bellies, and somebody is left over.
+  [
+    robot('flip', 3, [11, 12, 13], { bellies: 'two', spare: 1, ways: 16 }),
+    robot('flip', 4, [14, 15, 16], { bellies: 'two', spare: 1, ways: 24 }),
+    robot('flip', 4, [16, 17, 18], { bellies: 'two', spare: 2, ways: 40 }),
+  ],
+  // 20: the giant, with everything the workshop has.
+  [
+    robot('flip', 5, [19, 20], { spare: 1, rusty: 1, sockets: 1, ways: 20 }),
+    robot('flip', 7, [24, 25], { rusty: 1, sockets: 2, ways: 30 }),
+  ],
+];
+/** The levels in the order of their cards; `stage` is the number in the id. */
+export const robotsStages: readonly RobotsStage[] = robotsLevels.map(({ id }) => {
+  const stage = Number(id.split('-')[1]);
+  return { stage, robots: RULES[stage - 1]! };
+});
 export const robotsStage = (id: string | null | undefined): RobotsStage | undefined =>
   robotsStages.find(({ stage }) => id === `robots-${stage}`);
 
@@ -129,6 +187,63 @@ const EVEN = [
   '#####/#####/#####/#####/.###.',
   '#####/#.#.#/#####/#####/#####',
   '#####/#####/##.##/#####/#####',
+  '#####/#####/#####/#####/#####',
+];
+/** Two bellies in one robot, side by side or one above the other. */
+const TWO = [
+  '##.##/##.##/#...#',
+  '##.##/##.##/##..#',
+  '##.##/##.##/##.##',
+  '##.##/##.##/##.##/#....',
+  '#..##/##.##/##.##/#....',
+  '####/####/..../.###',
+  '###./###./..../####',
+  '##.##/##.##/##.##/#...#',
+  '##.##/##.##/##.##/##...',
+  '.##.#/.##.#/###.#/###.#',
+  '#####/.###./...../.###./.###.',
+  '#####/...../#####/.###.',
+  '#.###/#.###/#.###/#.###',
+  '##.##/##.##/##.##/##.##',
+  '#####/#####/...../.###./.###.',
+  '##.##/##.##/##.##/##.##/#....',
+  '####./####./...../#####/.####',
+  '##.##/##.##/##.##/##.##/#...#',
+  '##.##/##.##/##.##/##.##/##...',
+  '.###./#####/...../#####/#####',
+  // Crooked ones, where only turning a part over will do.
+  '##..#/##.##/#..#./#..#.',
+  '###./#.../..../####/.###',
+  '##.##/##.#./.#.#./.#.##',
+  '##.../###../...../#####/.##..',
+  '.#.##/.#.##/##.##/##..#',
+  '.####/.#.../...../###../#####',
+  '##.##/##.##/#..##/#...#/#...#',
+  '###../####./...../####./.####',
+  '.####/####./...../##.../#####',
+  '##.##/##.##/##..#/.#.##/.#.#.',
+  '####./####./...../.####/#####',
+];
+/**
+ * The left half of a robot whose right half is the same in the mirror. Most have another top than
+ * bottom, or a half turn would do instead of turning a part over.
+ */
+const HALVES = [
+  '##/##/##/.#',
+  '##/##/.#/##',
+  '.#/##/##/##',
+  '##/##/.#/.#/.#',
+  '.#/##/##/.#/.#',
+  '##/##/##/##',
+  '##/##/##/.#/.#',
+  '.#/##/.#/##/##',
+  '.#/##/##/##/.#',
+  '##/##/.#/##/.#',
+  '##/##/##/##/.#',
+  '.#/##/##/##/##',
+  '##/##/.#/##/##',
+  '##/##/##/.#/##',
+  '##/##/##/##/##',
 ];
 /** Crooked ones for the levels about turning over: a mirrored way to fill them would not do. */
 const CROOKED = [
@@ -168,6 +283,8 @@ const CROOKED = [
   '#####/#.###/#####/.####',
 ];
 const read = (drawn: string) => bellyOf(cellsOf(drawn));
+export const TWO_BELLIES: readonly Belly[] = TWO.map(read);
+export const HALF_BELLIES: readonly Belly[] = HALVES.map(read);
 export const BELLIES: readonly Belly[] = EVEN.map(read);
 export const CROOKED_BELLIES: readonly Belly[] = CROOKED.flatMap((drawn) => [
   read(drawn),
@@ -191,31 +308,35 @@ export interface RobotTask {
 
 const TRIES = 400;
 export function openRobot(
-  { squares, parts, freedom, spare, ways }: RobotRules,
+  { squares, parts, freedom, spare, ways, bellies, rusty, sockets }: RobotRules,
   number: number,
   random: Random = Math.random,
 ): RobotTask {
   const big = parts > 4;
-  const fitting = [
-    ...(freedom === 'flip' ? CROOKED_BELLIES : []),
-    ...(freedom !== 'flip' || big ? BELLIES : []),
-  ].filter(({ cells }) => squares.includes(cells.length));
+  const mirror = bellies === 'mirror';
+  const all = {
+    one: [
+      ...(freedom === 'flip' ? CROOKED_BELLIES : []),
+      ...(freedom !== 'flip' || big ? BELLIES : []),
+    ],
+    two: TWO_BELLIES,
+    mirror: HALF_BELLIES,
+  }[bellies];
+  const fitting = all.filter(({ cells }) => squares.includes(cells.length * (mirror ? 2 : 1)));
   for (let tries = 0; ; tries++) {
     if (tries > 20 * TRIES) throw new Error(`No robot for ${freedom} ${parts} ${String(squares)}`);
-    const belly = pick(random, fitting);
-    const cut = cutUp(belly, PARTS, parts, random);
-    if (!cut) continue;
+    const half = pick(random, fitting);
+    const some = cutUp(half, PARTS, mirror ? parts / 2 : parts, random);
+    if (!some) continue;
+    const cut = mirror ? [...some, ...some.map((one) => mirrored(one, half.width))] : some;
+    const [bare, stiff] = [mirror ? doubled(half) : half, rusts(cut, rusty, random)];
     // The easiest levels show every part the way it goes in; later they lie anyhow.
-    const own: readonly Piece[] = cut.map(({ part, pose }) => ({
-      part,
-      pose:
-        freedom === 'still'
-          ? pose
-          : {
-              turn: pose.turn + randomInt(random, 1, 3),
-              mirror: freedom === 'flip' ? random() < 0.5 : pose.mirror,
-            },
-    }));
+    const own: readonly Piece[] = cut.map(({ part, pose }, n) => {
+      if (stiff.includes(n)) return { part, pose, rusty: true };
+      if (freedom === 'still') return { part, pose };
+      const turn = pose.turn + randomInt(random, 1, 3);
+      return { part, pose: { turn, mirror: freedom === 'flip' ? random() < 0.5 : pose.mirror } };
+    });
     if (freedom !== 'still' && !needsWork(own, cut, freedom)) continue;
     const extra = shuffle(
       random,
@@ -228,19 +349,61 @@ export function openRobot(
       }));
     if (extra.length < spare) continue;
     const pieces = shuffle(random, [...own, ...extra]);
-    const full = fullMask(belly);
+    const full = fullMask(bare);
+    let belly = bare;
+    if (sockets) {
+      const count = (one: Belly) =>
+        fillings(optionsOf(one, pieces, freedom), full, { most: 80 }).length;
+      const clean = cut.filter((_, n) => !stiff.includes(n));
+      belly = { ...bare, sockets: socketsFor(clean, sockets, random) };
+      // The picture has to be worth looking at: without it there would be more ways to begin.
+      if (count(belly) * 2 > count(bare)) continue;
+    }
     // What the level is about has to be done at least once; the big ones are hard enough.
     const less = freedom === 'flip' ? 'turn' : 'still';
     if (
       freedom !== 'still' &&
-      !big &&
+      (!big || bellies === 'two') &&
       fillings(optionsOf(belly, own, less), full, { most: 1 }).length
     )
       continue;
-    const found = fillings(optionsOf(belly, pieces, freedom), full, { most: ways + 1 }).length;
+    // Where any number will do, one is enough: counting them all would take too long.
+    const most = ways === Infinity ? 1 : ways + 1;
+    const found = fillings(optionsOf(belly, pieces, freedom), full, { most }).length;
     if (!found || (found > ways && tries < TRIES)) continue;
     return { belly, pieces, freedom, spare, robot: number };
   }
+}
+/** Which of the parts are rusty: only those that could lie another way. */
+const rusts = (cut: readonly Piece[], count: number, random: Random): readonly number[] =>
+  count
+    ? shuffle(
+        random,
+        [...cut.keys()].filter((n) => cut[n]!.part !== 'battery'),
+      ).slice(0, count)
+    : [];
+/** Squares that show who lies there in the end. */
+const socketsFor = (cut: readonly Placed[], count: number, random: Random): readonly Socket[] =>
+  shuffle(random, cut)
+    .slice(0, count)
+    .map(({ part, pose, at }) => {
+      const [x, y] = pick(random, poseCells(part, pose));
+      return { part, cell: [x + at[0], y + at[1]] };
+    });
+/** The other side of a belly, `wide` squares away from the middle. */
+const across = ([x, y]: Cell, wide: number): Cell => [wide * 2 - 1 - x, y];
+export const doubled = ({ cells, width }: Belly): Belly => ({
+  ...bellyOf(
+    [...cells, ...cells.map((cell) => across(cell, width))].sort(
+      ([ax, ay], [bx, by]) => ay - by || ax - bx,
+    ),
+  ),
+  mirror: true,
+});
+/** A part as it lies on the other side of the mirror. */
+function mirrored({ part, pose, at }: Placed, wide: number): Placed {
+  const { width } = extentOf(poseCells(part, pose));
+  return { part, pose: flipped(pose), at: [wide * 2 - at[0] - width, at[1]] };
 }
 /** A spare part is about as big as the others, or it would be too easy to spot. */
 const fitsAlong = (part: Part, own: readonly Piece[]) =>

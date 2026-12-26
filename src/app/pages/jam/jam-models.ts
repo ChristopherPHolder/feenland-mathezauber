@@ -18,7 +18,7 @@ import { Stamps } from '../../shared/three/stamps';
 import type { Kit } from '../../shared/three/toy-kit';
 import { type Butterfly, inner, marksOf, wingLine } from './jam-butterflies';
 import { BRANCH, type Grid } from './jam-layout';
-import { BRANCH_WOOD, CELL, LEAF, leafLine, VEIN, veinsOf } from './jam-looks';
+import { BERRY_RED, BRANCH_WOOD, CELL, LADY, LEAF, leafLine, VEIN, veinsOf } from './jam-looks';
 
 const INK = '#1d1a33';
 /** The leaf hangs this high over the ground. */
@@ -210,6 +210,63 @@ const cocoonShape = (kit: Kit): BufferGeometry =>
     return h.root;
   }).geometry;
 
+/** The ladybird, looking up at the child: she is as wide as a cell. */
+export const makeLadybird = (kit: Kit): Mesh =>
+  kit.bake('ladybird', () => {
+    const h = new Heap(kit);
+    h.round(LADY, [0, 0.2, 0.04], [0.37, 0.29, 0.37]);
+    h.round(INK, [0, 0.2, 0.04], [0.022, 0.302, 0.375]);
+    for (const [x, z, r] of [
+      [0.17, -0.1, 0.075],
+      [0.2, 0.17, 0.07],
+      [0.09, 0.03, 0.05],
+    ] as const)
+      for (const side of [-1, 1]) {
+        const y = 0.2 + 0.29 * Math.sqrt(1 - (x / 0.37) ** 2 - (z / 0.37) ** 2);
+        h.ball(INK, [side * x, y - 0.008, z + 0.04], [r, 0.03, r], [z * 1.6, 0, side * -x * 2.2]);
+      }
+    // Her face is at the front, where the child sees it.
+    h.round(INK, [0, 0.19, 0.33], [0.2, 0.17, 0.14]);
+    for (const side of [-1, 1]) {
+      h.round('#ffffff', [side * 0.085, 0.27, 0.41], [0.07, 0.08, 0.05]);
+      h.ball(INK, [side * 0.08, 0.275, 0.455], [0.036, 0.045, 0.02]);
+      h.rod(INK, [side * 0.07, 0.32, 0.36], [side * 0.15, 0.48, 0.38], 0.014);
+      h.ball(INK, [side * 0.15, 0.49, 0.38], 0.034);
+      for (const z of [-0.14, 0.05, 0.22])
+        h.rod(INK, [side * 0.28, 0.1, z], [side * 0.45, 0.02, z + 0.04], 0.03);
+    }
+    return h.root;
+  });
+
+/** Rosa's strawberry, leaning back so that its point shows. */
+export const makeBerry = (kit: Kit): Mesh =>
+  kit.bake('strawberry', () => {
+    const h = new Heap(kit);
+    h.round(BERRY_RED, [0, 0.2, -0.06], [0.27, 0.2, 0.2]);
+    h.round(BERRY_RED, [0, 0.18, 0.1], [0.19, 0.16, 0.22]);
+    h.round(BERRY_RED, [0, 0.16, 0.24], [0.09, 0.09, 0.11]);
+    for (const [x, z] of [
+      [-0.13, -0.06],
+      [0, -0.08],
+      [0.13, -0.06],
+      [-0.07, 0.07],
+      [0.07, 0.07],
+      [0, 0.2],
+    ] as const)
+      h.speck('#ffe9a0', [x, 0.4 - Math.abs(x) * 0.42 - Math.max(0, z) * 0.55, z], 0.024);
+    for (let n = 0; n < 5; n++) {
+      const a = (n / 5) * Math.PI * 2 + 0.3;
+      h.round(
+        '#3f8a30',
+        [Math.cos(a) * 0.12, 0.36, -0.2 + Math.sin(a) * 0.08],
+        [0.12, 0.03, 0.05],
+        [0, -a, 0],
+      );
+    }
+    h.rod('#3f8a30', [0, 0.36, -0.2], [0.05, 0.5, -0.3], 0.025);
+    return h.root;
+  });
+
 export function makeSnail(kit: Kit): Mesh {
   return kit.bake('snail', () => {
     const h = new Heap(kit);
@@ -259,7 +316,7 @@ export class LeafStamps {
     this.shades = add(new Stamps(flat(), paint('#1f4a1c', 0.2), 90), 1);
     this.glows = add(new Stamps(flat(), paint('#fff27a', 0.8), 60), 2);
     this.bites = add(new Stamps(flat(), new MeshBasicMaterial({ color: '#2f7a48' }), 6));
-    this.balls = add(new Stamps(new SphereGeometry(1, 16, 12), kit.mat('#ffffff'), 90));
+    this.balls = add(new Stamps(new SphereGeometry(1, 16, 12), kit.mat('#ffffff'), 120));
     this.feet = add(new Stamps(new SphereGeometry(1, 7, 5), kit.mat('#fefefe'), 180));
     this.faces = add(new Stamps(faceShape(kit), kit.painted, 16));
     this.drops = add(

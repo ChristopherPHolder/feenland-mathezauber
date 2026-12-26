@@ -6,9 +6,10 @@
 
 /**
  * How an amount is measured. Litres are counted in millilitres, so `l` and `ml` add up. `dag` is
- * the dekagram Austrian kitchens and the school book weigh with: 100 of them are 1 kg.
+ * the dekagram Austrian kitchens and the school book weigh with: 100 of them are 1 kg. `part` counts
+ * in grams too but writes them as parts of a kilogram (¾ kg), and `thing` counts honey jars.
  */
-export type Unit = 'block' | 'kg' | 'dag' | 'g' | 'l' | 'ml';
+export type Unit = 'block' | 'kg' | 'dag' | 'g' | 'l' | 'ml' | 'part' | 'thing';
 
 /** The steepest the beam tips, in radians, when one pan rests on the stand. */
 export const MAX_TILT = 0.32;
@@ -72,6 +73,33 @@ export function fewestWeights(target: number, sizes: readonly number[]): number[
   const used: number[] = [];
   for (let amount = target; amount > 0; amount -= pick[amount]) used.push(pick[amount]);
   return used.sort((a, b) => b - a);
+}
+
+/** Weights on the child's own pan and across, beside the food. */
+export interface BothPans {
+  readonly mine: readonly number[];
+  readonly across: readonly number[];
+}
+
+/**
+ * The fewest weights that level `target` when each of `sizes` is there only once and may lie on
+ * either pan: 2 kg is 3 kg on the empty pan and 1 kg beside the food. Null when no way does.
+ */
+export function eitherPan(target: number, sizes: readonly number[]): BothPans | null {
+  let best: BothPans | null = null;
+  const count = (way: BothPans) => way.mine.length + way.across.length;
+  const lay = (index: number, left: number, way: BothPans) => {
+    if (index === sizes.length) {
+      if (!left && (!best || count(way) < count(best))) best = way;
+      return;
+    }
+    const size = sizes[index];
+    lay(index + 1, left, way);
+    lay(index + 1, left - size, { ...way, mine: [...way.mine, size] });
+    lay(index + 1, left + size, { ...way, across: [...way.across, size] });
+  };
+  lay(0, target, { mine: [], across: [] });
+  return best;
 }
 
 export const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
@@ -156,6 +184,10 @@ export function formatAmount(
       return amount > 0 && amount % 1000 === 0
         ? `${n(amount / 1000)}${NBSP}kg`
         : `${n(amount)}${NBSP}g`;
+    case 'part':
+      return `${partOfKilo(amount, n)}${NBSP}kg`;
+    case 'thing':
+      return `${n(amount)}${NBSP}×`;
     case 'l':
       return `${litres(amount, n)}${NBSP}l`;
     case 'ml':
@@ -172,6 +204,13 @@ export function formatAmount(
 function litres(ml: number, n: (value: number) => string): string {
   if (ml % 1000 === 500) return ml < 1000 ? '½' : `${n(Math.floor(ml / 1000))}½`;
   return n(ml / 1000);
+}
+
+/** Kilograms as a recipe writes them: ¼, ½ and ¾ kg, 1½ kg. */
+function partOfKilo(grams: number, n: (value: number) => string): string {
+  const part = { 250: '¼', 500: '½', 750: '¾' }[grams % 1000];
+  if (!part) return n(grams / 1000);
+  return grams < 1000 ? part : `${n(Math.floor(grams / 1000))}${part}`;
 }
 
 /** The unit word that sits after the answer box for the amounts a child types. */

@@ -330,7 +330,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^scales-(?:[1-9]|1[0-5])$/.test(segments[1].path)
+      /^scales-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -390,7 +390,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^bridge-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^bridge-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -520,7 +520,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^jam-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^jam-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -740,7 +740,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^robots-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^robots-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -750,7 +750,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^dig-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^dig-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -760,7 +760,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^calendar-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^calendar-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
