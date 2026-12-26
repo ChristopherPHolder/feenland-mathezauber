@@ -3,9 +3,11 @@ import {
   awake,
   type Board,
   flip,
+  mirrorsMove,
+  type Put,
   type Setting,
   settingOf,
-  type Tilt,
+  solve,
   type Trace,
   trace,
 } from './ray-optics';
@@ -17,7 +19,7 @@ export interface RayPlay extends Setting {
   readonly open: boolean;
   /** So often the light came in and somebody still slept (or the bat did not). */
   readonly misses: number;
-  /** The animals that were tapped and are not the one, when guessing. */
+  /** The animals (or windows) that were tapped and are not the one. */
   readonly wrong: readonly number[];
   /** How many pieces of the way have been shown to whoever asked. */
   readonly shown: number;
@@ -40,24 +42,33 @@ export const mirrorsLeft = ({ board, put }: RayPlay): number =>
 const seen = (play: RayPlay): RayPlay =>
   play.open && allAwake(play.board, lightOf(play)) ? { ...play, solved: true } : play;
 
+/** A tap on a mirror turns it, with all that are on the same chain; one on a rail slides on. */
 export function turnMirror(play: RayPlay, n: number): RayPlay {
-  if (play.solved || play.board.kind === 'guess' || !play.tilts[n]) return play;
-  return seen({
-    ...play,
-    shown: 0,
-    tilts: play.tilts.map((tilt, k) => (k === n ? flip(tilt) : tilt)),
-  });
+  const { board, tilts, slid } = play;
+  const mirror = board.mirrors[n];
+  if (play.solved || !mirror || !mirrorsMove(board)) return play;
+  const { twin, rail } = mirror;
+  if (rail && slid)
+    return seen({ ...play, shown: 0, slid: slid.map((at, k) => (k === n ? (at + 1) % rail.length : at)) }); // prettier-ignore
+  const turns = (k: number) =>
+    k === n || (twin !== undefined && board.mirrors[k]!.twin === twin && !board.mirrors[k]!.rail);
+  return seen({ ...play, shown: 0, tilts: tilts.map((tilt, k) => (turns(k) ? flip(tilt) : tilt)) });
 }
-const AFTER = new Map<Tilt | null, Tilt | null>([[null, '/'], ['/', '\\'], ['\\', null]]); // prettier-ignore
-/** A tap on a stand puts a mirror up, the next one turns it, and the third takes it away again. */
+const AFTER = new Map<Put, Put>([[null, '/'], ['/', '\\'], ['\\', null]]); // prettier-ignore
+const STONES = new Map<Put, Put>([[null, 'stone'], ['stone', null]]); // prettier-ignore
+/**
+ * A tap on a stand puts a mirror up, the next one turns it, and the third takes it away again.
+ * A stone is there or not.
+ */
 export function tapStand(play: RayPlay, n: number): RayPlay {
   const now = play.put[n];
   if (play.solved || now === undefined || (now === null && !mirrorsLeft(play))) return play;
-  return seen({ ...play, shown: 0, put: play.put.map((one, k) => (k === n ? AFTER.get(one)! : one)) }); // prettier-ignore
+  const after = play.board.kind === 'shade' ? STONES : AFTER;
+  return seen({ ...play, shown: 0, put: play.put.map((one, k) => (k === n ? after.get(one)! : one)) }); // prettier-ignore
 }
 /** Enough mirrors are up to let the light in. */
 export const canOpen = (play: RayPlay): boolean =>
-  !play.open && !play.solved && play.board.kind !== 'guess';
+  !play.open && !play.solved && play.board.kind !== 'guess' && play.board.kind !== 'gate';
 /** The shutter opens, and light shows whether it was thought out well. */
 export function openShutter(play: RayPlay): RayPlay {
   if (!canOpen(play)) return play;
@@ -72,17 +83,36 @@ export function guess(play: RayPlay, statue: number): RayPlay {
     ? { ...play, open: true, solved: true }
     : { ...play, misses: play.misses + 1, wrong: [...wrong, statue] };
 }
+/** This window, says the child, and it opens: the light shows where it goes from there. */
+export function openGate(play: RayPlay, n: number): RayPlay {
+  const { board, solved, wrong } = play;
+  if (solved || board.kind !== 'gate' || !board.suns[n] || wrong.includes(n)) return play;
+  const now = seen({ ...play, gate: n, open: true, shown: 0 });
+  return now.solved ? now : { ...now, misses: play.misses + 1, wrong: [...wrong, n] };
+}
 
+/**
+ * The way of the light that help shows, piece by piece. Where a window has to be found it begins at
+ * the other end: this is how light has to arrive.
+ */
+export function hintLegs(play: RayPlay): Trace['legs'] {
+  if (play.board.kind !== 'gate') return lightOf(play).legs;
+  const right = solve(play.board);
+  return right ? [...trace(play.board, right).legs].reverse() : [];
+}
 /** How far help may show the way of the light: when guessing never so far that nothing is left to think. */
 export function mostShown(play: RayPlay): number {
-  const legs = lightOf(play).legs.length;
-  return play.board.kind === 'guess' ? Math.max(1, Math.floor(legs / 2)) : legs;
+  const legs = hintLegs(play).length;
+  const { kind } = play.board;
+  return kind === 'guess' || kind === 'gate' ? Math.max(1, Math.floor(legs / 2)) : legs;
 }
-/** One more piece of the way that light would take now. */
+/** One more piece of the way that light would take now. A window that was the wrong one closes. */
 export const helpFor = (play: RayPlay): RayPlay =>
-  play.solved || play.open
-    ? { ...play, shown: Math.max(1, play.shown) }
-    : { ...play, shown: Math.min(play.shown + 1, mostShown(play)) };
+  play.board.kind === 'gate' && !play.solved
+    ? { ...play, open: false, gate: null, shown: Math.min(play.shown + 1, mostShown(play)) }
+    : play.solved || play.open
+      ? { ...play, shown: Math.max(1, play.shown) }
+      : { ...play, shown: Math.min(play.shown + 1, mostShown(play)) };
 
 // ---- Points, stars and the clock -------------------------------------------------------------------------
 
@@ -108,7 +138,7 @@ export const parseRayPace = (value: unknown): RayPace =>
   RAY_PACES.find(({ id }) => id === value)?.id ?? 'off';
 
 /** The seconds a hall needs at the normal pace: a look round, and then mirror after mirror. */
-const usual = ({ kind, mirrors, stands, hand, bats, crystals, glasses }: Board): number =>
-  10 + (mirrors.length + stands.length) * 3.5 + (kind === 'guess' ? 0 : 6) + hand * 6 + (bats.length + crystals.length + glasses.length) * 3; // prettier-ignore
+const usual = ({ kind, mirrors, stands, hand, bats, crystals, glasses, prisms = [], suns }: Board): number =>
+  10 + (mirrors.length + stands.length + prisms.length * 2) * 3.5 + (kind === 'guess' ? 0 : 6) + hand * 6 + (bats.length + crystals.length + glasses.length) * 3 + (kind === 'gate' ? suns.length * 3 : 0); // prettier-ignore
 export const hallSeconds = (pace: RayPace, board: Board): number =>
   Math.round((RAY_PACES.find(({ id }) => id === pace)!.share * usual(board)) / 5) * 5;

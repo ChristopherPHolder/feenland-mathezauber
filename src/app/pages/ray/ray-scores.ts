@@ -1,6 +1,7 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './ray-levels';
+import { isLevelOf } from '../../core/level-cards';
+import { rayLevels } from './ray-cards';
 
 const KEY = 'feenland.ray.v1';
 
@@ -9,7 +10,6 @@ export interface RayRecord {
   /** Most points per level. A level that is in here has woken its animal. */
   readonly best: Readonly<Record<string, number>>;
 }
-const LEVEL_IDS = Array.from({ length: TOTAL_STAGES }, (_, n) => `ray-${n + 1}`);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -20,7 +20,7 @@ export function parseRay(value: unknown): RayRecord {
     best: Object.fromEntries(
       Object.entries(isRecord(best) ? best : {}).filter(
         (entry): entry is [string, number] =>
-          LEVEL_IDS.includes(entry[0]) &&
+          isLevelOf(rayLevels, entry[0]) &&
           Number.isInteger(entry[1]) &&
           (entry[1] as number) >= 0 &&
           (entry[1] as number) < 1e6,
@@ -34,12 +34,11 @@ export function parseRay(value: unknown): RayRecord {
 export class RayScores {
   private readonly state = saved(KEY, parseRay);
   readonly best = computed(() => this.state().best);
-  /** The animals that have moved into the garden, by the number of their level. */
-  readonly found = computed(() => LEVEL_IDS.flatMap((id, n) => (id in this.best() ? [n + 1] : [])));
+  /** The levels whose animal is awake, in the order of the levels. */
+  readonly found = computed(() => rayLevels.map(({ id }) => id).filter((id) => id in this.best()));
   readonly saveFailed = this.state.saveFailed;
 
-  finish(position: number, score: number): { best: boolean; first: boolean } {
-    const levelId = LEVEL_IDS[position - 1]!;
+  finish(levelId: string, score: number): { best: boolean; first: boolean } {
     const { best } = this.state();
     const first = !(levelId in best);
     const better = first || best[levelId]! < score;

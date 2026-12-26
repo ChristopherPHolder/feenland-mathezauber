@@ -29,10 +29,11 @@ import { Kit } from '../../shared/three/toy-kit';
 import { animalBits, batBits, sunBits } from './ray-animals';
 import { BEAM } from './ray-beam';
 import { type RayFrame, SPEED } from './ray-frame';
-import { type Point, PITCH, rayLayout, type RayLayout } from './ray-layout';
-import { GLASS, LIGHT, LOOK } from './ray-look';
-import { type Cell, type Leg, STEP, type Tilt } from './ray-optics';
+import { gateCell, type Point, PITCH, rayLayout, type RayLayout } from './ray-layout';
+import { CHAINS, GLASS, LIGHT, LOOK } from './ray-look';
+import { type Cell, fanOf, type Leg, type Put, STEP, type Tilt } from './ray-optics';
 import {
+  buildCart,
   buildGate,
   buildHall,
   buildLantern,
@@ -41,9 +42,13 @@ import {
   buildPillar,
   buildPlace,
   buildPlant,
+  buildPlate,
   buildPlinth,
+  buildPrism,
+  buildRail,
   buildShutter,
   buildStand,
+  buildStone,
 } from './ray-props';
 
 import { reachOf, wallEdge } from './ray-shade';
@@ -66,6 +71,8 @@ const PLANTS = 6;
 /** Where the sun stands, and how high over the hall the wall hangs that nobody sees. */
 const SUN = [-7, 18, 6] as const;
 const OVER = 4;
+/** How a mirror on a stand leans; a stone always lies the same way. */
+const leanOf = (put: Put): Tilt | null => (put === 'stone' ? '/' : put);
 const angleOf = (tilt: Tilt): number => (tilt === '/' ? Math.PI / 4 : -Math.PI / 4);
 
 interface Turnable {
@@ -113,7 +120,8 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
   private stands: (Turnable & { readonly place: Mesh })[] = [];
   private animals: Sleeper[] = [];
   private bats: (Sleeper & { readonly dreams: readonly Mesh[] })[] = [];
-  private shutters: Mesh[] = [];
+  /** Every window: its shutter, the day behind it, and how far it is open. */
+  private shutters: { readonly mesh: Mesh; readonly day: Mesh; up: number }[] = [];
   /** The sun over every gate: asleep, shining, and as the moon. */
   private suns: { readonly group: Group; readonly looks: readonly Mesh[] }[] = [];
   private lanes: Beam[] = [];
@@ -182,7 +190,12 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
   // ---- The hall ------------------------------------------------------------------------------------
 
   /** Everything that stands in a hall: new for every hall and every size. */
-  private arrange(at: RayLayout, { board, number, tilts, put }: RayFrame, fresh: boolean) {
+  private arrange(
+    at: RayLayout,
+    { board, number, tilts, put, at: cells, gates }: RayFrame,
+    fresh: boolean,
+  ) {
+    // prettier-ignore
     const { width, height, kit, hall, things } = this;
     aimFarCamera(this.camera, { width, height, scale: at.unit, cx: width / 2, cy: height / 2 }, { pitch: PITCH, distance: DISTANCE }); // prettier-ignore
     const { left, right, top, bottom } = this.around;
@@ -218,7 +231,7 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
     hall.add(floor, things, this.beams, this.rings);
 
     this.suns = [];
-    this.shutters = board.suns.map((sun) => {
+    this.shutters = board.suns.map((sun, n) => {
       const [dx, dy] = STEP[sun.way];
       const way = this.turnWay(at, dx, dy);
       const gate = new Group();
@@ -235,7 +248,7 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
       day.rotation.y = Math.PI / 2;
       gate.add(day);
       gate.rotation.y = Math.atan2(-way[1], way[0]);
-      add(gate, { x: sun.x - dx * 0.77, y: sun.y - dy * 0.77 });
+      add(gate, gateCell(sun));
       const face = new Group();
       const looks = (['sleeps', 'shines', 'moon'] as const).map((look) => {
         const mesh = made(kit, `sun ${look}`, () => sunBits(look), true);
@@ -248,8 +261,49 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
       face.position.set(gate.position.x, near ? 0.3 : high + 0.4, gate.position.z + (near ? 0.34 : 0.12)); // prettier-ignore
       things.add(face);
       this.suns.push({ group: face, looks });
-      return shutter;
+      return { mesh: shutter, day, up: gates[n] ? 1 : 0 };
     });
+
+    /** Where something lies that goes from one cell to another, and how it is turned. */
+    const across = <T extends Object3D>(one: T, from: Cell, to: Cell): T => {
+      add(one, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 });
+      const [[ax, az], [bx, bz]] = [this.spot(from), this.spot(to)];
+      one.rotation.y = Math.atan2(-(bz - az), bx - ax);
+      return one;
+    };
+    for (const { rail } of board.mirrors) {
+      if (!rail) continue;
+      const long = rail.length - 1;
+      across(baked(`rail ${long}`, () => buildRail(kit, long)), rail[0]!, rail.at(-1)!); // prettier-ignore
+    }
+    CHAINS.forEach((color, twin) => {
+      const [a, b] = board.mirrors.filter((one) => one.twin === twin);
+      if (!a || !b) return;
+      const [[ax, az], [bx, bz]] = [this.spot(a), this.spot(b)];
+      const long = Math.hypot(bx - ax, bz - az);
+      const chain = across(new Group(), a, b);
+      const links = Math.round(long / 0.19);
+      for (let n = 1; n < links; n++) {
+        const link = kit.blob(kit.mat(color), 0.085, 0.045, n % 2 ? 0.05 : 0.075);
+        link.position.set((n / links - 0.5) * long, 0.04, 0);
+        link.receiveShadow = true;
+        chain.add(link);
+      }
+      for (const cell of [a, b]) add(baked(`plate ${color}`, () => buildPlate(kit, color)), cell); // prettier-ignore
+    });
+    for (const prism of board.prisms ?? []) {
+      const side = (
+        way: (typeof prism)['way'],
+        tint: Parameters<typeof buildPrism>[1][number]['tint'],
+        by = 1,
+      ) => {
+        // prettier-ignore
+        const [x, z] = this.turnWay(at, ...STEP[way]);
+        return { x: x * by, z: z * by, tint };
+      };
+      const sides = [...fanOf(prism).map(({ way, light }) => side(way, light)), side(prism.way, null, -1)]; // prettier-ignore
+      add(baked(`prism ${sides.map(({ x, z, tint }) => `${x}${z}${tint}`).join(' ')}`, () => buildPrism(kit, sides)), prism); // prettier-ignore
+    }
 
     const turnable = (cell: Cell, tilt: Tilt, half: boolean, there: number): Turnable => {
       const group = add(new Group(), cell);
@@ -266,12 +320,17 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
       return { group, head, angle: angleOf(tilt), there };
     };
     this.mirrors = board.mirrors.map((mirror, n) => {
-      const one = turnable(mirror, tilts[n]!, mirror.half, 1);
-      one.group.add(baked('stand', () => buildStand(kit)));
+      const one = turnable(cells[n]!, tilts[n]!, mirror.half, 1);
+      one.group.add(mirror.rail ? baked('cart', () => buildCart(kit)) : baked('stand', () => buildStand(kit))); // prettier-ignore
       return one;
     });
     this.stands = board.stands.map((cell, n) => {
-      const one = turnable(cell, put[n] ?? '/', false, put[n] ? 1 : 0);
+      const now = put[n] ?? null;
+      const one = turnable(cell, leanOf(now) ?? '/', false, now ? 1 : 0);
+      if (board.kind === 'shade') {
+        one.head.clear();
+        one.head.add(baked('stone', () => buildStone(kit)));
+      }
       const place = baked('place', () => buildPlace(kit));
       one.group.add(place);
       return { ...one, place };
@@ -475,15 +534,21 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
 
     // The shutter goes up, and only then the light comes in.
     this.opened = calm ? (open ? 1 : 0) : clamp01(this.opened + (open ? dt * 3.2 : -dt * 3.2));
-    this.shutters.forEach((shutter) => {
-      shutter.scale.y = 1 - this.opened * 0.9;
-      shutter.position.y = this.opened * 0.78;
-      shutter.visible = this.opened < 0.95;
+    this.shutters.forEach((one, n) => {
+      const on = !!frame.gates[n];
+      one.up = calm ? (on ? 1 : 0) : clamp01(one.up + (on ? dt * 3.2 : -dt * 3.2));
+      one.mesh.scale.y = 1 - one.up * 0.9;
+      one.mesh.position.y = one.up * 0.78;
+      one.mesh.visible = one.up < 0.95;
+      one.day.visible = one.up > 0.02;
     });
     this.suns.forEach(({ group, looks }, n) => {
-      const look = frame.moon ? 2 : this.opened < 0.5 ? 0 : 1;
+      const { up } = this.shutters[n]!;
+      const chosen = frame.board.kind === 'gate';
+      const look = up < 0.5 ? (frame.moon && !(chosen && open) ? 2 : 0) : frame.moon ? 2 : 1;
+      const out = chosen && !frame.gates[n] && frame.wrong.includes(n) ? 0.68 : 1;
       looks.forEach((mesh, k) => (mesh.visible = k === look));
-      group.scale.setScalar(1 + Math.sin(this.opened * Math.PI) * 0.35 + (look && !calm ? Math.sin(t * 3 + n) * 0.03 : 0)); // prettier-ignore
+      group.scale.setScalar(out * (1 + Math.sin(up * Math.PI) * 0.35 + (look && !calm ? Math.sin(t * 3 + n) * 0.03 : 0))); // prettier-ignore
       group.rotation.z = calm ? 0 : Math.sin(t * (look ? 1.6 : 0.8) + n) * (look ? 0.12 : 0.05);
     });
     const shows = legs.length > 0 && (this.opened > 0.6 || !open);
@@ -506,9 +571,15 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
       one.head.rotation.y = one.angle;
       one.head.position.y = glad && !calm ? Math.abs(Math.sin(t * 5 + one.group.position.x)) * 0.04 : 0; // prettier-ignore
     };
-    this.mirrors.forEach((one, n) => settle(one, frame.tilts[n] ?? '/'));
+    this.mirrors.forEach((one, n) => {
+      settle(one, frame.tilts[n] ?? '/');
+      // On its rail a mirror rolls to its next place.
+      const [x, z] = this.spot(frame.at[n]!);
+      one.group.position.x = move(one.group.position.x, x, 11);
+      one.group.position.z = move(one.group.position.z, z, 11);
+    });
     this.stands.forEach((one, n) => {
-      settle(one, frame.put[n] ?? null);
+      settle(one, leanOf(frame.put[n] ?? null));
       one.place.position.y = 0;
     });
 
@@ -567,18 +638,27 @@ export class RayWorld extends Stage implements StateWorld<RayState> {
     one.asleep.visible = one.lit < 0.4;
     one.awake.visible = !one.asleep.visible;
   }
-  private mark({ calls, board, wrong, lost }: RayFrame, t: number) {
+  private mark({ calls, board, wrong, lost, at }: RayFrame, t: number) {
     const { rings, kit, calm } = this;
-    const cells: readonly Cell[] = lost ? [lost] : calls === 'mirrors' ? [...board.mirrors, ...board.stands] : calls === 'statues' ? board.statues.filter((_, n) => !wrong.includes(n)) : []; // prettier-ignore
+    const cells: readonly Cell[] = lost ? [lost] : calls === 'mirrors' ? [...(board.kind === 'shade' ? [] : at), ...board.stands] : calls === 'statues' ? board.statues.filter((_, n) => !wrong.includes(n)) : []; // prettier-ignore
+    // The ring round a window faces the child, like the sun in it.
+    const faces = calls === 'gates' ? this.suns.filter((_, n) => !wrong.includes(n)) : [];
     const shape = kit.shape('ring', () => new RingGeometry(0.86, 1, 36).rotateX(-Math.PI / 2));
-    while (rings.children.length < cells.length) {
+    while (rings.children.length < cells.length + faces.length) {
       const ring = new Mesh(shape, this.ring);
       ring.renderOrder = 3;
       rings.add(ring);
     }
     rings.children.forEach((ring, n) => {
       const cell = cells[n];
-      ring.visible = !!cell;
+      const face = faces[n];
+      ring.visible = !!cell || !!face;
+      ring.rotation.x = face ? Math.PI / 2 - PITCH : 0;
+      if (face) {
+        const { x, y, z } = face.group.position;
+        ring.position.set(x, y + 0.08, z + 0.16);
+        ring.scale.setScalar(0.5 + (calm ? 0 : Math.sin(t * 4 + n * 0.5) * 0.03));
+      }
       if (!cell) return;
       const [x, z] = this.spot(cell);
       ring.position.set(x, 0.015, z);

@@ -422,3 +422,14 @@
     min-height: 44px;
   }
 }
+.hand .here.stone {
+  fill: #a7a79c;
+  stroke: #5f6058;
+}
+.hand .stone path {
+  stroke: inherit;
+  stroke-linejoin: round;
+}
+.hand .here.stone path + path {
+  stroke: #7fae4c;
+}

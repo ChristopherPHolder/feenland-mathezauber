@@ -2136,6 +2136,18 @@ export const curriculumDe: CurriculumMessages = {
   ray13Help: 'Farben, Kristalle und Glas zusammen.',
   ray14: 'Hüter des Lichts',
   ray14Help: 'Alles, was du über Licht schon weißt.',
+  ray15: 'Schatten für die Fledermaus',
+  ray15Help: 'Ein Stein im Licht macht Schatten.',
+  ray16: 'Zwei an einer Kette',
+  ray16Help: 'Dreh einen Spiegel, und der andere dreht sich mit.',
+  ray17: 'Spiegel auf Schienen',
+  ray17Help: 'Sie fahren, aber sie drehen sich nie.',
+  ray18: 'Welches Fenster?',
+  ray18Help: 'Geh vom Tier zurück zur Sonne.',
+  ray19: 'Der Regenbogenstein',
+  ray19Help: 'Er zerlegt das Sonnenlicht in Farben.',
+  ray20: 'Der Thronsaal',
+  ray20Help: 'Ketten, Schienen und Regenbogenlicht im größten Saal.',
 
   // Frisch gestrichen!: jede Straße genau einmal
   paintChapter: 'Frisch gestrichen!',

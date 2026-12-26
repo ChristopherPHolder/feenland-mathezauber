@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.position === position() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-ray-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -127,9 +127,9 @@
           <g [appBits]="wonAnimal()"></g>
         </svg>
         <p class="won-name">
-          {{ newOne() ? t('newOne', { name: name(position()) }) : name(position()) }}
+          {{ newOne() ? t('newOne', { name: name(number()) }) : name(number()) }}
         </p>
-        <p class="won-tells">{{ tells(position()) }}</p>
+        <p class="won-tells">{{ tells(number()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -280,11 +280,16 @@
         <div class="note" [class.missed]="play().open && play().misses > 0 && !play().solved">
           <p role="status">{{ note() }}</p>
           @if (hand(); as hand) {
-            <span class="hand" role="img" [attr.aria-label]="t('mirrorsLeft', { n: hand.left })">
+            <span class="hand" role="img" [attr.aria-label]="hand.label">
               @for (here of hand.all; track $index) {
-                <svg viewBox="0 0 26 26" [class.here]="here">
-                  <rect x="2" y="8.500" width="22" height="9" rx="3" />
-                  <path d="M6 13h14" />
+                <svg viewBox="0 0 26 26" [class.here]="here" [class.stone]="hand.stones">
+                  @if (hand.stones) {
+                    <path class="rock" d="M3 21q-1-9 5-13q6-4 11 1q5 5 4 12z" />
+                    <path d="M7 11q5-5 11 0" />
+                  } @else {
+                    <rect x="2" y="8.500" width="22" height="9" rx="3" />
+                    <path d="M6 13h14" />
+                  }
                 </svg>
               }
             </span>

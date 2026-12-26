@@ -70,7 +70,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows        | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
 | The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                         | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
 | Wet Paint!            | 3–4 towns of 4–13 streets                                                                            | 3–4 × 20–90 s ≈ 2–5 min (rules checked by `paint-stages.spec.ts`, seconds are an estimate)                                    |
-| The Sunbeam Palace    | 4–6 halls with 1–6 mirrors                                                                           | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
+| The Sunbeam Palace    | 4–6 halls with 1–6 mirrors, stones or windows                                                        | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
 | The Wandering Library | 4–9 books with 1–2 pushes each, or a match of 18–25 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
@@ -1156,24 +1156,30 @@ A game about codes (issue #907): one thing stands for another, always the same o
 
 With the optional torch the pool of light on the wall gets smaller and smaller, and the chameleon takes on the colour of the boards from its tail on. When time is up only its eye is left in the dark, and the key glows on. Only the bonus is gone.
 
-### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
+### The Sunbeam Palace: 20 levels (`pages/ray/ray-stages.ts`)
 
-| Level | Topic                       | What is new                                                     |
-| ----- | --------------------------- | --------------------------------------------------------------- |
-| 1     | Turn the mirrors            | The light is on, and every tap shows where it goes now          |
-| 2     | Turn the mirrors            | The shutter is closed: first think, then let the sun in         |
-| 3     | Where does the light go?    | One to three mirrors: which animal will wake up?                |
-| 4     | Turn the mirrors            | Three to five mirrors, some that nobody needs, and pillars      |
-| 5     | Turn the mirrors            | Crystals that the light has to pass on its way                  |
-| 6     | Turn the mirrors            | A bat that must not get any light                               |
-| 7     | Place the mirrors           | One or two mirrors in the hand, more places than mirrors        |
-| 8     | Where does the light go?    | Three to five mirrors to follow with the eyes                   |
-| 9     | Glass, colours and two suns | A pane sends light both ways, and two animals wait              |
-| 10    | Glass, colours and two suns | Red, blue and green glass, and animals that wait for one colour |
-| 11    | Glass, colours and two suns | Two sunbeams at once, which may cross                           |
-| 12    | Place the mirrors           | Three mirrors to put up, with crystals and bats                 |
-| 13    | Glass, colours and two suns | Panes and coloured glass together                               |
-| 14    | Place the mirrors           | A bit of everything                                             |
+| Level | Id     | Topic                       | What is new                                                                                                        |
+| ----- | ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1     | ray-1  | Turn the mirrors            | The light is on, and every tap shows where it goes now                                                             |
+| 2     | ray-2  | Turn the mirrors            | The shutter is closed: first think, then let the sun in                                                            |
+| 3     | ray-3  | Where does the light go?    | One to three mirrors: which animal will wake up?                                                                   |
+| 4     | ray-15 | Where does the light go?    | Shade for the bats: stones into the light, and the other animals still want theirs                                 |
+| 5     | ray-4  | Turn the mirrors            | Three to five mirrors, some that nobody needs, and pillars                                                         |
+| 6     | ray-5  | Turn the mirrors            | Crystals that the light has to pass on its way                                                                     |
+| 7     | ray-6  | Turn the mirrors            | A bat that must not get any light                                                                                  |
+| 8     | ray-16 | Turn the mirrors            | Two mirrors on a chain turn together                                                                               |
+| 9     | ray-7  | Place the mirrors           | One or two mirrors in the hand, more places than mirrors                                                           |
+| 10    | ray-17 | Place the mirrors           | Mirrors on rails slide to another place and never turn                                                             |
+| 11    | ray-8  | Where does the light go?    | Three to five mirrors to follow with the eyes                                                                      |
+| 12    | ray-18 | Where does the light go?    | Which window has to be opened? The way is thought backwards, from the animal                                       |
+| 13    | ray-9  | Glass, colours and two suns | A pane sends light both ways, and two animals wait                                                                 |
+| 14    | ray-10 | Glass, colours and two suns | Red, blue and green glass, and animals that wait for one colour                                                    |
+| 15    | ray-19 | Glass, colours and two suns | The rainbow stone takes sunlight apart: red, green and blue leave it at different sides                            |
+| 16    | ray-11 | Glass, colours and two suns | Two sunbeams at once, which may cross                                                                              |
+| 17    | ray-12 | Place the mirrors           | Three mirrors to put up, with crystals and bats                                                                    |
+| 18    | ray-13 | Glass, colours and two suns | Panes and coloured glass together                                                                                  |
+| 19    | ray-14 | Place the mirrors           | A bit of everything                                                                                                |
+| 20    | ray-20 | Place the mirrors           | The throne room: a window, chains with rails, stones for four bats, the rainbow stone, and a last hall with it all |
 
 A game about light (issue #881), after puzzles with a laser and mirrors that exist as board games ([Laser Maze](https://legacy.thinkfun.com/products/laser-maze/) and its [junior version](https://legacy.thinkfun.com/products/laser-maze-jr/)). The palace, the animals, the levels and all rules around them are our own. Light and mirrors belong to primary science in Germany as well: teaching boxes such as the one of the [University of Education in Heidelberg](https://www.ph-heidelberg.de/fileadmin/ms-didaktische-werkstaetten/DW-Sachunterricht/220223_Lernkiste_Licht_und_Schatten_final.pdf) let children find out that light goes straight on and that a mirror sends it elsewhere.
 
@@ -1182,7 +1188,11 @@ A game about light (issue #881), after puzzles with a laser and mirrors that exi
 - **It cannot be tried out by luck.** Of all the ways the mirrors can stand at most every third one is right in most halls, and often only a few in a hundred (`buildBoard` counts them all). Level 1 and the first hall with a pane have two mirrors only, so there it is every second one.
 - **Every mirror in the hand is needed**, and when guessing exactly one animal gets light (`ray-stages.spec.ts`).
 - **Colours have signs.** Red is a ball, blue a square on its tip, green a triangle, so nobody needs to tell red from green.
-- **No help shows the answer.** It shows the way that light takes now, piece by piece; when guessing at most half of it.
+- **Shade is the other half of light.** In `ray-15` the light is there already and the child takes some of it away: a stone in the right ring keeps a bat asleep, a stone in the wrong one leaves an animal in the dark. Later one stone has to do for two bats.
+- **Two things at once.** Mirrors on a chain (`ray-16`) always turn together, and a mirror on rails (`ray-17`) can be anywhere on them but never turns. Both show their link in the hall: a chain in one colour with a sign of its own, and the rails.
+- **Backwards works too.** In `ray-18` the animal and the mirrors are known and the window is not, so the quickest way to think starts at the animal. Exactly one window is right.
+- **The rainbow stone is made simpler.** A real prism bends the colours by a little and shows all of them. Ours has three sides for three colours, each marked with the sign of its colour, and takes light in at its clear side only.
+- **No help shows the answer.** It shows the way that light takes now, piece by piece; when guessing at most half of it. With the windows it shows the last piece of the way, with the stones the light on a bat.
 
 With the optional clock the sun goes down, and the shadow of the palace wall with its towers creeps over the hedges and through the hall. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
 

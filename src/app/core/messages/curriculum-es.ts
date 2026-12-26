@@ -2124,6 +2124,18 @@ export const curriculumEs: CurriculumMessages = {
   ray13Help: 'Colores, cristales y vidrio, todo junto.',
   ray14: 'Guardián de la luz',
   ray14Help: 'Todo lo que ya sabes de la luz.',
+  ray15: 'Sombra para el murciélago',
+  ray15Help: 'Una piedra en la luz da sombra.',
+  ray16: 'Dos en una cadena',
+  ray16Help: 'Gira un espejo, y el otro gira también.',
+  ray17: 'Espejos sobre raíles',
+  ray17Help: 'Se deslizan, pero nunca giran.',
+  ray18: '¿Qué ventana?',
+  ray18Help: 'Ve del animal hacia el sol.',
+  ray19: 'La piedra del arcoíris',
+  ray19Help: 'Separa la luz del sol en colores.',
+  ray20: 'La sala del trono',
+  ray20Help: 'Cadenas, raíles y luz de arcoíris en la sala más grande.',
 
   // ¡Recién pintado!: cada calle una sola vez
   paintChapter: '¡Recién pintado!',

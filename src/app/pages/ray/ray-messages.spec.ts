@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { TOTAL_STAGES } from './ray-levels';
+import { TOTAL_STAGES } from './ray-cards';
 import { type RayMessageKey, rayTranslations } from './ray-messages';
 import { ANIMAL_COUNT } from './ray-animals';
 

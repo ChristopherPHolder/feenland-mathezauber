@@ -9,6 +9,7 @@ import {
   lightOf,
   mirrorsLeft,
   mostShown,
+  openGate,
   openShutter,
   parseRayPace,
   startPlay,
@@ -16,7 +17,7 @@ import {
   tapStand,
   turnMirror,
 } from './ray-game';
-import type { Board } from './ray-optics';
+import { allAwake, type Board, fanOf, settings, trace } from './ray-optics';
 
 /** Light comes in at the bottom left; a mirror at (2, 2) sends it up to the animal, or down. */
 const HALL: Board = {
@@ -102,6 +103,71 @@ describe('saying who wakes up', () => {
     expect(guess(wrong, 0)).toMatchObject({ open: true, solved: true, misses: 1 });
     expect(turnMirror(wrong, 0)).toBe(wrong);
     expect(openShutter(wrong)).toBe(wrong);
+  });
+});
+
+describe('what is new in the later levels', () => {
+  it('turns two mirrors on one chain together', () => {
+    const [one] = HALL.mirrors;
+    const board: Board = { ...HALL, mirrors: [{ ...one!, twin: 0 }, { ...one!, y: 0, twin: 0 }, { ...one!, y: 1 }] }; // prettier-ignore
+    expect(turnMirror(startPlay(board), 1).tilts).toEqual(['/', '/', '\\']);
+    expect(turnMirror(startPlay(board), 2).tilts).toEqual(['\\', '\\', '/']);
+    // Two things to turn, so there are four ways to leave the hall.
+    expect([...settings(board)]).toHaveLength(4);
+  });
+
+  it('slides a mirror along its rail and never turns it', () => {
+    const rail = [1, 2, 3].map((x) => ({ x, y: 2 }));
+    const board: Board = { ...HALL, crystals: [], mirrors: [{ x: 1, y: 2, tilt: '/', half: false, rail }] }; // prettier-ignore
+    let play = startPlay(board);
+    expect(play.slid).toEqual([0]);
+    expect(openShutter(play).solved).toBe(false);
+    play = turnMirror(play, 0);
+    expect(play).toMatchObject({ slid: [1], tilts: ['/'] });
+    expect(frameOf(play, { number: 1 }).at).toEqual([{ x: 2, y: 2 }]);
+    expect(openShutter(play).solved).toBe(true);
+    expect(turnMirror(turnMirror(play, 0), 0).slid).toEqual([0]);
+    expect([...settings(board)]).toHaveLength(3);
+  });
+
+  it('puts a stone in the light, and takes it away again', () => {
+    const board: Board = { ...SET, kind: 'shade', crystals: [], suns: [{ x: 0, y: 2, way: 0 }, { x: 2, y: 0, way: 1 }], statues: [{ x: 2, y: 1, animal: 1, tint: null }], stands: [{ x: 1, y: 2 }, { x: 2, y: 0 }], bats: [{ x: 3, y: 2 }] }; // prettier-ignore
+    const bare = openShutter(startPlay(board));
+    expect(bare).toMatchObject({ solved: false, misses: 1 });
+    expect(frameOf(helpFor(bare), { number: 1 }).lost).toEqual({ x: 3, y: 2 });
+    const put = tapStand(startPlay(board), 0);
+    expect(put.put).toEqual(['stone', null]);
+    expect(mirrorsLeft(put)).toBe(0);
+    expect(tapStand(put, 1)).toBe(put);
+    expect(openShutter(put).solved).toBe(true);
+    expect(tapStand(put, 0).put).toEqual([null, null]);
+    expect(openShutter(tapStand(startPlay(board), 1)).solved).toBe(false);
+  });
+
+  it('opens one window at a time, and help comes from the animal', () => {
+    const board: Board = { ...HALL, kind: 'gate', mirrors: [{ x: 2, y: 2, tilt: '/', half: false }], suns: [{ x: 3, y: 1, way: 2 }, { x: 0, y: 2, way: 0 }] }; // prettier-ignore
+    const start = startPlay(board);
+    expect(canOpen(start)).toBe(false);
+    expect(lightOf(start).legs).toEqual([]);
+    const wrong = openGate(start, 0);
+    expect(wrong).toMatchObject({ gate: 0, open: true, misses: 1, wrong: [0], solved: false });
+    expect(openGate(wrong, 0)).toBe(wrong);
+    const helped = helpFor(wrong);
+    expect(helped).toMatchObject({ gate: null, open: false, shown: 1 });
+    expect(frameOf(helped, { number: 1 }).legs.map(({ meets }) => meets)).toEqual(['statue']);
+    expect(helpFor(helped).shown).toBe(1);
+    expect(openGate(helped, 1)).toMatchObject({ gate: 1, solved: true, misses: 1 });
+  });
+
+  it('takes sunlight apart at a prism, but only from its clear side', () => {
+    const prism = { x: 1, y: 1, way: 0, tints: ['red', 'green', 'blue'] } as const;
+    expect(fanOf(prism)).toEqual([{ way: 3, light: 'red' }, { way: 0, light: 'green' }, { way: 1, light: 'blue' }]); // prettier-ignore
+    const board: Board = { ...HALL, mirrors: [], crystals: [], prisms: [prism], suns: [{ x: 0, y: 1, way: 0 }], statues: [{ x: 1, y: 0, animal: 1, tint: 'red' }, { x: 1, y: 2, animal: 2, tint: 'blue' }] }; // prettier-ignore
+    const light = lightOf(startPlay(board));
+    expect(allAwake(board, light)).toBe(true);
+    expect(light.legs.map((leg) => leg.light)).toEqual(['sun', 'red', 'green', 'blue']);
+    const behind = trace({ ...board, suns: [{ x: 3, y: 1, way: 2 }] }, startPlay(board));
+    expect(behind.legs.map(({ meets }) => meets)).toEqual(['stone']);
   });
 });
 

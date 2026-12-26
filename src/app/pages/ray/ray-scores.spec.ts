@@ -8,12 +8,21 @@ describe('what The Sunbeam Palace keeps', () => {
   it('keeps the best round of every level, and its animal', () => {
     const scores = TestBed.inject(RayScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('ray-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('ray-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('ray-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('ray-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'ray-3': 140, 'ray-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.found()).toEqual(['ray-1', 'ray-3']);
+    // In the order of play, and no number but those there are.
+    scores.finish('ray-15', 10);
+    scores.finish('ray-4', 10);
+    expect(scores.found()).toEqual(['ray-1', 'ray-3', 'ray-15', 'ray-4']);
+  });
+
+  it('trusts all twenty levels', () => {
+    const best = Object.fromEntries(Array.from({ length: 20 }, (_, n) => [`ray-${n + 1}`, 10]));
+    expect(parseRay({ version: 1, best: { ...best, 'ray-21': 10 } }).best).toEqual(best);
   });
 
   it('reads only what it can trust', () => {

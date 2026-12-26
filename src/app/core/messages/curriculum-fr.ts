@@ -2169,6 +2169,18 @@ export const curriculumFr: CurriculumMessages = {
   ray13Help: 'Des couleurs, des cristaux et du verre ensemble.',
   ray14: 'Gardien de la lumière',
   ray14Help: 'Tout ce que tu sais déjà sur la lumière.',
+  ray15: 'De l’ombre pour la chauve-souris',
+  ray15Help: 'Une pierre dans la lumière fait de l’ombre.',
+  ray16: 'Deux sur une chaîne',
+  ray16Help: 'Tourne un miroir, et l’autre tourne aussi.',
+  ray17: 'Des miroirs sur des rails',
+  ray17Help: 'Ils glissent, mais ne tournent jamais.',
+  ray18: 'Quelle fenêtre ?',
+  ray18Help: 'Va de l’animal jusqu’au soleil.',
+  ray19: 'La pierre arc-en-ciel',
+  ray19Help: 'Elle sépare la lumière du soleil en couleurs.',
+  ray20: 'La salle du trône',
+  ray20Help: 'Des chaînes, des rails et un arc-en-ciel dans la plus grande salle.',
 
   // Peinture fraîche ! : chaque rue une seule fois
   paintChapter: 'Peinture fraîche !',

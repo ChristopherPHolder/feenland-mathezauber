@@ -1,4 +1,12 @@
-import type { Board, Cell } from './ray-optics';
+import {
+  type Board,
+  type Cell,
+  mirrorCells,
+  type Setting,
+  settingOf,
+  STEP,
+  type Sun,
+} from './ray-optics';
 
 /** How steeply the picture looks down into the palace. */
 export const PITCH = (57 * Math.PI) / 180;
@@ -26,6 +34,10 @@ export interface RayLayout {
 /** The walls round the hall, in cells: beside it, behind it (they stand up) and in front. */
 export const EDGE = { side: 0.62, back: 1.05, front: 0.74 } as const;
 
+/** Windows that are to be tapped need room for the sun over them. */
+const edgeOf = ({ kind }: Board) =>
+  kind === 'gate' ? { back: EDGE.back + 0.5, front: EDGE.front + 0.35 } : EDGE;
+
 export function rayLayout(
   w: number,
   h: number,
@@ -36,18 +48,15 @@ export function rayLayout(
   const height = h || 480;
   const top = timed ? 56 : 4;
   const free = height - top - 4;
+  const { back, front } = edgeOf(board);
   const size = (cols: number, rows: number) =>
-    Math.min(
-      width / (cols + EDGE.side * 2),
-      free / (rows * FLAT + EDGE.back + EDGE.front * FLAT),
-      140,
-    );
+    Math.min(width / (cols + EDGE.side * 2), free / (rows * FLAT + back + front * FLAT), 140);
   const turned = size(board.rows, board.cols) > size(board.cols, board.rows) * 1.02;
   const [cols, rows] = turned ? [board.rows, board.cols] : [board.cols, board.rows];
   const unit = size(cols, rows);
   const left = (width - unit * cols) / 2;
-  const tall = unit * (rows * FLAT + EDGE.back + EDGE.front * FLAT);
-  const first = top + (free - tall) / 2 + unit * EDGE.back;
+  const tall = unit * (rows * FLAT + back + front * FLAT);
+  const first = top + (free - tall) / 2 + unit * back;
   return {
     width,
     height,
@@ -63,18 +72,25 @@ export function rayLayout(
   };
 }
 
+/** Where the gate of a window is: in the wall, just outside its cell. */
+export const gateCell = ({ x, y, way }: Sun): Cell => {
+  const [dx, dy] = STEP[way];
+  return { x: x - dx * 0.77, y: y - dy * 0.77 };
+};
 export interface Target extends Cell {
-  readonly kind: 'mirror' | 'stand' | 'statue';
+  readonly kind: 'mirror' | 'stand' | 'statue' | 'gate';
   readonly n: number;
 }
-/** What a child can tap in this hall. */
-export const targetsOf = ({ kind, mirrors, stands, statues }: Board): readonly Target[] =>
-  kind === 'guess'
-    ? statues.map(({ x, y }, n) => ({ kind: 'statue', n, x, y }))
-    : [
-        ...mirrors.map(({ x, y }, n) => ({ kind: 'mirror', n, x, y }) as const),
-        ...stands.map(({ x, y }, n) => ({ kind: 'stand', n, x, y }) as const),
-      ];
+/** What a child can tap in this hall now. */
+export function targetsOf(board: Board, now: Setting = settingOf(board)): readonly Target[] {
+  const all = (kind: Target['kind'], cells: readonly Cell[]) =>
+    cells.map(({ x, y }, n): Target => ({ kind, n, x, y }));
+  const { kind, stands, statues, suns } = board;
+  if (kind === 'guess') return all('statue', statues);
+  if (kind === 'gate') return all('gate', suns.map(gateCell));
+  if (kind === 'shade') return all('stand', stands);
+  return [...all('mirror', mirrorCells(board, now)), ...all('stand', stands)];
+}
 /** Everything stands up: whoever taps the head of an animal means the animal. */
 const STANDS = 0.24;
 /** The one of these under a finger. */

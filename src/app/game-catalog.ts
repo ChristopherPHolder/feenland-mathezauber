@@ -93,7 +93,7 @@ import { cogLevels } from './pages/cogs/cog-levels';
 import { CogScores } from './pages/cogs/cog-scores';
 import { tubLevels } from './pages/tub/tub-levels';
 import { TubScores } from './pages/tub/tub-scores';
-import { rayLevels } from './pages/ray/ray-levels';
+import { rayLevels } from './pages/ray/ray-cards';
 import { RayScores } from './pages/ray/ray-scores';
 import { paintLevels } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';

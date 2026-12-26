@@ -1,6 +1,6 @@
 /**
  * How light goes through the palace: straight on, round the corner at a mirror, both ways at a
- * crystal pane, tinted by coloured glass, and never through stone.
+ * crystal pane, tinted by coloured glass, apart into colours at a prism, and never through stone.
  */
 export interface Cell {
   readonly x: number;
@@ -30,7 +30,24 @@ export interface Mirror extends Cell {
   readonly tilt: Tilt;
   /** A crystal pane: half of the light goes round the corner, the other half straight on. */
   readonly half: boolean;
+  /** Mirrors with the same number are joined by a chain: they turn together. */
+  readonly twin?: number;
+  /** It never turns, but slides along these places, one after the other; it starts on `(x, y)`. */
+  readonly rail?: readonly Cell[];
 }
+/** Sunlight that comes in at its clear side leaves by the other three, each in a colour of its own. */
+export interface Prism extends Cell {
+  /** Where light has to be going to get in. */
+  readonly way: Way;
+  /** The colours to the left of that, straight on, and to the right. */
+  readonly tints: readonly [Tint, Tint, Tint];
+}
+/** Where a prism sends its colours. */
+export const fanOf = ({
+  way,
+  tints,
+}: Prism): readonly { readonly way: Way; readonly light: Tint }[] =>
+  tints.map((light, n) => ({ way: ((way + 3 + n) % 4) as Way, light }));
 export interface Statue extends Cell {
   /** Which animal, by the number of its level. */
   readonly animal: number;
@@ -43,8 +60,11 @@ export interface Sun extends Cell {
 export interface Glass extends Cell {
   readonly tint: Tint;
 }
-/** Turn the mirrors; say which animal the light reaches; or put the mirrors up yourself. */
-export type BoardKind = 'turn' | 'guess' | 'set';
+/**
+ * Turn the mirrors; say which animal the light reaches; put the mirrors up yourself; put stones in
+ * the light, for some shade; or choose the window that the light has to come in at.
+ */
+export type BoardKind = 'turn' | 'guess' | 'set' | 'shade' | 'gate';
 export interface Board {
   readonly kind: BoardKind;
   readonly cols: number;
@@ -59,21 +79,35 @@ export interface Board {
   readonly statues: readonly Statue[];
   /** Bats that want to sleep: no light may touch them. */
   readonly bats: readonly Cell[];
-  /** Places where a mirror can be put, and how many mirrors there are for them. */
+  readonly prisms?: readonly Prism[];
+  /** Places where a mirror (or a stone) can be put, and how many there are for them. */
   readonly stands: readonly Cell[];
   readonly hand: number;
   /** The shutter is open from the start. */
   readonly open: boolean;
 }
+/** What stands on a stand. */
+export type Put = Tilt | 'stone' | null;
 /** How the mirrors stand now: those of the palace, and those on the stands. */
 export interface Setting {
   readonly tilts: readonly Tilt[];
-  readonly put: readonly (Tilt | null)[];
+  readonly put: readonly Put[];
+  /** For every mirror, on which place of its rail it is. */
+  readonly slid?: readonly number[];
+  /** Where a window has to be chosen: the one that is open. */
+  readonly gate?: number | null;
 }
+const same = (a: Cell) => (b: Cell) => a.x === b.x && a.y === b.y;
+const startOf = (mirror: Mirror): number => mirror.rail?.findIndex(same(mirror)) ?? 0;
 export const settingOf = (board: Board): Setting => ({
   tilts: board.mirrors.map(({ tilt }) => tilt),
   put: board.stands.map(() => null),
+  slid: board.mirrors.map(startOf),
+  gate: null,
 });
+/** Where every mirror stands now. */
+export const mirrorCells = (board: Board, { slid }: Setting): readonly Cell[] =>
+  board.mirrors.map((mirror, n) => mirror.rail?.[slid?.[n] ?? startOf(mirror)] ?? mirror);
 
 /** One straight piece of light, from the middle of a cell (or the edge of the palace) to another. */
 export interface Leg {
@@ -86,7 +120,7 @@ export interface Leg {
   /** How many mirrors it has met before. */
   readonly turns: number;
   /** What it meets at its end. */
-  readonly meets: 'mirror' | 'glass' | 'statue' | 'bat' | 'stone' | 'wall';
+  readonly meets: 'mirror' | 'glass' | 'prism' | 'statue' | 'bat' | 'stone' | 'wall';
 }
 export interface Hit {
   readonly n: number;
@@ -100,11 +134,13 @@ export interface Trace {
   readonly bats: readonly Hit[];
   readonly crystals: readonly Hit[];
 }
-const same = (a: Cell) => (b: Cell) => a.x === b.x && a.y === b.y;
 export const cellKey = ({ x, y }: Cell): string => `${x} ${y}`;
 
 /** Follows the light from every window to where it ends. */
-export function trace(board: Board, { tilts, put }: Setting): Trace {
+export function trace(board: Board, setting: Setting): Trace {
+  const { tilts, put, gate = null } = setting;
+  const cells = mirrorCells(board, setting);
+  const suns = board.kind === 'gate' ? board.suns.filter((_, n) => n === gate) : board.suns;
   const legs: Leg[] = [];
   const statues: Hit[] = [];
   const bats: Hit[] = [];
@@ -115,7 +151,7 @@ export function trace(board: Board, { tilts, put }: Setting): Trace {
     if (!into.some((one) => one.n === n && one.light === light)) into.push({ n, light, far });
   };
   type Ray = { from: Cell; way: Way; light: Light; start: number; turns: number };
-  const open: Ray[] = board.suns.map(({ x, y, way }) => {
+  const open: Ray[] = suns.map(({ x, y, way }) => {
     const [dx, dy] = STEP[way];
     return { from: { x: x - dx, y: y - dy }, way, light: 'sun', start: 0, turns: 0 };
   });
@@ -144,7 +180,8 @@ export function trace(board: Board, { tilts, put }: Setting): Trace {
       const bat = board.bats.findIndex(here);
       const crystal = board.crystals.findIndex(here);
       const glass = board.glasses.find(here);
-      const mirror = board.mirrors.findIndex(here);
+      const mirror = cells.findIndex(here);
+      const prism = board.prisms?.find(here);
       const stand = board.stands.findIndex(here);
       const tilt = mirror >= 0 ? tilts[mirror]! : stand >= 0 ? put[stand]! : null;
       if (crystal >= 0) hit(crystals, crystal, light, far);
@@ -154,8 +191,15 @@ export function trace(board: Board, { tilts, put }: Setting): Trace {
       } else if (bat >= 0) {
         hit(bats, bat, light, far);
         meets = 'bat';
-      } else if (board.pillars.some(here)) meets = 'stone';
-      else if (glass) {
+      } else if (tilt === 'stone' || board.pillars.some(here)) meets = 'stone';
+      else if (prism) {
+        // Light of one colour has only that colour in it.
+        meets = way === prism.way ? 'prism' : 'stone';
+        if (meets === 'prism')
+          for (const one of fanOf(prism))
+            if (light === 'sun' || light === one.light)
+              open.push({ from: at, ...one, start: far, turns });
+      } else if (glass) {
         meets = 'glass';
         // One colour of glass after another lets nothing through.
         if (light === 'sun' || light === glass.tint)
@@ -185,16 +229,48 @@ export function allAwake(board: Board, light: Trace): boolean {
     board.crystals.every((_, n) => light.crystals.some((hit) => hit.n === n))
   );
 }
-/** Every way the mirrors can stand. */
+/** Which mirrors go together: those on one chain, and every other one by itself. */
+const chainsOf = (mirrors: readonly Mirror[]): readonly (readonly number[])[] => {
+  const all = new Map<string, number[]>();
+  mirrors.forEach(({ twin, rail }, n) => {
+    if (rail) return;
+    const key = twin === undefined ? `one ${n}` : `twin ${twin}`;
+    all.set(key, [...(all.get(key) ?? []), n]);
+  });
+  return [...all.values()];
+};
+/** Mirrors that a child can turn or slide. */
+export const mirrorsMove = ({ kind }: Board): boolean => kind === 'turn' || kind === 'set';
+/** Every way a child can leave the hall. */
 export function* settings(board: Board): Generator<Setting> {
-  const { mirrors, stands, hand } = board;
-  for (let bits = 0; bits < 2 ** mirrors.length; bits++) {
-    const tilts = mirrors.map(({ tilt }, n) => (bits & (2 ** n) ? flip(tilt) : tilt));
-    for (let all = 0; all < 3 ** stands.length; all++) {
-      const put = stands.map(
-        (_, n) => ([null, '/', '\\'] as const)[Math.floor(all / 3 ** n) % 3] ?? null,
-      );
-      if (put.filter(Boolean).length <= hand) yield { tilts, put };
+  const { mirrors, stands, hand, kind, suns } = board;
+  const { tilts: first, slid: start } = settingOf(board) as Required<Setting>;
+  if (kind === 'gate') {
+    for (let gate = 0; gate < suns.length; gate++)
+      yield { tilts: first, slid: start, put: [], gate };
+    return;
+  }
+  const things: readonly Put[] = kind === 'shade' ? [null, 'stone'] : [null, '/', '\\'];
+  const ways = things.length;
+  const chains = mirrorsMove(board) ? chainsOf(mirrors) : [];
+  const rails = mirrorsMove(board) ? mirrors.flatMap(({ rail }, n) => (rail ? [{ n, long: rail.length }] : [])) : []; // prettier-ignore
+  const slides = rails.reduce((all, { long }) => all * long, 1);
+  for (let bits = 0; bits < 2 ** chains.length; bits++) {
+    const tilts = [...first];
+    chains.forEach((chain, k) => {
+      if (bits & (2 ** k)) for (const n of chain) tilts[n] = flip(tilts[n]!);
+    });
+    for (let slide = 0; slide < slides; slide++) {
+      const slid = [...start];
+      let rest = slide;
+      for (const { n, long } of rails) {
+        slid[n] = rest % long;
+        rest = Math.floor(rest / long);
+      }
+      for (let all = 0; all < ways ** stands.length; all++) {
+        const put = stands.map((_, n) => things[Math.floor(all / ways ** n) % ways] ?? null);
+        if (put.filter(Boolean).length <= hand) yield { tilts, slid, put, gate: null };
+      }
     }
   }
 }

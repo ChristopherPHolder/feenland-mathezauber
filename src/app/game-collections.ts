@@ -59,7 +59,7 @@ import { TOTAL_STAGES as COG_THINGS } from './pages/cogs/cog-levels';
 import { CogScores } from './pages/cogs/cog-scores';
 import { TOTAL_STAGES as TUB_THINGS } from './pages/tub/tub-levels';
 import { TubScores } from './pages/tub/tub-scores';
-import { TOTAL_STAGES as RAY_ANIMALS } from './pages/ray/ray-levels';
+import { TOTAL_STAGES as RAY_ANIMALS } from './pages/ray/ray-cards';
 import { RayScores } from './pages/ray/ray-scores';
 import { TOTAL_STAGES as PAINT_POTS } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';

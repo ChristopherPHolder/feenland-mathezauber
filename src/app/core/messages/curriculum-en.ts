@@ -2107,6 +2107,18 @@ export const curriculumEn = {
   ray13Help: 'Colours, crystals and glass together.',
   ray14: 'Keeper of the light',
   ray14Help: 'Everything you know about light by now.',
+  ray15: 'Shade for the bat',
+  ray15Help: 'A stone in the light makes a shadow.',
+  ray16: 'Two on a chain',
+  ray16Help: 'Turn one mirror, and the other one turns too.',
+  ray17: 'Mirrors on rails',
+  ray17Help: 'They slide, but they never turn.',
+  ray18: 'Which window?',
+  ray18Help: 'Go back from the animal to the sun.',
+  ray19: 'The rainbow stone',
+  ray19Help: 'It takes sunlight apart into colours.',
+  ray20: 'The throne room',
+  ray20Help: 'Chains, rails and rainbow light in the biggest hall.',
 
   // Wet Paint!: every street exactly once
   paintChapter: 'Wet Paint!',
