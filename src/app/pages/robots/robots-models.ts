@@ -13,24 +13,29 @@ import type { Bit } from '../../shared/bits/bits';
 import { solid, solids } from '../../shared/bits/bits-solid';
 import { roundRect } from '../../shared/three/heap';
 import type { Kit } from '../../shared/three/toy-kit';
-import { type Figure, figureOf, GADGETS, type Limb } from './robots-figure';
+import { type Figure, figureOf, GADGETS, type Limb, rustOn } from './robots-figure';
 import {
   HOLE,
   HOLE_EDGE,
   HOLE_LINE,
   INK,
+  MIRROR,
   PART_COLORS,
+  PICTURE,
+  PICTURE_SIZE,
   type RobotLook,
   robotLook,
+  RUST,
   WALL,
   WOOD,
 } from './robots-looks';
 import { bendsOf, type Cell, extentOf, type Part, poseCells, STRAIGHT } from './robots-parts';
+import type { Belly } from './robots-solver';
 
 const DEG = Math.PI / 180;
 
-/** Some squares as a flat shape with round corners; `y` goes up here. */
-export function shapeOf(cells: readonly Cell[], inset: number, round: number): Shape {
+/** Some squares as flat shapes with round corners, one for every piece; `y` goes up here. */
+export function shapesOf(cells: readonly Cell[], inset: number, round: number): Shape[] {
   const loops = bendsOf(cells, inset, round);
   const trace = <T extends Path>(path: T, bends: (typeof loops)[number]): T => {
     bends.forEach(({ from, by, to }, n) => {
@@ -46,25 +51,39 @@ export function shapeOf(cells: readonly Cell[], inset: number, round: number): S
       const [nx, ny] = bends[(n + 1) % bends.length]!.by;
       return sum + x * ny - nx * y;
     }, 0);
-  const outer = loops.find((bends) => area(bends) > 0)!;
-  const shape = trace(new Shape(), outer);
-  shape.holes = loops.filter((bends) => area(bends) < 0).map((bends) => trace(new Path(), bends));
-  return shape;
+  const holes = loops.filter((bends) => area(bends) < 0);
+  return loops
+    .filter((bends) => area(bends) > 0)
+    .map((outer) => {
+      const shape = trace(new Shape(), outer);
+      shape.holes = holes
+        .filter((bends) => within(bends[0]!.by, outer))
+        .map((bends) => trace(new Path(), bends));
+      return shape;
+    });
 }
+/** Whether a place lies in the box round an outline. */
+const within = ([x, y]: Cell, bends: readonly { readonly by: Cell }[]) => {
+  const [xs, ys] = [bends.map(({ by }) => by[0]), bends.map(({ by }) => by[1])];
+  return x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys);
+};
+/** The same for squares in one piece. */
+export const shapeOf = (cells: readonly Cell[], inset: number, round: number): Shape =>
+  shapesOf(cells, inset, round)[0]!;
 /** How thick a part is. */
 const PLATE = 0.2;
 /** A part with its gadgets, round the middle of its own box, one unit a square. */
-export function makePart(kit: Kit, part: Part): Mesh {
-  return kit.bake(`part ${part}`, () => {
+export function makePart(kit: Kit, part: Part, rusty = false): Mesh {
+  return kit.bake(`part ${part} ${rusty}`, () => {
     const cells = poseCells(part, STRAIGHT);
     const { width, height } = extentOf(cells);
     const root = new Group();
     const plate = new Mesh(
       solid(shapeOf(cells, 0.1, 0.16), PLATE, 0.05),
-      kit.mat(PART_COLORS[part]),
+      kit.mat(rusty ? RUST.base : PART_COLORS[part]),
     );
     plate.position.z = 0.05;
-    const gadgets = solids(kit, GADGETS[part]);
+    const gadgets = solids(kit, [...(rusty ? rustOn(part) : []), ...GADGETS[part]]);
     gadgets.position.z = PLATE;
     gadgets.scale.z = 0.8;
     root.add(plate, gadgets);
@@ -74,12 +93,15 @@ export function makePart(kit: Kit, part: Part): Mesh {
 }
 
 const keyOf = (cells: readonly Cell[]) => cells.map((cell) => cell.join('')).join('.');
+const picturesOf = ({ sockets = [] }: Belly) =>
+  sockets.map(({ cell, part }) => `${cell.join('')}${part}`).join('.');
 /** The hole in the belly, from its upper left corner. */
-export const makeHole = (kit: Kit, cells: readonly Cell[]): Mesh =>
-  kit.bake(`hole ${keyOf(cells)}`, () => {
+export const makeHole = (kit: Kit, belly: Belly): Mesh =>
+  kit.bake(`hole ${keyOf(belly.cells)} ${picturesOf(belly)} ${!!belly.mirror}`, () => {
+    const { cells, sockets = [] } = belly;
     const root = new Group();
     const flat = (inset: number, round: number, color: string, z: number) => {
-      const mesh = new Mesh(new ShapeGeometry(shapeOf(cells, inset, round), 4), kit.mat(color));
+      const mesh = new Mesh(new ShapeGeometry(shapesOf(cells, inset, round), 4), kit.mat(color));
       mesh.position.z = z;
       root.add(mesh);
     };
@@ -94,16 +116,45 @@ export const makeHole = (kit: Kit, cells: readonly Cell[]): Mesh =>
         mesh.position.set(x + 0.5, -y - 0.5, z);
         root.add(mesh);
       }
+    // The picture of who goes there, on a card of its own.
+    for (const {
+      cell: [x, y],
+      part,
+    } of sockets) {
+      const picture = poseCells(part, STRAIGHT);
+      const { width, height } = extentOf(picture);
+      const size = PICTURE_SIZE / Math.max(width, height);
+      const card = new Mesh(new ShapeGeometry(roundRect(0.8, 0.8, 0.13), 3), kit.mat(PICTURE));
+      card.position.set(x + 0.5, -y - 0.5, 0.03);
+      root.add(card);
+      for (const [inset, color, z] of [
+        [-0.09, INK, 0.035],
+        [0, PART_COLORS[part], 0.04],
+      ] as const) {
+        const mesh = new Mesh(new ShapeGeometry(shapeOf(picture, inset, 0.12), 3), kit.mat(color));
+        mesh.scale.set(size, size, 1);
+        mesh.position.set(x + 0.5 - (width / 2) * size, -y - 0.5 + (height / 2) * size, z);
+        root.add(mesh);
+      }
+    }
+    if (belly.mirror)
+      for (let y = 0.2; y < belly.height; y += 0.36) {
+        const dash = new Mesh(new ShapeGeometry(roundRect(0.09, 0.22, 0.04), 3), kit.mat(MIRROR));
+        dash.position.set(belly.width / 2, -y, 0.03);
+        root.add(dash);
+      }
     return root;
   });
 /** The frame of the lid, and its glass, in the shape of the belly. */
 export function makeLid(kit: Kit, cells: readonly Cell[], look: RobotLook, glass: Material) {
   const root = new Group();
   const frame = kit.bake(`lid ${look.name} ${keyOf(cells)}`, () => {
-    const wide = shapeOf(cells, -0.17, 0.3);
-    const narrow = shapeOf(cells, 0.03, 0.18);
-    // One ring round the belly, and one round every island in it.
-    const rings = [[wide, narrow], ...wide.holes.map((hole, n) => [narrow.holes[n]!, hole])];
+    const narrows = shapesOf(cells, 0.03, 0.18);
+    // One ring round every belly, and one round every island in it.
+    const rings = shapesOf(cells, -0.17, 0.3).flatMap((wide, n) => {
+      const narrow = narrows[n]!;
+      return [[wide, narrow], ...wide.holes.map((hole, k) => [narrow.holes[k]!, hole])];
+    });
     const root = new Group();
     for (const [outer, inner] of rings) {
       const ring = new Shape(outer!.getPoints(4));
@@ -113,7 +164,7 @@ export function makeLid(kit: Kit, cells: readonly Cell[], look: RobotLook, glass
     return root;
   });
   const pane = new Mesh(
-    kit.shape(`pane ${keyOf(cells)}`, () => new ShapeGeometry(shapeOf(cells, 0, 0.2), 4)),
+    kit.shape(`pane ${keyOf(cells)}`, () => new ShapeGeometry(shapesOf(cells, 0, 0.2), 4)),
     glass,
   );
   pane.position.z = 0.08;

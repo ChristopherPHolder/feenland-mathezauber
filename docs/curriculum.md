@@ -762,19 +762,22 @@ The first game about the world instead of numbers or shapes (issue #823). What i
 
 The optional comet comes back when time is up and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
 
-### The Sleepy Robots: 14 levels (`pages/robots/robots-stages.ts`)
+### The Sleepy Robots: 20 levels (`pages/robots/robots-stages.ts`)
 
-| Topic          | Levels, easiest first                                                                                             |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Find the place | two or three parts that lie the right way round · three · four                                                    |
-| Turn them      | two or three parts, turned any way · three · four                                                                 |
-| Flip them over | the same with parts that have a left and a right hand · three or four · four with few solutions                   |
-| Big robots     | five parts on 17 to 20 squares · five and six parts on up to 24 squares                                           |
-| Too many parts | one part is left over, only turning · one or two left over, turning and flipping · two left over, of six or seven |
+| Topic                | Levels, easiest first                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Find the place       | two or three parts that lie the right way round · three · four                                                                                                            |
+| Turn them            | two or three parts, turned any way · three · one or two of them are rusty and cannot be turned · four                                                                     |
+| Flip them over       | the same with parts that have a left and a right hand · three or four · four with few solutions                                                                           |
+| Special robots       | two bellies to share the parts between · squares with a picture that take only the part in the picture · a robot whose two sides are mirror images, with every part twice |
+| Big robots           | five parts on 17 to 20 squares · five and six parts on up to 24 squares                                                                                                   |
+| Too many parts       | one part is left over, only turning · one or two left over, turning and flipping · two bellies with one or two left over                                                  |
+| For master engineers | two left over, of six or seven · the giant: up to seven parts on 25 squares, one of them rusty, with one or two pictures                                                  |
 
 A packing puzzle after games like Katamino, Ubongo and the pentominoes of the maths lesson (issue #822), with a story, parts, bellies and level rules of our own. German primary schools use pentominoes for turning, flipping and filling shapes from the second or third year on ([Uni Regensburg](https://epub.uni-regensburg.de/43806/1/gsum20180333-2.pdf), [Schulentwicklung NRW](https://www.schulentwicklung.nrw.de/materialdatenbank/material/download/1581)). A review of 29 studies found that spatial training also helped a little in maths ([Hawes et al. 2022](https://openresearch.surrey.ac.uk/esploro/outputs/journalArticle/Effects-of-Spatial-Training-on-Mathematics/99783428802346)). But with 17,648 children aged six to eight, training memory for places and reasoning helped maths more than turning shapes and tangrams did ([Judd and Klingberg 2021](https://www.nature.com/articles/s41562-021-01118-4)), and which conditions carry over to maths is still open ([Lowrie and Logan](https://pmc.ncbi.nlm.nih.gov/articles/PMC10299554)). So the game promises practice at turning and fitting, and nothing more.
 
 - **One new thing at a time.** First the parts only have to find their place, then they may be turned, then flipped, and only at the end does the child have to choose which ones to use.
+- **Every special robot has a thought of its own.** Rust: the part that cannot move comes first, and the others go round it. Two bellies: count the squares and share the parts out. A picture: begin where you know most. A mirror robot: what is right on the left is right on the right, turned over. The two last topics mix them.
 - **Always solvable, never too open.** `robots-solver.ts` cuts every belly into real parts and counts the ways to fill it. A level says how many there may be at most: fewer are harder. No part is a single square, so nothing can be filled up at random.
 - **Trying is free.** A part that does not fit stays in the hand, and one in the belly comes out with a tap. Only the small bonus for "almost at the first try" depends on how often that happens.
 - **The lamp teaches where to look.** First it lights the square with the fewest choices, which is how good players begin, or makes the part wobble that is in the way. Only the second press says which part goes there, and then that robot brings no star.

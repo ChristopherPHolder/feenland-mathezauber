@@ -71,7 +71,7 @@ import { planetsLevels } from './pages/planets/planets-levels';
 import { PlanetsScores } from './pages/planets/planets-scores';
 import { globeLevels } from './pages/globe/globe-levels';
 import { GlobeScores } from './pages/globe/globe-scores';
-import { robotsLevels } from './pages/robots/robots-levels';
+import { robotsLevels } from './pages/robots/robots-cards';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { digLevels } from './pages/dig/dig-levels';
 import { DigScores } from './pages/dig/dig-scores';

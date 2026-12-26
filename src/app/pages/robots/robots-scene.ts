@@ -33,7 +33,7 @@ import { extentOf, outlineOf, poseCells } from './robots-parts';
               [moves]="true"
             />
             <g [attr.transform]="corner()">
-              <g [appRobotHole]="f.belly.cells" />
+              <g [appRobotHole]="f.belly" />
               @if (f.corner; as cell) {
                 <rect
                   class="glows"
@@ -48,7 +48,7 @@ import { extentOf, outlineOf, poseCells } from './robots-parts';
               @for (one of f.lying; track one.piece) {
                 <g [attr.transform]="middle(one)">
                   <g class="lies" [class.wrong]="f.wrong === one.piece">
-                    <g [appRobotPart]="one.part" [pose]="one.pose" />
+                    <g [appRobotPart]="one.part" [pose]="one.pose" [rusty]="one.rusty" />
                   </g>
                 </g>
               }

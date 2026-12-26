@@ -1,9 +1,20 @@
 import { Component, computed, input } from '@angular/core';
 import { Bits } from '../../shared/bits/bits-art';
-import { type Figure, figureOf, GADGETS } from './robots-figure';
-import { HOLE, HOLE_EDGE, HOLE_LINE, INK, LAMP, PART_COLORS, robotLook } from './robots-looks';
+import { type Figure, figureOf, GADGETS, rustOn } from './robots-figure';
 import {
-  type Cell,
+  HOLE,
+  HOLE_EDGE,
+  HOLE_LINE,
+  INK,
+  LAMP,
+  MIRROR,
+  PART_COLORS,
+  PICTURE,
+  PICTURE_SIZE,
+  robotLook,
+  RUST,
+} from './robots-looks';
+import {
   cellsOf,
   extentOf,
   outlineOf,
@@ -25,6 +36,9 @@ import { type Belly, bellyOf } from './robots-solver';
           <svg:path [attr.d]="edge()" [attr.fill]="ink" opacity=".55" />
           <svg:path [attr.d]="plate()" [attr.fill]="color()" />
           <svg:path [attr.d]="shine()" fill="none" stroke="#fff" stroke-width=".05" opacity=".5" />
+          @if (rusty()) {
+            <svg:g [appBits]="rust()" />
+          }
           <svg:g [appBits]="gadgets()" />
         </svg:g>
       </svg:g>
@@ -46,6 +60,7 @@ import { type Belly, bellyOf } from './robots-solver';
 export class RobotPart {
   readonly part = input.required<Part>({ alias: 'appRobotPart' });
   readonly pose = input<Pose>(STRAIGHT);
+  readonly rusty = input<boolean | undefined>(false);
   protected readonly ink = INK;
   private readonly cells = computed(() => poseCells(this.part(), STRAIGHT));
   protected readonly shift = computed(() => {
@@ -55,7 +70,8 @@ export class RobotPart {
   protected readonly edge = computed(() => outlineOf(this.cells(), 0.015, 0.2));
   protected readonly plate = computed(() => outlineOf(this.cells(), 0.06, 0.18));
   protected readonly shine = computed(() => outlineOf(this.cells(), 0.13, 0.14));
-  protected readonly color = computed(() => PART_COLORS[this.part()]);
+  protected readonly color = computed(() => (this.rusty() ? RUST.base : PART_COLORS[this.part()]));
+  protected readonly rust = computed(() => rustOn(this.part()));
   protected readonly gadgets = computed(() => GADGETS[this.part()]);
 }
 
@@ -77,10 +93,55 @@ export class RobotPart {
         stroke-width=".035"
       />
     }
+    @for (one of pictures(); track one.at) {
+      <svg:g [attr.transform]="one.at">
+        <svg:rect x="-.4" y="-.4" width=".8" height=".8" rx=".14" [attr.fill]="card" />
+        <svg:path
+          [attr.transform]="one.scale"
+          [attr.d]="one.path"
+          [attr.fill]="one.color"
+          [attr.stroke]="ink"
+          stroke-width=".16"
+          stroke-linejoin="round"
+          paint-order="stroke"
+        />
+      </svg:g>
+    }
+    @if (line(); as line) {
+      <svg:path
+        [attr.d]="line"
+        [attr.stroke]="mirror"
+        stroke-width=".08"
+        stroke-dasharray=".2 .16"
+        stroke-linecap="round"
+      />
+    }
   `,
 })
 export class RobotHole {
-  readonly cells = input.required<readonly Cell[]>({ alias: 'appRobotHole' });
+  readonly belly = input.required<Belly>({ alias: 'appRobotHole' });
+  protected readonly cells = computed(() => this.belly().cells);
+  protected readonly ink = INK;
+  protected readonly card = PICTURE;
+  protected readonly mirror = MIRROR;
+  /** Who goes on which square, as a small picture. */
+  protected readonly pictures = computed(() =>
+    (this.belly().sockets ?? []).map(({ cell: [x, y], part }) => {
+      const cells = poseCells(part, STRAIGHT);
+      const { width, height } = extentOf(cells);
+      const size = PICTURE_SIZE / Math.max(width, height);
+      return {
+        at: `translate(${x + 0.5} ${y + 0.5})`,
+        scale: `scale(${size}) translate(${-width / 2} ${-height / 2})`,
+        path: outlineOf(cells, 0, 0.12),
+        color: PART_COLORS[part],
+      };
+    }),
+  );
+  protected readonly line = computed(() => {
+    const { mirror, width, height } = this.belly();
+    return mirror ? `M${width / 2} .1V${height - 0.1}` : null;
+  });
   protected readonly edgeColor = HOLE_EDGE;
   protected readonly holeColor = HOLE;
   protected readonly lineColor = HOLE_LINE;

@@ -1,6 +1,6 @@
 import { ball, type Bit, box, line } from '../../shared/bits/bits';
-import { cellsOf, type Part } from './robots-parts';
-import { INK, type RobotLook } from './robots-looks';
+import { cellsOf, type Part, poseCells, STRAIGHT } from './robots-parts';
+import { INK, type RobotLook, RUST } from './robots-looks';
 
 // Robots and their parts as lists of simple shapes, one unit a square of the belly.
 
@@ -139,6 +139,17 @@ export const GADGETS: Readonly<Record<Part, readonly Bit[]>> = {
     ...light('#7fd0ff')(2.5, 2.5),
   ],
 };
+
+/** Rust in big and small spots, on every square of a part. */
+export const rustOn = (part: Part): readonly Bit[] =>
+  poseCells(part, STRAIGHT).flatMap(([x, y], n) => {
+    const side = n % 2 ? -1 : 1;
+    return [
+      ball(RUST.spot, x + 0.5 + side * 0.22, y + 0.27, 0.36, 0.26, { turn: 20 * side, deep: 0.05 }),
+      ball(RUST.deep, x + 0.5 - side * 0.24, y + 0.72, 0.3, 0.22, { turn: -25 * side, deep: 0.05 }),
+      ball(RUST.spot, x + 0.5 - side * 0.02, y + 0.8, 0.13, 0.11, { deep: 0.05 }),
+    ];
+  });
 
 // ---- The robot ------------------------------------------------------------------------------------------
 

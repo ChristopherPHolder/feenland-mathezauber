@@ -50,6 +50,7 @@ import {
   DONE_POINTS,
   flip,
   freeCells,
+  freeOf,
   freeTakes,
   hiccup,
   isDone,
@@ -57,6 +58,7 @@ import {
   parseRobotsPace,
   pieceAt,
   placedOf,
+  plain,
   put,
   type RobotPlay,
   ROBOTS_PACES,
@@ -70,7 +72,7 @@ import {
 } from './robots-game';
 import { GUIDE_KEY, GUIDED_TASKS, IDLE_GUIDE } from './robots-guide';
 import { cellSpot, robotLayout } from './robots-layout';
-import { TOTAL_STAGES } from './robots-levels';
+import { TOTAL_STAGES } from './robots-cards';
 import { robotLook } from './robots-looks';
 import { robotsText, type RobotsMessageKey } from './robots-messages';
 import { ROBOTS_MUSIC } from './robots-music';
@@ -78,6 +80,7 @@ import { type Cell, extentOf, type Part, poseCells } from './robots-parts';
 import { RobotsScene } from './robots-scene';
 import { RobotsScores } from './robots-scores';
 import { RobotsSounds } from './robots-sounds';
+import { inTwo } from './robots-solver';
 import { openRound, robotsStage, robotsStages, type RobotTask } from './robots-stages';
 import type { RobotsState } from './robots-world';
 
@@ -125,6 +128,15 @@ const LIFTED = 1.1;
 
 let naps = 0;
 
+/** What a new robot says before anybody has taken a part. */
+function asks({ belly, pieces, spare }: RobotTask): RobotsMessageKey {
+  if (spare) return spare > 1 ? 'spareTwo' : 'spareOne';
+  if (belly.mirror) return 'takeMirror';
+  if (belly.sockets?.length) return 'takeSocket';
+  if (pieces.some(({ rusty }) => rusty)) return 'takeRusty';
+  return inTwo(belly) ? 'takeTwo' : 'take';
+}
+
 @Component({
   selector: 'app-robots',
   imports: [
@@ -171,15 +183,16 @@ export class SleepyRobots {
   protected readonly stage = computed(
     () => robotsStage(this.params()?.get('id')) ?? robotsStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `robots-${this.position()}`);
-  protected readonly levelLinks = robotsStages.map(({ stage }) => ({
+  /** The number in the level's id, and its place in the list: newer levels stand between older ones. */
+  protected readonly number = computed(() => this.stage().stage);
+  protected readonly position = computed(() => robotsStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `robots-${this.number()}`);
+  protected readonly levelLinks = robotsStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `robots-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `robots-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => demoOf(this.stage()));
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -263,7 +276,7 @@ export class SleepyRobots {
     const hover = this.hover();
     const at = pulled ? this.spotUnder(pulled) : hover && spotFor(play, held, hover);
     if (!at) return null;
-    return { piece: held, part: play.task.pieces[held]!.part, pose: play.poses[held]!, at };
+    return { piece: held, ...play.task.pieces[held]!, pose: play.poses[held]!, at };
   });
 
   protected readonly frame = computed<RobotsFrame>(() => {
@@ -306,17 +319,28 @@ export class SleepyRobots {
     const cells = belly.cells.map((cell, n) => {
       const [x, y] = cell;
       const piece = pieceAt(play, cell);
+      const picture = belly.sockets?.find((one) => one.cell[0] === x && one.cell[1] === y);
       const values = {
         x: x + 1,
         y: y + 1,
-        name: this.partName(pieces[piece ?? held ?? 0]!.part),
+        name: this.partName(
+          held === null && piece === null && picture
+            ? picture.part
+            : pieces[piece ?? held ?? 0]!.part,
+        ),
       };
       return {
         n,
         cell,
         piece,
         label: this.t(
-          piece !== null ? 'partInside' : held !== null ? 'squarePut' : 'squareFree',
+          piece !== null
+            ? 'partInside'
+            : held !== null
+              ? 'squarePut'
+              : picture
+                ? 'squareSocket'
+                : 'squareFree',
           values,
         ),
         tab: n === focused ? 0 : -1,
@@ -333,12 +357,13 @@ export class SleepyRobots {
     const pulled = this.pulled();
     if (!pulled) return null;
     const { play } = this.round();
-    const { part } = play.task.pieces[pulled.piece]!;
+    const { part, rusty } = play.task.pieces[pulled.piece]!;
     const pose = play.poses[pulled.piece]!;
     const { width, height } = extentOf(poseCells(part, pose));
     const { cell } = this.layout();
     return {
       part,
+      rusty,
       pose,
       box: `${-width / 2} ${-height / 2} ${width} ${height}`,
       width: width * cell,
@@ -488,15 +513,22 @@ export class SleepyRobots {
   }
   protected turnHeld() {
     const { held, play } = this.round();
-    if (held === null || this.locked()) return;
+    if (held === null || this.locked() || this.rusty(held)) return;
     this.sounds.play('turn', ((play.poses[held]!.turn % 4) + 4) % 4);
     this.moved({ play: turn(play, held) });
   }
   protected flipHeld() {
     const { held, play } = this.round();
-    if (held === null || this.locked()) return;
+    if (held === null || this.locked() || this.rusty(held)) return;
     this.sounds.play('flip');
     this.moved({ play: flip(play, held) });
+  }
+  /** A rusty part shakes itself, says so and stays the way it lies. */
+  private rusty(piece: number): boolean {
+    if (!this.task().pieces[piece]!.rusty) return false;
+    this.sounds.play('nofit');
+    this.moved({ said: 'rusty' });
+    return true;
   }
   /** A tap on a square of the belly, whatever that means just now. */
   protected touch(cell: Cell) {
@@ -518,11 +550,12 @@ export class SleepyRobots {
     }
     const at = spotFor(play, held, cell);
     if (at) this.putDown(held, at);
-    else this.refuse();
+    else this.refuse(!!spotFor(plain(play), held, cell));
   }
-  private refuse() {
+  /** It does not fit: because of its shape, or because a picture on a square says who goes there. */
+  private refuse(picture: boolean) {
     this.sounds.play('nofit');
-    this.moved({ stuck: true, said: this.byFreedom('noFit') });
+    this.moved({ stuck: !picture, said: picture ? 'noFitSocket' : this.byFreedom('noFit') });
   }
   private putDown(piece: number, at: Cell) {
     const next = put(this.round().play, piece, at);
@@ -547,10 +580,9 @@ export class SleepyRobots {
     if (held === null) return;
     this.pulled.set({ piece: held, x, y: touch ? y - this.layout().cell * LIFTED : y });
   }
-  private spotUnder({ piece, x, y }: Pulled): Cell | null {
+  private spotUnder({ piece, x, y }: Pulled, play = this.round().play): Cell | null {
     const box = this.sceneBox()?.nativeElement.getBoundingClientRect();
     if (!box) return null;
-    const { play } = this.round();
     const { left, top, cell } = this.layout();
     const { width, height } = extentOf(
       poseCells(play.task.pieces[piece]!.part, play.poses[piece]!),
@@ -575,7 +607,8 @@ export class SleepyRobots {
     const x = (pulled.x - (box?.left ?? 0) - left) / cell;
     const y = (pulled.y - (box?.top ?? 0) - top) / cell;
     // Let go over the belly it did not fit; anywhere else it is just back on the bench.
-    if (x > 0 && y > 0 && x < belly.width && y < belly.height) this.refuse();
+    if (x > 0 && y > 0 && x < belly.width && y < belly.height)
+      this.refuse(!!this.spotUnder(pulled, plain(this.round().play)));
     else this.sounds.play('knock');
   }
 
@@ -691,7 +724,7 @@ export class SleepyRobots {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.number(), round.score);
     this.newBest.set(result.best);
     this.newRobot.set(result.first);
     // The winner's fanfare by stars, then the new best and the new robot.
@@ -763,7 +796,8 @@ export class SleepyRobots {
   // ---- Status and help text ---------------------------------------------------------------------
 
   private byFreedom(kind: 'put' | 'noFit'): RobotsMessageKey {
-    const { freedom } = this.task();
+    const { held, play } = this.round();
+    const freedom = held === null ? play.task.freedom : freeOf(play, held);
     return `${kind}${freedom === 'still' ? 'Still' : freedom === 'turn' ? 'Turn' : 'Flip'}`;
   }
   protected readonly statusText = computed(() => {
@@ -777,7 +811,7 @@ export class SleepyRobots {
       const left = freeCells(play).length;
       return this.t(left === 1 ? 'emptyOne' : 'emptyMany', { n: left });
     }
-    return this.t(task.spare ? (task.spare > 1 ? 'spareTwo' : 'spareOne') : 'take');
+    return this.t(asks(task));
   });
   protected readonly nextTap = computed(
     () =>
@@ -802,10 +836,11 @@ export class SleepyRobots {
   /** The robot of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return robotsStages.map(({ stage }) => {
+    return robotsStages.map(({ stage }, n) => {
       const mine = found.includes(stage);
-      const values = { n: stage, name: this.robotName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+      const position = n + 1;
+      const values = { n: position, name: this.robotName(stage) };
+      return { stage, position, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
     });
   });
 

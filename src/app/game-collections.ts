@@ -37,7 +37,7 @@ import { TOTAL_STAGES as SPACE_CARDS } from './pages/planets/planets-levels';
 import { PlanetsScores } from './pages/planets/planets-scores';
 import { TOTAL_STAGES as TRAVEL_PHOTOS } from './pages/globe/globe-levels';
 import { GlobeScores } from './pages/globe/globe-scores';
-import { TOTAL_STAGES as ROBOTS } from './pages/robots/robots-levels';
+import { TOTAL_STAGES as ROBOTS } from './pages/robots/robots-cards';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { TOTAL_STAGES as MOSAICS } from './pages/dig/dig-levels';
 import { DigScores } from './pages/dig/dig-scores';
