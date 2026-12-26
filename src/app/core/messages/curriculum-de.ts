@@ -2553,6 +2553,18 @@ export const curriculumDe: CurriculumMessages = {
   globe13Help: 'Zu welchem Land gehört sie?',
   globe14: 'Drei Ziele, ein Tank',
   globe14Help: 'Wohin fliegst du zuerst?',
+  globe15: 'Da ist jemand falsch',
+  globe15Help: 'Ein Pinguin in der Wüste? Bring ihn heim.',
+  globe16: 'Nur die Form',
+  globe16Help: 'Ein Stiefel, eine Insel: Was ist das?',
+  globe17: 'Feld G 2',
+  globe17Help: 'Buchstabe und Zahl, wie im Atlas.',
+  globe18: 'Der piepsende Koffer',
+  globe18Help: 'Wo kreuzen sich die Ringe?',
+  globe19: 'Von Land zu Land',
+  globe19Help: 'Welcher Weg hat die wenigsten Grenzen?',
+  globe20: 'Das Paket',
+  globe20Help: 'Erst holen, dann hinbringen.',
 
   // The Meerkat Dig: pictures hidden behind numbers.
   digChapter: 'Die Erdmännchen graben',

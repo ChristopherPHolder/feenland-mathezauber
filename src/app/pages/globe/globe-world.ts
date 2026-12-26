@@ -20,7 +20,8 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { FIGURES } from './globe-figures';
-import { balloonAt, type GlobeFrame, type Lines, pinTall } from './globe-frame';
+import type { Lines } from './globe-borders';
+import { balloonAt, type GlobeFrame, pinTall } from './globe-frame';
 import { NIGHT } from './globe-looks';
 import { makeBalloon } from './globe-models';
 import {
@@ -129,6 +130,8 @@ export class GlobeWorld extends Stage implements StateWorld<GlobeState> {
   private readonly model = makeBalloon(this.kit);
   private readonly balloon = this.model.root;
   private readonly snap = this.model.lens;
+  /** Those who have been in the basket so far. */
+  private readonly riders = new Map<Subject, Mesh>();
   private readonly clouds: readonly Group[];
   private state?: GlobeState;
   private sized = false;
@@ -211,6 +214,14 @@ export class GlobeWorld extends Stage implements StateWorld<GlobeState> {
       this.clickAt = now;
       if (!this.calm) this.sparkle(frame.hit);
     }
+    const { rider } = frame;
+    if (rider && !this.riders.has(rider)) {
+      const figure = this.kit.bake(rider, () => solids(this.kit, FIGURES[rider]));
+      figure.position.set(0.56, -0.1, 0.16);
+      figure.scale.setScalar(0.62);
+      this.riders.set(rider, figure);
+      this.balloon.add(figure);
+    }
     for (const { subject } of frame.pins) {
       if (this.figures.has(subject)) continue;
       const figure = this.kit.bake(subject, () => solids(this.kit, FIGURES[subject]));
@@ -289,6 +300,7 @@ export class GlobeWorld extends Stage implements StateWorld<GlobeState> {
     const unit = (flight.tall / BALLOON_TALL) * seen;
     balloon.visible = seen > 0.02;
     this.put(balloon, { x: flight.x, y: flight.y - BASKET_LOW * unit + bob }, unit, 2);
+    for (const [subject, rider] of this.riders) rider.visible = subject === frame.rider;
     balloon.rotation.z = flight.lean + (calm ? 0 : Math.sin(t * 0.9) * 0.025);
     if (!calm) balloon.rotation.y = Math.sin(t * 0.7) * 0.16;
     // The camera goes up to the eye for a photo.

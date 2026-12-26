@@ -655,6 +655,19 @@ export const SUBJECTS: Readonly<
     name: ['Camel', 'Kamel', 'Camello', 'Chameau'],
     a: ['a camel', 'ein Kamel', 'un camello', 'un chameau'],
   },
+  case: {
+    name: [
+      'The beeping suitcase',
+      'Der piepsende Koffer',
+      'La maleta que pita',
+      'La valise qui bipe',
+    ],
+    a: ['a suitcase', 'ein Koffer', 'una maleta', 'une valise'],
+  },
+  parcel: {
+    name: ['Parcel', 'Paket', 'Paquete', 'Colis'],
+    a: ['a parcel', 'ein Paket', 'un paquete', 'un colis'],
+  },
 };
 
 export type Asked = (typeof BIG_COUNTRIES)[number] | (typeof EUROPEANS)[number];

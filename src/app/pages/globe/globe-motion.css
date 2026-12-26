@@ -4,9 +4,6 @@
   .banner {
     animation: banner 1.7s ease-in-out both;
   }
-  .label.tip {
-    animation: bead-in 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both;
-  }
   .beads .done svg {
     animation: bead-in 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) both;
   }
@@ -90,7 +87,6 @@
   }
 }
 :host-context(.calm-motion) .banner,
-:host-context(.calm-motion) .label.tip,
 :host-context(.calm-motion) .beads .done svg,
 :host-context(.calm-motion) .guide.calls,
 :host-context(.calm-motion) .hand,

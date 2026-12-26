@@ -8,12 +8,15 @@ describe('what Around the World keeps', () => {
   it('keeps the best round of every level, and its story', () => {
     const scores = TestBed.inject(GlobeScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('globe-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('globe-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('globe-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('globe-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'globe-3': 140, 'globe-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    // In the order they are played, whatever their number.
+    scores.finish('globe-7', 10);
+    scores.finish('globe-15', 10);
+    expect(scores.found()).toEqual(['globe-1', 'globe-3', 'globe-15', 'globe-7']);
   });
 
   it('reads only what it can trust', () => {

@@ -6,6 +6,7 @@ import {
   type Place,
   type Spot,
   spotAt,
+  wrap,
 } from './globe-geo';
 
 /** Who an order can ask for. */
@@ -40,8 +41,8 @@ export type Landmark =
   | 'wall'
   | 'liberty'
   | 'machu';
-/** What a photo can show. The last three are only met on the way, nobody asks for them. */
-export type Subject = Animal | Landmark | 'boat' | 'fox' | 'camel';
+/** What a photo can show, and what travels along. Nobody asks for the last ones by name. */
+export type Subject = Animal | Landmark | 'boat' | 'fox' | 'camel' | 'case' | 'parcel';
 
 /** Where an animal lives, and where it stands on the globe of the first level. */
 export const ANIMAL_HOME: Readonly<
@@ -221,6 +222,97 @@ export const hasFlag = (country: Country | null): country is WithFlag =>
 /** Level 2: the ends of the Earth, and the line round its middle. */
 export type Zone = 'northPole' | 'southPole' | 'equator' | 'northHalf' | 'southHalf';
 
+/** Lands whose shape one knows again: the sea is nearly all round them. */
+export const OUTLINES = [
+  'af',
+  'sa',
+  'na',
+  'au',
+  'it',
+  'mg',
+  'gb',
+  'jp',
+  'is',
+] as const satisfies readonly (Continent | Country)[];
+export type Outline = (typeof OUTLINES)[number];
+type OutlineLand = Extract<Outline, Country>;
+export const isOutlineLand = (one: Outline): one is OutlineLand => one in COUNTRY_AT;
+
+/**
+ * The lines of an atlas: every 30 degrees from west to east there is a letter, and from north to
+ * south a number.
+ */
+export interface Field {
+  readonly column: number;
+  readonly row: number;
+}
+export const FIELD = 30;
+export const fieldOf = ({ lat, lon }: Place): Field => ({
+  column: Math.floor((wrap(lon) + 180) / FIELD),
+  row: Math.min(5, Math.floor((90 - lat) / FIELD)),
+});
+export const fieldName = ({ column, row }: Field): string =>
+  `${String.fromCharCode(65 + column)} ${row + 1}`;
+const sameField = (a: Place, b: Place) => fieldName(fieldOf(a)) === fieldName(fieldOf(b));
+/** Who or what is well inside a field, not on one of the lines. */
+export const FIELD_SUBJECTS = [
+  'colosseum',
+  'gate',
+  'kili',
+  'taj',
+  'wall',
+  'liberty',
+  'machu',
+  'kangaroo',
+  'bison',
+  'capybara',
+  'giraffe',
+  'panda',
+] as const satisfies readonly (Animal | Landmark)[];
+export type FieldSubject = (typeof FIELD_SUBJECTS)[number];
+export const homeOfSubject = (subject: Animal | Landmark): Place =>
+  subject in LANDMARK_AT ? LANDMARK_AT[subject as Landmark] : ANIMAL_HOME[subject as Animal].at;
+
+/** Animals that have got lost: where they stand instead of at home. The first ones are plain to see. */
+export const STRAYS = [
+  { animal: 'penguin', at: { lat: 22, lon: 6 } },
+  { animal: 'polarbear', at: { lat: -9, lon: -57 } },
+  { animal: 'lion', at: { lat: -77, lon: 12 } },
+  { animal: 'kangaroo', at: { lat: 74, lon: -40 } },
+  { animal: 'walrus', at: { lat: 24, lon: 46 } },
+  { animal: 'panda', at: { lat: -8, lon: 25 } },
+  { animal: 'giraffe', at: { lat: 60, lon: -108 } },
+  { animal: 'gorilla', at: { lat: -24, lon: 131 } },
+  { animal: 'llama', at: { lat: 58, lon: 92 } },
+  { animal: 'zebra', at: { lat: -37, lon: -66 } },
+  { animal: 'tiger', at: { lat: 9, lon: 18 } },
+  { animal: 'koala', at: { lat: 62, lon: 26 } },
+] as const satisfies readonly { animal: Animal; at: Place }[];
+/** So many of them stand where it is much too hot or much too cold for them. */
+export const PLAIN_STRAYS = 5;
+
+/** Where a suitcase can be lost: all over the world, always on land. */
+export const HIDEOUTS: readonly Place[] = [
+  { lat: -10, lon: -53 },
+  { lat: -36, lon: -66 },
+  { lat: 26, lon: 29 },
+  { lat: 26, lon: 4 },
+  { lat: -2, lon: 22 },
+  { lat: -30, lon: 23 },
+  { lat: -20, lon: 46.5 },
+  { lat: 22, lon: 79 },
+  { lat: 34, lon: 104 },
+  { lat: 48, lon: 68 },
+  { lat: 63, lon: 105 },
+  { lat: -25, lon: 134 },
+  { lat: -44, lon: 170.5 },
+  { lat: 39, lon: -99 },
+  { lat: 58, lon: -106 },
+  { lat: 64, lon: -152 },
+  { lat: 72, lon: -40 },
+  { lat: 65, lon: -18.5 },
+];
+
 /** What an order asks for. */
 export type Goal =
   | { readonly kind: 'animal'; readonly animal: Animal }
@@ -232,7 +324,13 @@ export type Goal =
   | { readonly kind: 'landmark'; readonly landmark: Landmark }
   | { readonly kind: 'country'; readonly country: Country }
   | { readonly kind: 'capital'; readonly country: WithCapital }
-  | { readonly kind: 'flag'; readonly country: WithFlag };
+  | { readonly kind: 'flag'; readonly country: WithFlag }
+  /** Only its shape is on the card. */
+  | { readonly kind: 'shape'; readonly land: Outline }
+  /** "Field G 2": somebody or something is to be found there. */
+  | { readonly kind: 'field'; readonly subject: FieldSubject }
+  /** A lost suitcase that beeps. How far off it is can be heard in `from` and at every stop. */
+  | { readonly kind: 'case'; readonly at: Place; readonly from: Place };
 
 /** Every riddle has one answer, whichever globe one looks at. */
 export const RIDDLES = {
@@ -273,6 +371,12 @@ export function aimOf(goal: Goal): Place {
       return COUNTRY_AT[goal.country];
     case 'capital':
       return CAPITAL_AT[goal.country];
+    case 'shape':
+      return isOutlineLand(goal.land) ? COUNTRY_AT[goal.land] : CONTINENT_AT[goal.land];
+    case 'field':
+      return homeOfSubject(goal.subject);
+    case 'case':
+      return goal.at;
     case 'zone':
       return {
         northPole: { lat: 90, lon: 0 },
@@ -314,7 +418,12 @@ function shows(goal: Goal, place: Place, spot: Spot): boolean {
     case 'capital':
     case 'flag':
       return country === goal.country;
+    case 'shape':
+      return isOutlineLand(goal.land) ? country === goal.land : continents.includes(goal.land);
+    case 'field':
+      return sameField(place, aimOf(goal));
     case 'landmark':
+    case 'case':
       return false;
     default: {
       const area = areaOf(goal)!;
@@ -328,6 +437,8 @@ export const LANDMARK_KM = 900;
 const KM = {
   world: { water: 320, land: 130 },
   europe: { water: 110, land: 45 },
+  /** One country on the whole globe is not much bigger than a finger. */
+  shape: { water: 480, land: 300 },
 } as const;
 
 /**
@@ -340,18 +451,24 @@ export function landingFor(
   close: boolean,
   km: (a: Place, b: Place) => number,
 ): { readonly place: Place; readonly hit: boolean } {
-  if (goal.kind === 'landmark') {
-    const at = LANDMARK_AT[goal.landmark];
+  if (goal.kind === 'landmark' || goal.kind === 'case') {
+    const at = aimOf(goal);
     return km(at, tap) < LANDMARK_KM ? { place: at, hit: true } : { place: tap, hit: false };
   }
   const first = spotAt(tap);
+  if (goal.kind === 'field') {
+    // A finger on the line means both sides. Ria comes down right beside whoever is in the field.
+    const hit = [...around(tap, 160)].some((place) => shows(goal, place, first));
+    return { place: hit ? aimOf(goal) : tap, hit };
+  }
   if (shows(goal, tap, first)) return { place: tap, hit: true };
   // Half of the Earth is hard to miss.
   if (goal.kind === 'zone') return { place: tap, hit: false };
   const area = areaOf(goal);
   // An ocean begins where the land ends.
   if (area && !isContinent(area) && !first.water) return { place: tap, hit: false };
-  const reach = KM[close ? 'europe' : 'world'][first.water ? 'water' : 'land'];
+  const small = goal.kind === 'shape' && isOutlineLand(goal.land);
+  const reach = KM[small ? 'shape' : close ? 'europe' : 'world'][first.water ? 'water' : 'land'];
   for (const place of around(tap, area && !isContinent(area) ? 500 : reach))
     if (shows(goal, place, spotAt(place))) return { place, hit: true };
   return { place: tap, hit: false };

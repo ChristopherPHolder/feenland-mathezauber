@@ -6,12 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { AroundTheWorld } from './globe';
 import type { GlobeFrame } from './globe-frame';
-import { isTour, type OrderPlay, type Play, type TourPlay } from './globe-game';
-import type { Place } from './globe-geo';
+import { bordersBetween, HOPPERS, neighboursOf } from './globe-borders';
+import {
+  type HopPlay,
+  isHop,
+  isTour,
+  type OrderPlay,
+  type Play,
+  type TourPlay,
+} from './globe-game';
+import { goFrom, kmBetween, type Place } from './globe-geo';
 import { globeTranslations } from './globe-messages';
 import { ALBUM } from './globe-album';
-import { aimOf, type Landmark } from './globe-places';
-import { globeStages, orders, type Task, tripKm } from './globe-stages';
+import { aimOf, COUNTRY_AT, type Landmark } from './globe-places';
+import { delivers, globeStages, orders, type Task, tripKm } from './globe-stages';
 import { type GlobeLayout, show, type View, viewOf } from './globe-view';
 
 const en = globeTranslations.en;
@@ -90,6 +98,7 @@ function setup(id: string, pace = 'off') {
   };
   const order = () => game.round().play as OrderPlay;
   const tour = () => game.round().play as TourPlay;
+  const hop = () => game.round().play as HopPlay;
   const aim = () => aimOf(order().task.goal);
   const travel = async (stop: Landmark) => {
     click('app-globe-stops button', tour().task.stops.indexOf(stop));
@@ -97,11 +106,29 @@ function setup(id: string, pace = 'off') {
   };
   const plan = () =>
     orders(tour().task.stops)
-      .slice()
+      .filter((trip) => delivers(trip, tour().task.parcel))
       .sort((a, b) => tripKm(tour().task.from, a) - tripKm(tour().task.from, b));
   /** Does the whole task without a mistake. */
   const solve = async () => {
-    if (!isTour(game.round().play)) return tap(aim());
+    const { play } = game.round();
+    if (isHop(play)) {
+      while (hop().path.at(-1) !== hop().task.to) {
+        const here = hop().path.at(-1)!;
+        const { to } = hop().task;
+        const next = neighboursOf(here).find(
+          (one) => bordersBetween(one, to) < bordersBetween(here, to),
+        )!;
+        await tap(COUNTRY_AT[next]);
+      }
+      return;
+    }
+    if (!isTour(play)) {
+      if (play.task.stray && !play.aboard) {
+        await tap(play.task.stray.at);
+        await wait(2500);
+      }
+      return tap(aim());
+    }
     for (const stop of plan()[0]!) {
       await travel(stop);
       if (!game.round().clean[game.round().at]) await wait(3500);
@@ -118,6 +145,7 @@ function setup(id: string, pace = 'off') {
     tap,
     order,
     tour,
+    hop,
     aim,
     travel,
     plan,
@@ -285,6 +313,80 @@ describe('Around the World', () => {
     expect(trip.tour()).toMatchObject({ refills: 1, gas: task.gas, done: [], at: task.from });
     await trip.solve();
     expect(trip.game.round()).toMatchObject({ clean: [false], score: 10 });
+  });
+
+  it('looks for the one who got lost first, and takes them home', async () => {
+    const trip = setup('globe-15');
+    trip.begin();
+    const { task } = trip.order();
+    const { animal } = task.goal as { animal: string };
+    // Nobody says yet who it is: not the card, and not the words for a screen reader.
+    expect(trip.text('app-globe-order strong')).toBe(en.whoLost);
+    expect(trip.text('.status')).toBe(en['ask.stray']);
+    await trip.wait(500);
+    trip.game.size.set({ width: 800, height: 500 });
+    trip.game.view.set(viewOf(task.stray!.at, 'world'));
+    await trip.wait(250);
+    trip.click(`.pin[data-subject="${animal}"]`);
+    await trip.wait(4000);
+    expect(trip.game.round()).toMatchObject({ phase: 'seek', play: { aboard: true }, photos: 0 });
+    expect(trip.text('.status')).toBe(en['ask.home']);
+    expect(trip.text('app-globe-order strong')).not.toBe(en.whoLost);
+    // Nobody is left where it stood.
+    expect(trip.all(`.pin[data-subject="${animal}"]`)).toHaveLength(0);
+    await trip.tap(trip.aim());
+    expect(trip.game.round()).toMatchObject({ phase: 'photo', clean: [true], score: 20 });
+  });
+
+  it('draws another ring from every place where the suitcase is not', async () => {
+    const trip = setup('globe-18');
+    trip.begin();
+    trip.game.size.set({ width: 800, height: 500 });
+    const { goal } = trip.order().task as { goal: { from: Place; at: Place } };
+    trip.game.view.set(viewOf(goal.from, 'world'));
+    await trip.wait(250);
+    expect(trip.all('app-globe-lines .ring')).toHaveLength(1);
+    for (const n of [1, 2]) {
+      await trip.tap(goFrom(goal.from, 120 * n, kmBetween(goal.from, goal.at)));
+      if (trip.order().landings.at(-1)!.hit) return;
+      await trip.wait(4500);
+      expect(trip.order().landings).toHaveLength(n);
+      expect(trip.game.frame()).toBeTruthy();
+      expect(trip.all('app-globe-lines .ring').length).toBeGreaterThan(0);
+    }
+    // Listening is no mistake.
+    await trip.solve();
+    expect(trip.game.round()).toMatchObject({ clean: [true], score: 20 });
+  });
+
+  it('flies over one border at a time, and starts again when the pass is full', async () => {
+    const trip = setup('globe-19');
+    trip.begin();
+    const { task } = trip.hop();
+    const far = HOPPERS.find((one) => bordersBetween(task.from, one) > 2)!;
+    await trip.tap(COUNTRY_AT[far]);
+    expect(trip.hop()).toMatchObject({ path: [task.from], refills: 0 });
+    // To and fro until every page has its stamp.
+    const there = neighboursOf(task.from).find((one) => one !== task.to)!;
+    for (let n = 0; n < task.stamps && !trip.hop().refills; n++) {
+      await trip.tap(COUNTRY_AT[n % 2 ? task.from : there]);
+    }
+    await trip.wait(5000);
+    expect(trip.hop()).toMatchObject({ path: [task.from], refills: 1 });
+    await trip.solve();
+    expect(trip.game.round()).toMatchObject({ phase: 'photo', clean: [false], score: 10 });
+  });
+
+  it('does not fly to where the parcel is wanted before it is on board', async () => {
+    const trip = setup('globe-20');
+    trip.begin();
+    const { parcel, from } = trip.tour().task;
+    await trip.travel(parcel!.to);
+    expect(trip.tour()).toMatchObject({ at: from, done: [], refills: 0 });
+    expect(trip.text('.status')).toMatch(/parcel/i);
+    await trip.travel(parcel!.from);
+    await trip.wait(4000);
+    expect(trip.tour().done).toEqual([parcel!.from]);
   });
 
   it('gets dark when time is up: no bonus, and the search goes on', async () => {

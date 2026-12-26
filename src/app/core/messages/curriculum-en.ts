@@ -2524,6 +2524,18 @@ export const curriculumEn = {
   globe13Help: 'Whose flag is it?',
   globe14: 'Three stops, one tank',
   globe14Help: 'Which place do you fly to first?',
+  globe15: 'Somebody is lost',
+  globe15Help: 'A penguin in the desert? Take it home.',
+  globe16: 'Only the shape',
+  globe16Help: 'A boot, an island: what is it?',
+  globe17: 'Field G 2',
+  globe17Help: 'Letter and number, like in an atlas.',
+  globe18: 'The beeping suitcase',
+  globe18Help: 'Where do the rings cross?',
+  globe19: 'From country to country',
+  globe19Help: 'Which way has the fewest borders?',
+  globe20: 'The parcel',
+  globe20Help: 'Fetch it first, then take it along.',
 
   // The Meerkat Dig: pictures hidden behind numbers.
   digChapter: 'The Meerkat Dig',

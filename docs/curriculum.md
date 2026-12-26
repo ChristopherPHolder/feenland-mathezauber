@@ -58,7 +58,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Runaway Planets   | 2–4 skies, rows of rings or trips, each 1–8 moves                                                         | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                                |
 | The Sleepy Robots     | 2–3 robots, each 2–7 parts to turn, flip and fit                                                          | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                 |
 | The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                                    | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
-| Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                                  | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
+| Around the World      | 5–6 photos with a flight each, 3 suitcases, 4 trips over borders, or 3 tours of three or four stops       | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
 | Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                           | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
 | The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                      | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
 | The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                              | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
@@ -856,16 +856,30 @@ A picture puzzle after nonograms (issue #826), with a story, pictures and level 
 - **The first two walls of a device light their first line by themselves**, so a child who has never seen such a puzzle knows where to begin.
 - **The storm buries three stones, not the work.** They are the last three, so the child still knows why they were there. It does not count as a mistake.
 
-### Around the World: 14 levels (`pages/globe/globe-stages.ts`)
+### Around the World: 20 levels (`pages/globe/globe-stages.ts`)
 
-| Topic            | Levels, easiest first                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| Turn the globe   | animals that stand on the globe · the poles, the equator, the northern and the southern half              |
-| Land and sea     | seven continents with their names · without names · five oceans                                           |
-| Who lives where? | well-known animals, nobody stands there any more · less known ones                                        |
-| Finding your way | riddles ("the continent south of Europe") · famous places · big countries                                 |
-| Europe up close  | countries · capitals · flags                                                                              |
-| The great tour   | three stops on one tank of gas: the shortest trip fits, and starting with the nearest stop often does not |
+| Level | Topic            | What is new                                                                        |
+| ----- | ---------------- | ---------------------------------------------------------------------------------- |
+| 1     | Turn the globe   | Animals that stand on the globe                                                    |
+| 2     | Turn the globe   | The poles, the equator, the northern and the southern half                         |
+| 3     | Land and sea     | The seven continents, with their names on the globe                                |
+| 4     | Land and sea     | The continents without names                                                       |
+| 5     | Land and sea     | The five oceans                                                                    |
+| 6     | Land and sea     | Only the shape: which piece of land has this outline? (`globe-16`)                 |
+| 7     | Who lives where? | Well-known animals, and nobody stands there any more                               |
+| 8     | Who lives where? | Somebody is lost: find the animal in the wrong place and take it home (`globe-15`) |
+| 9     | Who lives where? | Less known animals                                                                 |
+| 10    | Finding your way | Riddles ("the continent south of Europe")                                          |
+| 11    | Finding your way | Field G 2: letters and numbers as in an atlas (`globe-17`)                         |
+| 12    | Finding your way | Famous places                                                                      |
+| 13    | Finding your way | The beeping suitcase: it lies where the rings of distance cross (`globe-18`)       |
+| 14    | Finding your way | Big countries                                                                      |
+| 15    | Europe up close  | Countries                                                                          |
+| 16    | Europe up close  | From country to country: over as few borders as there are stamps (`globe-19`)      |
+| 17    | Europe up close  | Capitals                                                                           |
+| 18    | Europe up close  | Flags                                                                              |
+| 19    | The great tour   | Three stops on one tank of gas: starting with the nearest stop often does not work |
+| 20    | The great tour   | The parcel: one stop has to come before another one (`globe-20`)                   |
 
 A game about the world, on a globe instead of a flat map (issue #834). The order follows what primary schools teach: in England five- to seven-year-olds name and locate the seven continents and the five oceans, use the four compass directions and learn about hot and cold places by the equator and the poles, with world maps, atlases and globes; the countries of Europe and their major cities come from seven on ([national curriculum](https://www.gov.uk/government/publications/national-curriculum-in-england-geography-programmes-of-study/national-curriculum-in-england-geography-programmes-of-study)). Bavarian primary schools also teach finding one's way with maps and the compass directions in years 3 and 4 ([LehrplanPLUS](https://www.lehrplanplus.bayern.de/fachlehrplan/grundschule/3/hsu)).
 
@@ -874,7 +888,10 @@ A game about the world, on a globe instead of a flat map (issue #834). The order
 - **Near is near enough.** `landingFor` lands a finger that comes down beside a small country or a famous place on it. Continents and oceans have to be hit.
 - **Only facts that last, and no quarrels.** The coasts are Natural Earth's (public domain, `scripts/globe/atlas.cjs`). Only countries a level can ask for have an outline, all others melt into their continent, and places that two continents share count for both.
 - **The guide leaves the thinking to the child.** It marks three places. It writes their names only where the name is not the answer already. A photo with its help does not count as found alone.
-- **The tour is a route puzzle.** `globe-stages.spec.ts` holds every tour to it: the best order fits the tank, and another one does not. Whoever runs out of gas starts again with a full tank, and only that tour loses its star.
+- **The tour is a route puzzle.** `globe-stages.spec.ts` holds every tour to it: the best order fits the tank, and another one does not. Whoever runs out of gas starts again with a full tank, and only that tour loses its star. With a parcel on the way the shortest trip of all never keeps to the order, so it is not enough to look for that one.
+- **Two rings cross in two places.** The suitcase beeps, and the ring shows how far away it is from where the balloon stands. A stop somewhere else is no mistake but another ring, so up to four stops count as found alone.
+- **The pass has room for the shortest way only.** `globe-borders.ts` says who has a border with whom, and `globe-stages.spec.ts` checks every trip. Only countries that take part have an outline there, and a way never leads over the sea.
+- **Somebody famous stands in every field.** A field of the atlas is 30 degrees wide, and nobody who is asked for stands near a line. The letters and numbers move along with the edge of the globe.
 
 The optional night takes only its bonus with it. Every level ends with a photo for the child's travel album.
 

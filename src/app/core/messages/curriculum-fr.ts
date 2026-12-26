@@ -2586,6 +2586,18 @@ export const curriculumFr: CurriculumMessages = {
   globe13Help: 'C’est le drapeau de quel pays ?',
   globe14: 'Trois étapes, un réservoir',
   globe14Help: 'Où voles-tu en premier ?',
+  globe15: 'Quelqu’un s’est perdu',
+  globe15Help: 'Un manchot dans le désert ? Ramène-le chez lui.',
+  globe16: 'Juste la forme',
+  globe16Help: 'Une botte, une île : qu’est-ce que c’est ?',
+  globe17: 'La case G 2',
+  globe17Help: 'La lettre et le nombre, comme dans un atlas.',
+  globe18: 'La valise qui bipe',
+  globe18Help: 'Où les anneaux se croisent-ils ?',
+  globe19: 'De pays en pays',
+  globe19Help: 'Quel chemin a le moins de frontières ?',
+  globe20: 'Le colis',
+  globe20Help: 'Va le chercher, puis livre-le.',
 
   // The Meerkat Dig: pictures hidden behind numbers.
   digChapter: 'Les suricates fouillent',

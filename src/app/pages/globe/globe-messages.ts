@@ -1,6 +1,7 @@
 import { french } from '../../core/french';
 import type { Locale } from '../../core/messages';
-import type { Landing } from './globe-game';
+import type { Landing, OrderPlay } from './globe-game';
+import { seeksStray } from './globe-game';
 import {
   AREA_FACTS,
   AREAS,
@@ -13,7 +14,16 @@ import {
   WAYS,
   ZONES,
 } from './globe-names';
-import { areaOf, type Goal, type Subject } from './globe-places';
+import { spotAt } from './globe-geo';
+import {
+  areaOf,
+  fieldName,
+  fieldOf,
+  type Goal,
+  homeOfSubject,
+  isOutlineLand,
+  type Subject,
+} from './globe-places';
 
 /** The words of Around the World; the names of places and animals are in `globe-names.ts`. */
 const en = {
@@ -40,6 +50,12 @@ const en = {
   tip12: 'The capital is the city a country is governed from. Tap its country.',
   tip13: 'Many flags in the north have a cross. Many others have three stripes.',
   tip14: 'The nearest place is not always the best one to start with. Look at the whole trip!',
+  tip15: 'Cold or hot, forest or desert: look at where everybody stands.',
+  tip16: 'Look at the edge: where is there a tip, a bay or a bump?',
+  tip17: 'First the letter, then the number: that is how an atlas tells you where to look.',
+  tip18: 'The suitcase lies on every ring at once. Where do they cross?',
+  tip19: 'Go the way in your head first: the pass has just enough room for the shortest one.',
+  tip20: 'The shortest trip is no good if the parcel is not on board yet.',
   start: 'Off we go!',
   paceTitle: 'Should night fall?',
   paceHelp:
@@ -77,6 +93,13 @@ const en = {
   'ask.capital': 'Which country does this city belong to? Tap the country.',
   'ask.flag': 'Whose flag is this? Tap the country.',
   'ask.tour': 'Three photos, one tank of gas. Where do you fly first?',
+  'ask.stray': 'Somebody is in the wrong place. Turn the globe and tap them.',
+  'ask.home': 'Hop in! Where does it live? Take it home.',
+  'ask.shape': 'Do you know this shape? Find it on the globe.',
+  'ask.field': 'Letter and number: where do they meet? Tap that field.',
+  'ask.case': 'The suitcase lies somewhere on the yellow ring. Where do you fly?',
+  'ask.trip': 'Fly from country to country: tap a neighbour.',
+  'ask.parcel': 'Fetch the parcel first, then take it where it is wanted. One tank has to do!',
   whoseFlag: 'Whose flag?',
   look: 'Look, {a}!',
   youAre: 'You are {at}.',
@@ -101,7 +124,7 @@ const en = {
   km: '{n} km',
   flyTo: 'Fly to: {name} {n} km',
   stopDone: 'Photo taken: {name}',
-  stops: 'Your three stops',
+  stops: 'Your stops',
   tapPin: 'Fly to: {name}',
   hitBanner: 'Click! Got it!',
   missBanner: 'Click!',
@@ -134,6 +157,31 @@ const en = {
   demoReplay: 'Play the film again',
   demoPause: 'Pause the film',
   demoNext: 'Next picture',
+  whoLost: 'Who is lost?',
+  tapSomebody: 'Tap the animal that does not belong there.',
+  livesHere: 'This animal lives here.',
+  aboardBanner: 'Hop in!',
+  whatShape: 'What is this?',
+  field: 'Field {f}',
+  fieldHere: 'This is field {f}.',
+  beeps: 'Beep, beep! It is {n} km from here. Now there is another ring.',
+  caseFound: 'Found it! The suitcase was {at}.',
+  goalIs: 'Your goal',
+  stampsLeft: 'Room for stamps: {n}',
+  notNextDoor: 'These two have no border in common. Tap a country right next door.',
+  whiteLine: 'Tap a country with a white line round it.',
+  nextBorder: 'Stamp! And which country now?',
+  passFull:
+    'The pass is full, but you are not there yet. Back to the start: is there a shorter way?',
+  passBanner: 'A new pass!',
+  guideNext: 'These countries are next door.',
+  guideNextLong: 'Travel guide: show me the countries next door',
+  fetchFirst: 'The parcel is wanted there. Fetch it first: {name}!',
+  parcelFrom: 'Fetch the parcel here',
+  parcelTo: 'The parcel goes here',
+  parcelBanner: 'Parcel on board!',
+  tileCleanTrip: 'trips on one pass',
+  twoStarsTrip: 'For three stars, manage nearly every trip the first time.',
   capWanted: 'Look who is wanted',
   capTurn: 'Turn the globe',
   capTapPin: 'There! Tap it',
@@ -144,12 +192,43 @@ const en = {
   capThree: 'Three photos on one tank',
   capNear: 'First to the one nearby …',
   capRest: '… and there is enough gas for the others',
+  capLost: 'Who does not belong there?',
+  capPick: 'The penguin! It is far too hot there',
+  capHome: 'Now take it home',
+  capShape: 'Look at the shape',
+  capSame: 'There it is! Tap it',
+  capLetter: 'First find the letter …',
+  capNumber: '… and then the number',
+  capField: 'This is where they meet. Tap!',
+  capRing: 'The suitcase lies on the ring',
+  capListen: 'Fly to a place on the ring …',
+  capCross: '… and two rings cross',
+  capFound: 'Click! Found it!',
+  capGoal: 'That is where you want to go',
+  capNext: 'Tap a country next door',
+  capStamp: 'Every border costs one stamp',
+  capThere: 'You are there!',
+  capFetch: 'First fetch the parcel …',
+  capBring: '… then take it where it is wanted',
+  capLast: 'And one tank is enough',
   summaryPins:
     'The card shows who is wanted. Turn the globe with your finger until you see the animal, and tap it.',
   summaryLand:
     'The card says what is wanted. Turn the globe with your finger and tap the place where the balloon should land.',
   summaryLook:
     'Turn the globe and tap where it might be. The photo shows what is really there. If it is something else, try another place.',
+  summaryLost:
+    'One animal stands where it does not belong. Tap it, and it climbs into the balloon. Then tap the place where it lives.',
+  summaryShape:
+    'The card shows only the shape of a piece of land. Turn the globe until you see the same shape, and tap it.',
+  summaryField:
+    'The lines divide the globe into fields. The letter says which column, the number says which row. Tap the field where both meet.',
+  summaryBeep:
+    'A suitcase beeps. A ring shows how far away it is from where you listen. Every stop makes another ring. The suitcase lies where all the rings cross.',
+  summaryTrip:
+    'Fly from one country to the next until you reach your goal. Every border costs a stamp, and the pass has room for the shortest way only.',
+  summaryParcel:
+    'One of the stops has a parcel for another one. Fetch it first, then deliver it, and choose the order so that one tank lasts for all of them.',
   summaryTour:
     'Three places are wanted at once. Every flight uses gas. Choose the order so that one tank lasts for all of them.',
 };
@@ -180,6 +259,12 @@ const de: Messages = {
   tip12: 'Von der Hauptstadt aus wird ein Land regiert. Tippe auf ihr Land.',
   tip13: 'Im Norden haben viele Flaggen ein Kreuz. Viele andere haben drei Streifen.',
   tip14: 'Der nächste Ort ist nicht immer der beste Anfang. Schau dir die ganze Reise an!',
+  tip15: 'Kalt oder heiß, Wald oder Wüste: Schau, wo die Tiere stehen.',
+  tip16: 'Achte auf den Rand: Wo ist eine Spitze, eine Bucht oder ein Buckel?',
+  tip17: 'Erst der Buchstabe, dann die Zahl: So sagt ein Atlas, wo etwas liegt.',
+  tip18: 'Der Koffer liegt auf allen Ringen zugleich. Wo kreuzen sie sich?',
+  tip19: 'Geh den Weg erst im Kopf: Im Pass ist nur für den kürzesten genug Platz.',
+  tip20: 'Die kürzeste Reise nützt nichts, wenn das Paket noch nicht an Bord ist.',
   start: 'Los geht’s!',
   paceTitle: 'Soll es Nacht werden?',
   paceHelp:
@@ -217,6 +302,13 @@ const de: Messages = {
   'ask.capital': 'Zu welchem Land gehört diese Stadt? Tippe das Land an.',
   'ask.flag': 'Zu welchem Land gehört die Flagge? Tippe es an.',
   'ask.tour': 'Drei Fotos, eine Gasflasche. Wohin fliegst du zuerst?',
+  'ask.stray': 'Hier ist ein Tier am falschen Ort. Dreh den Globus und tippe es an.',
+  'ask.home': 'Steig ein! Wo ist das Tier zu Hause? Bring es hin.',
+  'ask.shape': 'Erkennst du die Form? Such sie auf dem Globus.',
+  'ask.field': 'Buchstabe und Zahl: Wo treffen sie sich? Tippe das Feld an.',
+  'ask.case': 'Der Koffer liegt irgendwo auf dem gelben Ring. Wohin fliegst du?',
+  'ask.trip': 'Flieg von Land zu Land: Tippe ein Nachbarland an.',
+  'ask.parcel': 'Hol erst das Paket, dann bring es hin. Eine Gasflasche muss reichen!',
   whoseFlag: 'Welches Land?',
   look: 'Schau, {a}!',
   youAre: 'Du bist {at}.',
@@ -241,7 +333,7 @@ const de: Messages = {
   km: '{n} km',
   flyTo: 'Hinfliegen: {name} {n} km',
   stopDone: 'Foto gemacht: {name}',
-  stops: 'Deine drei Ziele',
+  stops: 'Deine Ziele',
   tapPin: 'Hinfliegen: {name}',
   hitBanner: 'Klick! Gefunden!',
   missBanner: 'Klick!',
@@ -274,6 +366,30 @@ const de: Messages = {
   demoReplay: 'Film noch einmal zeigen',
   demoPause: 'Film anhalten',
   demoNext: 'Nächstes Bild',
+  whoLost: 'Wer ist hier falsch?',
+  tapSomebody: 'Tippe das Tier an, das dort nicht hingehört.',
+  livesHere: 'Dieses Tier ist hier zu Hause.',
+  aboardBanner: 'Steig ein!',
+  whatShape: 'Was ist das?',
+  field: 'Feld {f}',
+  fieldHere: 'Das ist Feld {f}.',
+  beeps: 'Piep, piep! Von hier sind es {n} km. Jetzt gibt es noch einen Ring.',
+  caseFound: 'Gefunden! Der Koffer lag {at}.',
+  goalIs: 'Dein Ziel',
+  stampsLeft: 'Platz für Stempel: {n}',
+  notNextDoor: 'Die beiden haben keine gemeinsame Grenze. Tippe ein Nachbarland an.',
+  whiteLine: 'Tippe ein Land mit weißer Grenze an.',
+  nextBorder: 'Stempel! Und welches Land jetzt?',
+  passFull: 'Der Pass ist voll, aber du bist noch nicht da. Zurück zum Start: Geht es auch kürzer?',
+  passBanner: 'Ein neuer Pass!',
+  guideNext: 'Das sind die Nachbarländer.',
+  guideNextLong: 'Reiseführer: Zeig mir die Nachbarländer',
+  fetchFirst: 'Dort wartet man auf das Paket. Hol es zuerst: {name}!',
+  parcelFrom: 'Hier das Paket holen',
+  parcelTo: 'Hierher kommt das Paket',
+  parcelBanner: 'Paket an Bord!',
+  tileCleanTrip: 'mit einem Pass',
+  twoStarsTrip: 'Für drei Sterne schaff fast jede Reise beim ersten Mal.',
   capWanted: 'Schau, wer gesucht wird',
   capTurn: 'Dreh den Globus',
   capTapPin: 'Da! Tippe es an',
@@ -284,12 +400,43 @@ const de: Messages = {
   capThree: 'Drei Fotos mit einer Gasflasche',
   capNear: 'Erst zum Ort in der Nähe …',
   capRest: '… und das Gas reicht für die anderen',
+  capLost: 'Wer gehört dort nicht hin?',
+  capPick: 'Der Pinguin! Dort ist es viel zu heiß',
+  capHome: 'Jetzt bring ihn nach Hause',
+  capShape: 'Schau dir die Form an',
+  capSame: 'Da ist sie! Tippe sie an',
+  capLetter: 'Such erst den Buchstaben …',
+  capNumber: '… und dann die Zahl',
+  capField: 'Hier treffen sie sich. Tippen!',
+  capRing: 'Der Koffer liegt auf dem Ring',
+  capListen: 'Flieg an einen Ort auf dem Ring …',
+  capCross: '… und zwei Ringe kreuzen sich',
+  capFound: 'Klick! Gefunden!',
+  capGoal: 'Dorthin willst du',
+  capNext: 'Tippe ein Nachbarland an',
+  capStamp: 'Jede Grenze kostet einen Stempel',
+  capThere: 'Du bist da!',
+  capFetch: 'Hol erst das Paket …',
+  capBring: '… dann bring es ans Ziel',
+  capLast: 'Und eine Gasflasche reicht',
   summaryPins:
     'Die Karte zeigt, wer gesucht wird. Dreh den Globus mit dem Finger, bis du das Tier siehst, und tippe es an.',
   summaryLand:
     'Die Karte sagt, was gesucht wird. Dreh den Globus mit dem Finger und tippe an, wo der Ballon landen soll.',
   summaryLook:
     'Dreh den Globus und tippe an, wo es sein könnte. Das Foto zeigt, was wirklich dort ist. Ist es etwas anderes, probier einen anderen Ort.',
+  summaryLost:
+    'Ein Tier steht, wo es nicht hingehört. Tippe es an, dann steigt es in den Ballon. Tippe danach an, wo es zu Hause ist.',
+  summaryShape:
+    'Die Karte zeigt nur die Form eines Landes. Dreh den Globus, bis du dieselbe Form siehst, und tippe sie an.',
+  summaryField:
+    'Linien teilen den Globus in Felder. Der Buchstabe nennt die Spalte, die Zahl die Reihe. Tippe das Feld an, in dem sich beide treffen.',
+  summaryBeep:
+    'Ein Koffer piepst. Ein Ring zeigt, wie weit er von dort weg ist, wo du hörst. Jeder Halt macht noch einen Ring. Der Koffer liegt, wo sich alle Ringe kreuzen.',
+  summaryTrip:
+    'Flieg von einem Land ins nächste, bis du am Ziel bist. Jede Grenze kostet einen Stempel, und im Pass ist nur für den kürzesten Weg Platz.',
+  summaryParcel:
+    'An einem der Orte liegt ein Paket für einen anderen. Hol es zuerst, bring es dann hin und wähle die Reihenfolge so, dass eine Flasche für alles reicht.',
   summaryTour:
     'Drei Orte sind auf einmal gesucht. Jeder Flug braucht Gas. Wähle die Reihenfolge so, dass eine Flasche für alle reicht.',
 };
@@ -318,6 +465,12 @@ const es: Messages = {
   tip12: 'Desde la capital se gobierna un país. Toca su país.',
   tip13: 'En el norte, muchas banderas tienen una cruz. Muchas otras tienen tres franjas.',
   tip14: 'El lugar más cercano no siempre es el mejor comienzo. ¡Mira todo el viaje!',
+  tip15: 'Frío o calor, bosque o desierto: mira dónde está cada animal.',
+  tip16: 'Fíjate en el borde: ¿dónde hay una punta, una bahía o un bulto?',
+  tip17: 'Primero la letra y luego el número: así dice un atlas dónde buscar.',
+  tip18: 'La maleta está en todos los anillos a la vez. ¿Dónde se cruzan?',
+  tip19: 'Haz el camino primero en tu cabeza: en el pasaporte solo cabe el más corto.',
+  tip20: 'El viaje más corto no sirve si el paquete aún no está a bordo.',
   start: '¡En marcha!',
   paceTitle: '¿Quieres que se haga de noche?',
   paceHelp:
@@ -355,6 +508,13 @@ const es: Messages = {
   'ask.capital': '¿De qué país es esta ciudad? Toca el país.',
   'ask.flag': '¿De qué país es esta bandera? Toca el país.',
   'ask.tour': 'Tres fotos y un solo depósito de gas. ¿Adónde vuelas primero?',
+  'ask.stray': 'Un animal está en el lugar equivocado. Gira el globo y tócalo.',
+  'ask.home': '¡Sube! ¿Dónde vive este animal? Llévalo a casa.',
+  'ask.shape': '¿Reconoces esta forma? Búscala en el globo.',
+  'ask.field': 'Letra y número: ¿dónde se cruzan? Toca esa casilla.',
+  'ask.case': 'La maleta está en algún punto del anillo amarillo. ¿Adónde vuelas?',
+  'ask.trip': 'Vuela de país en país: toca un país vecino.',
+  'ask.parcel': 'Primero recoge el paquete y luego entrégalo. ¡Un depósito tiene que bastar!',
   whoseFlag: '¿Qué país?',
   look: '¡Mira, {a}!',
   youAre: 'Estás {at}.',
@@ -379,7 +539,7 @@ const es: Messages = {
   km: '{n} km',
   flyTo: 'Volar allí: {name} {n} km',
   stopDone: 'Foto hecha: {name}',
-  stops: 'Tus tres paradas',
+  stops: 'Tus paradas',
   tapPin: 'Volar allí: {name}',
   hitBanner: '¡Clic! ¡Lo tienes!',
   missBanner: '¡Clic!',
@@ -412,6 +572,31 @@ const es: Messages = {
   demoReplay: 'Ver la película otra vez',
   demoPause: 'Parar la película',
   demoNext: 'Siguiente imagen',
+  whoLost: '¿Quién se ha perdido?',
+  tapSomebody: 'Toca el animal que no es de allí.',
+  livesHere: 'Este animal vive aquí.',
+  aboardBanner: '¡Sube!',
+  whatShape: '¿Qué es esto?',
+  field: 'Casilla {f}',
+  fieldHere: 'Esta es la casilla {f}.',
+  beeps: '¡Pip, pip! Está a {n} km de aquí. Ahora hay otro anillo.',
+  caseFound: '¡Encontrada! La maleta estaba {at}.',
+  goalIs: 'Tu meta',
+  stampsLeft: 'Espacio para sellos: {n}',
+  notNextDoor: 'No tienen frontera común. Toca un país vecino.',
+  whiteLine: 'Toca un país con una línea blanca alrededor.',
+  nextBorder: '¡Sello! ¿Y ahora qué país?',
+  passFull:
+    'El pasaporte está lleno y aún no has llegado. Vuelta al inicio: ¿hay un camino más corto?',
+  passBanner: '¡Pasaporte nuevo!',
+  guideNext: 'Estos son los países vecinos.',
+  guideNextLong: 'Guía de viaje: muéstrame los países vecinos',
+  fetchFirst: 'Allí esperan el paquete. Recógelo primero: {name}.',
+  parcelFrom: 'Recoge aquí el paquete',
+  parcelTo: 'El paquete va aquí',
+  parcelBanner: '¡Paquete a bordo!',
+  tileCleanTrip: 'con un pasaporte',
+  twoStarsTrip: 'Para tres estrellas, logra casi todos los viajes a la primera.',
   capWanted: 'Mira a quién buscamos',
   capTurn: 'Gira el globo',
   capTapPin: '¡Ahí! Tócalo',
@@ -422,12 +607,43 @@ const es: Messages = {
   capThree: 'Tres fotos con un depósito',
   capNear: 'Primero al que está cerca…',
   capRest: '… y queda gas para los demás',
+  capLost: '¿Quién no es de allí?',
+  capPick: '¡El pingüino! Allí hace demasiado calor',
+  capHome: 'Ahora llévalo a casa',
+  capShape: 'Mira la forma',
+  capSame: '¡Ahí está! Tócala',
+  capLetter: 'Primero busca la letra…',
+  capNumber: '… y luego el número',
+  capField: 'Aquí se cruzan. ¡Toca!',
+  capRing: 'La maleta está en el anillo',
+  capListen: 'Vuela a un punto del anillo…',
+  capCross: '… y dos anillos se cruzan',
+  capFound: '¡Clic! ¡Encontrada!',
+  capGoal: 'Ahí quieres llegar',
+  capNext: 'Toca un país vecino',
+  capStamp: 'Cada frontera cuesta un sello',
+  capThere: '¡Has llegado!',
+  capFetch: 'Primero recoge el paquete…',
+  capBring: '… y luego entrégalo',
+  capLast: 'Y basta con un depósito',
   summaryPins:
     'La tarjeta muestra a quién buscamos. Gira el globo con el dedo hasta ver el animal y tócalo.',
   summaryLand:
     'La tarjeta dice qué buscamos. Gira el globo con el dedo y toca el lugar donde debe aterrizar Ria.',
   summaryLook:
     'Gira el globo y toca donde podría estar. La foto muestra lo que hay allí de verdad. Si es otra cosa, prueba en otro sitio.',
+  summaryLost:
+    'Un animal está donde no debe. Tócalo y subirá al globo. Después toca el lugar donde vive.',
+  summaryShape:
+    'La tarjeta muestra solo la forma de una tierra. Gira el globo hasta ver la misma forma y tócala.',
+  summaryField:
+    'Unas líneas dividen el globo en casillas. La letra dice la columna y el número, la fila. Toca la casilla donde se cruzan.',
+  summaryBeep:
+    'Una maleta pita. Un anillo muestra a qué distancia está de donde escuchas. Cada parada dibuja otro anillo. La maleta está donde se cruzan todos.',
+  summaryTrip:
+    'Vuela de un país al siguiente hasta llegar a tu meta. Cada frontera cuesta un sello, y en el pasaporte solo cabe el camino más corto.',
+  summaryParcel:
+    'En una de las paradas hay un paquete para otra. Recógelo primero, luego entrégalo y elige el orden para que baste un depósito.',
   summaryTour:
     'Buscamos tres lugares a la vez. Cada vuelo gasta gas. Elige el orden para que un depósito llegue para todos.',
 };
@@ -456,6 +672,12 @@ const fr: Messages = {
   tip12: 'C’est depuis la capitale qu’on dirige un pays. Touche son pays.',
   tip13: 'Au nord, beaucoup de drapeaux ont une croix. Beaucoup d’autres ont trois bandes.',
   tip14: 'L’endroit le plus proche n’est pas toujours le meilleur début. Regarde tout le voyage !',
+  tip15: 'Froid ou chaud, forêt ou désert : regarde où se trouve chaque animal.',
+  tip16: 'Regarde le bord : où y a-t-il une pointe, une baie ou une bosse ?',
+  tip17: 'D’abord la lettre, puis le nombre : c’est ainsi qu’un atlas dit où chercher.',
+  tip18: 'La valise est sur tous les anneaux à la fois. Où se croisent-ils ?',
+  tip19: 'Fais d’abord le chemin dans ta tête : il n’y a de place que pour le plus court.',
+  tip20: 'Le voyage le plus court ne sert à rien si le colis n’est pas encore à bord.',
   start: 'C’est parti !',
   paceTitle: 'La nuit doit-elle tomber ?',
   paceHelp:
@@ -493,6 +715,13 @@ const fr: Messages = {
   'ask.capital': 'Dans quel pays est cette ville ? Touche le pays.',
   'ask.flag': 'C’est le drapeau de quel pays ? Touche-le.',
   'ask.tour': 'Trois photos, un seul réservoir. Où vas-tu d’abord ?',
+  'ask.stray': 'Un animal n’est pas à sa place. Tourne le globe et touche-le.',
+  'ask.home': 'Monte ! Où habite cet animal ? Ramène-le chez lui.',
+  'ask.shape': 'Tu reconnais cette forme ? Cherche-la sur le globe.',
+  'ask.field': 'La lettre et le nombre : où se croisent-ils ? Touche cette case.',
+  'ask.case': 'La valise est quelque part sur l’anneau jaune. Où vas-tu ?',
+  'ask.trip': 'Vole de pays en pays : touche un pays voisin.',
+  'ask.parcel': 'Va d’abord chercher le colis, puis livre-le. Un seul réservoir doit suffire !',
   whoseFlag: 'Quel pays ?',
   look: 'Regarde, {a} !',
   youAre: 'Tu es {at}.',
@@ -517,7 +746,7 @@ const fr: Messages = {
   km: '{n} km',
   flyTo: 'Y voler : {name} {n} km',
   stopDone: 'Photo prise : {name}',
-  stops: 'Tes trois étapes',
+  stops: 'Tes étapes',
   tapPin: 'Y voler : {name}',
   hitBanner: 'Clic ! Trouvé !',
   missBanner: 'Clic !',
@@ -550,6 +779,31 @@ const fr: Messages = {
   demoReplay: 'Revoir le film',
   demoPause: 'Mettre le film en pause',
   demoNext: 'Image suivante',
+  whoLost: 'Qui s’est perdu ?',
+  tapSomebody: 'Touche l’animal qui n’est pas à sa place.',
+  livesHere: 'Cet animal habite ici.',
+  aboardBanner: 'Monte !',
+  whatShape: 'Qu’est-ce que c’est ?',
+  field: 'Case {f}',
+  fieldHere: 'Ici, c’est la case {f}.',
+  beeps: 'Bip, bip ! Elle est à {n} km d’ici. Voici un autre anneau.',
+  caseFound: 'Trouvée ! La valise était {at}.',
+  goalIs: 'Ton but',
+  stampsLeft: 'Place pour les tampons : {n}',
+  notNextDoor: 'Ces deux pays n’ont pas de frontière commune. Touche un pays voisin.',
+  whiteLine: 'Touche un pays entouré d’une ligne blanche.',
+  nextBorder: 'Un tampon ! Et maintenant, quel pays ?',
+  passFull:
+    'Le passeport est plein avant l’arrivée. Retour au départ : y a-t-il un chemin plus court ?',
+  passBanner: 'Un nouveau passeport !',
+  guideNext: 'Voici les pays voisins.',
+  guideNextLong: 'Guide de voyage : montre-moi les pays voisins',
+  fetchFirst: 'Là-bas, on attend le colis. Va d’abord le chercher : {name} !',
+  parcelFrom: 'Prends le colis ici',
+  parcelTo: 'Le colis va ici',
+  parcelBanner: 'Colis à bord !',
+  tileCleanTrip: 'avec un passeport',
+  twoStarsTrip: 'Pour trois étoiles, réussis presque chaque voyage du premier coup.',
   capWanted: 'Regarde qui est recherché',
   capTurn: 'Fais tourner le globe',
   capTapPin: 'Là ! Touche-le',
@@ -560,12 +814,43 @@ const fr: Messages = {
   capThree: 'Trois photos, un seul réservoir',
   capNear: 'D’abord le plus proche…',
   capRest: '… et il reste du gaz pour les autres',
+  capLost: 'Qui n’est pas à sa place ?',
+  capPick: 'Le manchot ! Il fait trop chaud là-bas',
+  capHome: 'Maintenant, ramène-le chez lui',
+  capShape: 'Regarde la forme',
+  capSame: 'La voilà ! Touche-la',
+  capLetter: 'D’abord, cherche la lettre…',
+  capNumber: '… puis le nombre',
+  capField: 'Ils se croisent ici. Touche !',
+  capRing: 'La valise est sur l’anneau',
+  capListen: 'Vole vers un point de l’anneau…',
+  capCross: '… et deux anneaux se croisent',
+  capFound: 'Clic ! Trouvée !',
+  capGoal: 'C’est là que tu veux aller',
+  capNext: 'Touche un pays voisin',
+  capStamp: 'Chaque frontière prend un tampon',
+  capThere: 'C’est l’arrivée !',
+  capFetch: 'Va d’abord chercher le colis…',
+  capBring: '… puis livre-le',
+  capLast: 'Et un seul réservoir suffit',
   summaryPins:
     'La carte montre qui est recherché. Fais tourner le globe avec ton doigt jusqu’à voir l’animal, puis touche-le.',
   summaryLand:
     'La carte dit ce qui est recherché. Fais tourner le globe avec ton doigt et touche l’endroit où le ballon doit se poser.',
   summaryLook:
     'Fais tourner le globe et touche l’endroit possible. La photo montre ce qui s’y trouve vraiment. Si c’est autre chose, essaie ailleurs.',
+  summaryLost:
+    'Un animal n’est pas à sa place. Touche-le et il monte dans le ballon. Touche ensuite l’endroit où il habite.',
+  summaryShape:
+    'La carte ne montre que la forme d’une terre. Tourne le globe jusqu’à voir la même forme, puis touche-la.',
+  summaryField:
+    'Des lignes partagent le globe en cases. La lettre donne la colonne, le nombre la rangée. Touche la case où ils se croisent.',
+  summaryBeep:
+    'Une valise bipe. Un anneau montre à quelle distance elle est de l’endroit où tu écoutes. Chaque arrêt ajoute un anneau. La valise est là où ils se croisent tous.',
+  summaryTrip:
+    'Vole d’un pays au suivant jusqu’à ton but. Chaque frontière prend un tampon, et le passeport n’a de place que pour le chemin le plus court.',
+  summaryParcel:
+    'À l’une des étapes, il y a un colis pour une autre. Va d’abord le chercher, puis livre-le, et choisis l’ordre pour qu’un seul réservoir suffise.',
   summaryTour:
     'Trois endroits sont recherchés à la fois. Chaque vol consomme du gaz. Choisis l’ordre pour qu’un seul réservoir suffise.',
 };
@@ -606,6 +891,29 @@ export function goalText(locale: Locale, goal: Goal): string {
       return say(CAPITALS[goal.country].name, locale);
     case 'flag':
       return globeText(locale, 'whoseFlag');
+    case 'shape':
+      return globeText(locale, 'whatShape');
+    case 'field':
+      return globeText(locale, 'field', { f: fieldName(fieldOf(homeOfSubject(goal.subject))) });
+    case 'case':
+      return subjectName(locale, 'case');
+  }
+}
+
+/** What stands under the photo of it: now the answer is no secret any more. */
+export function answerText(locale: Locale, goal: Goal): string {
+  switch (goal.kind) {
+    case 'flag':
+      return say(COUNTRIES[goal.country].name, locale);
+    case 'shape':
+      return say(
+        isOutlineLand(goal.land) ? COUNTRIES[goal.land].name : AREAS[goal.land].name,
+        locale,
+      );
+    case 'field':
+      return subjectName(locale, goal.subject);
+    default:
+      return goalText(locale, goal);
   }
 }
 
@@ -623,6 +931,15 @@ export function factText(locale: Locale, goal: Goal): string {
     case 'country':
     case 'flag':
       return say(COUNTRY_FACTS[goal.country as keyof typeof COUNTRY_FACTS], locale);
+    case 'shape':
+      return say(
+        isOutlineLand(goal.land) ? COUNTRY_FACTS[goal.land] : AREA_FACTS[goal.land],
+        locale,
+      );
+    case 'field':
+      return say(SUBJECTS[goal.subject].fact!, locale);
+    case 'case':
+      return globeText(locale, 'caseFound', { at: atText(locale, { spot: spotAt(goal.at) }) });
     default:
       return say(AREA_FACTS[areaOf(goal)! as keyof typeof AREA_FACTS], locale);
   }
@@ -634,14 +951,22 @@ export function atText(locale: Locale, { spot }: Pick<Landing, 'spot'>): string 
   return say(AREAS[spot.water ?? spot.continents[0]!].at, locale);
 }
 
-/** What the photo of a miss shows, where that is, and which way to go on. */
+/** What the photo of the last miss shows, where that is, and which way to go on. */
 export function missText(
   locale: Locale,
-  landing: Landing,
+  play: OrderPlay,
   format: (value: number) => string,
 ): string {
-  const { subject, flag, way, off } = landing;
+  const landing = play.landings.at(-1)!;
+  const { subject, flag, way, off, place } = landing;
+  const { goal } = play.task;
+  if (goal.kind === 'case') return globeText(locale, 'beeps', { n: format(roundKm(off)) });
   const at = atText(locale, landing);
+  if (subject && (goal.kind === 'field' || seeksStray(play))) {
+    const look = globeText(locale, 'look', { a: say(SUBJECTS[subject].a, locale) });
+    const f = fieldName(fieldOf(place));
+    return `${look} ${globeText(locale, goal.kind === 'field' ? 'fieldHere' : 'livesHere', { f })}`;
+  }
   const seen =
     flag || !subject
       ? globeText(locale, 'flagHere', { at })
