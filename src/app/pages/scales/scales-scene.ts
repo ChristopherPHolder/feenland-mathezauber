@@ -12,6 +12,20 @@ const PAN_SCALE = 1.12;
 const DIAL = { x: 200, y: 182, r: 84 };
 const POT = { x: 290, top: 92, bottom: 262, width: 140 };
 
+/** The froth's puffs: how far out, how far up the dome, how big. */
+const FROTH_PUFFS = [
+  [-0.86, 0.3, 8],
+  [0.86, 0.3, 8],
+  [-0.5, 0.7, 10],
+  [0.52, 0.68, 11],
+  [0, 0.92, 11],
+  [-0.62, 0.15, 9],
+  [0.6, 0.12, 9],
+  [-0.2, 0.42, 11],
+  [0.24, 0.36, 12],
+  [0, 0.05, 9],
+] as const;
+
 /**
  * Bramble's kitchen as a flat picture: the brass balance whose beam tips with a springy ease,
  * the kitchen scale with its dial, or the glass pot and jugs. It is the 2D fallback under the
@@ -102,6 +116,26 @@ export class ScalesScene {
       const scale = 0.55 + 0.45 * Math.sqrt(jug.amount / biggest);
       return { ...jug, x: 40 + index * 62, scale, tipped: jug.amount === view.lastJug };
     });
+  });
+
+  /**
+   * The froth on the soup, which tells the time: it swells over the rim as the timer runs down and
+   * runs down the pot at the end. Null without a timer and once the line is done.
+   */
+  protected readonly froth = computed(() => {
+    const { timer, bubbling } = this.frame();
+    if (timer === null && !bubbling) return null;
+    // In tenths, so the picture is not drawn anew on every tick of the clock.
+    const risen = bubbling ? 1 : Math.round((1 - timer!) * 20) / 20;
+    const high = 5 + 27 * risen;
+    return {
+      high,
+      puffs: FROTH_PUFFS.map(([x, up, r]) => ({
+        x: 54 + x * 38,
+        y: 255 - up * high,
+        r: r * (0.6 + 0.5 * risen),
+      })),
+    };
   });
 
   private placeOn(things: readonly PanThing[]) {

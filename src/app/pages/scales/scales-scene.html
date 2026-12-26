@@ -51,10 +51,17 @@
       [attr.fill]="frame().soupColor"
       [style.opacity]="frame().soup > 0 ? 1 : 0.35"
     />
-    @if (frame().bubbling) {
-      <circle class="foam" cx="34" cy="248" r="8" />
-      <circle class="foam" cx="56" cy="244" r="10" />
-      <circle class="foam" cx="76" cy="249" r="7" />
+    @if (froth(); as froth) {
+      <path class="froth" [attr.d]="'M16 255a38 ' + froth.high + ' 0 0 1 76 0a38 7 0 0 1 -76 0z'" />
+      @for (puff of froth.puffs; track $index) {
+        <circle class="foam" [attr.cx]="puff.x" [attr.cy]="puff.y" [attr.r]="puff.r" />
+      }
+      @if (frame().bubbling) {
+        <path
+          class="foam"
+          d="M12 250q-5 24 3 26q8-2 5-24zM30 256q-4 26 4 27q8-1 5-27zM52 257q-3 17 4 18q8-1 5-18zM72 256q-3 25 4 26q8-2 4-27zM88 251q-1 20 5 21q8-3 3-23z"
+        />
+      }
     }
   </g>
 

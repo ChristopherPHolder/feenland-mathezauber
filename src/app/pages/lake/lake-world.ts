@@ -518,9 +518,10 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       x,
       high + 1.2 * SIN,
       z + 1.2 * COS,
-      2.7,
+      // A wide pool of light that draws in to the wick.
+      5.2 - gone * 3.4,
       this.fire,
-      lit ? (0.42 - gone * 0.12) * lick : 0,
+      lit ? (0.5 - gone * 0.14) * lick : 0,
     );
     if (!lit && !calm && Math.random() < dt * 14) {
       // The wick smokes on.
@@ -556,7 +557,7 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
         2.1 + (n % 3) * 0.35 + wide * 0.3,
         this.mist,
         // Thinner where the rival sits.
-        smooth((gone - 0.15) / 0.75) * (side < 0 && this.at.rival.aside ? 0.3 : 0.5),
+        smooth(gone / 0.95) * (side < 0 && this.at.rival.aside ? 0.3 : 0.5),
         ParticleShape.Smoke,
         0.85,
       );
