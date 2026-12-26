@@ -311,7 +311,14 @@ export class DeepDive {
   protected readonly view = computed<DiveState>(() => ({
     frame: this.frame(),
     timed: this.showsTrack(),
+    ...this.whale(),
   }));
+  /** The whale brings the bubble: how far she has come, and whether it has popped. */
+  protected readonly whale = computed(() => {
+    const { solved, gone } = this.round();
+    const away = !this.showsTrack() || solved;
+    return { whale: away ? null : gone ? 1 : 1 - this.bubbleShare(), popped: gone && !away };
+  });
   protected readonly loadWorld = earlyWorld<DiveState>(() =>
     import('./dive-world').then((m) => m.DiveWorld),
   );

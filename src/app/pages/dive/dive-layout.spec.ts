@@ -3,7 +3,16 @@ import { seeded } from '../../core/random';
 import { creature, CREATURE_IDS, creatureOf, passerBy } from './dive-creatures';
 import { gathers } from './dive-frame';
 import { diveView, marksOf } from './dive-frames';
-import { boatPlace, creaturePlace, depthAt, depthY, layoutFor, swimmerPlace } from './dive-layout';
+import {
+  boatPlace,
+  creaturePlace,
+  depthAt,
+  depthY,
+  layoutFor,
+  swimmerPlace,
+  WHALE_AWAY,
+  whalePlace,
+} from './dive-layout';
 import { diveStages } from './dive-levels';
 import { sunAt, waterAt } from './dive-light';
 import { createRound, startWork, type Task } from './dive-tasks';
@@ -94,6 +103,37 @@ describe('the sea on every screen', () => {
     expect(find(0).y).toBeGreaterThan(at.rope.top);
     expect(find(1000).y).toBeLessThan(at.rope.bottom);
     expect(creaturePlace(at, { kind: 'read', rope, boat: 0, mood: 'wait' })).toEqual(at.creature);
+  });
+});
+
+describe('the whale with the bubble', () => {
+  it.each([
+    [366, 422],
+    [1024, 330],
+    [844, 260],
+  ])('comes steadily from the right edge to the boat (%i × %i)', (width, height) => {
+    const at = layoutFor(width, height, true);
+    const boat = { x: at.boat, y: at.rope.top };
+    const steps = [0, 0.1, 0.5, 0.9, 1].map((come) => whalePlace(at, boat, come));
+    steps.slice(1).forEach((now, n) => {
+      const last = steps[n]!;
+      expect(now.x).toBeLessThan(last.x);
+      expect(now.long).toBeGreaterThan(last.long);
+      expect(now.bubble).toBeGreaterThan(last.bubble);
+    });
+    expect(steps[0]!.x).toBeLessThan(width);
+    // At the end the bubble touches the boat, and never covers it.
+    const { x, bubble } = steps.at(-1)!;
+    expect(x - 2 * bubble).toBeGreaterThan(boat.x + at.unit);
+    expect(whalePlace(at, boat, 1, 1).x).toBeLessThan(x);
+    expect(whalePlace(at, boat, 1, 1).x).toBeGreaterThan(boat.x + at.unit);
+  });
+
+  it('is out of the picture without a bubble', () => {
+    const at = layoutFor(366, 422);
+    const boat = { x: at.boat, y: at.rope.top };
+    expect(whalePlace(at, boat, WHALE_AWAY).long).toBe(0);
+    expect(whalePlace(at, boat, WHALE_AWAY + 0.01).x).toBeGreaterThan(at.width);
   });
 });
 

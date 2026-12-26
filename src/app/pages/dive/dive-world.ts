@@ -37,6 +37,8 @@ import {
   scaleOf,
   swimmerPlace,
   wayPlace,
+  WHALE_AWAY,
+  whalePlace,
   type Layout,
 } from './dive-layout';
 import { sunAt, waterAt } from './dive-light';
@@ -51,11 +53,16 @@ import {
   strip,
   type Animal,
 } from './dive-models';
+import { DiveWhale, WHALE_Z } from './dive-whale';
 
 export interface DiveState {
   readonly frame: DiveFrame;
   /** The time track lies across the top. */
   readonly timed: boolean;
+  /** How far the whale with the bubble has come, 0 to 1; null when there is no time to show. */
+  readonly whale: number | null;
+  /** The time is up: the bubble has popped. */
+  readonly popped: boolean;
 }
 
 const DISTANCE = 60;
@@ -133,6 +140,12 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
   private readonly tint = new Color();
   private readonly tint2 = new Color();
   private readonly dummy = new Object3D();
+
+  private readonly whale = new DiveWhale(this.kit, this.scene, this.fx);
+  /** How far she has come, and how far on after the bubble popped. */
+  private come = WHALE_AWAY;
+  private after = 0;
+  private rockedAt = -10;
 
   private stretch?: Stretch;
   private gone?: Stretch;
@@ -542,6 +555,7 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
     this.sail(frame, at, dt, t, happy, come);
     this.meet(frame, at, dt, t, happy, come);
     this.order(frame, at, dt, t, off);
+    this.visit(state, at, dt, t);
     this.drift(at, dt, t, come);
     if (!calm) this.air.step(dt);
     this.fx.update(dt);
@@ -558,7 +572,12 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
     const speed = dt > 0 ? (this.boatY - before) / dt / at.height : 0;
     this.lean = calm ? 0 : approach(this.lean, Math.max(-0.35, Math.min(0.35, speed * 0.5)), 7, dt);
     const bob = calm ? 0 : Math.sin(t * 1.7) * at.unit * 0.05;
-    const wobble = calm ? 0 : shake(t, this.missAt, MISS_SECONDS, 0.12) + this.nod.step(dt) * 0.04;
+    // The popped bubble rocks the boat like a wave, and that dies away.
+    const rock = t - this.rockedAt;
+    const waves = rock < 3 ? Math.sin(rock * 5) * 0.28 * Math.max(0, 1 - rock / 3) ** 2 : 0;
+    const wobble = calm
+      ? 0
+      : shake(t, this.missAt, MISS_SECONDS, 0.12) + this.nod.step(dt) * 0.04 + waves;
     const scale = this.long(at.unit) * boatSize(frame);
     const x = this.x(place.x);
     const y = this.y(this.boatY + bob);
@@ -703,6 +722,46 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
     });
   }
 
+  /** The whale brings the time: she comes nearer, and when the bubble pops the boat rocks. */
+  private visit({ frame, whale, popped }: DiveState, at: Layout, dt: number, t: number) {
+    const { calm } = this;
+    const goal = whale ?? WHALE_AWAY;
+    // The next dive begins while she is still on her way out: then she comes back from there.
+    const home = whale === null;
+    this.come = calm ? goal : approach(this.come, goal, home ? 2.2 : 3, dt);
+    if (home && this.come < WHALE_AWAY + 0.03) this.come = WHALE_AWAY;
+    this.after = calm ? (popped ? 1 : 0) : approach(this.after, popped ? 1 : 0, 2.5, dt);
+    const { x, y } = boatPlace(at, frame);
+    const place = whalePlace(at, { x, y: calm ? y : this.boatY }, this.come, this.after);
+    const pops = this.whale.update(
+      {
+        place: {
+          ...place,
+          x: this.x(place.x, WHALE_Z),
+          y: this.y(place.y, WHALE_Z),
+          long: this.long(place.long, WHALE_Z),
+          bubble: this.long(place.bubble, WHALE_Z),
+        },
+        popped,
+        home,
+        water: this.tint.set(waterAt((this.span[0] + this.span[1]) / 2)),
+      },
+      dt,
+      t,
+      calm,
+    );
+    if (!pops || calm) return;
+    this.rockedAt = t;
+    const { x: px, y: py } = this.whale.tip;
+    const r = this.long(place.bubble);
+    for (let n = 0; n < 26; n++) {
+      const angle = (n / 26) * Math.PI * 2;
+      const push = 1.5 + Math.random() * 2;
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      this.blow(px + cos * r, py + sin * r, r * 0.45, 0.8, cos * push, sin * push);
+    }
+  }
+
   private drift(at: Layout, dt: number, t: number, come: number) {
     const { calm, shoal, dummy, fx } = this;
     const deep = (this.span[0] + this.span[1]) / 2;
@@ -798,6 +857,7 @@ export class DiveWorld extends Stage implements StateWorld<DiveState> {
     (this.shoal.material as MeshBasicMaterial).dispose();
     this.shoal.dispose();
     this.air.dispose();
+    this.whale.dispose();
     super.dispose();
     this.kit.dispose();
   }

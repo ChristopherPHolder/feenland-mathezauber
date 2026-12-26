@@ -9,6 +9,8 @@ import {
   layoutFor,
   swimmerPlace,
   wayPlace,
+  WHALE_AWAY,
+  whalePlace,
 } from './dive-layout';
 import { sunAt, waterAt } from './dive-light';
 
@@ -55,6 +57,26 @@ import { sunAt, waterAt } from './dive-light';
           stroke-opacity=".5"
           stroke-width="1.500"
         />
+      }
+      <!-- The whale brings the bubble as the time runs out -->
+      <g class="whale" [style.transform]="visitor().whale" [style.opacity]="visitor().seen">
+        <path d="M86-6Q98-10 102-28Q112-24 110-8Q118 2 108 14Q98 10 86 2z" fill="#3a73b4" />
+        <path d="M0 2Q4-26 42-26Q76-24 92-6Q84 20 44 22Q6 22 0 2z" fill="#4f8fd0" />
+        <path d="M1 6Q28 14 62 14Q52 22 40 22Q8 22 1 6z" fill="#e8f4ff" />
+        <path d="M36 14q4 16 16 16 2-10-4-17z" fill="#3a73b4" />
+        <path d="M3 6q10 6 20 0" fill="none" stroke="#274f80" stroke-width="1.6" />
+        <circle cx="20" cy="-4" r="3.4" fill="#1c2440" />
+        <circle cx="19" cy="-5.400" r="1.100" fill="#fff" />
+        @if (popped()) {
+          <text x="26" y="-34" fill="#fff2a8" font-size="20">♪</text>
+          <text x="44" y="-44" fill="#ffd0e6" font-size="24">♫</text>
+        }
+      </g>
+      @if (!popped()) {
+        <g class="whale" [style.transform]="visitor().bubble" [style.opacity]="visitor().seen">
+          <circle r="10" fill="#d8f6ff" fill-opacity=".45" stroke="#fff" />
+          <path d="M-6-3q1.500-4 5-4.500" fill="none" stroke="#fff" stroke-width="1.600" />
+        </g>
       }
       <!-- The depth rope -->
       <path [attr.d]="line()" stroke="#f5dfae" stroke-width="5" stroke-linecap="round" />
@@ -159,6 +181,17 @@ import { sunAt, waterAt } from './dive-light';
       width: 100%;
       height: 100%;
     }
+    .whale {
+      transition: transform 0.3s linear;
+    }
+    :host-context(.calm-motion) .whale {
+      transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .whale {
+        transition: none;
+      }
+    }
     .hidden {
       filter: brightness(0);
       opacity: 0.35;
@@ -170,6 +203,9 @@ export class DiveScene {
   readonly width = input(0);
   readonly height = input(0);
   readonly timed = input(false);
+  /** How far the whale with the bubble has come, 0 to 1, and whether it has popped. */
+  readonly whale = input<number | null>(null);
+  readonly popped = input(false);
   /** Two scenes on one page need gradients of their own. */
   private static count = 0;
   protected readonly water = `dive-water-${DiveScene.count++}`;
@@ -207,6 +243,23 @@ export class DiveScene {
         to === 1
           ? `M0 ${height}V${rope.bottom + 8}Q${width * 0.2} ${rope.bottom - 6} ${width * 0.45} ${rope.bottom + 10}T${width} ${rope.bottom}V${height}z`
           : null,
+    };
+  });
+  protected readonly visitor = computed(() => {
+    const at = this.at();
+    const place = whalePlace(
+      at,
+      boatPlace(at, this.frame()),
+      this.whale() ?? WHALE_AWAY + 0.01,
+      this.popped() ? 1 : 0,
+    );
+    // The drawing is 110 long.
+    const size = place.long / 110;
+    const r = place.bubble;
+    return {
+      seen: this.whale() === null ? 0 : 0.55 + 0.45 * place.near,
+      whale: `translate(${place.x}px, ${place.y}px) scale(${size})`,
+      bubble: `translate(${place.x - r * 0.9}px, ${place.y}px) scale(${r / 10})`,
     };
   });
   protected readonly rocks = computed(() => {

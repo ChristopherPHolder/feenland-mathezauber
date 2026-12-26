@@ -696,6 +696,7 @@ Numbers up to 10,000, rounding and estimating (issue #798). The other games stop
 - **How far is it still?** (`dive-19`) A pink row of beads runs from the boat to a pink station, down or up, and always past a thousand once the numbers are big. Both depths are written there; what is typed is the way between them. Typing the station's depth gets a hint of its own.
 - **Rounding backwards** (`dive-20`): one station and four animals, two or three of which live nearest to it. One that belongs there always begins with another digit (2700 to 3000), and one that begins with the same digit does not (3700). A slip writes the middles between the stations on the rope.
 - **A rough guess is right when it is close,** within 7 % of the rope (`CLOSE`). After a slip the middle appears on the rope as help.
+- **With a timer a whale comes swimming.** She brings a bubble that grows on her nose, slowly from the edge of the picture up to the boat. When the time is up it pops, she sings, the boat rocks on the waves and only the bonus is gone. She stays behind the ropes and their numbers.
 
 A slip says how to look ("how far is it from one mark to the next?"), never the number. A kind that needed more than one try comes back once before the last dive (`MAX_COMEBACKS` 2). Rounding and guessing count as `about` in the skill report, everything else as `large-numbers`.
 

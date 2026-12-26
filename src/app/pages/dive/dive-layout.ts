@@ -128,3 +128,44 @@ export function swimmerPlace(
 /** Pixels to one unit of the world. */
 export const scaleOf = ({ width, height }: Pick<Layout, 'width' | 'height'>): number =>
   Math.min(width, height * 1.3) / 10;
+
+/** Where the whale is: her nose, how long she is, the bubble's radius and how near she is, 0 to 1. */
+export interface WhalePlace {
+  readonly x: number;
+  readonly y: number;
+  readonly long: number;
+  readonly bubble: number;
+  readonly near: number;
+}
+/** Out of the picture, on the right. */
+export const WHALE_AWAY = -0.5;
+
+/**
+ * The whale comes from the right edge to the boat as the time runs out: `come` is 0 when it
+ * starts and 1 when she is there; below 0 she is still outside. She grows on the way, because she
+ * comes nearer, and so does the bubble on her nose. Once it has `popped` she swims the last bit.
+ */
+export function whalePlace(at: Layout, boat: Point, come: number, popped = 0): WhalePlace {
+  const { width, unit, rope } = at;
+  const deep = rope.bottom - rope.top;
+  const near = Math.max(0, Math.min(1, come));
+  const full = Math.max(unit * 4, Math.min(width * 0.62, deep * 1.35, unit * 11));
+  const long = come <= WHALE_AWAY ? 0 : full * (0.42 + 0.58 * near);
+  const bubble = unit * (0.14 + 0.62 * near);
+  // The bubble just touches the boat's window when she arrives, and then her nose does.
+  const there = boat.x + unit * (1.25 + 1.4 * (1 - popped));
+  const start = Math.min(width * 0.9, width - unit * 1.6);
+  const outside = Math.max(0, -come / -WHALE_AWAY) * (width * 0.2 + long);
+  // Half of her is this high: she stays between the surface and the floor.
+  const half = long * 0.22;
+  const goal = Math.max(rope.top + half, Math.min(rope.bottom - half, boat.y));
+  const from = rope.top + deep * 0.62;
+  const wave = Math.sin(near * Math.PI * 3) * unit * 0.35 * (1 - near);
+  return {
+    x: start + (there - start) * near + outside,
+    y: from + (goal - from) * near * near + wave,
+    long,
+    bubble,
+    near,
+  };
+}
