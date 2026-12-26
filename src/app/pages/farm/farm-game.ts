@@ -1,21 +1,23 @@
 import { pick, type Random, randomInt, shuffle } from '../../core/random';
 import {
-  type Beast,
   buy,
   canBuy,
   covers,
   type Farm,
   fastest,
   GOODS,
-  harvest,
+  harvestLater,
   minus,
   nightsToWait,
   type Offer,
   type Pile,
+  plus,
   shopping,
+  type Shopping,
   sleep,
   stuck,
   total,
+  type Ware,
 } from './farm-rules';
 import type { MatchStage, Mind, OrderStage, Span } from './farm-stages';
 
@@ -26,7 +28,10 @@ export const [MINE, FOX] = [0, 1] as const;
 export interface Task {
   /** The farm as it was when the truck came. */
   readonly farm: Farm;
+  /** Everything that is asked for. */
   readonly order: Pile;
+  /** The same, truck by truck. */
+  readonly trucks: readonly Pile[];
   /** The fewest nights it takes. */
   readonly best: number;
   /** So many nights still count as well planned. */
@@ -56,6 +61,12 @@ export function nightsOfBuying(
   return most;
 }
 
+/** What is new at the stall makes it faster. */
+function paysOff({ stall, pays }: OrderStage, farm: Farm, order: Pile, best: number): boolean {
+  const without = fastest(farm, stall.filter(({ ware }) => ware !== pays), order, best); // prettier-ignore
+  return !without || without.nights > best;
+}
+
 const TRIES = 300;
 const some = (random: Random, [from, to]: Span): number => (to ? randomInt(random, from, to) : 0);
 
@@ -78,17 +89,19 @@ export function nextTask(
       stage.grows && before
         ? before
         : { goods: [goods[0] + randomInt(random, 0, 2), goods[1], goods[2]], herd, places };
-    const order: Pile = [some(random, stage.asks[0]), some(random, stage.asks[1]), some(random, stage.asks[2])]; // prettier-ignore
-    if (!total(order)) continue;
+    const trucks = Array.from({ length: stage.pair ? 2 : 1 }, (): Pile => [some(random, stage.asks[0]), some(random, stage.asks[1]), some(random, stage.asks[2])]); // prettier-ignore
+    const order = trucks.reduce(plus);
+    if (trucks.some((one) => !total(one))) continue;
     const best = fastest(farm, stage.stall, order, most + 1)?.nights;
     if (best === undefined || best < 2) continue;
-    const task = { farm, order, best, goal: goalFor(best) };
+    const task = { farm, order, trucks, best, goal: goalFor(best) };
     const waits = nightsToWait(farm, order) - best;
     const buys = nightsOfBuying(farm, stage.stall, order) - best;
     const off =
       Math.max(0, least - best, best - most) * 4 +
       Math.max(0, gap - waits) * 2 +
-      (buys > 0 || stage.easy ? 0 : 1);
+      (buys > 0 || stage.easy ? 0 : 1) +
+      (stage.pays && !paysOff(stage, farm, order, best) ? 2 : 0);
     if (!off) return task;
     if (!close || off < close.off) close = { task, off };
   }
@@ -108,17 +121,23 @@ export interface Match {
 }
 export const STALL = 3;
 
-/** One animal of every kind first, then any. */
+/** One of every kind first, then any. */
 function restock(stage: MatchStage, stall: readonly (Offer | null)[], random: Random) {
   const missing = shuffle(
     random,
-    stage.stall.filter(({ beast }) => !stall.some((one) => one?.beast === beast)),
+    stage.stall.filter(({ ware }) => !stall.some((one) => one?.ware === ware)),
   );
-  return stall.map((one) => one ?? missing.shift() ?? pick(random, stage.stall));
+  // Nobody has wanted anything: something else comes instead, or the stall would never change.
+  const old = missing.length && stall.every(Boolean) ? randomInt(random, 0, stall.length - 1) : -1;
+  return stall.map((one, n) =>
+    one && n !== old ? one : (missing.shift() ?? pick(random, stage.stall)),
+  );
 }
 /** Later trucks ask for more, because the farms have grown. */
 function askFor(stage: MatchStage, day: number, random: Random): Pile {
-  const gives = GOODS.map((_, k) => stage.stall.some(({ beast }) => harvest([beast])[k]! > 0));
+  const gives = GOODS.map((_, k) =>
+    stage.stall.some(({ ware }) => ware !== 'fence' && harvestLater([ware])[k]! > 0),
+  );
   const size = 5 + Math.min(9, day) + randomInt(random, 0, 2);
   // Milk and wool are dearer than eggs: a truck asks for one or two kinds.
   const kinds = shuffle(
@@ -192,6 +211,8 @@ export const act = (match: Match, who: 0 | 1, deed: Deed): Match =>
 
 /** What one more egg every morning is worth, in nights: a bigger farm fills the later trucks. */
 const GROWTH = 0.7;
+/** And more room, when the yard is almost full. */
+const ROOM = 1;
 
 /** Everything the fox does today, one after the other. */
 export function think(
@@ -223,35 +244,26 @@ export function think(
   }
   const farm = now.farms[who];
   const stall = now.stall.flatMap((offer) => offer ?? []);
+  const tight = farm.places - farm.herd.length < 2;
   const worth = (one: Farm) =>
     Math.min(...trucks().map(({ order }) => fastest(one, stall, order, 8)?.nights ?? 9), 9) -
-    total(harvest(one.herd)) * GROWTH;
-  const best = shoppingOnce(farm, stall).reduce(
-    (a, b) => {
-      const value = worth(b);
-      return value < a.value ? { farm: b, value } : a;
-    },
-    { farm, value: worth(farm) },
-  );
-  const wanted: Beast[] = best.farm.herd.slice(farm.herd.length);
-  for (const beast of wanted)
-    go({ what: 'take', slot: now.stall.findIndex((offer) => offer?.beast === beast) });
+    total(harvestLater(one.herd)) * GROWTH -
+    (tight && one.places > farm.places ? ROOM : 0);
+  let best: { buys: readonly Offer[]; value: number } = { buys: [], value: worth(farm) };
+  for (const { farm: next, buys } of shoppingOnce(farm, stall)) {
+    const value = worth(next);
+    if (value < best.value) best = { buys, value };
+  }
+  for (const { ware } of best.buys)
+    go({ what: 'take', slot: now.stall.findIndex((offer) => offer?.ware === ware) });
   return deeds;
 }
-/** Like `shopping`, but every animal at the stall is there only once. */
-const shoppingOnce = (farm: Farm, stall: readonly Offer[]): readonly Farm[] => {
-  const count = (herd: readonly Beast[], beast: Beast) => herd.filter((one) => one === beast).length; // prettier-ignore
-  return shopping(farm, stall).filter(({ herd }) => {
-    const bought = herd.slice(farm.herd.length);
-    return stall.every(
-      ({ beast }) =>
-        count(bought, beast) <=
-        count(
-          stall.map((offer) => offer.beast),
-          beast,
-        ),
-    );
-  });
+/** Like `shopping`, but everything at the stall is there only once. */
+const shoppingOnce = (farm: Farm, stall: readonly Offer[]): readonly Shopping[] => {
+  const count = (offers: readonly Offer[], ware: Ware) => offers.filter((one) => one.ware === ware).length; // prettier-ignore
+  return shopping(farm, stall).filter(({ buys }) =>
+    stall.every(({ ware }) => count(buys, ware) <= count(stall, ware)),
+  );
 };
 
 // ---- Help ---------------------------------------------------------------------------------------------

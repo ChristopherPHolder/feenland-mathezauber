@@ -6,6 +6,8 @@ import {
   type Farm,
   fastest,
   harvest,
+  harvestLater,
+  MOST_PLACES,
   nightsToWait,
   type Offer,
   type Pile,
@@ -14,16 +16,18 @@ import {
   stuck,
 } from './farm-rules';
 
-const HEN: Offer = { beast: 'hen', price: [3, 0, 0] };
-const COW: Offer = { beast: 'cow', price: [4, 0, 0] };
-const SHEEP: Offer = { beast: 'sheep', price: [0, 2, 0] };
+const HEN: Offer = { ware: 'hen', price: [3, 0, 0] };
+const COW: Offer = { ware: 'cow', price: [4, 0, 0] };
+const SHEEP: Offer = { ware: 'sheep', price: [0, 2, 0] };
+const FENCE: Offer = { ware: 'fence', price: [3, 0, 0] };
+const SWAP: Offer = { ware: 'goose', price: [3, 0, 0], swaps: 'hen' };
 const farm = (more: Partial<Farm> = {}): Farm => ({ goods: [4, 0, 0], herd: ['hen', 'hen'], places: 6, ...more }); // prettier-ignore
 
 /** The slow, sure way: tries every shopping on every night. */
 function slowest(one: Farm, stall: readonly Offer[], order: Pile, most: number): number {
   if (covers(one.goods, order)) return 0;
   if (!most) return 99;
-  return 1 + Math.min(...shopping(one, stall).map((next) => slowest(sleep(next), stall, order, most - 1))); // prettier-ignore
+  return 1 + Math.min(...shopping(one, stall).map((next) => slowest(sleep(next.farm), stall, order, most - 1))); // prettier-ignore
 }
 
 describe('the farm', () => {
@@ -56,6 +60,41 @@ describe('the farm', () => {
       expect(fastest(farm(), [HEN, COW, SHEEP], order)!.nights, order.join()).toBe(
         slowest(farm(), [HEN, COW, SHEEP], order, 7),
       );
+  });
+  it('a chick is a hen after two nights, and lays only then', () => {
+    let one = farm({ goods: [0, 0, 0], herd: ['chick'] });
+    const seen = [];
+    for (let n = 0; n < 4; n++) seen.push([(one = sleep(one)).herd[0], one.goods[0]]);
+    expect(seen).toEqual([['pullet', 0], ['hen', 0], ['hen', 1], ['hen', 2]]); // prettier-ignore
+    expect(nightsToWait(farm({ goods: [0, 0, 0], herd: ['hen', 'chick'] }), [6, 0, 0])).toBe(4);
+    expect(harvestLater(['chick', 'pullet', 'goose'])).toEqual([4, 0, 0]);
+  });
+  it('a fence makes room, and only up to the biggest yard', () => {
+    const full = farm({ places: 2 });
+    const more = buy(full, FENCE);
+    expect(more).toMatchObject({ goods: [1, 0, 0], places: 4 });
+    expect(canBuy(farm({ places: MOST_PLACES }), FENCE)).toBe(false);
+    // A cow gets in after all, and nothing is stuck any more.
+    expect(stuck(full, [FENCE, COW], [0, 1, 0])).toBe(false);
+    expect(stuck(farm({ places: 2 }), [COW], [0, 1, 0])).toBe(true);
+    // Shopping puts the fence up first, wherever it stands at the stall.
+    const rich = farm({ places: 2, goods: [7, 0, 0] });
+    expect(shopping(rich, [COW, FENCE]).some(({ buys }) => buys.length === 2)).toBe(true);
+  });
+  it('a goose takes the place of the hen she is swapped for', () => {
+    const full = farm({ places: 2 });
+    expect(buy(full, SWAP)).toEqual({ goods: [1, 0, 0], herd: ['hen', 'goose'], places: 2 });
+    expect(canBuy(farm({ herd: ['goose'], places: 2 }), SWAP)).toBe(false);
+  });
+  it('finds the fewest nights with everything that is new, too', () => {
+    const stalls = [[{ ware: 'chick', price: [1, 0, 0] }, HEN], [FENCE, HEN], [HEN, SWAP]] as const; // prettier-ignore
+    for (const stall of stalls)
+      for (const eggs of [9, 13]) {
+        const start = farm({ goods: [2, 0, 0], places: 3 });
+        const plan = fastest(start, stall, [eggs, 0, 0])!;
+        expect(plan.nights).toBe(slowest(start, stall, [eggs, 0, 0], 6));
+        expect(plan.buys.reduce(buy, start)).toEqual(plan.today);
+      }
   });
   it('knows when a truck can never be filled', () => {
     const stall = [HEN, COW, SHEEP];

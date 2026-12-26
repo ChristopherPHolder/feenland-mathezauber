@@ -19,15 +19,16 @@ import { frameOf, lightSeconds } from './ray-frame';
 import {
   guess,
   lightOf,
+  openGate,
   openShutter,
   type RayPlay,
   startPlay,
   tapStand,
   turnMirror,
 } from './ray-game';
-import { rayLayout } from './ray-layout';
+import { gateCell, rayLayout } from './ray-layout';
 import { type RayMessageKey, rayText } from './ray-messages';
-import type { Board, Cell, Mirror, Tilt } from './ray-optics';
+import type { Board, Cell, Mirror, Tilt, Tint } from './ray-optics';
 import { RayScene } from './ray-scene';
 import type { FilmKind } from './ray-stages';
 
@@ -42,7 +43,7 @@ export interface DemoStep {
 
 const at = (x: number, y: number): Cell => ({ x, y });
 const mirror = (x: number, y: number, tilt: Tilt, half = false): Mirror => ({ x, y, tilt, half });
-const animal = (kind: number, x: number, y: number, tint: 'red' | null = null) => ({ x, y, animal: kind, tint }); // prettier-ignore
+const animal = (kind: number, x: number, y: number, tint: Tint | null = null) => ({ x, y, animal: kind, tint }); // prettier-ignore
 const hall = (more: Partial<Board>): Board => ({
   kind: 'turn',
   cols: 4,
@@ -64,7 +65,7 @@ const hall = (more: Partial<Board>): Board => ({
 type Shot =
   | { readonly says: RayMessageKey; readonly ms?: number }
   | { readonly says: RayMessageKey; readonly follows: readonly Cell[] }
-  | { readonly says: RayMessageKey; readonly taps: 'mirror' | 'stand' | 'statue'; readonly n: number } // prettier-ignore
+  | { readonly says: RayMessageKey; readonly taps: 'mirror' | 'stand' | 'statue' | 'gate'; readonly n: number } // prettier-ignore
   | { readonly says: RayMessageKey; readonly opens: true };
 interface Film {
   readonly hall: Board;
@@ -193,6 +194,80 @@ export const FILMS: Readonly<Record<FilmKind, Film>> = {
       { says: 'capFix', taps: 'mirror', n: 0 },
     ],
   },
+  // The bat wakes up first, and then a stone stops the light on its way.
+  shade: {
+    hall: hall({
+      kind: 'shade',
+      suns: [
+        { x: 0, y: 0, way: 0 },
+        { x: 0, y: 2, way: 0 },
+      ],
+      stands: [at(1, 0), at(1, 2)],
+      hand: 1,
+      statues: [animal(3, 3, 0)],
+      bats: [at(3, 2)],
+    }),
+    shots: [
+      { says: 'capShade' },
+      { says: 'capOpen', opens: true },
+      { says: 'capBat' },
+      { says: 'capStone', taps: 'stand', n: 1 },
+    ],
+  },
+  twins: {
+    hall: hall({
+      mirrors: [{ ...mirror(2, 2, '\\'), twin: 0 }, { ...mirror(2, 0, '\\'), twin: 0 }], // prettier-ignore
+      statues: [animal(4, 3, 0)],
+    }),
+    shots: [
+      { says: 'capGoal' },
+      { says: 'capTwins', taps: 'mirror', n: 0 },
+      { says: 'capOpen', opens: true },
+    ],
+  },
+  rails: {
+    hall: hall({
+      mirrors: [{ ...mirror(1, 2, '/'), rail: [at(1, 2), at(2, 2), at(3, 2)] }],
+      statues: [animal(9, 2, 0)],
+    }),
+    shots: [
+      { says: 'capSlide' },
+      { says: 'capOpen', opens: true },
+      { says: 'capMiss' },
+      { says: 'capSlide', taps: 'mirror', n: 0 },
+    ],
+  },
+  gate: {
+    hall: hall({
+      kind: 'gate',
+      suns: [
+        { x: 0, y: 2, way: 0 },
+        { x: 3, y: 1, way: 2 },
+        { x: 0, y: 0, way: 1 },
+      ],
+      mirrors: [mirror(2, 2, '/'), mirror(2, 0, '\\')],
+      statues: [animal(8, 1, 0)],
+    }),
+    shots: [
+      { says: 'capWindow' },
+      { says: 'capBack', follows: [at(1, 0), at(2, 0), at(2, 2), at(0, 2)] },
+      { says: 'capWindow', taps: 'gate', n: 0 },
+    ],
+  },
+  prism: {
+    hall: hall({
+      suns: [{ x: 0, y: 1, way: 0 }],
+      mirrors: [mirror(3, 1, '\\')],
+      prisms: [{ x: 1, y: 1, way: 0, tints: ['red', 'green', 'blue'] }],
+      statues: [animal(13, 1, 0, 'red'), animal(6, 3, 0, 'green'), animal(10, 1, 2, 'blue')],
+    }),
+    shots: [
+      { says: 'capPrism' },
+      { says: 'capOpen', opens: true },
+      { says: 'capMiss' },
+      { says: 'capFix', taps: 'mirror', n: 0 },
+    ],
+  },
 };
 
 export function demoSteps(kind: FilmKind): readonly DemoStep[] {
@@ -210,9 +285,17 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
       show(shot.says, lit() + 500);
     } else if ('taps' in shot) {
       const { taps, n } = shot;
-      const cell = (taps === 'mirror' ? film.hall.mirrors : taps === 'stand' ? film.hall.stands : film.hall.statues)[n]!; // prettier-ignore
+      const cell = (taps === 'mirror' ? film.hall.mirrors : taps === 'stand' ? film.hall.stands : taps === 'gate' ? film.hall.suns.map(gateCell) : film.hall.statues)[n]!; // prettier-ignore
       show(shot.says, 1200, cell);
-      play = (taps === 'mirror' ? turnMirror : taps === 'stand' ? tapStand : guess)(play, n);
+      play = (
+        taps === 'mirror'
+          ? turnMirror
+          : taps === 'stand'
+            ? tapStand
+            : taps === 'gate'
+              ? openGate
+              : guess
+      )(play, n);
       show(shot.says, play.solved ? lit() + 300 : 900, taps === 'stand' ? cell : null);
     } else show(shot.says, shot.ms ?? 2300);
   }
@@ -237,7 +320,11 @@ const KINDS = Object.keys(FILMS);
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
         <app-ray-scene class="in-film" [frame]="frame()" [layout]="layout()" />
-        <span class="open" [class.on]="step().finger === 'open'" [class.gone]="step().play.open">
+        <span
+          class="open"
+          [class.on]="step().finger === 'open'"
+          [class.gone]="step().play.open || opensItself()"
+        >
           <svg viewBox="0 0 32 32">
             <path
               d="M16 2v4M16 26v4M2 16h4M26 16h4M6.100 6.100l2.800 2.800M23.100 23.100l2.800 2.800M25.900 6.100l-2.800 2.800M8.900 23.100l-2.800 2.800"
@@ -295,6 +382,11 @@ export class RayDemo {
   protected readonly shown = computed(() =>
     Math.min(this.calm() ? this.still() : this.player.step(), this.steps().length - 1),
   );
+  /** Where an animal or a window is tapped there is no button. */
+  protected readonly opensItself = computed(() => {
+    const { kind } = FILMS[this.kind()].hall;
+    return kind === 'guess' || kind === 'gate';
+  });
   protected readonly step = computed(() => this.steps()[this.shown()]!);
   protected readonly frame = computed(() => {
     const { play } = this.step();

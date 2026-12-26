@@ -61,7 +61,19 @@ export const LAND_LOOKS: Readonly<Record<LandId, LandLook>> = {
     side: '#a9cfe8',
     dots: ['#ffffff', '#cfe8f8'],
   },
+  alps: {
+    sky: '#cfe6fb',
+    far: ['#b3bfd2', '#97a7be'],
+    ground: ['#a5d46f', '#98c963', '#8bbd58', '#7fb14e'],
+    side: '#8d8a86',
+    dots: ['#ffffff', '#8b5cd6', '#ffd23f'],
+  },
 };
+/** What the leaves look like in autumn, and what lies on everything in winter. */
+export const AUTUMN = { near: ['#d9772b', '#f0a93a'], far: ['#dba765', '#e8c081'] } as const;
+export const SNOW = '#f7fbff';
+/** In autumn the hills far away are golden. */
+export const AUTUMN_HILLS = ['#ecc98f', '#dfa864'] as const;
 /** Water gets lighter towards the back, where it is less deep. */
 export const WATER = ['#48a7d8', '#5cb7e2', '#74c7ea', '#8ed6f1'] as const;
 export const WATER_SIDE = '#3b93c4';
@@ -76,6 +88,7 @@ export const BOTTOM: Readonly<Record<LandId, readonly [dry: string, wet: string,
     kelp: ['#f0dfae', '#d3bf88', '#b8a470'],
     savanna: ['#d99f63', '#b57c45', '#9a6636'],
     ice: ['#f4fbff', '#c4dff0', '#a9cfe8'],
+    alps: ['#c9bda6', '#9f917a', '#857860'],
   };
 /** The still water of the pool, and its light rim. */
 export const POOL_WATER = '#4fb0de';

@@ -2,19 +2,25 @@ import { Component, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { FarmBeast, FarmGood } from './farm-art';
 import { farmText, type FarmMessageKey } from './farm-messages';
-import type { Beast, Good } from './farm-rules';
+import type { Beast, Good, Ware } from './farm-rules';
 
 /** A number of one good. */
 export interface Part {
   readonly good: Good;
   readonly count: number;
 }
-/** An animal at the stall as the desk shows it; without one, the place is empty until tomorrow. */
+/** Something at the stall as the desk shows it; without it, the place is empty until tomorrow. */
 export interface StallCard {
   readonly slot: number;
-  readonly beast: Beast | null;
+  readonly ware: Ware | null;
   readonly price: readonly Part[];
+  /** This animal is given back for it. */
+  readonly swaps: Beast | null;
   readonly gives: Part | null;
+  /** After these nights it is this animal. */
+  readonly grows: { readonly nights: readonly number[]; readonly into: Beast } | null;
+  /** So many more animals have room then. */
+  readonly room: number;
   /** There is enough to pay for it, and room in the yard. */
   readonly can: boolean;
   readonly label: string;
@@ -33,7 +39,7 @@ export interface StallCard {
       [style.--cards]="cards().length"
     >
       @for (card of cards(); track card.slot) {
-        @if (card.beast; as beast) {
+        @if (card.ware; as ware) {
           <button
             type="button"
             class="card"
@@ -44,15 +50,27 @@ export interface StallCard {
             (click)="buys.emit(card.slot)"
           >
             <span class="sr-only">{{ card.label }}</span>
-            <app-farm-beast [kind]="beast" />
+            <app-farm-beast [kind]="ware" />
             <span class="facts" aria-hidden="true">
               <span class="price">
+                @if (card.swaps; as swaps) {
+                  <app-farm-beast class="mini" [kind]="swaps" /><span class="plus">+</span>
+                }
                 @for (part of card.price; track part.good) {
                   <strong>{{ part.count }}</strong
                   ><app-farm-good [kind]="part.good" />
                 }
               </span>
-              @if (card.gives; as gives) {
+              @if (card.grows; as grows) {
+                <span class="gives">
+                  @for (night of grows.nights; track night) {
+                    <svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3z" /></svg>
+                  }
+                  <span class="plus">→</span><app-farm-beast class="mini" [kind]="grows.into" />
+                </span>
+              } @else if (card.room) {
+                <span class="gives room">+{{ card.room }}<app-farm-good kind="place" /></span>
+              } @else if (card.gives; as gives) {
                 <span class="gives">
                   <svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3z" /></svg>
                   +{{ gives.count }}<app-farm-good [kind]="gives.good" />

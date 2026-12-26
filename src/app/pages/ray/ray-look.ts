@@ -40,3 +40,5 @@ export const LOOK = {
   crystal: '#b48cf0',
   sky: '#ffe9a8',
 } as const;
+/** What joins two mirrors that turn together: colours that light does not have here. */
+export const CHAINS = ['#7a3fd0', '#e8741f', '#c22f84'] as const;

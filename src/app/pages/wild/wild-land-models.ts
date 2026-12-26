@@ -3,6 +3,7 @@ import { bird, at, eyes, fourLegs, frog } from '../../shared/three/toy-animals';
 import type { Kit } from '../../shared/three/toy-kit';
 import { box, slab, tube } from '../../shared/three/toy-shapes';
 import { type Build, group, moved, TOY, turn } from '../../shared/three/toy-things';
+import { cone, face, type Fur } from './wild-parts';
 
 const { dark: DARK, white: WHITE } = TOY;
 
@@ -265,23 +266,6 @@ export const snake: Build = (kit) => {
 
 // ---- With fur ---------------------------------------------------------------------------------------------------
 
-interface Fur {
-  readonly coat: string;
-  readonly dark: string;
-  readonly pale: string;
-}
-/** A head that looks at you, with a snout, a nose and eyes. */
-function face(kit: Kit, { coat, pale }: Fur, x: number, y: number, z: number, size = 1) {
-  const g = group(
-    kit.blob(kit.mat(coat), 0.21, 0.19, 0.18),
-    kit.blob(kit.mat(pale), 0.11, 0.085, 0.1, -0.02, -0.06, 0.13),
-    kit.blob(kit.mat(DARK), 0.036, 0.028, 0.025, -0.02, -0.015, 0.225),
-    moved(eyes(kit, 0.085, 0.045, 0.165, 0.032), -0.01, 0),
-  );
-  g.scale.setScalar(size);
-  return moved(g, x, y, z);
-}
-
 export const hare: Build = (kit) => {
   const fur = { coat: '#c39a68', dark: '#7d5a38', pale: '#f6e8d2' };
   const coat = kit.mat(fur.coat, { roughness: 0.95 });
@@ -384,9 +368,6 @@ function hunter(
   }
   return g;
 }
-const cone = (kit: Kit, color: string, radius: number, high: number) =>
-  kit.rod(kit.mat(color), at(0, -high / 2), at(0, high / 2), radius, 0.008);
-
 export const fox: Build = (kit) =>
   hunter(kit, { coat: '#e8782a', dark: '#4a3230', pale: '#fff4e4' }, { ear: 'point', long: 0.04, tail: '#fff4e4' }); // prettier-ignore
 export const marten: Build = (kit) =>

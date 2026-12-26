@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { askText, missingSaid, tapSaid, troubleSaid } from './wild-ask';
 import { answerOf, change, startDay, startPlay, tap, type WildPlay } from './wild-game';
-import { type KindId, type Place, PLACES } from './wild-kinds';
+import { GAPS_4, type KindId, type Place, PLACES, WINTERS_4 } from './wild-kinds';
 import { wildText } from './wild-messages';
 import { openRound, type TaskSpec, type WildTask } from './wild-stages';
 
@@ -32,6 +32,24 @@ describe('what is asked and said', () => {
     const two = task({ kind: 'settle', from: MEADOW, hunters: 2, spare: 1, eats: 2 });
     expect(askText('en', two)).toContain('2 foxes');
     expect(askText('en', two)).toContain('eats 2 a day');
+  });
+
+  it('says what is new in the later places, without the number that is asked for', () => {
+    const gap = task({ kind: 'gap', from: GAPS_4.filter((one) => one.gap === 'frog') });
+    expect(askText('en', gap)).toBe('Who is missing here? It eats the grasshoppers, and the grass snakes eat it.'); // prettier-ignore
+    const scarce = task({ kind: 'between', from: MEADOW, hunters: 1, slack: 0 });
+    expect(askText('en', scarce)).toMatch(/^No more clover will grow here\./);
+    expect(askText('en', scarce)).not.toMatch(/\d/);
+    const guest = task({ kind: 'guest', from: MEADOW, spare: 1 });
+    expect(askText('en', guest)).toContain('Now there are 2 foxes.');
+    const other = task({ kind: 'guest', from: home('clover', 'hare', 'mouse', 'fox', 'owl'), spare: 1 }); // prettier-ignore
+    expect(askText('en', other)).toMatch(/^The barn owl wants to live here too!/);
+    const winter = task({ kind: 'winter', from: WINTERS_4.slice(0, 1) });
+    expect(askText('en', winter)).toBe(wildText('en', 'askFlies'));
+    expect(askText('en', tap(winter, 'swallow').play)).toBe(wildText('en', 'askSleeps'));
+    const bees = put(task({ kind: 'settle', from: home('clover', 'bee', 'hare'), hunters: 2, spare: 1 }), 'clover', 4); // prettier-ignore
+    const { day, play } = startDay(put(bees, 'bee', 1));
+    expect(troubleSaid('en', day, play)).toEqual({ key: 'missAlone', values: { them: 'the clover' } }); // prettier-ignore
   });
 
   it('says who is hungry, and of whom nobody is left', () => {

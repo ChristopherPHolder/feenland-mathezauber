@@ -20,8 +20,9 @@ import {
   taskSeconds,
   troubleOf,
   type WildPlay,
+  winterAsks,
 } from './wild-game';
-import type { KindId } from './wild-kinds';
+import { BEES, GAPS_4, type KindId, WINTERS_5 } from './wild-kinds';
 import {
   type LivingTask,
   openRound,
@@ -150,6 +151,81 @@ describe('cards', () => {
         if (!isLiving(task))
           expect(cardsOf(task).length - play.struck.length).toBeGreaterThanOrEqual(2);
       }
+  });
+});
+
+describe('the gap and the winter', () => {
+  const gap = GAPS_4.find((one) => one.gap === 'grasshopper')!;
+  it('takes only who eats what is below and is eaten above, and says which side is wrong', () => {
+    const play = startPlay(first({ kind: 'gap', from: [gap] }));
+    expect(cardsOf(play.task)).toHaveLength(4);
+    expect(tap(play, 'zebra')).toMatchObject({ result: 'above', play: { misses: 1, struck: ['zebra'] } }); // prettier-ignore
+    expect(tap(play, 'otter').result).toBe('below');
+    expect(tap(play, 'grasshopper')).toMatchObject({ result: 'solved', play: { solved: true } });
+  });
+  it('asks first who flies away and then who sleeps, in any order', () => {
+    const place = WINTERS_5.find(({ sleeps }) => sleeps.length === 2)!;
+    let play = startPlay(first({ kind: 'winter', from: [place] }));
+    expect(winterAsks(play)).toBe('flies');
+    // A sleeper is looked for later, so the card stays; whoever is awake all winter is out.
+    expect(tap(play, 'hedgehog')).toMatchObject({ result: 'noFlight', play: { struck: [] } });
+    expect(tap(play, 'fox')).toMatchObject({ result: 'noFlight', play: { struck: ['fox'] } });
+    play = tap(play, 'cuckoo').play;
+    expect(winterAsks(play)).toBe('sleeps');
+    expect(tap(play, 'marten').result).toBe('noSleep');
+    for (const kind of ['hedgehog', 'dormouse'] as const) {
+      expect(play.solved).toBe(false);
+      expect(tap(play, kind).result).not.toBe('noSleep');
+      play = tap(play, kind).play;
+    }
+    expect(play.solved).toBe(true);
+    expect(isClean(play)).toBe(true);
+  });
+  it('points at the bees when some flowers are alone', () => {
+    const [place] = BEES;
+    let play = startPlay(first({ kind: 'settle', from: [place!], hunters: 3, spare: 0 }));
+    play = add(add(play, 'clover', 4), 'bee', 1);
+    expect(helpFor(play).look).toBe('bee');
+    expect(troubleOf(startDay(play).day)!.alone).toEqual([3]);
+    expect(startDay(add(play, 'bee')).day.good).toBe(true);
+  });
+});
+
+/**
+ * A child who tries things out: puts in one of each, lets the day begin, and then gives one more to
+ * whatever is short, or takes one away from who eats too much. Every place has to open up to that.
+ */
+describe('a child who tries', () => {
+  it('gets every place of the new levels to live after a few days', () => {
+    const days: number[] = [];
+    for (const stage of wildStages.filter(({ stage: n }) => [16, 17, 18].includes(n)))
+      for (let seed = 1; seed <= 12; seed++)
+        for (const task of openRound(stage, seeded(seed))) {
+          let play = startPlay(task);
+          if (!isLiving(task)) throw new Error('a place');
+          const step = (kind: KindId, by: 1 | -1) => {
+            const next = change(play, kind, by);
+            if (typeof next !== 'string') play = next;
+            return typeof next !== 'string';
+          };
+          for (const kind of missing(play)) step(kind, 1);
+          let n = 0;
+          for (; n < 40 && !play.solved; n++) {
+            const begun = startDay(play);
+            play = begun.play;
+            const meal = troubleOf(begun.day);
+            if (!meal) break;
+            const short = meal.alone?.length ? meal.eater : (meal.empty[0] ?? meal.bites[0]!.food);
+            // Where nothing more grows, there are too many who eat it.
+            if (!step(short, 1) && !step(meal.eater, -1)) {
+              const spare = task.kinds.find((kind) => !task.fixed[kind] && many(play.counts, kind) > 2); // prettier-ignore
+              if (spare) step(spare, -1);
+            }
+          }
+          expect(play.solved, `${stage.stage} ${task.kinds.join()}`).toBe(true);
+          days.push(n + 1);
+        }
+    expect(days.reduce((sum, n) => sum + n, 0) / days.length).toBeLessThan(8);
   });
 });
 

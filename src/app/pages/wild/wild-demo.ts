@@ -18,12 +18,13 @@ import { seeded } from '../../core/random';
 import { demoFilm } from '../../shared/demo-film';
 import { type Day, many, runDay } from './wild-day';
 import { chainCounts, frameOf, mealSeconds } from './wild-frame';
-import { change, isLiving, startDay, startPlay, tap, type WildPlay } from './wild-game';
-import { type KindId, type Place, PLACES } from './wild-kinds';
+import { answerOf, change, isLiving, startDay, startPlay, tap, type WildPlay } from './wild-game';
+import { GAPS_4, type KindId, type Place, PLACES, WINTERS_4 } from './wild-kinds';
 import { onScreen, wildLayout } from './wild-layout';
 import { wildText, type WildMessageKey } from './wild-messages';
 import { WildPicture } from './wild-picture';
 import { WildScene } from './wild-scene';
+import { signOf } from './wild-signs';
 import { type FilmKind, openRound, type TaskSpec, type WildTask } from './wild-stages';
 import { KIND_WORDS } from './wild-words';
 
@@ -51,6 +52,11 @@ const TASKS: Readonly<Record<FilmKind, TaskSpec>> = {
   chain: { kind: 'chain', from: home('grass', 'grasshopper', 'frog') },
   gone: { kind: 'gone', from: FROGS, asks: 'hungry' },
   more: { kind: 'gone', from: FROGS, asks: 'more' },
+  gap: { kind: 'gap', from: GAPS_4.filter(({ gap }) => gap === 'grasshopper') },
+  between: { kind: 'between', from: MEADOW, hunters: 1, slack: 0 },
+  guest: { kind: 'guest', from: MEADOW, spare: 0 },
+  bees: { kind: 'settle', from: home('clover', 'bee', 'hare'), hunters: 3, spare: 0 },
+  winter: { kind: 'winter', from: WINTERS_4.slice(0, 1) },
 };
 /** A place like those of the levels, always the same one: the one the captions talk about. */
 export function demoTask(kind: FilmKind): WildTask {
@@ -140,6 +146,37 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
       taps('capEaten', 'grasshopper');
       show('capMore', 2800);
       break;
+    case 'gap':
+      show('capGap', 1700);
+      show('capGapEats', 2200);
+      taps('capGapEats', 'grasshopper');
+      passes(runDay(play.task.kinds, chainCounts(play.task)), 'capChain');
+      break;
+    case 'between':
+      show('capScarce', 2000);
+      adds('capBetween', 'hare', 2);
+      goes();
+      break;
+    case 'guest':
+      show('capHome', 1900, null, true);
+      show('capGuest', 1700);
+      adds('capGuestPrey', 'hare', 1);
+      adds('capGuestPlant', 'clover', 1);
+      goes();
+      break;
+    case 'bees':
+      adds('capPlant', 'clover', 4);
+      adds('capBee', 'bee', 1);
+      adds('capBeeMore', 'bee', 1);
+      goes();
+      break;
+    case 'winter':
+      show('capAutumn', 1500);
+      taps('capFlies', 'swallow');
+      show('capFlies', 1500);
+      taps('capSleeps', 'hedgehog');
+      show('capSnow', 3200);
+      break;
   }
   return steps;
 }
@@ -156,6 +193,11 @@ const SUMMARY: Readonly<Record<FilmKind, WildMessageKey>> = {
   gone: 'filmGone',
   more: 'filmMore',
   fix: 'filmFix',
+  gap: 'filmGap',
+  between: 'filmBetween',
+  guest: 'filmGuest',
+  bees: 'filmBees',
+  winter: 'filmWinter',
 };
 /** Another film is another place. */
 const KINDS = Object.keys(SUMMARY);
@@ -174,8 +216,18 @@ const KINDS = Object.keys(SUMMARY);
       <div class="stage" [style.--k]="scale()">
         <app-wild-scene [frame]="frame()" [layout]="layout()" [zoom]="1.4" />
         @for (one of bubbles(); track one.key) {
-          <div class="bubble" [style.left.px]="one.x" [style.top.px]="one.y">
-            <app-wild-picture [kind]="one.food" />
+          <div
+            class="bubble"
+            [class.sign]="one.sign"
+            [class.gap]="one.sign === '?'"
+            [style.left.px]="one.x"
+            [style.top.px]="one.y"
+          >
+            @if (one.sign) {
+              {{ one.sign }}
+            } @else {
+              <app-wild-picture [kind]="one.food" />
+            }
           </div>
         }
         <div class="desk">
@@ -185,6 +237,7 @@ const KINDS = Object.keys(SUMMARY);
               [class.living]="one.n !== null"
               [class.right]="one.right"
               [style.left.px]="one.x"
+              [style.width.px]="one.wide"
             >
               <app-wild-picture [kind]="one.kind" />
               @if (one.n !== null) {
@@ -274,7 +327,7 @@ export class WildDemo {
   protected readonly bubbles = computed(() =>
     this.frame().bubbles.map(({ key, food, at }) => {
       const [x, y] = onScreen(this.layout(), [at[0], at[1] + 0.35, at[2]]);
-      return { key, food, x, y };
+      return { key, x, y, ...signOf(food) };
     }),
   );
   /** The kinds with their plus, or the cards. */
@@ -284,13 +337,16 @@ export class WildDemo {
     const alive = isLiving(task);
     const kinds = alive ? task.kinds : task.cards;
     const middle = STAGE.width / 2 - (alive ? 70 : 0);
+    // Four of them fit when they stand a little closer.
+    const step = Math.min(134, (STAGE.width - (alive ? 140 : 0) - 8) / kinds.length);
     return kinds.map((kind, n) => ({
       kind,
       name: words[kind].name,
       n: alive ? many(counts, kind) : null,
       fixed: alive && !!task.fixed[kind],
-      right: placed.includes(kind) || (solved && task.kind === 'gone' && task.answer === kind),
-      x: middle + (n - (kinds.length - 1) / 2) * 134,
+      right: placed.includes(kind) || (solved && !alive && answerOf(this.step().play) === kind),
+      wide: step - 8,
+      x: middle + (n - (kinds.length - 1) / 2) * step,
     }));
   });
 
@@ -301,7 +357,7 @@ export class WildDemo {
   protected readonly layout = computed(() =>
     wildLayout(STAGE.width, SCENE_HIGH, {
       tiers: this.frame().tiers,
-      timed: this.kind() === 'gone',
+      timed: this.kind() === 'gone' || this.kind() === 'gap',
     }),
   );
   protected readonly finger = computed(() => {

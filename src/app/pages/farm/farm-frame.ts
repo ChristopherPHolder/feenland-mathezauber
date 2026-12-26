@@ -4,6 +4,8 @@ import type { Beast, Pile } from './farm-rules';
 export interface FrameFarm {
   readonly herd: readonly Beast[];
   readonly goods: Pile;
+  /** So many animals fit into its yard. A new piece of fence makes it bigger. */
+  readonly places: number;
 }
 /**
  * Everything a scene needs to draw one moment. The 3D world and the flat scene draw the same frame
@@ -14,7 +16,6 @@ export interface FarmFrame {
   readonly number: number;
   /** The child's farm, and in a match the fox's. */
   readonly farms: readonly FrameFarm[];
-  readonly places: number;
   /** So many trays of ten stand ready for each good. */
   readonly trays: Pile;
   /** What the trucks on the road ask for; null: the place is empty. */

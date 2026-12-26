@@ -45,6 +45,7 @@ export interface PoolPlace {
 export class WildPool extends Group {
   private water?: Mesh;
   private damp?: Mesh;
+  private ice?: Mesh;
   private readonly shore = new Group();
   private readonly beaches = new Group();
   /** Where the water is, for the drops that fall into it. */
@@ -59,7 +60,7 @@ export class WildPool extends Group {
     this.clear();
     this.shore.clear();
     this.beaches.clear();
-    this.water = this.damp = undefined;
+    this.water = this.damp = this.ice = undefined;
     this.pool = water[0] ? null : poolOf(at);
     const sandy = kit.mat(BOTTOM[land][0], { roughness: 0.95 });
     for (const tier of beaches(water)) {
@@ -77,7 +78,9 @@ export class WildPool extends Group {
       const bed = kit.bake(`pool ${key}`, () => bedOf(kit, land, pool));
       this.water = kit.bake(`water ${key}`, () => waterOf(kit, pool));
       this.damp = kit.bake(`damp ${key}`, () => flat(kit, BOTTOM[land][1], pool, 1, 0.018));
-      for (const mesh of [bed, this.damp, this.water]) {
+      this.ice = kit.bake(`ice ${key}`, () => iceOf(kit, pool));
+      this.ice.visible = false;
+      for (const mesh of [bed, this.damp, this.water, this.ice]) {
         mesh.receiveShadow = true;
         mesh.position.z = pool.z;
         this.add(mesh);
@@ -99,6 +102,12 @@ export class WildPool extends Group {
     this.add(this.shore);
   }
 
+  /** Ice on the pool: 1 is all over. */
+  freeze(share: number) {
+    if (!this.ice) return;
+    this.ice.visible = share > 0.02;
+    this.ice.position.y = -0.03 * (1 - share);
+  }
   show(gone: number) {
     const left = waterLeft(gone);
     this.water?.scale.set(left, 1, left);
@@ -135,6 +144,18 @@ function waterOf(kit: Kit, pool: Pool): Group {
     [0.2, 0.56, 0.3],
   ] as const)
     heap.speck(WATER[3], [x * pool.rx, 0.034, z * pool.rz], [long, 0.008, 0.035]);
+  return heap.root;
+}
+/** Pale, with a few long scratches. */
+function iceOf(kit: Kit, pool: Pool): Group {
+  const heap = new Heap(kit);
+  heap.root.add(flat(kit, '#ffffff', pool, 1.02, 0.036), flat(kit, '#d3ebf8', pool, 0.95, 0.042));
+  for (const [x, z, long] of [
+    [-0.42, -0.2, 0.7],
+    [0.3, 0.16, 0.9],
+    [0.05, -0.5, 0.5],
+  ] as const)
+    heap.speck('#ffffff', [x * pool.rx, 0.046, z * pool.rz], [long, 0.008, 0.03]);
   return heap.root;
 }
 function bedOf(kit: Kit, land: LandId, pool: Pool): Group {

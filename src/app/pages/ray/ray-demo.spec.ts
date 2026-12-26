@@ -23,7 +23,7 @@ describe('the film of The Sunbeam Palace', () => {
     // Nobody is said to sleep when they are awake.
     for (const { caption, play } of steps)
       if (caption === 'capMiss' || caption === 'capBat') expect(play.solved).toBe(false);
-    if (kind === 'guess') return;
+    if (kind === 'guess' || kind === 'gate') return;
     // There is something to do: nobody is awake before the mirrors are touched.
     expect(allAwake(hall, trace(hall, settingOf(hall)))).toBe(false);
   });
@@ -42,6 +42,15 @@ describe('the film of The Sunbeam Palace', () => {
         .at(-1)!
         .legs.filter(({ start }) => !start),
     ).toHaveLength(2);
+  });
+
+  it('shows two mirrors that turn at one tap, one that slides, a stone and all the colours', () => {
+    const last = (kind: FilmKind) => demoSteps(kind).at(-1)!.play;
+    expect(last('twins').tilts).toEqual(['/', '/']);
+    expect(last('rails').slid).toEqual([1]);
+    expect(last('shade').put).toEqual([null, 'stone']);
+    expect(last('gate').gate).toBe(0);
+    expect(new Set(lightOf(last('prism')).legs.map(({ light }) => light)).size).toBe(4);
   });
 
   it('shows on every level how that level is played', () => {

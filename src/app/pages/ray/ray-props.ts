@@ -190,6 +190,75 @@ export function buildPillar(kit: Kit): Group {
   all.add(kit.blob(kit.mat('#ff8fc0'), 0.05, 0.05, 0.05, -0.08, 0.81, 0.1));
   return all;
 }
+/** A round old boulder that makes shade. */
+export function buildStone(kit: Kit): Group {
+  const all = new Group();
+  all.add(kit.blob(kit.mat(LOOK.stone), 0.37, 0.4, 0.34, 0, 0.36, 0));
+  all.add(kit.blob(kit.mat(LOOK.stone2), 0.2, 0.17, 0.18, 0.25, 0.17, 0.17));
+  all.add(kit.blob(kit.mat(LOOK.stone2), 0.17, 0.13, 0.16, -0.26, 0.14, 0.15));
+  all.add(kit.blob(kit.mat(LOOK.moss), 0.27, 0.11, 0.25, -0.04, 0.7, -0.02));
+  all.add(kit.blob(kit.mat(LOOK.moss2), 0.13, 0.1, 0.12, 0.2, 0.6, 0.1));
+  all.add(kit.blob(kit.mat('#ff8fc0'), 0.05, 0.05, 0.05, -0.1, 0.81, 0.08));
+  return all;
+}
+/** The two bars a mirror slides on, `long` cells from its first place to its last along x. */
+export function buildRail(kit: Kit, long: number): Group {
+  const all = new Group();
+  for (let n = 0; n <= long * 4; n++)
+    all.add(block(kit, LOOK.wood, 0.07, 0.03, 0.44, n / 4 - long / 2, 0.015, 0));
+  for (const z of [-0.14, 0.14]) all.add(block(kit, '#8d98a8', long + 0.3, 0.045, 0.045, 0, 0.045, z)); // prettier-ignore
+  for (const x of [-1, 1]) all.add(block(kit, LOOK.gold, 0.06, 0.12, 0.4, x * (long / 2 + 0.24), 0.06, 0)); // prettier-ignore
+  // A golden dot for every place where it stops
+  for (let n = 0; n <= long; n++) all.add(kit.can(kit.mat(LOOK.gold), 0.075, 0.02, n - long / 2, 0.035, 0)); // prettier-ignore
+  return all;
+}
+/** The little cart under a mirror on rails. */
+export function buildCart(kit: Kit): Group {
+  const all = new Group();
+  all.add(block(kit, LOOK.bronze2, 0.36, 0.08, 0.36, 0, 0.12, 0));
+  for (const x of [-0.13, 0.13])
+    for (const z of [-0.16, 0.16]) {
+      const wheel = kit.can(kit.mat('#5b5470'), 0.065, 0.04, x, 0.085, z);
+      wheel.rotation.x = Math.PI / 2;
+      all.add(wheel);
+    }
+  return all;
+}
+/** The plate under a mirror that hangs on a chain. */
+export function buildPlate(kit: Kit, color: string): Group {
+  const all = new Group();
+  all.add(kit.can(kit.mat(color), 0.41, 0.045, 0, 0.022, 0));
+  return all;
+}
+/**
+ * A prism: light goes in where the golden arrow points, and every other side has the sign of the
+ * colour that comes out there. `sides` are steps on the ground.
+ */
+export function buildPrism(
+  kit: Kit,
+  sides: readonly { readonly x: number; readonly z: number; readonly tint: Tint | null }[],
+): Group {
+  // prettier-ignore
+  const all = new Group();
+  all.add(kit.can(kit.mat(LOOK.stone2), 0.4, 0.06, 0, 0.03, 0));
+  const glass = new Mesh(new CylinderGeometry(0.02, 0.27, 0.5, 4, 1), kit.mat('#f1f7ff', { roughness: 0.1 })); // prettier-ignore
+  glass.position.y = 0.32;
+  all.add(glass);
+  for (const { x, z, tint } of sides) {
+    if (tint) {
+      all.add(block(kit, GLASS[tint], x ? 0.12 : 0.34, 0.09, z ? 0.12 : 0.34, x * 0.32, 0.06, z * 0.32)); // prettier-ignore
+      const sign = buildSign(kit, tint);
+      sign.scale.multiplyScalar(0.21);
+      sign.position.set(x * 0.36, 0.19, z * 0.36);
+      all.add(sign);
+      continue;
+    }
+    const gold = kit.mat(LOOK.gold);
+    for (const side of [-1, 1])
+      all.add(kit.rod(gold, v(x * 0.24, 0.09, z * 0.24), v(x * 0.44 + z * 0.15 * side, 0.09, z * 0.44 + x * 0.15 * side), 0.04)); // prettier-ignore
+  }
+  return all;
+}
 /** The sign of a colour, about one unit big and lying nowhere: a ball, a cube on its tip, a cone. */
 export function buildSign(kit: Kit, tint: Tint): Mesh {
   const material = kit.mat(GLASS[tint]);

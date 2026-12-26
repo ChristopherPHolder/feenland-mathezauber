@@ -71,6 +71,15 @@ const en: Words = {
   lion: e('Lion'),
   penguin: e('Penguin'),
   orca: e('Orca'),
+  bee: e('Bee'),
+  thistle: e('Thistle'),
+  goldfinch: e('Goldfinch', 'Goldfinches'),
+  hedgehog: e('Hedgehog'),
+  marmot: e('Marmot'),
+  eagle: e('Golden eagle'),
+  dormouse: e('Dormouse', 'Dormice'),
+  swallow: e('Swallow'),
+  cuckoo: e('Cuckoo'),
 };
 const de: Words = {
   algae: w('Alge', 'die Alge', 'Algen', 'die Algen'),
@@ -105,6 +114,15 @@ const de: Words = {
   lion: w('Löwe', 'der Löwe', 'Löwen', 'die Löwen'),
   penguin: w('Pinguin', 'der Pinguin', 'Pinguine', 'die Pinguine'),
   orca: w('Orca', 'der Orca', 'Orcas', 'die Orcas'),
+  bee: w('Biene', 'die Biene', 'Bienen', 'die Bienen'),
+  thistle: w('Distel', 'die Distel', 'Disteln', 'die Disteln'),
+  goldfinch: w('Distelfink', 'der Distelfink', 'Distelfinken', 'die Distelfinken'),
+  hedgehog: w('Igel', 'der Igel', 'Igel', 'die Igel'),
+  marmot: w('Murmeltier', 'das Murmeltier', 'Murmeltiere', 'die Murmeltiere'),
+  eagle: w('Steinadler', 'der Steinadler', 'Steinadler', 'die Steinadler'),
+  dormouse: w('Siebenschläfer', 'der Siebenschläfer', 'Siebenschläfer', 'die Siebenschläfer'),
+  swallow: w('Schwalbe', 'die Schwalbe', 'Schwalben', 'die Schwalben'),
+  cuckoo: w('Kuckuck', 'der Kuckuck', 'Kuckucke', 'die Kuckucke'),
 };
 const es: Words = {
   algae: w('Alga', 'el alga', 'algas', 'las algas'),
@@ -144,6 +162,15 @@ const es: Words = {
   lion: w('León', 'el león', 'leones', 'los leones'),
   penguin: w('Pingüino', 'el pingüino', 'pingüinos', 'los pingüinos'),
   orca: w('Orca', 'la orca', 'orcas', 'las orcas'),
+  bee: w('Abeja', 'la abeja', 'abejas', 'las abejas'),
+  thistle: w('Cardo', 'el cardo', 'cardos', 'los cardos'),
+  goldfinch: w('Jilguero', 'el jilguero', 'jilgueros', 'los jilgueros'),
+  hedgehog: w('Erizo', 'el erizo', 'erizos', 'los erizos'),
+  marmot: w('Marmota', 'la marmota', 'marmotas', 'las marmotas'),
+  eagle: w('Águila real', 'el águila real', 'águilas reales', 'las águilas reales'),
+  dormouse: w('Lirón', 'el lirón', 'lirones', 'los lirones'),
+  swallow: w('Golondrina', 'la golondrina', 'golondrinas', 'las golondrinas'),
+  cuckoo: w('Cuco', 'el cuco', 'cucos', 'los cucos'),
 };
 const fr: Words = {
   algae: w('Algue', 'l’algue', 'algues', 'les algues'),
@@ -178,6 +205,15 @@ const fr: Words = {
   lion: w('Lion', 'le lion', 'lions', 'les lions'),
   penguin: w('Manchot', 'le manchot', 'manchots', 'les manchots'),
   orca: w('Orque', 'l’orque', 'orques', 'les orques'),
+  bee: w('Abeille', 'l’abeille', 'abeilles', 'les abeilles'),
+  thistle: w('Chardon', 'le chardon', 'chardons', 'les chardons'),
+  goldfinch: w('Chardonneret', 'le chardonneret', 'chardonnerets', 'les chardonnerets'),
+  hedgehog: w('Hérisson', 'le hérisson', 'hérissons', 'les hérissons'),
+  marmot: w('Marmotte', 'la marmotte', 'marmottes', 'les marmottes'),
+  eagle: w('Aigle royal', 'l’aigle royal', 'aigles royaux', 'les aigles royaux'),
+  dormouse: w('Loir', 'le loir', 'loirs', 'les loirs'),
+  swallow: w('Hirondelle', 'l’hirondelle', 'hirondelles', 'les hirondelles'),
+  cuckoo: w('Coucou', 'le coucou', 'coucous', 'les coucous'),
 };
 export const KIND_WORDS: Readonly<Record<Locale, Words>> = { en, de, es, fr: french(fr) };
 export const foodName = (words: KindWords): string => words.food ?? words.them;

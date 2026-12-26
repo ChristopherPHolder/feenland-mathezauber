@@ -246,7 +246,99 @@ const quetzal: Build = (awake) => [
   ...eyes(0.5, -2.95, 0.44, awake, 0.92),
   shape('#ffb21a', curve([[-0.32, -2.72], [0, -2.85], [0.32, -2.72], [0, -2.2]]), { z: 0.85, deep: 0.45 }), // prettier-ignore
 ];
-const ANIMALS: readonly Build[] = [frog, macaw, tortoise, monkey, toucan, snake, sloth, armadillo, capybara, butterfly, caiman, tapir, jaguar, quetzal]; // prettier-ignore
+const owl: Build = (awake) => [
+  ...pair((side) => [ball('#5a3d26', side * 1.08, -1.35, 0.8, 2, { z: -0.05, deep: 0.42, turn: side * 10 })]), // prettier-ignore
+  ball('#7a5433', 0, -1.4, 2.2, 2.5, { deep: 0.85 }),
+  ball('#f2dcb0', 0, -1.15, 1.5, 1.8, { z: 0.3, deep: 0.65 }),
+  ...([[-0.36, -1.5], [0.36, -1.5], [0, -1.15], [-0.36, -0.8], [0.36, -0.8]] as const).map(([x, y]) => ball('#b98a55', x, y, 0.24, 0.3, { z: 0.92, deep: 0.08 })), // prettier-ignore
+  ...feet('#f2a93b', 0.45, 0.55),
+  ball('#5a3d26', 0, -2.85, 2.5, 2.05, { z: 0.12, deep: 0.85 }),
+  ...pair((side) => [
+    ball('#fff4dc', side * 0.56, -2.85, 1.15, 1.25, { z: 0.6, deep: 0.34 }),
+    ball('#5a3d26', side * 0.85, -3.75, 0.45, 0.75, { z: 0.1, deep: 0.25, turn: side * 24 }),
+  ]),
+  ...eyes(0.54, -2.88, 0.56, awake, 0.98),
+  shape('#f2a93b', curve([[-0.2, -2.68], [0, -2.78], [0.2, -2.68], [0, -2.2]]), { z: 0.98, deep: 0.3 }), // prettier-ignore
+];
+const anteater: Build = (awake) => [
+  // A bushy tail behind it
+  ball('#5f564e', 1.35, -1.45, 1.1, 2.4, { z: -0.45, deep: 0.45, turn: 20 }),
+  ball('#8a7f73', 0, -1.35, 2.4, 2.4, { deep: 0.85 }),
+  ...pair((side) => [shape('#2f2a2e', [[side * 0.25, -2.35], [side * 1.12, -1.75], [side * 1.05, -0.9], [side * 0.5, -1.5]], { z: 0.62, deep: 0.3 })]), // prettier-ignore
+  ...feet('#efe6da', 0.75, 0.85),
+  ...pair((side) => [ball('#8a7f73', side * 0.75, -3.55, 0.5, 0.55, { z: 0, deep: 0.2 })]),
+  ball('#a3978a', 0, -2.95, 1.75, 1.6, { z: 0.15, deep: 0.8 }),
+  ...eyes(0.5, -3.05, 0.4, awake, 0.84),
+  // The long nose
+  ball('#b8ad9f', 0, -2.45, 0.95, 1.2, { z: 0.75, deep: 0.55 }),
+  ball('#b8ad9f', 0, -1.8, 0.7, 1.3, { z: 1.05, deep: 0.45 }),
+  ball('#2f2a2e', 0, -1.25, 0.36, 0.26, { z: 1.4, deep: 0.14 }),
+  ...(awake ? [line('#e0406a', [0, -1.15], [0.12, -0.55], 0.12, { z: 1.4, deep: 0.1 })] : []),
+];
+const otter: Build = (awake) => [
+  line('#6d4428', [0.7, -0.35], [1.75, -0.3], 0.5, { z: -0.35, deep: 0.35 }),
+  ball('#7d5030', 0, -1.45, 1.95, 2.7, { deep: 0.75 }),
+  ball('#f0d9b4', 0, -1.75, 1.2, 1.5, { z: 0.32, deep: 0.55 }),
+  ...pair((side) => [line('#7d5030', [side * 0.85, -1.8], [side * 0.3, -1.35], 0.42, { z: 0.6, deep: 0.32 })]), // prettier-ignore
+  ...feet('#6d4428', 0.6, 0.9),
+  // A shell it holds in its paws
+  ball('#ff9c7a', 0, -1.3, 0.62, 0.52, { z: 0.95, deep: 0.25 }),
+  ...pair((side) => [ball('#6d4428', side * 0.95, -3.4, 0.48, 0.48, { z: 0, deep: 0.2 })]),
+  ball('#7d5030', 0, -2.9, 2.2, 1.75, { z: 0.12, deep: 0.85 }),
+  ball('#f0d9b4', 0, -2.55, 1.4, 0.95, { z: 0.55, deep: 0.5 }),
+  ...eyes(0.55, -3.05, 0.42, awake, 0.9),
+  ball('#2f2430', 0, -2.78, 0.44, 0.3, { z: 1.04, deep: 0.12 }),
+  ...pair((side) => [line('#fff8ee', [side * 0.4, -2.55], [side * 1.05, -2.62], 0.05, { z: 1.02, deep: 0.05 }), line('#fff8ee', [side * 0.4, -2.45], [side * 1, -2.36], 0.05, { z: 1.02, deep: 0.05 })]), // prettier-ignore
+  ...smile(0.36, -2.36, 1.04),
+];
+const iguana: Build = (awake) => [
+  // A striped tail that curls round
+  ...curl([[0.6, -0.3], [1.25, -0.35], [1.7, -0.75], [1.72, -1.3], [1.4, -1.65]], '#4d9a3c', 0.36), // prettier-ignore
+  ...([[1.25, -0.35], [1.7, -0.8], [1.68, -1.35]] as const).map(([x, y]) => ball('#2c5f2a', x, y, 0.4, 0.4, { z: -0.36, deep: 0.24 })), // prettier-ignore
+  // The comb on its back
+  ...([[0, -4.2, 0], [-0.62, -3.95, -24], [0.62, -3.95, 24]] as const).map(([x, y, turn]) => ball('#ffb02e', x, y, 0.36, 0.85, { z: 0.05, deep: 0.2, turn })), // prettier-ignore
+  ball('#6cbf4a', 0, -1.3, 2.05, 2.3, { deep: 0.78 }),
+  ...[-1.75, -1.3, -0.85].map((y) => box('#d8efa0', 0, y, 1.15, 0.24, { r: 0.12, z: 0.72, deep: 0.16 })), // prettier-ignore
+  ...feet('#4d9a3c', 0.72, 0.95),
+  ball('#ffd98a', 0, -2.05, 1.25, 0.95, { z: 0.55, deep: 0.42 }),
+  ball('#6cbf4a', 0, -2.95, 2.3, 1.75, { z: 0.15, deep: 0.88 }),
+  ...pair((side) => [ball('#a8dc7a', side * 0.98, -2.55, 0.5, 0.5, { z: 0.6, deep: 0.18 })]),
+  ...eyes(0.62, -3.15, 0.46, awake, 0.9),
+  ...pair((side) => [ball('#2c5f2a', side * 0.18, -2.75, 0.12, 0.12, { z: 1.08, deep: 0.05 })]),
+  ...smile(0.6, -2.4, 1.02),
+];
+const hummingbird: Build = (awake) => [
+  ...pair((side) => [
+    // Two fast wings, held up
+    shape('#8fe3ee', curve([[side * 0.5, -1.9], [side * 1.2, -3.1], [side * 2.05, -3.45], [side * 1.75, -2.2], [side * 0.9, -1.45]]), { z: -0.25, deep: 0.2 }), // prettier-ignore
+    shape('#4bb8d8', curve([[side * 0.6, -1.85], [side * 1.2, -2.7], [side * 1.7, -2.95], [side * 1.45, -2.15], [side * 0.9, -1.6]]), { z: -0.12, deep: 0.14 }), // prettier-ignore
+  ]),
+  shape('#2a6fd8', [[-0.35, -0.8], [0.35, -0.8], [0.6, 0], [0, -0.25], [-0.6, 0]], { z: -0.3, deep: 0.25 }), // prettier-ignore
+  ball('#23b26d', 0, -1.45, 1.6, 2, { deep: 0.68 }),
+  ball('#f6f2e6', 0, -1.15, 1.05, 1.25, { z: 0.3, deep: 0.5 }),
+  ...feet('#5b5470', 0.32, 0.4),
+  ball('#23b26d', 0, -2.75, 1.85, 1.7, { z: 0.12, deep: 0.8 }),
+  ball('#e0357a', 0, -2.12, 1.4, 0.85, { z: 0.4, deep: 0.52 }),
+  ...eyes(0.5, -2.9, 0.42, awake, 0.84),
+  // A long thin beak for flowers
+  line('#2f2a3e', [0, -2.55], [0, -1.75], 0.2, { z: 1.15, deep: 0.22 }),
+  ball('#2f2a3e', 0, -2.55, 0.34, 0.3, { z: 0.95, deep: 0.3 }),
+];
+const flamingo: Build = (awake) => [
+  // Long legs, one of them pulled up
+  line('#e8587a', [0.12, -1.35], [0.12, -0.1], 0.2, { z: 0, deep: 0.16 }),
+  ball('#e8587a', 0.12, -0.08, 0.75, 0.26, { z: 0.2, deep: 0.34 }),
+  line('#e8587a', [-0.3, -1.3], [-0.75, -0.75], 0.2, { z: 0.15, deep: 0.16 }),
+  line('#e8587a', [-0.75, -0.75], [-0.15, -0.65], 0.18, { z: 0.15, deep: 0.16 }),
+  ball('#ff8fae', 0, -1.85, 2.5, 1.55, { deep: 0.75 }),
+  ...pair((side) => [ball('#f26a92', side * 0.95, -1.95, 1.05, 1.15, { z: 0.15, deep: 0.55, turn: side * -22 })]), // prettier-ignore
+  ...curl([[0, -2.2], [0.42, -2.7], [0.3, -3.2], [0, -3.4]], '#ff8fae', 0.55).map((bit) => ({ ...bit, z: 0.35, deep: 0.3 })), // prettier-ignore
+  ball('#ff9fba', 0, -3.45, 1.6, 1.4, { z: 0.45, deep: 0.65 }),
+  ...eyes(0.42, -3.6, 0.38, awake, 1.02),
+  ball('#fff1e6', 0, -3.1, 0.75, 0.6, { z: 1, deep: 0.45 }),
+  ball('#2f2a3e', 0, -2.85, 0.5, 0.5, { z: 1.22, deep: 0.35 }),
+];
+const ANIMALS: readonly Build[] = [frog, macaw, tortoise, monkey, toucan, snake, sloth, armadillo, capybara, butterfly, caiman, tapir, jaguar, quetzal, owl, anteater, otter, iguana, hummingbird, flamingo]; // prettier-ignore
 export const ANIMAL_COUNT = ANIMALS.length;
 
 /** Every colour as grey, slightly mossy stone of the same brightness. */

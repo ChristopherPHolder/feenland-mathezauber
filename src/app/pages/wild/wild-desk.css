@@ -138,6 +138,12 @@
   stroke: #fff;
   stroke-width: 1.2;
 }
+.eats .flight {
+  flex: none;
+  width: 24px;
+  stroke: #8a5a00;
+  stroke-width: 2;
+}
 .sun {
   fill: #ffc21a;
   stroke: #b47400;
@@ -187,6 +193,7 @@
   background: #ffc21a;
 }
 .go {
+  margin-inline-start: auto;
   display: flex;
   flex: 0 1 250px;
   align-items: center;
@@ -508,5 +515,16 @@
   }
   .dots {
     display: none;
+  }
+}
+/* Small phones on their side: a long name needs the whole card, so it stands below the picture. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .card-who {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 0;
+    justify-items: center;
+    padding: 1px 2px 4px;
+    font-size: 12.5px;
+    text-align: center;
   }
 }

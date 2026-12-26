@@ -10,6 +10,10 @@ export type RaySound =
   | 'turn'
   | 'put'
   | 'take'
+  /** A mirror slides on along its rail. */
+  | 'slide'
+  /** A stone is put into the light. */
+  | 'stone'
   /** The shutter goes up and light comes in. */
   | 'open'
   /** Somebody wakes up (`level` = the how-manieth). */
@@ -68,6 +72,15 @@ const VOICES: Record<RaySound, Voice> = {
   take: (s, at, key) => {
     wood(s, at, key - 5, 0.4);
     wood(s, at + 0.1, key - 12, 0.4);
+  },
+  slide: (s, at, key) => {
+    grind(s, at, 0.26, 0.09);
+    wood(s, at + 0.22, key - 9, 0.4);
+  },
+  stone: (s, at, key) => {
+    s.synth.drum('tock', s.out, at, 0.34);
+    s.synth.drum('tock', s.out, at + 0.09, 0.2);
+    wood(s, at + 0.04, key - 17, 0.5);
   },
   open: (s, at, key) => {
     grind(s, at, 0.3, 0.14);

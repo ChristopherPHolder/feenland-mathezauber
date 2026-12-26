@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 1,084 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 1,102 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -65,16 +65,16 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
 | The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
-| The Little Wilderness | 4–5 places: who has to live here, one or two changes, a food chain, or what happens without a kind   | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
+| The Little Wilderness | 4–5 places: who has to live here, a change, a food chain or its gap, a lost kind, or the winter      | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
 | The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong    | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                     |
 | The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows        | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
 | The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                         | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
 | Wet Paint!            | 3–4 towns of 4–13 streets                                                                            | 3–4 × 20–90 s ≈ 2–5 min (rules checked by `paint-stages.spec.ts`, seconds are an estimate)                                    |
-| The Sunbeam Palace    | 4–6 halls with 1–6 mirrors                                                                           | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
+| The Sunbeam Palace    | 4–6 halls with 1–6 mirrors, stones or windows                                                        | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
 | The Wandering Library | 4–9 books with 1–2 pushes each, or a match of 18–25 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
-| The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–11 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
+| The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–14 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
 | Agent Chameleon       | 5 messages of 3–7 letters, or 4 where the key has to be found out                                    | 5 × 15–40 s or 4 × 30–70 s ≈ 1.5–4 min (rules checked by `agent-game.spec.ts`, seconds are an estimate)                       |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
@@ -916,13 +916,30 @@ The first game about the body (issue #860), after doctor kits and see-through bo
 
 The doctor is a firefly. With the optional clock it gets tired: its lids droop, it sinks lower and lower, and its light on the wall gets smaller until it sits down on its cushion and has to rest. That costs the bonus and not the star. Every level adds an X-ray photo with something true about that body to the child's collection.
 
-### The Little Wilderness: 14 levels (`pages/wild/wild-stages.ts`)
+### The Little Wilderness: 20 levels (`pages/wild/wild-stages.ts`)
 
-| Topic                  | Levels, easiest first                                                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bring in life          | one hunter and what it eats, then three kinds · two and three hunters · chains of four with little room · a hunter that eats two or three a day · two hunters that want the same · a hunter with a choice · a day with everything |
-| Food chains            | from the plant to the hunter · the same with somebody who does not live here                                                                                                                                                      |
-| What is going on here? | who is hungry without the lost kind? · put it right with one change · of whom will there be more? · with two changes · who notices, in webs with a second food                                                                    |
+| Level | Id      | Topic                  | What is new                                                                  |
+| ----- | ------- | ---------------------- | ---------------------------------------------------------------------------- |
+| 1     | wild-1  | Bring in life          | One hunter and what it eats; the last places have three kinds                |
+| 2     | wild-2  | Food chains            | Who eats whom, from the plant to the hunter                                  |
+| 3     | wild-3  | Bring in life          | Two and three hunters                                                        |
+| 4     | wild-4  | What is going on here? | A kind is gone: who is hungry now?                                           |
+| 5     | wild-15 | Food chains            | A gap in the chain. The tempting ones fit on one side only                   |
+| 6     | wild-5  | Bring in life          | Chains of four with little room                                              |
+| 7     | wild-6  | What is going on here? | Something is wrong: put it right with one change                             |
+| 8     | wild-7  | Bring in life          | A hunter that eats two or three a day                                        |
+| 9     | wild-8  | What is going on here? | Of whom will there be more?                                                  |
+| 10    | wild-16 | Bring in life          | No more plants grow here: not too many in between, and not too few           |
+| 11    | wild-9  | Bring in life          | Two hunters that want the same                                               |
+| 12    | wild-10 | Food chains            | Somebody who does not live here is among the cards                           |
+| 13    | wild-19 | What is going on here? | Autumn: who flies south, who sleeps through the winter, and who stays awake? |
+| 14    | wild-11 | Bring in life          | A hunter with a choice                                                       |
+| 15    | wild-12 | What is going on here? | Two changes                                                                  |
+| 16    | wild-17 | Bring in life          | A place that works, and then one more hunter comes to stay                   |
+| 17    | wild-13 | What is going on here? | Who notices, in webs with a second food                                      |
+| 18    | wild-18 | Bring in life          | Flowers only come back when a bee visits them, and a bee manages three       |
+| 19    | wild-14 | Bring in life          | A day with everything                                                        |
+| 20    | wild-20 | Bring in life          | A year: a gap, a guest in the web, winter for five, scarce plants and bees   |
 
 A game about who lives on whom (issue #865), after board games in which a habitat has to be in balance ([Ecologies Junior](https://whalemuseum.org/products/ecologies-junior-ocean), [Eco Chess](https://www.nsta.org/science-and-children/science-and-children-januaryfebruary-2023/eco-chess)). The pictures, places and rules are our own. Primary school children know a great deal about who eats whom but often think of single pairs, and believe that a change touches only the next in line ([Allen](https://eprints.kingston.ac.uk/38245/1/Allen-M-38245-AAM.pdf), [common student ideas](https://www.cpp.edu/respect/resources/documents_5th/gr5.fw_common_student_ideas.pdf)). So the child does not learn chains by heart: it builds a place, lets a day go by and sees what comes of it.
 
@@ -931,6 +948,8 @@ A game about who lives on whom (issue #865), after board games in which a habita
 - **It cannot be solved by filling up.** The room is so small that at most one or two more than the fewest fit in. `wild-stages.spec.ts` checks that every place can be solved, that it has to be thought about and that every question about a missing kind has exactly one answer.
 - **Nothing cruel to see.** Whoever is eaten is gone with a small hop, nobody dies of hunger, and a kind that was gone comes back at the end of the place.
 - **Who eats whom is true.** The kinds in a place really live together, and no two are put there of which one would eat the other without the game saying so. What they eat is made simpler, and the picture under every kind shows it.
+- **Bees are part of the day.** On places with flowers the bees fly first, three flowers each, and a flower nobody visited is gone in the evening, however few were eaten. That is made simpler: the thistle and the clover really need insects to make seeds.
+- **Winter only asks about clear cases.** Swallows and cuckoos fly south, hedgehogs, dormice and marmots sleep through the winter, and foxes, hares, martens and golden eagles are awake in the snow. No kind is asked about that does a bit of both, such as the squirrel or the robin.
 - **The lamp shows where to look, and no number.** In a place it points at a hunter and its food, from the top down. Of the cards it takes a wrong one away, or, in a chain, only the stranger.
 
 With the optional clock a hot day is on: the pool in front of the animals dries up to a puddle in cracked ground, and in the lands with water a beach comes out at the foot of every step. When the rain cloud arrives it fills everything up again, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
@@ -1068,31 +1087,37 @@ A game about thinking ahead (issue #901). Labyrinths with ways that are pushed a
 
 With the optional candle the library falls asleep: the books beside the floor droop, close and pull up little blankets, one after the other from the edge to the middle, and the light goes with them. When time is up everybody sleeps, and only the bonus is gone.
 
-### The Growing Farm: 14 levels (`pages/farm/farm-stages.ts`)
+### The Growing Farm: 20 levels (`pages/farm/farm-stages.ts`)
 
-| Level | Topic               | What is new                                                           |
-| ----- | ------------------- | --------------------------------------------------------------------- |
-| 1     | Hens lay eggs       | One hen; another one costs two eggs and pays for itself in two nights |
-| 2     | Hens lay eggs       | Bigger trucks: hens pay for more hens                                 |
-| 3     | Hens lay eggs       | A hen costs three eggs                                                |
-| 4     | Hens lay eggs       | Hen or goose: dearer, but two eggs a night                            |
-| 5     | One helps the other | The truck wants milk, and a cow costs eggs                            |
-| 6     | One helps the other | Eggs and milk in one truck                                            |
-| 7     | One helps the other | Eggs buy a cow, milk buys a sheep, the sheep gives wool               |
-| 8     | One helps the other | The same farm for three trucks: what helps with the next one, too?    |
-| 9     | Little room         | Four places, so a goose is worth more than a hen                      |
-| 10    | Little room         | Five places for eggs and milk                                         |
-| 11    | Little room         | Three goods from six places                                           |
-| 12    | Against the fox     | Day by day with a fox who buys and fills trucks, too                  |
-| 13    | Against the fox     | Trucks that want eggs, milk or both                                   |
-| 14    | Against the fox     | All animals, three trucks and a fox who plans well                    |
+| Level | Id      | Topic               | What is new                                                            |
+| ----- | ------- | ------------------- | ---------------------------------------------------------------------- |
+| 1     | farm-1  | Hens lay eggs       | One hen; another one costs two eggs and pays for itself in two nights  |
+| 2     | farm-2  | Hens lay eggs       | Bigger trucks: hens pay for more hens                                  |
+| 3     | farm-3  | Hens lay eggs       | A hen costs three eggs                                                 |
+| 4     | farm-15 | Hens lay eggs       | A chick costs one egg and is a hen after two nights                    |
+| 5     | farm-4  | Hens lay eggs       | Hen or goose: dearer, but two eggs a night                             |
+| 6     | farm-5  | One helps the other | The truck wants milk, and a cow costs eggs                             |
+| 7     | farm-6  | One helps the other | Eggs and milk in one truck                                             |
+| 8     | farm-16 | One helps the other | Two trucks at once: the child sends each of them off                   |
+| 9     | farm-7  | One helps the other | Eggs buy a cow, milk buys a sheep, the sheep gives wool                |
+| 10    | farm-8  | One helps the other | The same farm for three trucks: what helps with the next one, too?     |
+| 11    | farm-9  | Little room         | Four places, so a goose is worth more than a hen                       |
+| 12    | farm-18 | Little room         | A hen is given back for a goose, who takes her place                   |
+| 13    | farm-10 | Little room         | Five places for eggs and milk                                          |
+| 14    | farm-17 | Little room         | A piece of fence costs three eggs and makes the yard bigger            |
+| 15    | farm-11 | Little room         | Three goods from six places                                            |
+| 16    | farm-12 | Against the fox     | Day by day with a fox who buys and fills trucks, too                   |
+| 17    | farm-13 | Against the fox     | Trucks that want eggs, milk or both                                    |
+| 18    | farm-19 | Against the fox     | Small yards, and only now and then a piece of fence for one of the two |
+| 19    | farm-14 | Against the fox     | All animals, three trucks and a fox who plans well                     |
+| 20    | farm-20 | Against the fox     | Chicks and fences as well, and four trucks to win                      |
 
 A game about investing (issue #904): giving something up today so that there is more every day from tomorrow on. Board games call this engine building, and [Splendor Kids](https://whatsericplaying.com/2026/01/26/splendor-kids/) and [Super Farmer](https://rulespal.com/super-farmer/rulebook) show that children of six and seven can do it. Waiting for something bigger, planning ahead and choosing between two wishes are what teachers of money matters name for this age, before any sums ([CFPB](https://consumerfinance.gov/blog/heres-why-childhood-is-an-important-time-to-learn-about-money), [St. Louis Fed](https://www.stlouisfed.org/open-vault/2019/april/how-teach-kids-money)). The farm, everybody on it, the levels, the prices and the rules are our own.
 
-- **Buying and stopping.** `nextTask` only takes a truck where saving up from the start needs at least one night more than the best plan, on most levels two, and where buying for ever is slower as well. So neither habit is enough. Level 5 is easy on purpose, because the cow is new there.
+- **Buying and stopping.** `nextTask` only takes a truck where saving up from the start needs at least one night more than the best plan, on most levels two, and where buying for ever is slower as well. So neither habit is enough. Level 6 (`farm-5`) is easy on purpose, because the cow is new there. Where the stall sells something new (`pays`), every truck takes longer without it.
 - **The goal is one night more than the best.** `fastest` tries every way of shopping to find the fewest nights. Nobody has to find the very best plan for three stars; it only pays 15 points more.
 - **No dead ends without a word.** Where a yard is full of hens and the truck wants milk, `stuck` notices and the way back to the start hops. Trucks that neither farm can ever fill drive on in a match.
-- **A fair fox.** It does what it is allowed to do and nothing else, and plans only with the chance its level gives it. In `farm-game.spec.ts` a child that simply buys for a few days and then saves wins about 82, 58 and 50 of 100 matches on levels 12 to 14; one that plans ahead wins about 80.
+- **A fair fox.** It does what it is allowed to do and nothing else, and plans only with the chance its level gives it. In `farm-game.spec.ts` a child that simply buys for a few days and then saves wins about 83, 62, 50, 52 and 54 of 100 matches on levels 16 to 20; one that plans ahead wins 60 to 80. When nobody has taken anything from the stall, something else comes to it the next morning.
 - **No help shows the answer.** The lamp shows numbers for the next five mornings, never which animal is better.
 
 With the optional sun the evening comes while the time runs: the shadows get longer, the light golden and then violet, and one lantern after the other comes on. When the time is up the sun has set. Only the bonus is gone; against the fox the day ends.
@@ -1131,24 +1156,30 @@ A game about codes (issue #907): one thing stands for another, always the same o
 
 With the optional torch the pool of light on the wall gets smaller and smaller, and the chameleon takes on the colour of the boards from its tail on. When time is up only its eye is left in the dark, and the key glows on. Only the bonus is gone.
 
-### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
+### The Sunbeam Palace: 20 levels (`pages/ray/ray-stages.ts`)
 
-| Level | Topic                       | What is new                                                     |
-| ----- | --------------------------- | --------------------------------------------------------------- |
-| 1     | Turn the mirrors            | The light is on, and every tap shows where it goes now          |
-| 2     | Turn the mirrors            | The shutter is closed: first think, then let the sun in         |
-| 3     | Where does the light go?    | One to three mirrors: which animal will wake up?                |
-| 4     | Turn the mirrors            | Three to five mirrors, some that nobody needs, and pillars      |
-| 5     | Turn the mirrors            | Crystals that the light has to pass on its way                  |
-| 6     | Turn the mirrors            | A bat that must not get any light                               |
-| 7     | Place the mirrors           | One or two mirrors in the hand, more places than mirrors        |
-| 8     | Where does the light go?    | Three to five mirrors to follow with the eyes                   |
-| 9     | Glass, colours and two suns | A pane sends light both ways, and two animals wait              |
-| 10    | Glass, colours and two suns | Red, blue and green glass, and animals that wait for one colour |
-| 11    | Glass, colours and two suns | Two sunbeams at once, which may cross                           |
-| 12    | Place the mirrors           | Three mirrors to put up, with crystals and bats                 |
-| 13    | Glass, colours and two suns | Panes and coloured glass together                               |
-| 14    | Place the mirrors           | A bit of everything                                             |
+| Level | Id     | Topic                       | What is new                                                                                                        |
+| ----- | ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1     | ray-1  | Turn the mirrors            | The light is on, and every tap shows where it goes now                                                             |
+| 2     | ray-2  | Turn the mirrors            | The shutter is closed: first think, then let the sun in                                                            |
+| 3     | ray-3  | Where does the light go?    | One to three mirrors: which animal will wake up?                                                                   |
+| 4     | ray-15 | Where does the light go?    | Shade for the bats: stones into the light, and the other animals still want theirs                                 |
+| 5     | ray-4  | Turn the mirrors            | Three to five mirrors, some that nobody needs, and pillars                                                         |
+| 6     | ray-5  | Turn the mirrors            | Crystals that the light has to pass on its way                                                                     |
+| 7     | ray-6  | Turn the mirrors            | A bat that must not get any light                                                                                  |
+| 8     | ray-16 | Turn the mirrors            | Two mirrors on a chain turn together                                                                               |
+| 9     | ray-7  | Place the mirrors           | One or two mirrors in the hand, more places than mirrors                                                           |
+| 10    | ray-17 | Place the mirrors           | Mirrors on rails slide to another place and never turn                                                             |
+| 11    | ray-8  | Where does the light go?    | Three to five mirrors to follow with the eyes                                                                      |
+| 12    | ray-18 | Where does the light go?    | Which window has to be opened? The way is thought backwards, from the animal                                       |
+| 13    | ray-9  | Glass, colours and two suns | A pane sends light both ways, and two animals wait                                                                 |
+| 14    | ray-10 | Glass, colours and two suns | Red, blue and green glass, and animals that wait for one colour                                                    |
+| 15    | ray-19 | Glass, colours and two suns | The rainbow stone takes sunlight apart: red, green and blue leave it at different sides                            |
+| 16    | ray-11 | Glass, colours and two suns | Two sunbeams at once, which may cross                                                                              |
+| 17    | ray-12 | Place the mirrors           | Three mirrors to put up, with crystals and bats                                                                    |
+| 18    | ray-13 | Glass, colours and two suns | Panes and coloured glass together                                                                                  |
+| 19    | ray-14 | Place the mirrors           | A bit of everything                                                                                                |
+| 20    | ray-20 | Place the mirrors           | The throne room: a window, chains with rails, stones for four bats, the rainbow stone, and a last hall with it all |
 
 A game about light (issue #881), after puzzles with a laser and mirrors that exist as board games ([Laser Maze](https://legacy.thinkfun.com/products/laser-maze/) and its [junior version](https://legacy.thinkfun.com/products/laser-maze-jr/)). The palace, the animals, the levels and all rules around them are our own. Light and mirrors belong to primary science in Germany as well: teaching boxes such as the one of the [University of Education in Heidelberg](https://www.ph-heidelberg.de/fileadmin/ms-didaktische-werkstaetten/DW-Sachunterricht/220223_Lernkiste_Licht_und_Schatten_final.pdf) let children find out that light goes straight on and that a mirror sends it elsewhere.
 
@@ -1157,7 +1188,11 @@ A game about light (issue #881), after puzzles with a laser and mirrors that exi
 - **It cannot be tried out by luck.** Of all the ways the mirrors can stand at most every third one is right in most halls, and often only a few in a hundred (`buildBoard` counts them all). Level 1 and the first hall with a pane have two mirrors only, so there it is every second one.
 - **Every mirror in the hand is needed**, and when guessing exactly one animal gets light (`ray-stages.spec.ts`).
 - **Colours have signs.** Red is a ball, blue a square on its tip, green a triangle, so nobody needs to tell red from green.
-- **No help shows the answer.** It shows the way that light takes now, piece by piece; when guessing at most half of it.
+- **Shade is the other half of light.** In `ray-15` the light is there already and the child takes some of it away: a stone in the right ring keeps a bat asleep, a stone in the wrong one leaves an animal in the dark. Later one stone has to do for two bats.
+- **Two things at once.** Mirrors on a chain (`ray-16`) always turn together, and a mirror on rails (`ray-17`) can be anywhere on them but never turns. Both show their link in the hall: a chain in one colour with a sign of its own, and the rails.
+- **Backwards works too.** In `ray-18` the animal and the mirrors are known and the window is not, so the quickest way to think starts at the animal. Exactly one window is right.
+- **The rainbow stone is made simpler.** A real prism bends the colours by a little and shows all of them. Ours has three sides for three colours, each marked with the sign of its colour, and takes light in at its clear side only.
+- **No help shows the answer.** It shows the way that light takes now, piece by piece; when guessing at most half of it. With the windows it shows the last piece of the way, with the stones the light on a bat.
 
 With the optional clock the sun goes down, and the shadow of the palace wall with its towers creeps over the hedges and through the hall. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
 

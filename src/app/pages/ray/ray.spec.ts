@@ -10,6 +10,7 @@ import { lightOf, type RayPlay } from './ray-game';
 import type { Point, RayLayout } from './ray-layout';
 import { rayTranslations } from './ray-messages';
 import { awake, type Board, solve } from './ray-optics';
+import { gateCell } from './ray-layout';
 import { rayStages } from './ray-stages';
 
 const en = rayTranslations.en;
@@ -86,11 +87,19 @@ function setup(id: string, pace = 'off') {
     if (board.kind === 'guess')
       return spot(`statue ${awake(board, lightOf(play())).indexOf(true)}`);
     const way = solve(board)!;
-    for (let n = 0; n < board.mirrors.length; n++)
-      if (!play().solved && play().tilts[n] !== way.tilts[n]) spot(`mirror ${n}`);
+    if (board.kind === 'gate') return spot(`gate ${way.gate}`);
+    if (board.kind === 'shade') {
+      way.put.forEach((put, n) => put !== play().put[n] && !put && spot(`stand ${n}`));
+      way.put.forEach((put, n) => put !== play().put[n] && spot(`stand ${n}`));
+      return;
+    }
+    for (let n = 0; n < board.mirrors.length; n++) {
+      const right = () => play().solved || play().tilts[n] === way.tilts[n] && play().slid![n] === way.slid![n]; // prettier-ignore
+      for (let k = 0; k < 3 && !right(); k++) spot(`mirror ${n}`);
+    }
     // First the ones that go away or move, so there is a mirror in the hand for the others.
     for (let n = 0; n < board.stands.length; n++) {
-      const [from, to] = [LEANS.indexOf(play().put[n]!), LEANS.indexOf(way.put[n]!)];
+      const [from, to] = [LEANS.indexOf(play().put[n] as '/'), LEANS.indexOf(way.put[n] as '/')];
       for (let k = 0; k < (to - from + 3) % 3; k++) spot(`stand ${n}`);
     }
   };
@@ -183,6 +192,68 @@ describe('The Sunbeam Palace', () => {
     page.spot('stand 1');
     expect(page.text('.note')).toContain(en.noMirror);
     expect(page.play().put.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('puts stones into the light, no more than there are', async () => {
+    const page = setup('ray-15');
+    page.begin();
+    page.click('.go.sun');
+    await page.wait(3000);
+    expect(page.text('.note')).toBe(en.batShade);
+    page.click('.ask');
+    expect(page.text('.note')).toBe(en.helpShade);
+    expect(page.game.frame().lost).toEqual(page.play().board.bats[0]);
+    page.spot('stand 0');
+    if (!page.play().solved) {
+      page.spot('stand 1');
+      expect(page.text('.note')).toContain(en.noStone);
+    }
+    await page.wakeAll();
+    expect(page.game.round().clean).toEqual([false]);
+  });
+
+  it('turns both mirrors on a chain, and slides the one on rails to where a finger finds it', () => {
+    const twins = setup('ray-16');
+    twins.begin();
+    const pair = twins.play().board.mirrors.flatMap(({ twin }, n) => (twin === 0 ? [n] : []));
+    const before = twins.play().tilts;
+    twins.spot(`mirror ${pair[0]}`);
+    for (const n of pair) expect(twins.play().tilts[n]).not.toBe(before[n]);
+    TestBed.resetTestingModule();
+    const rails = setup('ray-17');
+    rails.begin();
+    const [mirror] = rails.play().board.mirrors;
+    for (const cell of [mirror!.rail![0]!, mirror!.rail![1]!, mirror!.rail![2]!]) {
+      const now = rails.play().slid![0]!;
+      expect(rails.game.frame().at[0]).toEqual(mirror!.rail![now]);
+      rails.tap(rails.game.layout().place(rails.game.frame().at[0]!));
+      expect(rails.play().slid![0]).toBe((now + 1) % 3);
+      expect(cell).toBeTruthy();
+    }
+  });
+
+  it('opens a window at a tap: the wrong one shows where its light goes', async () => {
+    const page = setup('ray-18');
+    page.begin();
+    expect(page.all('.go.sun')).toHaveLength(0);
+    const { board } = page.play();
+    const right = solve(board)!.gate!;
+    page.click('.ask');
+    expect(page.text('.note')).toBe(en.helpBack);
+    // Help begins at the animal, and never comes as far as the window.
+    const [last] = page.game.frame().legs;
+    expect(last!.meets).toBe('statue');
+    page.click('.ask');
+    expect(page.game.frame().legs.some(({ start }) => !start)).toBe(false);
+    const wrong = board.suns.findIndex((_, n) => n !== right);
+    page.tap(page.game.layout().place(gateCell(board.suns[wrong]!)));
+    expect(page.play()).toMatchObject({ open: true, solved: false, gate: wrong, wrong: [wrong] });
+    expect(page.game.frame().gates.filter(Boolean)).toHaveLength(1);
+    await page.wait(3000);
+    expect(page.text('.note')).toBe(en.notWindow);
+    expect(page.all('.spot')).toHaveLength(board.suns.length - 1);
+    await page.wakeAll();
+    expect(page.game.round().clean).toEqual([false]);
   });
 
   it('hops when a child waits long, and help shows how the light begins', async () => {

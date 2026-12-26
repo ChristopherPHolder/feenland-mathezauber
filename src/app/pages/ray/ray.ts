@@ -48,6 +48,7 @@ import {
   isClean,
   lightOf,
   mirrorsLeft,
+  openGate,
   openShutter,
   parseRayPace,
   RAY_PACES,
@@ -61,7 +62,7 @@ import {
 } from './ray-game';
 import { IDLE_GUIDE } from './ray-guide';
 import { rayLayout, type Target, targetAt, targetsOf } from './ray-layout';
-import { TOTAL_STAGES } from './ray-levels';
+import { TOTAL_STAGES } from './ray-cards';
 import { type RayMessageKey, rayText } from './ray-messages';
 import { RAY_MUSIC } from './ray-music';
 import { type Board, wakes } from './ray-optics';
@@ -141,15 +142,17 @@ export class SunbeamPalace {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => rayStage(this.params()?.get('id')) ?? rayStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `ray-${this.position()}`);
-  protected readonly levelLinks = rayStages.map(({ stage }) => ({
+  /** The number of the level in its id, its trick and its animal. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Its place in the row, which is what a child reads. */
+  protected readonly position = computed(() => rayStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `ray-${this.number()}`);
+  protected readonly levelLinks = rayStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `ray-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `ray-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -238,7 +241,12 @@ export class SunbeamPalace {
     const { hand } = play.board;
     if (!hand) return null;
     const left = mirrorsLeft(play);
-    return { left, all: Array.from({ length: hand }, (_, n) => n < left) };
+    const stones = play.board.kind === 'shade';
+    return {
+      stones,
+      label: this.t(stones ? 'stonesLeft' : 'mirrorsLeft', { n: left }),
+      all: Array.from({ length: hand }, (_, n) => n < left),
+    };
   });
   protected readonly opens = computed(() => this.round().phase === 'play' && canOpen(this.play()));
   /** What stands on the desk. */
@@ -248,9 +256,14 @@ export class SunbeamPalace {
     if (phase === 'glad') return this.t(late ? 'moonNote' : 'right');
     if (play.solved) return this.t('look');
     if (said) return said;
-    const { kind, open, bats, crystals, glasses } = play.board;
+    const { kind, open, bats, crystals, glasses, mirrors, prisms } = play.board;
     if (play.open && play.misses) return this.t(this.whyNot(play));
     if (kind === 'guess') return this.t('askGuess');
+    if (kind === 'gate') return this.t(bats.length ? 'askGateBats' : 'askGate');
+    if (kind === 'shade') return this.t('askShade');
+    if (prisms?.length) return this.t('askPrism');
+    if (mirrors.some(({ rail }) => rail)) return this.t('askRails');
+    if (mirrors.some(({ twin }) => twin !== undefined)) return this.t('askTwins');
     if (bats.length) return this.t('askBats');
     if (crystals.length) return this.t('askCrystals');
     if (glasses.length) return this.t('askTints');
@@ -260,11 +273,14 @@ export class SunbeamPalace {
   private whyNot(play: RayPlay): RayMessageKey {
     const { board } = play;
     const light = lightOf(play);
+    if (board.kind === 'gate') return light.bats.length ? 'batWindow' : 'notWindow';
+    if (board.kind === 'shade') return light.bats.length ? 'batShade' : 'stoneInWay';
     if (light.bats.length) return 'batAwake';
     if (light.statues.some(({ n, light: tint }) => !wakes(board.statues[n]!, tint))) return 'otherTint'; // prettier-ignore
     const all = board.statues.every((statue, n) => light.statues.some((hit) => hit.n === n && wakes(statue, hit.light))); // prettier-ignore
     if (all) return 'crystalDark';
-    return board.kind === 'set' ? 'stillSleepsSet' : 'stillSleeps';
+    const moves = board.kind === 'set' || board.mirrors.some(({ rail }) => rail);
+    return moves ? 'stillSleepsSet' : 'stillSleeps';
   }
 
   // ---- For whoever plays with the keys ------------------------------------------------------------
@@ -276,21 +292,38 @@ export class SunbeamPalace {
   protected readonly spots = computed(() => {
     if (this.locked()) return [];
     const at = this.layout();
-    const { board, put, wrong } = this.play();
-    return targetsOf(board)
-      .filter(({ kind, n }) => kind !== 'statue' || !wrong.includes(n))
-      .map((target) => {
-        const { kind, n } = target;
-        const place = at.place(target);
-        const label =
-          kind === 'statue'
-            ? this.name(board.statues[n]!.animal)
-            : kind === 'stand'
-              ? this.t(put[n] ? 'standFull' : 'standEmpty', { n: n + 1 })
-              : this.t(board.mirrors[n]!.half ? 'turnPane' : 'turnMirror', { n: n + 1 });
-        return { key: `${kind} ${n}`, label, x: place.x, y: place.y, go: () => this.touch(target) };
-      });
+    const play = this.play();
+    const { board, put } = play;
+    return this.targets(play).map((target) => {
+      const { kind, n } = target;
+      const place = at.place(target);
+      const label =
+        kind === 'statue'
+          ? this.name(board.statues[n]!.animal)
+          : this.t(this.actOn(board, target, !!put[n]), { n: n + 1 });
+      return { key: `${kind} ${n}`, label, x: place.x, y: place.y, go: () => this.touch(target) };
+    });
   });
+
+  /** What can be tapped: whatever was the wrong one already is out. */
+  private targets(play: RayPlay): readonly Target[] {
+    return targetsOf(play.board, play).filter(
+      ({ kind, n }) => (kind !== 'statue' && kind !== 'gate') || !play.wrong.includes(n),
+    );
+  }
+  private actOn(board: Board, { kind, n }: Target, full: boolean): RayMessageKey {
+    if (kind === 'gate') return 'openWindow';
+    if (kind === 'stand' && board.kind === 'shade') return full ? 'stoneFull' : 'stoneEmpty';
+    if (kind === 'stand') return full ? 'standFull' : 'standEmpty';
+    const { half, rail, twin } = board.mirrors[n]!;
+    return half
+      ? 'turnPane'
+      : rail
+        ? 'slideMirror'
+        : twin === undefined
+          ? 'turnMirror'
+          : 'turnTwins';
+  }
 
   protected readonly reward = computed(() => {
     const { phase, complete, clean } = this.round();
@@ -415,9 +448,7 @@ export class SunbeamPalace {
     if (this.round().phase === 'glad') return this.skip();
     if (this.locked()) return;
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const { board, wrong } = this.play();
-    const targets = targetsOf(board).filter(({ kind, n }) => kind !== 'statue' || !wrong.includes(n)); // prettier-ignore
-    const target = targetAt(this.layout(), targets, event.clientX - box.left, event.clientY - box.top); // prettier-ignore
+    const target = targetAt(this.layout(), this.targets(this.play()), event.clientX - box.left, event.clientY - box.top); // prettier-ignore
     if (target) this.touch(target);
     else this.sounds.play('nothing');
   }
@@ -426,16 +457,18 @@ export class SunbeamPalace {
     const before = this.play();
     this.armIdle();
     if (kind === 'statue') return this.pick(n);
+    if (kind === 'gate') return this.came(openGate(before, n));
     if (kind === 'mirror') {
-      this.sounds.play('turn');
+      this.sounds.play(before.board.mirrors[n]?.rail ? 'slide' : 'turn');
       return this.moved(turnMirror(before, n));
     }
     const play = tapStand(before, n);
     if (play === before) {
       this.sounds.play('nothing');
-      return this.patch({ said: this.t('noMirror') });
+      return this.patch({ said: this.t(before.board.kind === 'shade' ? 'noStone' : 'noMirror') });
     }
-    this.sounds.play(play.put[n] ? (before.put[n] ? 'turn' : 'put') : 'take');
+    if (play.put[n] === 'stone') this.sounds.play('stone');
+    else this.sounds.play(play.put[n] ? (before.put[n] ? 'turn' : 'put') : 'take');
     this.moved(play);
   }
   private moved(play: RayPlay) {
@@ -446,7 +479,11 @@ export class SunbeamPalace {
   /** The shutter goes up: now it shows whether it was thought out well. */
   protected letIn() {
     if (!this.opens()) return;
-    const play = openShutter(this.play());
+    this.came(openShutter(this.play()));
+  }
+  /** The light comes in, and somebody wakes up or not. */
+  private came(play: RayPlay) {
+    clearTimeout(this.lookTimer);
     this.sounds.play('open');
     this.armIdle();
     this.patch({ play, said: this.t('look') });
@@ -521,7 +558,12 @@ export class SunbeamPalace {
     this.armIdle();
     clearTimeout(this.lookTimer);
     const play = helpFor(this.play());
-    this.patch({ play, helped: true, said: this.t(play.open ? 'helpLost' : 'helpWay') });
+    this.patch({ play, helped: true, said: this.t(this.helpOf(play)) });
+  }
+  private helpOf({ open, board: { kind } }: RayPlay): RayMessageKey {
+    if (kind === 'gate') return 'helpBack';
+    if (!open) return 'helpWay';
+    return kind === 'shade' ? 'helpShade' : 'helpLost';
   }
   /** The time is up: the moon rises, and there is no bonus. Its light wakes the animals as well. */
   private sunset() {
@@ -546,7 +588,7 @@ export class SunbeamPalace {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new animal.
@@ -590,17 +632,17 @@ export class SunbeamPalace {
   /** The animal of every level: awake, or as stone. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return rayStages.map(({ stage }) => {
-      const mine = found.includes(stage);
+    return rayStages.map(({ stage }, n) => {
+      const mine = found.includes(`ray-${stage}`);
       return {
         stage,
         mine,
         bits: animalBits(stage, mine),
-        label: this.t(mine ? 'albumMine' : 'albumFree', { n: stage, name: this.name(stage) }),
+        label: this.t(mine ? 'albumMine' : 'albumFree', { n: n + 1, name: this.name(stage) }),
       };
     });
   });
-  protected readonly wonAnimal = computed(() => animalBits(this.position(), true));
+  protected readonly wonAnimal = computed(() => animalBits(this.number(), true));
   /** The animal that has just been tapped. */
   protected readonly openCard = linkedSignal<number | null>(() => {
     this.stage();

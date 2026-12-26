@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { TOTAL_STAGES } from './farm-levels';
+import { TOTAL_STAGES } from './farm-cards';
 import { farmText, farmTranslations } from './farm-messages';
 import { herdText, pileText } from './farm-words';
 

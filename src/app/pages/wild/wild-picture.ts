@@ -37,7 +37,7 @@ export class WildPicture {
   });
 }
 
-/** The nature photo that every level brings home. */
+/** The nature photo that every level brings home, by the number of the level. */
 export const PHOTOS: readonly KindId[] = [
   'hare',
   'flea',
@@ -53,4 +53,10 @@ export const PHOTOS: readonly KindId[] = [
   'penguin',
   'fox',
   'orca',
+  'herring',
+  'marmot',
+  'eagle',
+  'bee',
+  'hedgehog',
+  'swallow',
 ];

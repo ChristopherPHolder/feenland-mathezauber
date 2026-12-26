@@ -2,18 +2,18 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
-import { DEMO_OFFER, demoFrame, type DemoKind, demoOf, demoSteps, FarmDemo } from './farm-demo';
+import { demoFrame, type DemoKind, demoOf, demoSteps, FarmDemo } from './farm-demo';
 import { farmTranslations } from './farm-messages';
 import { buy, canBuy, covers, minus, sleep } from './farm-rules';
 import { farmStages } from './farm-stages';
 
-const KINDS: readonly DemoKind[] = ['order', 'chain', 'match'];
+const KINDS: readonly DemoKind[] = ['order', 'chain', 'match', 'chick', 'pair', 'fence', 'swap'];
 const en = farmTranslations.en;
 
 describe('the film of The Growing Farm', () => {
   it.each(KINDS)('%s: follows the rules of the game', (kind) => {
     const steps = demoSteps(kind);
-    expect(steps.reduce((ms, step) => ms + step.ms, 0)).toBeLessThan(18_000);
+    expect(steps.reduce((ms, step) => ms + step.ms, 0)).toBeLessThan(19_000);
     steps.slice(1).forEach((step, n) => {
       const before = steps[n]!;
       step.farms.forEach((farm, who) => {
@@ -21,10 +21,9 @@ describe('the film of The Growing Farm', () => {
         const same = JSON.stringify(farm) === JSON.stringify(old);
         const name = `${kind} ${n + 1} ${who}`;
         if (same) return;
-        if (farm.herd.length > old.herd.length) {
-          expect(before.finger, name).toBe('buy');
-          expect(canBuy(old, DEMO_OFFER[kind]), name).toBe(true);
-          expect(farm, name).toEqual(buy(old, DEMO_OFFER[kind]));
+        if (before.finger === 'buy') {
+          expect(canBuy(old, before.offer), name).toBe(true);
+          expect(farm, name).toEqual(buy(old, before.offer));
         } else if (step.mood === 'full') {
           expect(step.by, name).toBe(who);
           const truck = before.trucks.findIndex((order, k) => order && !step.trucks[k]);
@@ -41,14 +40,10 @@ describe('the film of The Growing Farm', () => {
   });
 
   it('shows on every level how that level is played', () => {
-    const kinds = farmStages.map(demoOf);
-    expect(kinds[0]).toBe('order');
-    farmStages.forEach(({ kind, stall }, n) =>
-      expect(kinds[n]).toBe(
-        kind === 'match' ? 'match' : stall.some(({ beast }) => beast === 'cow') ? 'chain' : 'order',
-      ),
-    );
-    expect(new Set(kinds)).toEqual(new Set(KINDS));
+    const kinds = Object.fromEntries(farmStages.map((stage) => [stage.stage, demoOf(stage)]));
+    expect(kinds).toMatchObject({ 1: 'order', 9: 'order', 5: 'chain', 11: 'chain', 12: 'match', 20: 'match' }); // prettier-ignore
+    expect(kinds).toMatchObject({ 15: 'chick', 16: 'pair', 17: 'fence', 18: 'swap' });
+    expect(new Set(Object.values(kinds))).toEqual(new Set(KINDS));
   });
 
   describe('on the page', () => {

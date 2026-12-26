@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { FarmGood } from './farm-art';
 import type { FarmFrame } from './farm-frame';
 import { footInset, type Layout, project } from './farm-layout';
-import { GIVES, GOODS, type Pile } from './farm-rules';
+import { type Beast, GIVES, GOODS, grownUp, type Pile } from './farm-rules';
 
 /** What the trucks take, and how much of everything there is: the numbers over the scene. */
 @Component({
@@ -154,7 +154,7 @@ export class FarmLabels {
   readonly frame = input.required<FarmFrame>();
   readonly at = input.required<Layout>();
 
-  protected readonly alone = computed(() => this.frame().farms.length < 2);
+  protected readonly alone = computed(() => this.frame().trucks.length < 2);
   protected readonly foot = computed(() => footInset(this.at().height));
   /** Right below the trays. */
   protected readonly floor = computed(() => {
@@ -190,5 +190,5 @@ export const besideTruck = (at: Layout) =>
   project(at, at.trucks[0]!.x + 1.18, 0.5, at.trucks[0]!.z);
 export const partsOf = (pile: Pile) =>
   GOODS.flatMap((good, k) => (pile[k] ? [{ good, count: pile[k]! }] : []));
-/** What a night brings from one animal. */
-export const givenBy = (beast: keyof typeof GIVES) => partsOf(GIVES[beast])[0]!;
+/** What a night brings from one animal once it is big. */
+export const givenBy = (beast: Beast) => partsOf(GIVES[grownUp(beast)])[0]!;

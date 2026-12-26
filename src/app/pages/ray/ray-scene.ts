@@ -3,9 +3,9 @@ import type { Bit } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
 import { animalBits, batBits, sunBits } from './ray-animals';
 import { type RayFrame, SPEED } from './ray-frame';
-import { PITCH, type RayLayout } from './ray-layout';
-import { GLASS, LIGHT, LOOK, SIGNS } from './ray-look';
-import { type Cell, type Leg, STEP, type Tint } from './ray-optics';
+import { gateCell, PITCH, type RayLayout } from './ray-layout';
+import { CHAINS, GLASS, LIGHT, LOOK, SIGNS } from './ray-look';
+import { type Cell, fanOf, type Leg, STEP, type Tint, type Way } from './ray-optics';
 import { BEAM } from './ray-beam';
 import { reachOf, wallEdge } from './ray-shade';
 
@@ -51,7 +51,45 @@ const FLAT = Math.sin(PITCH);
       }
       @for (gate of gates(); track $index) {
         <circle [attr.cx]="gate.x" [attr.cy]="gate.y" [attr.r]="unit * 0.34" fill="#7a5a34" />
-        <g [attr.transform]="gate.at" [appBits]="sunlight()"></g>
+        <g [class.no]="gate.no" [attr.transform]="gate.at" [appBits]="gate.sun"></g>
+      }
+      @for (rail of rails(); track $index) {
+        <path
+          [attr.d]="rail"
+          [attr.stroke-width]="unit * 0.34"
+          stroke="#8d98a8"
+          stroke-linecap="round"
+        />
+        <path
+          [attr.d]="rail"
+          [attr.stroke-width]="unit * 0.24"
+          stroke="#e9d6ab"
+          stroke-linecap="round"
+        />
+        <path
+          [attr.d]="rail"
+          [attr.stroke-width]="unit * 0.34"
+          [attr.stroke-dasharray]="unit * 0.05 + ' ' + unit * 0.2"
+          stroke="#8a5a34"
+        />
+      }
+      @for (chain of chains(); track $index) {
+        <path
+          [attr.d]="chain.d"
+          [attr.stroke]="chain.color"
+          [attr.stroke-width]="unit * 0.1"
+          [attr.stroke-dasharray]="'0 ' + unit * 0.17"
+          stroke-linecap="round"
+        />
+        @for (end of chain.ends; track $index) {
+          <ellipse
+            [attr.cx]="end.x"
+            [attr.cy]="end.y"
+            [attr.rx]="unit * 0.36"
+            [attr.ry]="unit * 0.36 * flat"
+            [attr.fill]="chain.color"
+          />
+        }
       }
       @for (ring of rings(); track $index) {
         <ellipse
@@ -126,6 +164,46 @@ const FLAT = Math.sin(PITCH);
               <path d="M-.28 .2V-.3H.28V.2z" [attr.fill]="look.stone" />
               <path d="M-.12 .2V-.3M.1 .2V-.3" stroke="#85867c" stroke-width="0.05" />
               <ellipse cy="-0.3" rx="0.31" ry="0.12" [attr.fill]="look.moss" />
+            }
+            @case ('stone') {
+              <path
+                d="M-.38 .3Q-.46-.05-.2-.24Q.06-.42 .28-.2Q.46 0 .38 .3z"
+                [attr.fill]="look.stone"
+                [attr.stroke]="look.stone2"
+                stroke-width="0.04"
+              />
+              <path d="M-.27-.12Q0-.42 .29-.13Q0-.2-.27-.12z" [attr.fill]="look.moss" />
+            }
+            @case ('prism') {
+              <ellipse cy="0.23" rx="0.34" ry="0.16" [attr.fill]="look.stone2" />
+              <path
+                d="M-.3 0L0-.27L.3 0L0 .25z"
+                fill="#f1f7ff"
+                stroke="#8fa3c8"
+                stroke-width="0.04"
+              />
+              @for (fan of thing.fans; track $index) {
+                @if (fan.sign) {
+                  <g [attr.transform]="fan.at">
+                    <path
+                      [attr.d]="fan.sign"
+                      [attr.fill]="fan.color"
+                      stroke="#fff"
+                      stroke-width="2.5"
+                      transform="scale(.017)"
+                    />
+                  </g>
+                } @else {
+                  <path
+                    [attr.transform]="fan.at"
+                    d="M-.12-.1L.02 0L-.12 .1"
+                    fill="none"
+                    stroke="#e8a51e"
+                    stroke-width="0.075"
+                    stroke-linecap="round"
+                  />
+                }
+              }
             }
             @case ('glass') {
               <rect
@@ -312,10 +390,6 @@ export class RayScene {
   });
   protected readonly flat = FLAT;
 
-  protected readonly sunlight = computed(() => {
-    const { open, moon } = this.frame();
-    return sunBits(moon ? 'moon' : open ? 'shines' : 'sleeps');
-  });
   private raised(cell: Cell) {
     const { place, unit } = this.layout();
     const { x, y } = place(cell);
@@ -336,17 +410,42 @@ export class RayScene {
     });
   });
   protected readonly gates = computed(() =>
-    this.frame().board.suns.map(({ x, y, way }) => {
-      const [dx, dy] = STEP[way];
-      const { x: gx, y: gy } = this.raised({ x: x - dx * 0.74, y: y - dy * 0.74 });
+    this.frame().board.suns.map((sun, n) => {
+      const { gates, moon, wrong, calls, open } = this.frame();
+      const { x: gx, y: gy } = this.raised(gateCell(sun));
       const s = this.layout().unit * 0.17;
-      return { x: gx, y: gy, at: `translate(${gx} ${gy + s * 2}) scale(${s})` };
+      // Where one window is chosen, the others sleep on.
+      const look = gates[n] ? (moon ? 'moon' : 'shines') : moon && !open ? 'moon' : 'sleeps';
+      return { x: gx, y: gy, at: `translate(${gx} ${gy + s * 2}) scale(${s})`, sun: sunBits(look), no: calls === 'gates' && !gates[n] && wrong.includes(n) }; // prettier-ignore
     }),
   );
-  protected readonly rings = computed(() => {
-    const { lost, calls, board, wrong } = this.frame();
+  /** The rails some mirrors slide on, and the chains between those that turn together. */
+  protected readonly rails = computed(() =>
+    this.frame().board.mirrors.flatMap(({ rail }) =>
+      rail ? [this.along(rail[0]!, rail.at(-1)!)] : [],
+    ),
+  );
+  protected readonly chains = computed(() => {
+    const { mirrors } = this.frame().board;
+    return CHAINS.flatMap((color, twin) => {
+      const [a, b] = mirrors.filter((one) => one.twin === twin);
+      const { place } = this.layout();
+      return a && b ? [{ color, d: this.along(a, b), ends: [place(a), place(b)] }] : [];
+    });
+  });
+  private along(a: Cell, b: Cell): string {
     const { place } = this.layout();
-    const cells: readonly Cell[] = lost ? [lost] : calls === 'mirrors' ? [...board.mirrors, ...board.stands] : calls === 'statues' ? board.statues.filter((_, n) => !wrong.includes(n)) : []; // prettier-ignore
+    const [from, to] = [place(a), place(b)];
+    return `M${from.x} ${from.y}L${to.x} ${to.y}`;
+  }
+  protected readonly rings = computed(() => {
+    const { lost, calls, board, wrong, at } = this.frame();
+    const { place } = this.layout();
+    if (calls === 'gates')
+      return board.suns.flatMap((sun, n) =>
+        wrong.includes(n) ? [] : [this.raised(gateCell(sun))],
+      );
+    const cells: readonly Cell[] = lost ? [lost] : calls === 'mirrors' ? [...(board.kind === 'shade' ? [] : at), ...board.stands] : calls === 'statues' ? board.statues.filter((_, n) => !wrong.includes(n)) : []; // prettier-ignore
     return cells.map(place);
   });
   private readonly spot = (cell: Cell, up = 0) => {
@@ -390,15 +489,30 @@ export class RayScene {
   });
 
   protected readonly things = computed(() => {
-    const { board, tilts, put, wakeAt, batAt, shineAt, wrong, open } = this.frame();
-    const base = { turn: 0, half: false, color: '', sign: '', lit: false, from: 0, no: false, bat: false, asleep: [] as readonly Bit[], awake: [] as readonly Bit[] }; // prettier-ignore
+    const { board, tilts, put, at, wakeAt, batAt, shineAt, wrong, open } = this.frame();
+    const base = { turn: 0, half: false, color: '', sign: '', lit: false, from: 0, no: false, bat: false, asleep: [] as readonly Bit[], awake: [] as readonly Bit[], fans: [] as readonly { at: string; color: string; sign: string }[] }; // prettier-ignore
     const colors = (tint: Tint | null) => tint ? { color: GLASS[tint] as string, sign: SIGNS[tint] as string } : {}; // prettier-ignore
     const when = (far: number | null | undefined) => ({ lit: open && far !== null && far !== undefined, from: (far ?? 0) / SPEED }); // prettier-ignore
-    const one = (kind: 'mirror' | 'pillar' | 'glass' | 'crystal' | 'figure', name: string, cell: Cell, more: Partial<typeof base> = {}) => ({ ...base, kind, key: `${kind} ${name}`, y: this.layout().place(cell).y, at: this.spot(cell, kind === 'figure' || kind === 'pillar' ? 0 : RAISED), ...more }); // prettier-ignore
+    const { turned } = this.layout();
+    const beside = (way: Way, by: number) => {
+      const [dx, dy] = STEP[way];
+      const [x, y] = turned ? [dy, dx] : [dx, dy];
+      return { x: x * by, y: y * by * FLAT, turn: (Math.atan2(y, x) * 180) / Math.PI };
+    };
+    const one = (kind: 'mirror' | 'stone' | 'prism' | 'pillar' | 'glass' | 'crystal' | 'figure', name: string, cell: Cell, more: Partial<typeof base> = {}) => ({ ...base, kind, key: `${kind} ${name}`, y: this.layout().place(cell).y, at: this.spot(cell, kind === 'figure' || kind === 'pillar' || kind === 'stone' ? 0 : RAISED), ...more }); // prettier-ignore
     const mirror = (tilt: string) => (tilt === '/' ? -45 : 45);
     return [
-      ...board.mirrors.map((cell, n) => one('mirror', `${n}`, cell, { turn: mirror(tilts[n]!), half: cell.half })), // prettier-ignore
-      ...board.stands.flatMap((cell, n) => put[n] ? [one('mirror', `put ${n}`, cell, { turn: mirror(put[n]!) })] : []), // prettier-ignore
+      ...board.mirrors.map(({ half }, n) => one('mirror', `${n}`, at[n]!, { turn: mirror(tilts[n]!), half })), // prettier-ignore
+      ...board.stands.flatMap((cell, n) => put[n] ? [put[n] === 'stone' ? one('stone', `${n}`, cell) : one('mirror', `put ${n}`, cell, { turn: mirror(put[n]!) })] : []), // prettier-ignore
+      ...(board.prisms ?? []).map((prism, n) => {
+        const fans = fanOf(prism).map(({ way, light }) => {
+          const { x, y } = beside(way, 0.33);
+          return { at: `translate(${x} ${y})`, color: GLASS[light], sign: SIGNS[light] };
+        });
+        const { x, y, turn } = beside(prism.way, -0.36);
+        const way = { at: `translate(${x} ${y}) rotate(${turn})`, color: '', sign: '' };
+        return one('prism', `${n}`, prism, { fans: [...fans, way] });
+      }),
       ...board.pillars.map((cell, n) => one('pillar', `${n}`, cell)),
       ...board.glasses.map((cell, n) => one('glass', `${n}`, cell, colors(cell.tint))),
       ...board.crystals.map((cell, n) => one('crystal', `${n}`, cell, when(shineAt[n]))),

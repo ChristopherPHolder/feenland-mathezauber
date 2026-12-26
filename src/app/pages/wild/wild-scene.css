@@ -19,13 +19,23 @@ path {
   stroke: #d5ebff;
   stroke-width: 2;
 }
+.snow {
+  stroke: #fff;
+  stroke-width: 7;
+}
 .one {
   position: absolute;
   top: 0;
   left: 0;
 }
-.one[data-does='eaten'] app-wild-picture {
+.one[data-does='eaten'] app-wild-picture,
+.one[data-does='leaves'] app-wild-picture {
   scale: 0;
+}
+/* Curled up, low on the ground. */
+.one[data-does='sleeps'] app-wild-picture {
+  transform-origin: 50% 90%;
+  transform: scale(1.06, 0.78);
 }
 @media (prefers-reduced-motion: no-preference) {
   .one {
@@ -46,8 +56,17 @@ path {
   .one[data-does='hungry'] app-wild-picture {
     animation: hungry 0.5s ease-in-out infinite;
   }
+  .one[data-does='visited'] app-wild-picture {
+    animation: visited 0.6s var(--when) ease-out both;
+  }
+  .one[data-does='leaves'] app-wild-picture {
+    animation: leaves 1.5s ease-in both;
+  }
   .rain {
     animation: rain 0.7s linear infinite;
+  }
+  .snow {
+    animation: rain 1.8s linear infinite;
   }
 }
 @keyframes comes {
@@ -74,6 +93,30 @@ path {
     translate: 0 -9%;
   }
 }
+@keyframes visited {
+  35% {
+    rotate: -8deg;
+    scale: 1.16;
+    filter: brightness(1.25);
+  }
+  70% {
+    rotate: 5deg;
+  }
+}
+@keyframes leaves {
+  0% {
+    scale: 1;
+    translate: 0 0;
+  }
+  99% {
+    scale: 0.5;
+    translate: 260% -320%;
+  }
+  100% {
+    scale: 0;
+    translate: 260% -320%;
+  }
+}
 @keyframes hungry {
   50% {
     rotate: 5deg;
@@ -90,7 +133,8 @@ path {
 }
 :host-context(.calm-motion) .one,
 :host-context(.calm-motion) .one app-wild-picture,
-:host-context(.calm-motion) .rain {
+:host-context(.calm-motion) .rain,
+:host-context(.calm-motion) .snow {
   animation: none;
   transition: none;
 }

@@ -1,4 +1,4 @@
-import { foodsHere, isPlant, type KindId, tierOf } from './wild-kinds';
+import { FLOWERS, foodsHere, isBee, isPlant, type KindId, tierOf } from './wild-kinds';
 
 /** How many of every kind there are. */
 export type Counts = Readonly<Partial<Record<KindId, number>>>;
@@ -19,6 +19,8 @@ export interface Meal {
   readonly hungry: readonly number[];
   /** Of these kinds none is left now. */
   readonly empty: readonly KindId[];
+  /** Bees: they eat nobody up. These flowers had no visit. */
+  readonly alone?: readonly number[];
 }
 export interface Day {
   readonly meals: readonly Meal[];
@@ -33,10 +35,29 @@ export const total = (counts: Counts): number =>
 /** The order in which they eat: from the plants up, and first whoever is choosy. */
 export const eatingOrder = (kinds: readonly KindId[]): readonly KindId[] =>
   kinds
-    .filter((kind) => !isPlant(kind))
+    .filter((kind) => !isPlant(kind) && !isBee(kind))
     .map((kind) => ({ kind, tier: tierOf(kind, kinds), foods: foodsHere(kind, kinds).length }))
     .sort((one, other) => one.tier - other.tier || one.foods - other.foods)
     .map(({ kind }) => kind);
+
+/** So many bees it takes for these flowers. */
+export const beesFor = (flowers: number): number => Math.max(1, Math.ceil(flowers / FLOWERS));
+/** First of all the bees fly from flower to flower, each of them to its own. */
+function visits(kinds: readonly KindId[], counts: Counts): Meal {
+  const eater = kinds.find(isBee)!;
+  const food = kinds.find(isPlant)!;
+  const flowers = Array.from({ length: many(counts, food) }, (_, prey) => prey);
+  const reached = many(counts, eater) * FLOWERS;
+  return {
+    eater,
+    bites: flowers
+      .slice(0, reached)
+      .map((prey) => ({ eater: Math.floor(prey / FLOWERS), food, prey })),
+    hungry: [],
+    empty: [],
+    alone: flowers.slice(reached),
+  };
+}
 
 /**
  * One day: everybody eats, one kind after the other. Where there is a choice, they take what there is
@@ -45,6 +66,11 @@ export const eatingOrder = (kinds: readonly KindId[]): readonly KindId[] =>
 export function runDay(kinds: readonly KindId[], counts: Counts, appetite: Appetite = {}): Day {
   const left = new Map(kinds.map((kind) => [kind, many(counts, kind)]));
   const meals: Meal[] = [];
+  if (kinds.some(isBee)) {
+    const meal = visits(kinds, counts);
+    meals.push(meal);
+    if (meal.alone?.length) return { meals, good: false };
+  }
   for (const eater of eatingOrder(kinds)) {
     const foods = foodsHere(eater, kinds);
     const bites: Bite[] = [];
@@ -80,6 +106,9 @@ export function fewest(kinds: readonly KindId[], hunters: Counts, appetite: Appe
       eaten.set(food, (eaten.get(food) ?? 0) + 1);
     }
   }
-  for (const kind of kinds) counts[kind] ??= (eaten.get(kind) ?? 0) + 1;
+  for (const kind of kinds)
+    counts[kind] ??= isBee(kind)
+      ? beesFor(counts[kinds.find(isPlant)!]!)
+      : (eaten.get(kind) ?? 0) + 1;
   return counts;
 }

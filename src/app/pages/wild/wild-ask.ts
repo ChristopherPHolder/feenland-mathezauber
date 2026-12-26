@@ -1,9 +1,9 @@
 import type { Locale } from '../../core/messages';
 import { type Day, many } from './wild-day';
-import { lastPlaced, missing, type Refusal, stillEats, type TapResult, troubleOf, type WildPlay } from './wild-game'; // prettier-ignore
+import { lastPlaced, missing, type Refusal, stillEats, type TapResult, troubleOf, type WildPlay, winterAsks } from './wild-game'; // prettier-ignore
 import { isPlant, type KindId } from './wild-kinds';
 import { wildText, type WildMessageKey } from './wild-messages';
-import { huntersOf, type LivingTask } from './wild-stages';
+import { huntersOf, type LivingTask, plantOf } from './wild-stages';
 import { foodName, KIND_WORDS } from './wild-words';
 
 /** A text with everything that goes into its gaps. */
@@ -28,6 +28,15 @@ export function askText(locale: Locale, play: WildPlay): string {
     case 'chain':
       if (placed.length) return say('askNext', { food: foodName(words[lastPlaced(play)]) });
       return say(task.stranger ? 'askStranger' : 'askChain');
+    case 'gap': {
+      const n = task.kinds.indexOf(task.gap);
+      const over = task.kinds[n + 1];
+      const food = foodName(words[task.kinds[n - 1]!]);
+      // Who eats this, and is eaten by that one?
+      return over ? say('askGap', { food, them: words[over].them }) : say('askNext', { food });
+    }
+    case 'winter':
+      return say(winterAsks(play) === 'flies' ? 'askFlies' : 'askSleeps');
     case 'gone': {
       const { many, them, mass } = words[task.lost];
       if (task.asks === 'more') return say('askMore', { many });
@@ -35,9 +44,17 @@ export function askText(locale: Locale, play: WildPlay): string {
     }
   }
 }
-function askSettle(locale: Locale, { kinds, fixed, appetite }: LivingTask): string {
+function askSettle(locale: Locale, task: LivingTask): string {
+  const { kinds, fixed, appetite } = task;
   const words = KIND_WORDS[locale];
   const hunters = huntersOf(kinds);
+  if (task.kind === 'settle' && task.scarce)
+    return wildText(locale, 'askBetween', { many: words[plantOf(kinds)].many });
+  if (task.kind === 'settle' && task.was) {
+    const [first, other] = hunters;
+    if (other) return wildText(locale, 'askGuestNew', { the: words[other].the });
+    return wildText(locale, 'askGuest', { n: many(fixed, first!), many: words[first!].many });
+  }
   const who = listed(
     locale,
     hunters.map((kind) => {
@@ -60,6 +77,11 @@ export function troubleSaid(locale: Locale, day: Day, play: WildPlay): Said | nu
     const { the, them } = words[meal.eater];
     const alone = many(play.counts, meal.eater) === 1;
     return { key: alone ? 'missHungry1' : 'missHungry', values: { the, them } };
+  }
+  if (meal.alone?.length) {
+    const [bite] = meal.bites;
+    const flower = bite?.food ?? plantOf(play.task.kinds);
+    return { key: 'missAlone', values: { them: words[flower].them } };
   }
   const [kind] = meal.empty;
   if (!kind) return null;
@@ -88,10 +110,16 @@ export function tapSaid(
     case 'none':
       return null;
     case 'next':
+      if (task.kind === 'winter')
+        return {
+          key: winterAsks(before) === 'flies' ? 'nextFlies' : 'nextSleeps',
+          values: { them },
+        };
       return before.placed.length
         ? { key: 'nextEats', values: eats(lastPlaced(before)) }
         : { key: 'nextFirst' };
     case 'solved':
+      if (task.kind === 'winter') return { key: 'rightWinter' };
       if (task.kind !== 'gone') return { key: 'rightChain' };
       return task.asks === 'hungry'
         ? { key: 'rightHungry', values: { them } }
@@ -100,6 +128,19 @@ export function tapSaid(
       return { key: 'missPlant' };
     case 'doesNotEat':
       return isPlant(kind) ? { key: 'missLight' } : { key: 'missEats', values: eats(lastPlaced(before)) }; // prettier-ignore
+    case 'below': {
+      if (task.kind !== 'gap') return null;
+      return { key: 'missEats', values: eats(task.kinds[task.kinds.indexOf(task.gap) - 1]!) };
+    }
+    case 'above': {
+      if (task.kind !== 'gap') return null;
+      const over = words[task.kinds[task.kinds.indexOf(task.gap) + 1]!].them;
+      return { key: 'missEats', values: { them: over, food: foodName(words[kind]) } };
+    }
+    case 'noFlight':
+      return { key: 'missFlies', values: { them } };
+    case 'noSleep':
+      return { key: 'missSleeps', values: { them } };
     case 'plant':
       return { key: 'missLight' };
     case 'still': {

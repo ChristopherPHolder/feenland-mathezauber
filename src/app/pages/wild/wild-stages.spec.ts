@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { type Counts, fewest, many, runDay, total } from './wild-day';
+import { beesFor, type Counts, fewest, many, runDay, total } from './wild-day';
 import {
   eatersHere,
   FOOD,
   foodsHere,
+  GAPS_3,
+  GAPS_4,
+  isBee,
   isPlant,
   type KindId,
   KINDS,
   PLACES,
   STRANGERS,
   tierOf,
+  WINTERS_4,
+  WINTERS_5,
 } from './wild-kinds';
-import { TOTAL_STAGES } from './wild-levels';
+import { TOTAL_STAGES } from './wild-cards';
 import {
   hungryWithout,
   type LivingTask,
@@ -42,12 +47,14 @@ describe('who eats what', () => {
     for (const { kinds } of PLACES) {
       expect(kinds.filter(isPlant)).toHaveLength(1);
       expect(isPlant(kinds[0]!)).toBe(true);
-      for (const kind of kinds.slice(1)) expect(foodsHere(kind, kinds)).not.toEqual([]);
+      for (const kind of kinds.slice(1))
+        if (!isBee(kind)) expect(foodsHere(kind, kinds)).not.toEqual([]);
       // From the plants to the hunters.
       const tiers = kinds.map((kind) => tierOf(kind, kinds));
       expect(tiers).toEqual([...tiers].sort((a, b) => a - b));
     }
-    for (const kind of KINDS) expect(PLACES.some(({ kinds }) => kinds.includes(kind))).toBe(true);
+    const all = [...PLACES, ...WINTERS_4, ...WINTERS_5];
+    for (const kind of KINDS) expect(all.some(({ kinds }) => kinds.includes(kind))).toBe(true);
   });
   it('never lets two meet of which one might eat the other after all', () => {
     const never: readonly (readonly [KindId, KindId])[] = [
@@ -69,7 +76,36 @@ describe('who eats what', () => {
         expect(foodsHere(guest, kinds)).toEqual([]);
         expect(eatersHere(guest, kinds)).toEqual([]);
       }
-    expect(Object.keys(FOOD)).toHaveLength(KINDS.length - 6);
+    // Nobody has a wrong food: plants, the bee and those who are only there in winter have none.
+    for (const kind of KINDS) if (isPlant(kind) || isBee(kind)) expect(FOOD[kind]).toBeUndefined();
+  });
+  it('has one right card for every gap, and the others fit on one side at most', () => {
+    const tempting = new Set<string>();
+    for (const { kinds, gap, wrong } of [...GAPS_3, ...GAPS_4]) {
+      const n = kinds.indexOf(gap);
+      const [below, above] = [kinds[n - 1]!, kinds[n + 1]];
+      expect(below).toBeDefined();
+      expect(new Set(wrong.map(([kind]) => kind)).size).toBe(3);
+      for (const [kind, why] of wrong) {
+        expect(kinds).not.toContain(kind);
+        if (why === 'below') expect(FOOD[kind] ?? []).not.toContain(below);
+        else expect(FOOD[above!]).not.toContain(kind);
+        if (why === 'above' && FOOD[kind]?.includes(below)) tempting.add(`${gap} ${kind}`);
+      }
+    }
+    expect(tempting.size).toBeGreaterThan(3);
+  });
+  it('knows for certain who flies away and who sleeps', () => {
+    for (const { kinds, flies, sleeps } of [...WINTERS_4, ...WINTERS_5]) {
+      expect(flies.length).toBeGreaterThan(0);
+      expect(sleeps.length).toBeGreaterThan(0);
+      for (const kind of flies) expect(['swallow', 'cuckoo']).toContain(kind);
+      for (const kind of sleeps) expect(['hedgehog', 'marmot', 'dormouse']).toContain(kind);
+      const awake = kinds.filter((kind) => !flies.includes(kind) && !sleeps.includes(kind));
+      expect(awake).toHaveLength(2);
+      // They differ from place to place, or in the books: nobody is asked about them.
+      for (const kind of ['squirrel', 'frog', 'tit', 'sparrowhawk', 'heron'] as const) expect(kinds).not.toContain(kind); // prettier-ignore
+    }
   });
 });
 
@@ -98,6 +134,18 @@ describe('a day', () => {
     expect(day.meals.at(-2)!.eater).toBe('owl');
     expect(day.meals.at(-1)!.bites[0]!.food).toBe('hare');
   });
+  it('begins with the bees: every flower needs a visit, and a bee manages three', () => {
+    const kinds = ['clover', 'bee', 'hare'] as const;
+    const day = (clover: number, bee: number) => runDay(kinds, { clover, bee, hare: 2 });
+    expect(day(3, 1).good).toBe(true);
+    expect(day(3, 1).meals[0]).toMatchObject({ eater: 'bee', alone: [], empty: [], hungry: [] });
+    expect(day(4, 1).good).toBe(false);
+    expect(day(4, 1).meals).toHaveLength(1);
+    expect(day(4, 1).meals[0]!.alone).toEqual([3]);
+    expect(day(4, 2).good).toBe(true);
+    expect([1, 3, 4, 6, 7].map(beesFor)).toEqual([1, 1, 2, 2, 3]);
+    expect(fewest(kinds, { hare: 3 })).toEqual({ clover: 4, bee: 2, hare: 3 });
+  });
   it('knows more than one bite', () => {
     const kinds = ['grass', 'zebra', 'lion'] as const;
     expect(fewest(kinds, { lion: 1 }, { lion: 2 })).toEqual({ lion: 1, zebra: 3, grass: 4 });
@@ -111,7 +159,7 @@ describe('the rounds', () => {
     for (const { tasks } of rounds) {
       expect(tasks.length).toBeGreaterThanOrEqual(4);
       for (let n = 1; n < tasks.length; n++)
-        if (tasks[n]!.kind !== 'gone')
+        if (!['gone', 'winter'].includes(tasks[n]!.kind))
           expect(tasks[n]!.kinds.join()).not.toBe(tasks[n - 1]!.kinds.join());
     }
   });
@@ -119,7 +167,7 @@ describe('the rounds', () => {
     const seen = new Set<string>();
     for (const { tasks } of rounds)
       for (const task of tasks) {
-        if (task.kind !== 'settle') continue;
+        if (task.kind !== 'settle' || task.scarce) continue;
         const key = JSON.stringify(task);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -132,6 +180,46 @@ describe('the rounds', () => {
         expect(task.room).toBeLessThanOrEqual(16);
       }
     expect(seen.size).toBeGreaterThan(30);
+  });
+  it('leaves a right number in between, and both fewer and more are wrong', () => {
+    const seen = new Map<string, number>();
+    for (const { tasks } of rounds)
+      for (const task of tasks) {
+        if (task.kind !== 'settle' || !task.scarce) continue;
+        const good = [...fillings(task)].filter((counts) => works(task, counts));
+        // One answer, or two next to each other.
+        expect(good.length).toBeGreaterThanOrEqual(1);
+        expect(good.length).toBeLessThanOrEqual(2);
+        seen.set(JSON.stringify(task), good.length);
+        const [plant] = task.kinds;
+        const eater = task.kinds[1]!;
+        for (const counts of good) {
+          expect(many(counts, plant!)).toBe(many(task.start, plant!));
+          expect(works(task, { ...counts, [eater]: 1 })).toBe(false);
+          expect(works(task, { ...counts, [eater]: 9 })).toBe(false);
+        }
+        for (const kind of task.kinds) expect(many(good[0]!, kind)).toBeLessThanOrEqual(9);
+      }
+    expect(seen.size).toBeGreaterThan(20);
+    expect([...seen.values()].filter((n) => n === 1).length).toBeGreaterThan(seen.size / 2);
+  });
+  it('begins with a place that works, until one more hunter comes', () => {
+    let news = 0;
+    for (const { tasks } of rounds)
+      for (const task of tasks) {
+        if (task.kind !== 'settle' || !task.was) continue;
+        const { was, start, fixed } = task;
+        const lived = task.kinds.filter((kind) => was[kind]);
+        expect(runDay(lived, was, task.appetite).good).toBe(true);
+        expect(total(start)).toBe(total(was) + 1);
+        expect(works(task, start)).toBe(false);
+        // Nobody has to go: what is there stays, and more come on every step.
+        const good = fewest(task.kinds, fixed, task.appetite);
+        for (const kind of task.kinds)
+          expect(good[kind]!).toBeGreaterThanOrEqual(many(start, kind));
+        if (lived.length < task.kinds.length) news++;
+      }
+    expect(news).toBeGreaterThan(20);
   });
   it('can be put right with exactly the changes that are allowed', () => {
     const seen = new Set<string>();

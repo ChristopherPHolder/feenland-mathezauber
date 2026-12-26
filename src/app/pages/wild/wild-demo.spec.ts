@@ -14,6 +14,11 @@ const LAST: Readonly<Record<FilmKind, WildMessageKey>> = {
   chain: 'capChain',
   gone: 'capHungry',
   more: 'capMore',
+  gap: 'capChain',
+  between: 'capGood',
+  guest: 'capGood',
+  bees: 'capGood',
+  winter: 'capSnow',
 };
 const KINDS = Object.keys(LAST) as FilmKind[];
 const en = wildTranslations.en;

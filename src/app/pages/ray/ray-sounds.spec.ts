@@ -11,6 +11,8 @@ const SOUNDS: Readonly<Record<RaySound, true>> = {
   turn: true,
   put: true,
   take: true,
+  slide: true,
+  stone: true,
   open: true,
   wake: true,
   bat: true,
