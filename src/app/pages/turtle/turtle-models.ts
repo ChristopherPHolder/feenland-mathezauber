@@ -574,7 +574,7 @@ export interface Gull {
   readonly root: Group;
   readonly wings: readonly [Group, Group];
 }
-/** Flies towards +x with a tile under its feet. */
+/** Flies towards +x. */
 export function makeGull(kit: Kit): Gull {
   const root = new Group();
   root.add(
@@ -591,8 +591,6 @@ export function makeGull(kit: Kit): Gull {
         h.round(INK, [0.66, 0.26, side * 0.15], [0.045, 0.05, 0.03]);
         h.rod('#f2a03d', [-0.05, -0.2, side * 0.1], [0, -0.45, side * 0.1], 0.03);
       }
-      h.slab('#2f9a62', 0.5, 0.5, { top: -0.44, thick: 0.05, x: -0.25 });
-      h.slab('#3fb0e8', 0.5, 0.5, { top: -0.44, thick: 0.05, x: 0.27 });
       return h.root;
     }),
   );
@@ -613,6 +611,16 @@ export function makeGull(kit: Kit): Gull {
   }) as unknown as [Group, Group];
   return { root, wings };
 }
+
+/** The tile under its feet. */
+export const makePrey = (kit: Kit): Mesh =>
+  kit.bake(
+    'gull tile',
+    () =>
+      new Heap(kit)
+        .slab('#2f9a62', 0.5, 0.5, { top: -0.44, thick: 0.05, x: -0.25 })
+        .slab('#3fb0e8', 0.5, 0.5, { top: -0.44, thick: 0.05, x: 0.27 }).root,
+  );
 
 /** A small island with a palm, for the edges of the picture. */
 export function makeIslet(kit: Kit, kind: number): Mesh {

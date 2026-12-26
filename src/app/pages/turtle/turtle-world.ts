@@ -29,11 +29,11 @@ import { Kit } from '../../shared/three/toy-kit';
 import { DROP, MOST_ANIMALS, type TurtleFrame, WALK } from './turtle-frame';
 import { beside, coveredBy, isField, regionsOf, type Shell, type Turn } from './turtle-land';
 import { COS, DISTANCE, type Layout, layoutFor, PITCH, RIM, SIN, spotAt } from './turtle-layout';
+import { GullFlight } from './turtle-gull';
 import {
   FIELD_TOP,
   HECTOR,
   LandStamps,
-  makeGull,
   makeIslet,
   MATILDA,
   seaTexture,
@@ -44,6 +44,8 @@ import {
 export interface TurtleState {
   readonly frame: TurtleFrame;
   readonly timed: boolean;
+  /** How much of the gull's time is gone, 0 to 1; null while no clock runs. */
+  readonly gull: number | null;
 }
 
 /** The most fields two shells have. */
@@ -52,7 +54,6 @@ const MOST = 50;
 const HOVER = 0.5;
 /** From one field to the next, when a landscape grows together. */
 const WAVE = 0.07;
-const GULL = 2.4;
 /** One tile of the water picture is this wide. */
 const SEA = 9;
 
@@ -83,7 +84,7 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
   private readonly isles: Mesh[] = [];
   private readonly islesHome: Vector3[] = [];
   private readonly foam: Mesh[] = [];
-  private readonly gull = makeGull(this.kit);
+  private readonly gull = new GullFlight(this.scene, this.kit);
   private own?: Land;
   private rival?: Land;
   private state?: TurtleState;
@@ -97,7 +98,6 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
   private readonly gulls = new EventCounter();
   private missAt = NEVER;
   private cheerAt = NEVER;
-  private gullAt = NEVER;
   private walkAt = NEVER;
   /** The two halves of the tile in the child's hand. */
   private readonly hand = [new Vector3(), new Vector3()] as const;
@@ -125,14 +125,13 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
     this.sea = new Mesh(new PlaneGeometry(140, 140), new MeshBasicMaterial({ map: this.water }));
     this.sea.rotation.x = -Math.PI / 2;
     this.sea.position.y = WATER - 0.02;
-    scene.add(this.sea, this.stamps.root, this.fx, this.gull.root);
+    scene.add(this.sea, this.stamps.root, this.fx);
     for (let n = 0; n < 5; n++) {
       const isle = makeIslet(this.kit, n);
       this.isles.push(isle);
       this.islesHome.push(new Vector3());
       scene.add(isle);
     }
-    this.gull.root.visible = false;
   }
 
   protected override layout() {
@@ -168,7 +167,7 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
     this.laid.take(frame.laid);
     if (this.misses.take(frame.misses)) this.missAt = now;
     if (this.cheers.take(frame.cheers)) this.cheerAt = now;
-    if (this.gulls.take(frame.gulls)) this.gullAt = now;
+    if (this.gulls.take(frame.gulls)) this.gull.swoop(now);
     if (frame.mood === 'walk' && this.walkAt === NEVER) this.walkAt = now;
   }
 
@@ -289,7 +288,7 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
     this.rings(frame, t);
     stamps.end();
     this.waves(t);
-    this.fly(t);
+    this.gull.update(state.gull, this.at, dt, t, calm);
     if (!calm && this.cheerAt === t) this.missAt = NEVER;
     this.fx.update(dt);
   }
@@ -578,23 +577,6 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
     return out.set((px - cx) / scale / near, 0, z);
   }
 
-  /** The gull swoops past in front of the shell with a tile in its feet. */
-  private fly(t: number) {
-    const { gull, at } = this;
-    const share = (t - this.gullAt) / GULL;
-    const { root, wings } = gull;
-    root.visible = share > 0 && share < 1;
-    if (!root.visible) return;
-    const side = this.width / at.scale / 2 + 2.5;
-    const x = (share * 2 - 1) * side;
-    const low = Math.cos((share - 0.5) * Math.PI) ** 2;
-    root.position.set(x, 4.2 - low * 2.9, at.grid.rows / 2 + 1.1 - (1 - low) * 2.5);
-    root.rotation.set(-0.35, 0, (share < 0.5 ? -1 : 1) * Math.sin(share * Math.PI * 2) ** 2 * 0.35);
-    const flap = share < 0.5 ? 0.25 : Math.sin(t * 17) * 0.75;
-    wings[0].rotation.x = flap;
-    wings[1].rotation.x = -flap;
-  }
-
   // ---- Water and light ---------------------------------------------------------------------------------
 
   private splash() {
@@ -675,6 +657,7 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
   override dispose() {
     super.dispose();
     this.water.dispose();
+    this.gull.dispose();
     this.kit.dispose();
   }
 }

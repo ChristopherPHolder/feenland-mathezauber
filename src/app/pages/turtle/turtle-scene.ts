@@ -1,15 +1,16 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { AnimalFace } from '../../shared/animals/animal-face';
 import { LocaleService } from '../../core/locale';
-import { STONE, TurtleField, TurtleRainbow } from './turtle-art';
+import { GULL_SHADE, STONE, TurtleField, TurtleGull, TurtleRainbow } from './turtle-art';
 import { ANIMAL_OF, MOST_ANIMALS, type TurtleFrame } from './turtle-frame';
+import { flatGull } from './turtle-gull-way';
 import { coveredBy, isField, type Shell } from './turtle-land';
 import { layoutFor, project, RIM, spotAt, spotBox } from './turtle-layout';
 
 /** The turtle without WebGL: the same land at the same places, drawn flat. */
 @Component({
   selector: 'app-turtle-scene',
-  imports: [AnimalFace, TurtleField, TurtleRainbow],
+  imports: [AnimalFace, TurtleField, TurtleGull, TurtleRainbow],
   template: `
     <svg [attr.viewBox]="'0 0 ' + at().width + ' ' + at().height" aria-hidden="true">
       @for (turtle of turtles(); track turtle.key) {
@@ -106,6 +107,21 @@ import { layoutFor, project, RIM, spotAt, spotBox } from './turtle-layout';
           }
         </g>
       }
+      @if (gullAt(); as fly) {
+        <g class="gull shade" [style.transform]="fly.shade">
+          <path [attr.d]="gullShade" fill="#0c3550" />
+        </g>
+        <g class="gull" [style.transform]="fly.bird">
+          <g [appTurtleGull]="false" />
+        </g>
+      }
+      @for (visit of swoops(); track visit) {
+        <g [attr.transform]="at().aside ? 'translate(' + at().width + ') scale(-1 1)' : null">
+          <g class="swoop" [style.--side.px]="at().width" [style.--low.px]="low()">
+            <g appTurtleGull [attr.transform]="'scale(' + at().scale / 100 + ')'" />
+          </g>
+        </g>
+      }
     </svg>
     @for (one of animals(); track one.key) {
       <app-animal-face
@@ -134,9 +150,22 @@ import { layoutFor, project, RIM, spotAt, spotBox } from './turtle-layout';
     .animal {
       position: absolute;
     }
+    .shade {
+      opacity: 0.2;
+    }
+    .swoop {
+      animation: gull-rests 2.4s steps(1) both;
+    }
     @media (prefers-reduced-motion: no-preference) {
       .animal {
         animation: hop-out 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+      }
+      /* The clock ticks four times a second. */
+      .gull {
+        transition: transform 0.26s linear;
+      }
+      .swoop {
+        animation: gull-swoops 2.4s linear both;
       }
     }
     @keyframes hop-out {
@@ -144,8 +173,33 @@ import { layoutFor, project, RIM, spotAt, spotBox } from './turtle-layout';
         transform: scale(0);
       }
     }
+    @keyframes gull-swoops {
+      from {
+        transform: translate(-90px, calc(var(--low) - 90px));
+      }
+      50% {
+        transform: translate(calc(var(--side) / 2), var(--low));
+      }
+      to {
+        transform: translate(calc(var(--side) + 90px), calc(var(--low) - 120px));
+      }
+    }
+    @keyframes gull-rests {
+      from {
+        transform: translate(calc(var(--side) / 2), var(--low));
+      }
+      to {
+        transform: translate(-300px, 0);
+      }
+    }
     :host-context(.calm-motion) .animal {
       animation: none;
+    }
+    :host-context(.calm-motion) .gull {
+      transition: none;
+    }
+    :host-context(.calm-motion) .swoop {
+      animation: gull-rests 2.4s steps(1) both;
     }
   `,
 })
@@ -154,12 +208,34 @@ export class TurtleScene {
   protected readonly stone = STONE;
   readonly frame = input.required<TurtleFrame>();
   readonly timed = input(false);
+  /** How much of the gull's time is gone; null while no clock runs. */
+  readonly gull = input<number | null>(null);
   readonly width = input(0);
   readonly height = input(0);
 
   protected readonly at = computed(() => {
     const { shell, rival } = this.frame();
     return layoutFor(this.width(), this.height(), shell, { timed: this.timed(), rival: !!rival });
+  });
+
+  protected readonly gullShade = GULL_SHADE;
+  /** The gull over the sea, and her shadow. */
+  protected readonly gullAt = computed(() => {
+    const gone = this.gull();
+    if (gone === null) return null;
+    const { bird, shade, degrees, scale } = flatGull(this.at(), gone);
+    const put = ({ x, y }: { x: number; y: number }) =>
+      `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${degrees.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+    return { bird: put(bird), shade: put(shade) };
+  });
+  /** One flight with a tile for every time she was quicker. */
+  protected readonly swoops = computed(() => {
+    const { gulls, game } = this.frame();
+    return gulls ? [`${game} ${gulls}`] : [];
+  });
+  protected readonly low = computed(() => {
+    const at = this.at();
+    return Math.min(project(at, 0, 0, at.grid.rows / 2 + RIM + 0.3).y, at.height - 60);
   });
 
   protected readonly turtles = computed(() => {
