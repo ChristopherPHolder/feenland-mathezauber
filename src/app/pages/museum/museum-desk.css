@@ -1,0 +1,54 @@
+/* The big button on the desk, in the levels in which a row is put right. */
+.acts {
+  display: grid;
+  flex: none;
+  place-items: center;
+  block-size: var(--cards);
+}
+.doors {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(420px, 100%);
+  min-height: min(62px, var(--cards));
+  font-size: 23px;
+}
+.doors svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.doors[aria-disabled='true'] {
+  cursor: default;
+}
+/* Beside the line of text. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .doors {
+    width: max-content;
+  }
+}
+@media (max-width: 520px), (max-height: 520px) {
+  .doors {
+    padding-inline: 10px;
+    font-size: 19px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .acts {
+    --cards: 52px;
+  }
+  .doors {
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  .doors svg {
+    width: 26px;
+    height: 26px;
+  }
+}

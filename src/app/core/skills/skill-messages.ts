@@ -97,6 +97,7 @@ const en = {
   skill_body: 'Bones, organs and the body',
   skill_nature: 'Plants, animals and food chains',
   skill_electricity: 'Electric circuits',
+  skill_history: 'What came before what',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
 export type SkillMessageKey = keyof typeof en;
@@ -195,6 +196,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_body: 'Knochen, Organe und der Körper',
   skill_nature: 'Pflanzen, Tiere und Nahrungsketten',
   skill_electricity: 'Stromkreise',
+  skill_history: 'Was früher war und was später',
 };
 
 const es: Record<SkillMessageKey, string> = {
@@ -291,6 +293,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_body: 'Huesos, órganos y el cuerpo',
   skill_nature: 'Plantas, animales y cadenas alimentarias',
   skill_electricity: 'Circuitos eléctricos',
+  skill_history: 'Qué fue antes y qué después',
 };
 
 const fr: Record<SkillMessageKey, string> = {
@@ -387,6 +390,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_body: 'Les os, les organes et le corps',
   skill_nature: 'Les plantes, les animaux et les chaînes alimentaires',
   skill_electricity: 'Les circuits électriques',
+  skill_history: 'Ce qui vient avant et après',
 };
 
 const translations: Record<Locale, Record<SkillMessageKey, string>> = {

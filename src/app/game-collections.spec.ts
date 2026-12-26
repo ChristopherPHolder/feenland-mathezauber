@@ -38,6 +38,7 @@ const ROWS: Readonly<Record<string, readonly [game: string, heading: string | nu
   xray: ['xray-clinic', 'albumRow'],
   wild: ['little-wilderness', 'albumRow'],
   volt: ['dark-dollhouse', 'albumRow'],
+  museum: ['time-museum', 'albumRow'],
   fireworks: ['fireworks', 'bookTitle'],
   // Its row holds more than the jar; the treasures page counts the jar.
   garden: ['hundred-garden', null],

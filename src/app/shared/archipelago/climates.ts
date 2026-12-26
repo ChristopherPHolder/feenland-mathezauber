@@ -556,6 +556,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#4a5aa8',
     plants: ['lamp', 'pine', 'bush', 'lamp', 'roundTree'],
   },
+  /** The park of an old museum: clipped hedges, pale gravel and a pond of teal. */
+  'time-museum': {
+    grass: '#a7c46a',
+    lip: '#86a553',
+    earth: '#a67c52',
+    sand: '#f3e3b8',
+    path: '#fbf0d2',
+    shallow: '#8fd6cf',
+    deep: '#2f8f94',
+    plants: ['bush', 'roundTree', 'lamp', 'bush', 'flowers'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',
