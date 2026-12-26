@@ -39,19 +39,20 @@ import { TimeChain } from '../../shared/time-chain';
 import { CALENDAR_MUSIC } from './calendar-music';
 import { GAGS } from './calendar-art';
 import { CalendarBoard, loadCalendarWorld } from './calendar-board';
-import { exists, type Month, type Season } from './calendar-dates';
+import { exists, type Month } from './calendar-dates';
 import { CalendarDaysStore, nextOf, todayOf } from './calendar-days-store';
 import { CalendarDemo } from './calendar-demo';
 import { CalendarFists } from './calendar-fists';
 import type { CalendarFrame, Slip } from './calendar-frame';
 import { GUIDE_KEY, GUIDED_DOORS, IDLE_GUIDE } from './calendar-guide';
 import { hintFor, lookAt } from './calendar-hints';
-import { CALENDAR_CARDS, TOTAL_STAGES } from './calendar-levels';
+import { demoOf, TOTAL_STAGES } from './calendar-levels';
+import { SEASON_THINGS } from './calendar-look';
 import { layoutFor, middle } from './calendar-layout';
 import { type CalendarMessageKey, calendarText } from './calendar-messages';
 import { dateName, monthName, whole } from './calendar-names';
 import { CalendarOwnDays } from './calendar-own-days';
-import { CalendarPicture } from './calendar-picture';
+import { CalendarPicture, type Picture } from './calendar-picture';
 import { cardText, placeName, question } from './calendar-question';
 import {
   CALENDAR_PACES,
@@ -67,6 +68,7 @@ import { ALL_THINGS, CalendarScores, PER_MONTH, type Thing } from './calendar-sc
 import { CalendarSounds } from './calendar-sounds';
 import {
   type Answer,
+  calendarPosition,
   calendarStage,
   calendarStages,
   createGuests,
@@ -129,14 +131,6 @@ const TAP_WORDS: Readonly<Record<Tap, CalendarMessageKey>> = {
   cards: 'tapCard',
 };
 
-/** The picture on each season's card. */
-const SEASON_THINGS: Readonly<Record<Season, Thing>> = {
-  spring: { month: 3, nr: 0 },
-  summer: { month: 6, nr: 2 },
-  autumn: { month: 11, nr: 1 },
-  winter: { month: 12, nr: 0 },
-};
-
 @Component({
   selector: 'app-calendar',
   imports: [
@@ -185,17 +179,19 @@ export class Calendar {
     () => calendarStage(this.params()?.get('id')) ?? calendarStage('calendar-1')!,
   );
   protected readonly levelId = computed(() => `calendar-${this.stage().stage}`);
-  protected readonly info = computed(() => CALENDAR_CARDS[this.stage().stage - 1]!);
-  protected readonly levelLinks = calendarStages.map(({ stage }) => ({
+  protected readonly position = computed(() => calendarPosition(this.stage()));
+  protected readonly demo = computed(() => demoOf(this.stage().stage));
+  protected readonly levelLinks = calendarStages.map(({ stage }, index) => ({
     stage,
+    position: index + 1,
     route: ['/adventure', `calendar-${stage}`],
   }));
   protected readonly nextLink = computed(() => {
-    const next = calendarStages[this.stage().stage];
+    const next = calendarStages[this.position()];
     return next ? ['/adventure', `calendar-${next.stage}`] : null;
   });
   /** The knuckles help where the length of a month is asked for. */
-  protected readonly fistsInTip = computed(() => ['long', 'fake'].includes(this.info().demo));
+  protected readonly fistsInTip = computed(() => ['long', 'fake', 'lost'].includes(this.demo()));
 
   private rounds = 0;
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -237,14 +233,27 @@ export class Calendar {
   protected readonly visitorName = computed(() => this.t(this.task().visitor));
 
   protected readonly cards = computed(() => {
-    const { cards, right, kind } = this.task();
-    const { tried } = this.round();
-    return cards.map((answer) => {
+    const { cards, right, kind, who } = this.task();
+    const { tried, picked } = this.round();
+    return cards.map((answer, index) => {
       const meaning = meaningOf(answer);
+      const text = cardText(this.i.locale(), kind, answer);
+      const nr = this.task().inRow ? picked.indexOf(answer) + 1 : 0;
+      const whose = who[index];
+      const picture: Picture | null = whose
+        ? { is: 'visitor', who: whose }
+        : meaning.is === 'season'
+          ? { is: 'thing', thing: SEASON_THINGS[meaning.season] }
+          : null;
+      const state = nr ? `${nr}` : tried.includes(answer) ? this.t('tried') : '';
+      const name = whose ? `${this.t(whose)}, ${text}` : text;
       return {
         answer,
-        text: cardText(this.i.locale(), kind, answer),
-        picture: meaning.is === 'season' ? SEASON_THINGS[meaning.season] : null,
+        text,
+        label: state ? `${name} (${state})` : name,
+        picture,
+        /** Its place in the row, once it has one. */
+        nr,
         tried: tried.includes(answer),
         found: this.found() && right.includes(answer),
       };
@@ -494,13 +503,17 @@ export class Calendar {
     const task = this.task();
     if (!this.started() || round.complete || round.found) return;
     if (round.tried.includes(answer) || round.picked.includes(answer)) return;
-    if (!task.right.includes(answer)) {
+    const fits = task.inRow
+      ? task.right[round.picked.length] === answer
+      : task.right.includes(answer);
+    if (!fits) {
       this.missed(answer);
       return;
     }
     const picked = [...round.picked, answer];
     if (task.all && picked.length < task.right.length) {
-      this.patch({ picked, slip: null, hint: [] });
+      // In a row, what came too early may be the next one.
+      this.patch({ picked, slip: null, hint: [], ...(task.inRow && { tried: [] }) });
       this.sounds.play('some', picked.length);
       return;
     }

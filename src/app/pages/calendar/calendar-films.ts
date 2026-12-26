@@ -52,6 +52,8 @@ const plain = {
   slot: 0,
   own: null,
   all: false,
+  inRow: false,
+  who: [],
   cards: [],
   back: false,
   today: null,
@@ -233,6 +235,85 @@ const TASKS: Readonly<Record<DemoKind, Task>> = {
     right: [dateAnswer(day(4, 31))],
     cards: [day(3, 31), day(4, 31), day(6, 30)].map(dateAnswer),
   },
+  digits: {
+    ...plain,
+    kind: 'digitMonth',
+    board: 'house',
+    tap: 'windows',
+    visitor: 'mole',
+    month: 4,
+    said: { date: day(4, 9) },
+    right: [monthAnswer(4)],
+    hops: ([1, 2, 3, 4] as const).map((month) => ({ at: monthAnswer(month), n: month })),
+  },
+  row: {
+    ...plain,
+    kind: 'row',
+    board: 'house',
+    tap: 'cards',
+    all: true,
+    inRow: true,
+    visitor: 'bee',
+    month: 9,
+    said: { times: 3 },
+    right: [day(2, 20), day(5, 12), day(9, 3)].map(dateAnswer),
+    cards: [day(9, 3), day(2, 20), day(5, 12)].map(dateAnswer),
+    who: ['snail', 'badger', 'robin'],
+    hops: ([2, 5, 9] as const).map((month, at) => ({ at: monthAnswer(month), n: at + 1 })),
+  },
+  every: {
+    ...plain,
+    kind: 'every',
+    board: 'page',
+    tap: 'doors',
+    all: true,
+    visitor: 'toad',
+    month: 6,
+    said: { weekday: 3 },
+    right: [2, 9, 16, 23, 30].map((one) => dateAnswer(day(6, one))),
+    page: page(6),
+    hops: [2, 9, 16, 23, 30].map((one, at) => ({ at: dateAnswer(day(6, one)), n: at + 1 })),
+  },
+  names: {
+    ...plain,
+    kind: 'named',
+    board: 'page',
+    tap: 'cards',
+    visitor: 'robin',
+    month: 6,
+    said: { date: day(6, 9), weekday: 3, to: day(6, 12) },
+    start: day(6, 9),
+    end: day(6, 12),
+    right: [weekdayAnswer(6)],
+    cards: ([5, 6, 7] as const).map(weekdayAnswer),
+    page: page(6, { headless: true }),
+    hops: walk(day(6, 9), 3),
+  },
+  lost: {
+    ...plain,
+    kind: 'lostPage',
+    board: 'page',
+    tap: 'cards',
+    visitor: 'badger',
+    month: 2,
+    said: {},
+    right: [monthAnswer(2)],
+    cards: ([1, 2, 4] as const).map(monthAnswer),
+    page: page(2, { nameless: true }),
+    hops: [{ at: dateAnswer(day(2, 28)), n: 28 }],
+  },
+  secret: {
+    ...plain,
+    kind: 'secret',
+    board: 'page',
+    tap: 'doors',
+    visitor: 'snail',
+    month: 6,
+    said: { weekday: 5, n: 8, clue: 'ends' },
+    right: [dateAnswer(day(6, 18))],
+    page: page(6),
+    hops: [4, 11, 18].map((one) => ({ at: dateAnswer(day(6, one)), n: null })),
+  },
 };
 
 const COUNT: Readonly<Record<DemoKind, CalendarDemoKey>> = {
@@ -249,6 +330,12 @@ const COUNT: Readonly<Record<DemoKind, CalendarDemoKey>> = {
   sleeps: 'capSleeps',
   over: 'capOver',
   fake: 'capFists',
+  digits: 'capDigits',
+  row: 'capRow',
+  every: 'capEvery',
+  names: 'capNames',
+  lost: 'capLost',
+  secret: 'capSecret',
 };
 
 /** The pictures of a film, one after the other; it rests on the last one, the open door. */
@@ -283,7 +370,7 @@ export function filmOf(kind: DemoKind): Film {
   if (count === 'capFists') {
     for (let month = 1; month <= task.month; month++)
       shot(count, month === task.month ? 1700 : 620, { knuckle: month as Month });
-  } else if (kind === 'three') {
+  } else if (task.all) {
     right.forEach((at, index) => {
       const before = right.slice(0, index);
       shot(count, 650, { finger: at, picked: before });
@@ -298,7 +385,7 @@ export function filmOf(kind: DemoKind): Film {
     hops.forEach(({ at }, index) => shot(count, 760, { finger: at, counted: index + 1 }));
   }
 
-  const counted = kind === 'three' ? 0 : hops.length;
+  const counted = task.all ? 0 : hops.length;
   const answer = right.at(-1)!;
   const last = tap === 'cards' ? 'capCard' : 'capTap';
   const before = right.slice(0, -1);

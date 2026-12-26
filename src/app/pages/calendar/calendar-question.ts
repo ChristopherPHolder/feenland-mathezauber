@@ -3,6 +3,7 @@ import { weekdayOf } from './calendar-dates';
 import { type CalendarMessageKey, calendarText } from './calendar-messages';
 import {
   dateName,
+  digitsName,
   fullDate,
   monthName,
   nthName,
@@ -80,6 +81,32 @@ export function questionKey(
       return 'askFake';
     case 'monthEnd':
       return 'askMonthEnd';
+    case 'digitMonth':
+      return 'askDigitMonth';
+    case 'digitDate':
+      return 'askDigitDate';
+    case 'inDigits':
+      return 'askInDigits';
+    case 'row':
+      return 'askRow';
+    case 'soon':
+      return 'askSoon';
+    case 'every':
+      return 'askEvery';
+    case 'howMany':
+      return 'askHowMany';
+    case 'rhythm':
+      return 'askRhythm';
+    case 'named':
+      return 'askNamed';
+    case 'column':
+      return 'askColumn';
+    case 'lostPage':
+      return 'askLostPage';
+    case 'startsOn':
+      return 'askStartsOn';
+    case 'secret':
+      return `askSecret_${said.clue!}`;
   }
 }
 
@@ -88,9 +115,14 @@ function values(locale: Locale, said: Said): Record<string, string | number> {
   if (said.weekday) found['weekday'] = weekdayName(locale, said.weekday);
   if (said.month) found['month'] = monthName(locale, said.month);
   if (said.season) found['theSeason'] = theSeason(locale, said.season);
-  if (said.date) found['date'] = dateName(locale, said.date);
+  if (said.other) found['other'] = weekdayName(locale, said.other);
+  if (said.date) {
+    found['date'] = dateName(locale, said.date);
+    found['digits'] = digitsName(locale, said.date);
+  }
   if (said.to) found['to'] = dateName(locale, said.to);
   if (said.nth) found['nth'] = nthName(locale, said.nth);
+  if (said.times) found['times'] = said.times;
   if (said.n !== undefined) found['n'] = said.n;
   return found;
 }
@@ -116,11 +148,12 @@ export function cardText(locale: Locale, kind: TaskKind, answer: Answer): string
     case 'season':
       return seasonName(locale, meaning.season);
     case 'date':
-      return dateName(locale, meaning.date);
+      return (kind === 'inDigits' ? digitsName : dateName)(locale, meaning.date);
     case 'place':
       return calendarText(locale, 'cardPlace', { nth: nthName(locale, meaning.n) });
     case 'number': {
       const { n } = meaning;
+      if (kind === 'howMany') return `${n}`;
       if (DAYS.includes(kind))
         return calendarText(locale, n === 28 ? 'cardDays28' : 'cardDays', { n });
       return calendarText(locale, n === 1 ? 'cardSleep' : 'cardSleeps', { n });

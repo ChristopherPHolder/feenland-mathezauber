@@ -23,6 +23,7 @@ import {
   type Task,
   withComeback,
 } from './calendar-tasks';
+import { viewOf } from './calendar-view';
 
 const ROUNDS = 150;
 const DAY = 86_400_000;
@@ -109,6 +110,70 @@ function solve(task: Task): Answer[] {
         .filter((date) => date.day === length(date.year, date.month));
       return own.map(dateAnswer);
     }
+    case 'digitMonth':
+      return [`m${said.date!.month}`];
+    case 'digitDate':
+    case 'inDigits':
+      return [dateAnswer(said.date!)];
+    case 'row':
+      return [...task.cards].sort((a, b) => utc(dateIn(a)) - utc(dateIn(b)));
+    case 'soon': {
+      // The next time each of them comes round, today being over by the time anybody asks.
+      const wait = (answer: Answer) => {
+        const { month, day } = dateIn(answer);
+        const days = [0, 1].map(
+          (on) => (utc({ year: said.date!.year + on, month, day }) - utc(said.date!)) / DAY,
+        );
+        return days.find((one) => one > 0)!;
+      };
+      const least = Math.min(...task.cards.map(wait));
+      return task.cards.filter((card) => wait(card) === least);
+    }
+    case 'every':
+      return days(page!)
+        .filter((date) => weekday(date) === said.weekday)
+        .map(dateAnswer);
+    case 'howMany':
+      return [`n${days(page!).filter((date) => weekday(date) === said.weekday).length}`];
+    case 'rhythm':
+      return Array.from({ length: said.times! }, (_, at) => plus(said.date!, said.n! * (at + 1)));
+    case 'named':
+      return [`w${weekday(said.to!)}`];
+    case 'column':
+      return days(page!)
+        .filter((date) => weekday(date) === said.other)
+        .map(dateAnswer);
+    case 'lostPage':
+      // Whatever fits what is seen: the season outside and the number of doors.
+      return task.cards.filter((card) => {
+        const month = Number(card.slice(1));
+        return (
+          length(page!.year, month) === days(page!).length &&
+          Math.floor((month % 12) / 3) === Math.floor((page!.month % 12) / 3)
+        );
+      });
+    case 'startsOn': {
+      const next = new Date(Date.UTC(page!.year, page!.month, 1));
+      expect(next.getUTCMonth() + 1).toBe(said.month);
+      return [`w${next.getUTCDay() || 7}`];
+    }
+    case 'secret':
+      return days(page!)
+        .filter((date) => weekday(date) === said.weekday && fits(date, said))
+        .map(dateAnswer);
+  }
+}
+/** The second clue of a secret day, read as it is said. */
+function fits(date: CalendarDate, { clue, date: from, to, n }: Task['said']): boolean {
+  switch (clue) {
+    case 'between':
+      return utc(date) > utc(from!) && utc(date) < utc(to!);
+    case 'ends':
+      return `${date.day}`.endsWith(`${n}`);
+    case 'twins':
+      return date.day === 11 || date.day === 22;
+    default:
+      return utc(date) > utc(from!) && (date.day % 2 === 0) === (clue === 'even');
   }
 }
 const days = ({ year, month }: { year: number; month: number }) =>
@@ -131,7 +196,8 @@ describe('the questions of the Calendar House', () => {
       for (const task of tasks) {
         checked++;
         expect([...task.right].sort(), task.key).toEqual(solve(task).sort());
-        expect(task.all, task.key).toBe(task.kind === 'three');
+        expect(task.all, task.key).toBe(['three', 'row', 'every', 'rhythm'].includes(task.kind));
+        if (task.inRow) expect(task.right, task.key).toEqual(solve(task));
       }
     });
     expect(checked).toBeGreaterThan(10_000);
@@ -161,7 +227,9 @@ describe('the questions of the Calendar House', () => {
         expect(new Set(task.cards).size, task.key).toBe(task.cards.length);
         expect(task.cards.length, task.key).toBeGreaterThanOrEqual(3);
         expect(task.cards.length, task.key).toBeLessThanOrEqual(4);
-        expect(task.cards.filter((card) => task.right.includes(card))).toHaveLength(1);
+        expect(task.cards.filter((card) => task.right.includes(card))).toHaveLength(
+          task.inRow ? task.cards.length : 1,
+        );
       }
     });
   });
@@ -209,7 +277,9 @@ describe('the questions of the Calendar House', () => {
       for (const { kind, hops, right, said, back, start, end, board, page } of tasks) {
         if (page && board === 'page') {
           // After the end of a month the page turns, and the counting goes on over there.
-          const shown = kind === 'overDate' ? doorsOf({ ...page, turn: true }) : doorsOf(page);
+          const shown = ['overDate', 'startsOn'].includes(kind)
+            ? doorsOf({ ...page, turn: true })
+            : doorsOf(page);
           for (const { at } of hops) expect(shown.map(({ answer }) => answer)).toContain(at);
         }
         if (kind === 'after' || kind === 'over' || kind === 'weekLater') {
@@ -246,6 +316,82 @@ describe('the questions of the Calendar House', () => {
           expect(cards.map(dateIn).some((date) => date.day === 31 && real(date))).toBe(true);
           expect(neverExists(dateIn(right[0]!).month, dateIn(right[0]!).day)).toBe(true);
         }
+      }
+    });
+  });
+
+  it('tell a secret day by its weekday and one clue, and need both', () => {
+    eachRound((tasks) => {
+      for (const { kind, said, page } of tasks) {
+        if (kind !== 'secret') continue;
+        const all = days(page!);
+        expect(all.filter((date) => weekday(date) === said.weekday).length).toBeGreaterThan(1);
+        expect(all.filter((date) => fits(date, said)).length).toBeGreaterThan(1);
+      }
+    });
+  });
+
+  it('put birthdays in a row that the days alone would get wrong', () => {
+    let tricky = 0;
+    let rows = 0;
+    eachRound((tasks, stage) => {
+      for (const { kind, right, cards, who, said } of tasks) {
+        if (kind === 'row' || kind === 'soon') {
+          expect(who).toHaveLength(cards.length);
+          expect(new Set(who).size).toBe(who.length);
+          for (const card of cards) expect(real(dateIn(card)), card).toBe(true);
+        }
+        if (kind === 'soon') {
+          // The nearest day of all may be one that is just over.
+          const gone = cards.map(dateIn).filter((date) => utc(date) < utc(said.date!));
+          expect(gone.length).toBeGreaterThanOrEqual(2);
+        }
+        if (kind !== 'row') continue;
+        rows++;
+        expect(cards).not.toEqual(right);
+        const byDay = [...right].sort((a, b) => dateIn(a).day - dateIn(b).day);
+        if (byDay.join() !== right.join()) tricky++;
+      }
+      if (stage !== 16) return;
+      const months = tasks.at(-1)!.right.map((one) => dateIn(one).month);
+      expect(new Set(months).size).toBe(months.length - 1);
+    });
+    expect(tricky / rows).toBeGreaterThan(0.75);
+  });
+
+  it('lay the date with day and month mixed up beside the right one', () => {
+    let mixed = 0;
+    eachRound((tasks) => {
+      for (const { kind, cards, said } of tasks) {
+        if (kind !== 'digitDate' && kind !== 'inDigits') continue;
+        const { day, month } = said.date!;
+        for (const card of cards) expect(real(dateIn(card)), card).toBe(true);
+        if (day > 12) continue;
+        expect(cards.map(dateIn).some((date) => date.day === month && date.month === day)).toBe(
+          true,
+        );
+        mixed++;
+      }
+    });
+    expect(mixed).toBeGreaterThan(100);
+  });
+
+  it('leave no name on a page that has lost it, and none on top where the weekdays are gone', () => {
+    eachRound((tasks) => {
+      for (const task of tasks) {
+        expect(!!task.page?.nameless).toBe(task.kind === 'lostPage');
+        expect(!!task.page?.headless).toBe(task.kind === 'named' || task.kind === 'column');
+        const { signs } = viewOf('en', task, { picked: [], found: false });
+        if (task.page?.nameless) expect(signs.page).toBe('');
+        if (task.page?.headless) expect(signs.short.join('')).toBe('');
+        // Once it is answered everything is back.
+        const after = viewOf('en', task, { picked: task.right, found: true });
+        if (task.page) {
+          expect(after.signs.page).toMatch(/20\d\d$/);
+          expect(after.signs.short[0]).toBe('Mon');
+        }
+        // Something stands open for the surprise to come out of.
+        expect(after.open.length, task.key).toBeGreaterThan(0);
       }
     });
   });
@@ -293,6 +439,18 @@ describe('the questions of the Calendar House', () => {
         .month !== said.date!.month;
     expect(seen(11).some(crosses)).toBe(false);
     expect(seen(12).every(crosses)).toBe(true);
+    // The days without a weekday on top are first within a week, then further on.
+    const far = ({ said }: Task) => Math.abs(utc(said.to!) - utc(said.date!)) / DAY;
+    for (let seed = 0; seed < 60; seed++) {
+      const { tasks } = createGuests(calendarStage('calendar-18')!, seeded(seed));
+      expect(far(tasks[0]!)).toBeLessThanOrEqual(2);
+      expect(far(tasks.at(-1)!)).toBeGreaterThanOrEqual(10);
+      // The last watering days go on into the next month.
+      const { right, said } = createGuests(calendarStage('calendar-17')!, seeded(seed)).tasks.at(
+        -1,
+      )!;
+      expect(dateIn(right.at(-1)!).month).not.toBe(said.date!.month);
+    }
     // The feast has a bit of everything.
     expect(new Set(seen(14).map(({ kind }) => kind)).size).toBe(7);
   });

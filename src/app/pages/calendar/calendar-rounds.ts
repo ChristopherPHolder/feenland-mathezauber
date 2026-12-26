@@ -26,6 +26,19 @@ const LONGER: Readonly<Partial<Record<TaskKind, number>>> = {
   overDate: 1.4,
   fake: 1.3,
   monthEnd: 1.15,
+  digitMonth: 1.15,
+  digitDate: 1.15,
+  inDigits: 1.15,
+  row: 1.7,
+  soon: 1.4,
+  every: 1.3,
+  howMany: 1.15,
+  rhythm: 1.6,
+  named: 1.4,
+  column: 1.3,
+  lostPage: 1.3,
+  startsOn: 1.15,
+  secret: 1.5,
 };
 
 export function sleepySeconds(pace: CalendarPace, { kind }: Pick<Task, 'kind'>): number {

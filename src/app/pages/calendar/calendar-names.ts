@@ -156,6 +156,10 @@ export function dateName(locale: Locale, { month, day }: DayAndMonth): string {
   }
 }
 
+/** A date in numbers, the day first: "5/11", and "5. 11." in German. */
+export const digitsName = (locale: Locale, { month, day }: DayAndMonth): string =>
+  locale === 'de' ? `${day}.\u00a0${month}.` : `${day}/${month}`;
+
 /** "Wednesday, 17 March": what a door says that has just been opened. */
 export function fullDate(locale: Locale, date: DayAndMonth, weekday: Weekday): string {
   const name = weekdayName(locale, weekday);

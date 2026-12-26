@@ -14,11 +14,11 @@ import {
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { ThreeStage, type WorldLoader } from '../../shared/three/three-stage';
-import { weekdayOf, type Month } from './calendar-dates';
+import { daysInMonth, type Month, seasonOf, weekdayOf } from './calendar-dates';
 import type { CalendarFrame } from './calendar-frame';
 import { type Box, layoutFor, middle } from './calendar-layout';
 import { type CalendarMessageKey, calendarText } from './calendar-messages';
-import { fullDate, pageName, weekdayName } from './calendar-names';
+import { dateName, fullDate, pageName, seasonName, weekdayName } from './calendar-names';
 import { placeName } from './calendar-question';
 import { CalendarScene } from './calendar-scene';
 import { type Answer, meaningOf, monthAnswer, type Task } from './calendar-tasks';
@@ -150,7 +150,14 @@ export class CalendarBoard {
     const locale = this.i.locale();
     const { board, page, signs, asked } = this.frame();
     if (board === 'page') {
+      const { year, month } = page!;
       const first = { ...page!, day: 1 };
+      if (!signs.page)
+        return this.t('pageLost', {
+          season: seasonName(locale, seasonOf(month)),
+          n: daysInMonth(year, month),
+        });
+      if (!signs.short[0]) return `${pageName(locale, first)}. ${this.t('headsLost')}`;
       return `${pageName(locale, first)}. ${fullDate(locale, first, weekdayOf(first))}.`;
     }
     if (board === 'house' && this.task().kind === 'sign')
@@ -187,6 +194,8 @@ export class CalendarBoard {
           weekday: weekdayName(locale, weekdayOf(meaning.date)),
           n: spots.get(answer)!.row + 1,
         });
+      // Nothing on top says it, so nothing else does.
+      if (!found && meaning.is === 'date' && !signs.short[0]) name = dateName(locale, meaning.date);
       const was = tried.includes(answer);
       const state = found ? this.t('opened') : was ? this.t('tried') : '';
       return { answer, box, name: state ? `${name} (${state})` : name, tried: was, open: found };
@@ -203,7 +212,13 @@ export class CalendarBoard {
       if (n === null || !box || !hops.includes(at)) return [];
       // In a corner, so the number, the sign and what is behind the door can still be seen.
       const [across, down] = this.frame().board === 'house' ? [0.14, 0.13] : [0.8, 0.86];
-      return [{ key: `${nr}`, nr, n, x: box.x + box.w * across, y: box.y + box.h * down }];
+      // Two birthdays in one month stand side by side.
+      const before = this.task()
+        .hops.slice(0, nr)
+        .filter((hop) => hop.at === at).length;
+      return [
+        { key: `${nr}`, nr, n, x: box.x + box.w * across + before * 34, y: box.y + box.h * down },
+      ];
     });
   });
 

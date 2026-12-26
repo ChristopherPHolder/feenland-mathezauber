@@ -39,10 +39,10 @@ describe('CalendarScores', () => {
     expect(
       parseCalendar({
         version: 1,
-        best: { 'calendar-14': 5, 'calendar-15': 5, 'post-1': 9 },
+        best: { 'calendar-14': 5, 'calendar-20': 6, 'calendar-21': 5, 'post-1': 9 },
         house: { 1: 4, 2: 5, 13: 1 },
       }),
-    ).toEqual({ version: 1, best: { 'calendar-14': 5 }, house: { 1: 4 } });
+    ).toEqual({ version: 1, best: { 'calendar-14': 5, 'calendar-20': 6 }, house: { 1: 4 } });
     expect(MONTHS).toHaveLength(12);
   });
 });

@@ -327,6 +327,22 @@
   text-decoration: line-through;
   cursor: default;
 }
+.card.picked {
+  border-color: var(--success-strong);
+  background: #e6f7e0;
+  box-shadow: none;
+  cursor: default;
+}
+.rank {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #2b6b2f;
+  color: #fff;
+}
 .next {
   width: 100%;
   max-width: 360px;

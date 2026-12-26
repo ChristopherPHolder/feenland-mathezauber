@@ -87,3 +87,43 @@
     line-height: 1.18;
   }
 }
+/* A tablet on its side: a long question, a hint and every card fit on the desk together. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 900px) {
+  .with-cards .who {
+    width: 76px;
+  }
+  .with-cards .ask {
+    gap: 9px;
+  }
+  .with-cards .question {
+    font-size: 21px;
+  }
+  .with-cards .hint {
+    padding-block: 7px;
+    font-size: 16px;
+  }
+  .with-cards .hint app-calendar-fists {
+    width: 130px;
+  }
+  .with-cards .card {
+    min-height: 50px;
+  }
+}
+/* Three birthdays side by side on a phone: the animal stands over its date. */
+@media (max-width: 520px), (orientation: landscape) and (max-height: 520px) {
+  .cards[data-count='3'] .card.dated {
+    flex-direction: column;
+    gap: 1px;
+    height: 100%;
+    padding: 3px 2px 4px;
+    font-size: 15px;
+    line-height: 1.05;
+  }
+  .dated app-calendar-picture {
+    width: 28px;
+  }
+  .dated .rank {
+    width: 28px;
+    height: 28px;
+  }
+}

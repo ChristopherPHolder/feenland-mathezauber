@@ -2414,5 +2414,17 @@ export const curriculumEn = {
   calendar13Help: 'Is there a 31st of June? Find the date that is in no calendar.',
   calendar14: 'The big feast',
   calendar14Help: 'All kinds of questions, one after the other. Three stars to master it.',
+  calendar15: 'Dates in numbers',
+  calendar15Help: 'What does 5/11 mean? First comes the day, then the month.',
+  calendar16: 'Birthdays in a row',
+  calendar16Help: 'Who has the first birthday of the year? And whose comes next?',
+  calendar17: 'Every Wednesday',
+  calendar17Help: 'Open the door every week, or every 3 days.',
+  calendar18: 'The weekdays are gone',
+  calendar18Help: 'Nothing stands on top any more. But you know the weekday of one door.',
+  calendar19: 'A page without a name',
+  calendar19Help: 'Snow outside and 31 doors: which month can it be?',
+  calendar20: 'The secret day',
+  calendar20Help: 'A Friday after the 12th and before the 20th: two clues, one door.',
 };
 export type CurriculumMessages = Record<keyof typeof curriculumEn, string>;

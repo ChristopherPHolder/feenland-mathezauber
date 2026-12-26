@@ -94,5 +94,31 @@ export function lookAt(task: Task, slips: number): CalendarMessageKey {
     case 'fake':
     case 'monthEnd':
       return 'lookKnuckles';
+    case 'digitMonth':
+    case 'digitDate':
+    case 'inDigits':
+      return 'lookDigits';
+    case 'row':
+      return 'lookRow';
+    case 'soon': {
+      const next = meaningOf(right[0]!);
+      const over = next.is === 'date' && next.date.month < said.date!.month;
+      return over && again ? 'lookRing' : 'lookSoon';
+    }
+    case 'every':
+      return 'lookEvery';
+    case 'howMany':
+      return 'lookColumn';
+    case 'rhythm':
+      return 'lookRhythm';
+    case 'named':
+    case 'column':
+      return again ? 'lookSame' : 'lookNamed';
+    case 'lostPage':
+      return again ? 'lookKnuckles' : 'lookLost';
+    case 'startsOn':
+      return 'lookStartsOn';
+    case 'secret':
+      return 'lookSecret';
   }
 }

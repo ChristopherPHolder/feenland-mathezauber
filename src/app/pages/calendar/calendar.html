@@ -2,7 +2,7 @@
   <app-game-header
     class="head"
     [title]="t('title')"
-    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -17,15 +17,15 @@
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo">
-          <app-calendar-demo [kind]="info().demo" />
+          <app-calendar-demo [kind]="demo()" />
         </div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
@@ -343,12 +343,16 @@
                     type="button"
                     class="card"
                     [class.tried]="card.tried"
-                    [attr.aria-label]="card.tried ? card.text + ' (' + t('tried') + ')' : card.text"
-                    [attr.aria-disabled]="card.tried || null"
+                    [class.picked]="card.nr"
+                    [class.dated]="task().who.length"
+                    [attr.aria-label]="card.label"
+                    [attr.aria-disabled]="card.tried || card.nr || null"
                     (click)="choose(card.answer)"
                   >
-                    @if (card.picture; as thing) {
-                      <app-calendar-picture [picture]="{ is: 'thing', thing }" />
+                    @if (card.nr) {
+                      <b class="rank">{{ card.nr }}</b>
+                    } @else if (card.picture; as picture) {
+                      <app-calendar-picture [picture]="picture" />
                     }
                     <span>{{ card.text }}</span>
                   </button>
@@ -361,7 +365,7 @@
     </div>
     @if (coachOpen()) {
       <ui-coach-dialog [heading]="t('help')" [goLabel]="t('coachGo')" (done)="closeCoach()">
-        <app-calendar-demo [kind]="info().demo" />
+        <app-calendar-demo [kind]="demo()" />
       </ui-coach-dialog>
     }
   }

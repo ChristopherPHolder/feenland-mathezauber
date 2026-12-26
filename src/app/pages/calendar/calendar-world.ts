@@ -33,7 +33,9 @@ import {
   INK,
   lookOf,
   MILD,
+  NO_HEAD,
   SEASON_LOOKS,
+  SEASON_THINGS,
   type SeasonLook,
   toneOf,
   HEAD_COLORS,
@@ -402,17 +404,36 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
           ),
         );
     };
-    if (title) sign(title, frame.signs.page, '#fffaf0');
+    if (title) sign(title, frame.signs.page || '?', '#fffaf0');
+    if (title && !frame.signs.page) {
+      // Without its name the page has the picture of its season on either side.
+      const season = seasonOf(page.month);
+      const print = this.prints.of(`season-${season}`, thingArt(SEASON_THINGS[season]));
+      const size = (title.h / unit) * 1.15;
+      for (const side of [-1, 1]) {
+        const picture = new Mesh(kit.plane, print);
+        picture.position.set(
+          this.x(title.x + title.w / 2) + side * size * 1.4,
+          this.y(title.y + title.h / 2),
+          0.16,
+        );
+        picture.scale.setScalar(size);
+        this.board.add(picture);
+      }
+    }
     if (foot) sign(foot, frame.signs.next, '#ece2fb');
 
     heads.forEach((box, index) => {
       const [hw, hh] = [box.w / unit, box.h / unit];
       const root = new Group();
       root.position.set(this.x(box.x + box.w / 2), this.y(box.y + box.h / 2), 0);
-      root.add(block(kit, HEAD_COLORS[index]!, [0, 0, 0.07], [hw, hh * 0.94, 0.16]));
+      const name = frame.signs.short[index]!;
+      root.add(
+        block(kit, name ? HEAD_COLORS[index]! : NO_HEAD, [0, 0, 0.07], [hw, hh * 0.94, 0.16]),
+      );
       const label = this.text(
         'head',
-        frame.signs.short[index]!,
+        name || '?',
         '#ffffff',
         hw,
         // All seven the same size, however wide their letters are.

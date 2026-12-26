@@ -10,10 +10,10 @@ import { Calendar } from './calendar';
 import type { CalendarFrame } from './calendar-frame';
 import { calendarTranslations } from './calendar-messages';
 import { CalendarScores } from './calendar-scores';
-import { type Answer, type Task, weekdayAnswer } from './calendar-tasks';
+import { type Answer, calendarStages, type Task, weekdayAnswer } from './calendar-tasks';
 
 const en = calendarTranslations.en;
-const LEVELS = Array.from({ length: 14 }, (_, index) => index + 1);
+const LEVELS = calendarStages.map(({ stage }) => stage);
 const OWN_KEY = 'feenland.this-device.calendar-days.v1';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
@@ -78,7 +78,11 @@ function setup(id: string, pace = 'off') {
   };
   const tap = (answer: Answer) =>
     click(game.task().tap === 'cards' ? '.cards button' : '.place', choices().indexOf(answer));
-  const wrong = () => choices().find((one) => !game.task().right.includes(one))!;
+  const wrong = () => {
+    const { inRow, right } = game.task();
+    // Every birthday is right in its turn, so the wrong one is the last of the row.
+    return inRow ? right.at(-1)! : choices().find((one) => !right.includes(one))!;
+  };
   const solve = () => {
     const { all, right } = game.task();
     for (const one of all ? right : right.slice(0, 1)) tap(one);
@@ -120,7 +124,7 @@ describe('The Calendar House', () => {
 
   it('opens on the level card with the film, the pace, the house and the own days', () => {
     const { page, start, game } = setup('calendar-3');
-    expect(page.querySelectorAll('.ui-level')).toHaveLength(14);
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(20);
     expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-calendar-demo')).not.toBeNull();
     expect(page.querySelectorAll('.house .window')).toHaveLength(12);
@@ -390,6 +394,56 @@ describe('The Calendar House', () => {
     page.querySelector<HTMLButtonElement>('app-calendar-own-days button')!.click();
     fixture.detectChanges();
     expect(saved()).toEqual([]);
+  });
+
+  it('takes birthdays only in the order of the year, and strikes none out for good', () => {
+    const { start, tap, wrong, game, page } = setup('calendar-16');
+    start();
+    const { right, cards, who } = game.task();
+    expect(right).toHaveLength(3);
+    const label = (answer: Answer) =>
+      page.querySelectorAll('.cards button')[cards.indexOf(answer)]!.getAttribute('aria-label')!;
+    // Each card says whose day it is.
+    expect(label(cards[0]!)).toContain(en[who[0]!]);
+    tap(wrong());
+    expect(page.querySelector('.hint')!.textContent).toContain(en.lookRow);
+    expect(label(right[2]!)).toContain(en.tried);
+    tap(right[0]!);
+    expect(label(right[0]!)).toContain('(1)');
+    expect(page.querySelector('.rank')!.textContent).toBe('1');
+    // What came too early may be tapped again.
+    expect(label(right[2]!)).not.toContain(en.tried);
+    expect(game.frame().open).toEqual([`m${right[0]!.split('-')[1]}`]);
+    tap(right[1]!);
+    tap(right[2]!);
+    expect(game.round().found).toBe(true);
+    expect(game.round().results).toEqual([false]);
+  });
+
+  it('does not say the weekday of a door while the names on top are gone', () => {
+    const { start, solve, goOn, game, page } = setup('calendar-18');
+    start();
+    const spoken = () => page.querySelector('app-calendar-board .sr-only')!.textContent!;
+    expect(spoken()).toContain(en.headsLost);
+    expect(spoken()).not.toMatch(/day,/);
+    while (game.task().kind !== 'column') {
+      solve();
+      goOn();
+    }
+    const names = () =>
+      [...page.querySelectorAll('.place')].map((one) => one.getAttribute('aria-label')!);
+    expect(names().every((name) => /^\d+ \w+$/.test(name))).toBe(true);
+    solve();
+    expect(names().some((name) => name.includes('day, '))).toBe(true);
+  });
+
+  it('describes a page without a name by its season and its doors', () => {
+    const { start, solve, page, game } = setup('calendar-19');
+    start();
+    const spoken = () => page.querySelector('app-calendar-board .sr-only')!.textContent!;
+    expect(spoken()).toMatch(/season: (spring|summer|autumn|winter)\. It has (28|30|31) doors/);
+    solve();
+    expect(spoken()).toContain(`${game.task().page!.year}`);
   });
 
   it.each<Locale>(['de', 'es', 'fr'])('speaks %s all the way through', async (locale) => {

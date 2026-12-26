@@ -1,3 +1,5 @@
+import { stagesFrom } from '../../core/level-cards';
+import type { MessageKey } from '../../core/messages';
 import { pick, type Random, randomInt, shuffle } from '../../core/random';
 import {
   addDays,
@@ -23,6 +25,7 @@ import {
   WEEKDAYS,
   weekdayOf,
 } from './calendar-dates';
+import { calendarLevels } from './calendar-levels';
 
 /**
  * Whatever a child can tap: a weekday, a month, a door, a number of nights or days, a season, or
@@ -106,7 +109,29 @@ export type TaskKind =
   | 'overDate'
   /** The one date that is in no calendar; the last day of a month. */
   | 'fake'
-  | 'monthEnd';
+  | 'monthEnd'
+  /** 5/11: the window of its month; the date in words; a date in words, and its numbers. */
+  | 'digitMonth'
+  | 'digitDate'
+  | 'inDigits'
+  /** Birthdays in the order of the year; the next one after today. */
+  | 'row'
+  | 'soon'
+  /** Every Wednesday; how many there are; every 3 days from a door on. */
+  | 'every'
+  | 'howMany'
+  | 'rhythm'
+  /** No weekdays on top, but one door's is told: another door's, or a door for a weekday. */
+  | 'named'
+  | 'column'
+  /** Which month a page without a name is; the weekday the next month begins on. */
+  | 'lostPage'
+  | 'startsOn'
+  /** The one door two clues agree on. */
+  | 'secret';
+
+/** The second clue of a secret day; the first is always its weekday. */
+export type Clue = 'between' | 'ends' | 'twins' | 'even' | 'odd';
 
 /** The scene a question is asked in: the wheel of the week, the house, or one month's page. */
 export type Board = 'wheel' | 'house' | 'page';
@@ -132,6 +157,11 @@ export interface Said {
   readonly to?: CalendarDate;
   readonly n?: number;
   readonly nth?: number;
+  /** A second weekday, for a question that tells one and asks for another. */
+  readonly other?: Weekday;
+  /** So many doors are wanted. */
+  readonly times?: number;
+  readonly clue?: Clue;
 }
 
 /** One stop on the way to the answer, shown once it is found: a place and what is counted there. */
@@ -149,6 +179,10 @@ export interface Page {
   readonly blank: readonly Answer[];
   /** The weekdays on top are what is tapped: they need the room for a finger. */
   readonly tall?: boolean;
+  /** The month's name is gone from the sign: the season and the doors have to tell it. */
+  readonly nameless?: boolean;
+  /** The weekdays on top are gone. */
+  readonly headless?: boolean;
 }
 
 export interface Task {
@@ -161,6 +195,10 @@ export interface Task {
   readonly right: readonly Answer[];
   /** All of `right` are wanted, one after the other. */
   readonly all: boolean;
+  /** `right` has to be tapped in exactly this order. */
+  readonly inRow: boolean;
+  /** Whose birthday each card is. */
+  readonly who: readonly Visitor[];
   /** The cards to choose from, in the order they lie; empty when the scene is tapped. */
   readonly cards: readonly Answer[];
   readonly said: Said;
@@ -200,24 +238,35 @@ export interface Order {
   readonly days?: 28 | 30 | 31;
   /** This one may be about the child's own day. */
   readonly own?: boolean;
+  /** So many doors, or birthdays, one after the other. */
+  readonly times?: number;
+  /** Two of the birthdays, or of the months to choose from, lie close together. */
+  readonly close?: boolean;
+  readonly clue?: Clue;
   /** What a second chance asks instead, where this one has only one question to ask. */
   readonly again?: Order;
 }
 
 export interface CalendarStage {
   readonly stage: number;
+  readonly group: MessageKey;
+  readonly example: string;
   readonly orders: readonly Order[];
   readonly masteryStars: number;
 }
 
-const level = (stage: number, orders: readonly Order[], masteryStars = 2): CalendarStage => ({
+const level = (
+  stage: number,
+  orders: readonly Order[],
+  masteryStars = 2,
+): Omit<CalendarStage, 'group' | 'example'> => ({
   stage,
   orders,
   masteryStars,
 });
 
 /** Every level's visitors; the last question of a round opens the feast. */
-export const calendarStages: readonly CalendarStage[] = [
+export const calendarStages = stagesFrom<CalendarStage>(calendarLevels, [
   level(1, [
     { kind: 'near', n: [1, 1] },
     { kind: 'near', n: [1, 1], back: true },
@@ -339,7 +388,7 @@ export const calendarStages: readonly CalendarStage[] = [
     14,
     [
       { kind: 'weeks', n: [8, 13] },
-      { kind: 'long', days: 30 },
+      { kind: 'secret', clue: 'ends' },
       { kind: 'nthDay', n: [2, 4] },
       { kind: 'sleeps', n: [4, 9] },
       { kind: 'fake', days: 30 },
@@ -348,11 +397,67 @@ export const calendarStages: readonly CalendarStage[] = [
     ],
     3,
   ),
-];
+  level(15, [
+    { kind: 'digitMonth', n: [2, 6] },
+    { kind: 'digitDate', n: [13, 28] },
+    { kind: 'digitMonth', n: [6, 12] },
+    { kind: 'digitDate', n: [1, 12] },
+    { kind: 'inDigits', n: [1, 12] },
+    { kind: 'digitMonth', n: [9, 12] },
+    { kind: 'inDigits', n: [1, 12] },
+  ]),
+  level(16, [
+    { kind: 'row', times: 3 },
+    { kind: 'soon' },
+    { kind: 'row', times: 3, close: true },
+    { kind: 'row', times: 4 },
+    { kind: 'soon' },
+    { kind: 'soon', wrap: true },
+    { kind: 'row', times: 4, close: true },
+  ]),
+  level(17, [
+    { kind: 'every', blank: 0 },
+    { kind: 'howMany' },
+    { kind: 'rhythm', n: [2, 3], times: 3 },
+    { kind: 'every', blank: 0.6 },
+    { kind: 'rhythm', n: [4, 6], times: 3 },
+    { kind: 'howMany' },
+    { kind: 'rhythm', n: [3, 4], times: 3, wrap: true },
+  ]),
+  level(18, [
+    { kind: 'named', n: [1, 2] },
+    { kind: 'named', n: [3, 5] },
+    { kind: 'column' },
+    { kind: 'named', n: [2, 4], back: true },
+    { kind: 'named', n: [7, 9] },
+    { kind: 'column' },
+    { kind: 'named', n: [10, 13] },
+  ]),
+  level(19, [
+    { kind: 'lostPage' },
+    { kind: 'startsOn' },
+    { kind: 'lostPage', close: true },
+    { kind: 'lostPage', close: true },
+    { kind: 'startsOn' },
+    { kind: 'startsOn' },
+    { kind: 'lostPage', close: true },
+  ]),
+  level(20, [
+    { kind: 'secret', clue: 'between' },
+    { kind: 'secret', clue: 'ends' },
+    { kind: 'secret', clue: 'twins', again: { kind: 'secret', clue: 'ends' } },
+    { kind: 'secret', clue: 'even' },
+    { kind: 'secret', clue: 'between' },
+    { kind: 'secret', clue: 'odd' },
+    { kind: 'secret', clue: 'ends' },
+  ]),
+]);
 
 export function calendarStage(id: string | null | undefined): CalendarStage | null {
   return calendarStages.find(({ stage }) => id === `calendar-${stage}`) ?? null;
 }
+/** Which level it is when they are counted through, from 1. */
+export const calendarPosition = (stage: CalendarStage): number => calendarStages.indexOf(stage) + 1;
 
 // ---- Making one question -----------------------------------------------------------------------
 
@@ -363,6 +468,8 @@ type Draft = Omit<Task, 'key' | 'visitor' | 'slot' | 'own' | 'month'> & {
 
 const base = {
   all: false,
+  inRow: false,
+  who: [],
   cards: [],
   back: false,
   today: null,
@@ -878,7 +985,334 @@ const MAKERS: Readonly<Record<TaskKind, Maker>> = {
       asked: month,
     };
   },
+
+  digitMonth: (random, order) => {
+    const year = commonYear(random);
+    const month = between(random, order.n!) as Month;
+    // The day could be a month as well: that is the slip.
+    const day = pick(
+      random,
+      MONTHS.filter((one) => one !== month),
+    );
+    return {
+      ...base,
+      kind: 'digitMonth',
+      board: 'house',
+      tap: 'windows',
+      right: [monthAnswer(month)],
+      said: { date: { year, month, day } },
+      month,
+      hops: MONTHS.slice(0, month).map((one) => ({ at: monthAnswer(one), n: one })),
+    };
+  },
+  digitDate: digits,
+  inDigits: digits,
+
+  row: (random, order) => {
+    const count = order.times!;
+    const year = commonYear(random);
+    const months = shuffle(random, MONTHS).slice(0, count);
+    if (order.close) months[1] = months[0]!;
+    months.sort((a, b) => a - b);
+    // Days far apart; mostly the later month has the smaller one, where looking at days goes wrong.
+    const days = [22, 15, 8, 1].slice(4 - count).map((from) => randomInt(random, from, from + 6));
+    const spread = random() < 0.7 ? days : shuffle(random, days);
+    const right = months
+      .map((month, at): CalendarDate => ({ year, month, day: spread[at]! }))
+      .sort((a, b) => a.month - b.month || a.day - b.day);
+    const mixed = shuffle(random, right);
+    const cards = mixed.every((date, at) => date === right[at]) ? [...right].reverse() : mixed;
+    return {
+      ...base,
+      kind: 'row',
+      board: 'house',
+      tap: 'cards',
+      right: right.map(dateAnswer),
+      all: true,
+      inRow: true,
+      cards: cards.map(dateAnswer),
+      who: shuffle(random, VISITORS).slice(0, count),
+      said: { times: count },
+      month: right.at(-1)!.month,
+      hops: right.map(({ month }, at) => ({ at: monthAnswer(month), n: at + 1 })),
+    };
+  },
+  soon: (random, order) => {
+    const year = commonYear(random);
+    // At the end of the year everybody else has had their birthday, so it is January's turn.
+    const month = randomInt(random, order.wrap ? 10 : 4, order.wrap ? 12 : 9) as Month;
+    const today: CalendarDate = { year, month, day: randomInt(random, 1, 28) };
+    const on = (least: number, most: number) => addDays(today, randomInt(random, least, most));
+    const right = order.wrap
+      ? { year: year + 1, month: pick(random, [1, 2] as const), day: randomInt(random, 2, 28) }
+      : on(8, 30);
+    // Somebody whose day has just been is nearer, but it is over.
+    const others = [on(-25, -5), on(-80, -40), order.wrap ? on(-150, -100) : on(45, 80)];
+    const way = (right.month - month + 12) % 12;
+    return {
+      ...base,
+      kind: 'soon',
+      board: 'house',
+      tap: 'cards',
+      right: [dateAnswer(right)],
+      cards: shuffle(random, [right, ...others]).map(dateAnswer),
+      who: shuffle(random, VISITORS).slice(0, 4),
+      said: { date: today },
+      month: right.month,
+      hops: Array.from({ length: way + 1 }, (_, at) => ({
+        at: monthAnswer(shiftMonth(month, at)),
+        n: null,
+      })),
+    };
+  },
+
+  every: (random, order) => {
+    const year = anyYear(random);
+    const month = pick(random, MONTHS);
+    const weekday = pick(random, WEEKDAYS);
+    const right = allOf(year, month, weekday).map(dateAnswer);
+    return {
+      ...base,
+      kind: 'every',
+      board: 'page',
+      tap: 'doors',
+      right,
+      all: true,
+      said: { weekday },
+      month,
+      page: pageOf(random, year, month, order.blank),
+      hops: right.map((at, nr) => ({ at, n: nr + 1 })),
+    };
+  },
+  howMany: (random) => {
+    const year = anyYear(random);
+    const month = pick(random, MONTHS);
+    const five = WEEKDAYS.filter((one) => allOf(year, month, one).length === 5);
+    const weekday = five.length && random() < 0.5 ? pick(random, five) : pick(random, WEEKDAYS);
+    const all = allOf(year, month, weekday);
+    return {
+      ...base,
+      kind: 'howMany',
+      board: 'page',
+      tap: 'cards',
+      right: [numberAnswer(all.length)],
+      cards: [3, 4, 5, 6].map(numberAnswer),
+      said: { weekday },
+      month,
+      page: pageOf(random, year, month),
+      hops: all.map((date, nr) => ({ at: dateAnswer(date), n: nr + 1 })),
+    };
+  },
+  rhythm: (random, order) => {
+    const n = between(random, order.n!);
+    const times = order.times!;
+    let start = within(random, n * times);
+    let page = pageOf(random, start.year, start.month);
+    if (order.wrap) {
+      const turning = turningPage(random);
+      page = turning.page;
+      start = addDays(turning.last, -randomInt(random, 0, 6));
+    }
+    const right = Array.from({ length: times }, (_, at) =>
+      dateAnswer(addDays(start, n * (at + 1))),
+    );
+    return {
+      ...base,
+      kind: 'rhythm',
+      board: 'page',
+      tap: 'doors',
+      right,
+      all: true,
+      said: { date: start, n, times },
+      month: start.month,
+      page,
+      start,
+      hops: right.map((at, nr) => ({ at, n: nr + 1 })),
+    };
+  },
+
+  named: (random, order) => {
+    const n = between(random, order.n!);
+    const by = order.back ? -n : n;
+    const start = within(random, by);
+    const to = addDays(start, by);
+    const [told, right] = [weekdayOf(start), weekdayOf(to)];
+    const slips = [shiftWeekday(right, 1), shiftWeekday(right, -1), told, shiftWeekday(right, 2)];
+    const weeks = Math.floor(n / 7) * 7;
+    const row = addDays(start, weeks);
+    return {
+      ...base,
+      kind: 'named',
+      board: 'page',
+      tap: 'cards',
+      right: [weekdayAnswer(right)],
+      cards: inOrder(cardsOf(random, weekdayAnswer(right), slips.map(weekdayAnswer))),
+      said: { date: start, weekday: told, to },
+      back: by < 0,
+      month: start.month,
+      page: { ...pageOf(random, start.year, start.month), headless: true },
+      start,
+      end: to,
+      // A row down first, then door by door.
+      hops: weeks
+        ? [
+            { at: dateAnswer(row), n: weeks },
+            ...steps(row, n - weeks).map((hop) => ({ ...hop, n: hop.n! + weeks })),
+          ]
+        : steps(start, by),
+    };
+  },
+  column: (random) => {
+    const start = anyDate(random, 1);
+    const told = weekdayOf(start);
+    const other = shiftWeekday(told, pick(random, [1, 2, 3, 4, 5, 6]));
+    return {
+      ...base,
+      kind: 'column',
+      board: 'page',
+      tap: 'doors',
+      right: allOf(start.year, start.month, other).map(dateAnswer),
+      said: { date: start, weekday: told, other },
+      month: start.month,
+      page: { ...pageOf(random, start.year, start.month), headless: true },
+      start,
+    };
+  },
+
+  lostPage: (random, order) => {
+    const year = commonYear(random);
+    const month = pick(random, MONTHS);
+    const long = (one: Month) => daysInMonth(year, one);
+    // The season and the number of doors together leave one card. A month of the same season and
+    // the same length would fit as well, so it is never among them.
+    const near = MONTHS.filter(
+      (one) => seasonOf(one) === seasonOf(month) && long(one) !== long(month),
+    );
+    const far = MONTHS.filter((one) => seasonOf(one) !== seasonOf(month));
+    const alike = far.filter((one) => long(one) === long(month));
+    const slips = [
+      ...(order.close ? shuffle(random, near) : []),
+      ...shuffle(random, alike).slice(0, 1),
+      ...shuffle(random, far),
+    ];
+    const last = { year, month, day: long(month) };
+    return {
+      ...base,
+      kind: 'lostPage',
+      board: 'page',
+      tap: 'cards',
+      right: [monthAnswer(month)],
+      cards: inOrder(cardsOf(random, monthAnswer(month), slips.map(monthAnswer))),
+      said: {},
+      month,
+      page: { ...pageOf(random, year, month), nameless: true },
+      hops: [{ at: dateAnswer(last), n: last.day }],
+    };
+  },
+  startsOn: (random) => {
+    const year = anyYear(random);
+    const month = pick(random, MONTHS);
+    const first = nextMonth({ year, month });
+    return {
+      ...base,
+      kind: 'startsOn',
+      board: 'page',
+      tap: 'heads',
+      right: [weekdayAnswer(weekdayOf(first))],
+      said: { month: first.month },
+      month: first.month,
+      page: { ...pageOf(random, year, month), tall: true },
+      hops: [addDays(first, -1), first].map((date) => ({ at: dateAnswer(date), n: null })),
+    };
+  },
+
+  secret: (random, order) => {
+    const year = anyYear(random);
+    const month = pick(random, MONTHS);
+    const days = allDays(year, month);
+    const { said, day } = secretDay(random, order.clue!, days);
+    const date = days[day - 1]!;
+    const weekday = weekdayOf(date);
+    return {
+      ...base,
+      kind: 'secret',
+      board: 'page',
+      tap: 'doors',
+      right: [dateAnswer(date)],
+      said: { ...said, weekday, clue: order.clue! },
+      month,
+      page: pageOf(random, year, month),
+      hops: allOf(year, month, weekday)
+        .filter((one) => one.day <= day)
+        .map((one) => ({ at: dateAnswer(one), n: null })),
+    };
+  },
 };
+
+/** A date in numbers and the same in words. Day and month may be mixed up in the wrong ones. */
+function digits(random: Random, order: Order): Draft {
+  const year = commonYear(random);
+  const day = between(random, order.n!);
+  const month = pick(
+    random,
+    MONTHS.filter((one) => one !== day && one > 1 && one < 12),
+  );
+  const right: CalendarDate = { year, month, day };
+  const beside = random() < 0.5 ? 1 : -1;
+  const slips: CalendarDate[] = [
+    ...(day <= 12 ? [{ year, month: day as Month, day: month }] : []),
+    { year, month: shiftMonth(month, beside), day },
+    { year, month: shiftMonth(month, -beside), day },
+    { year, month, day: day > 1 ? day - 1 : day + 1 },
+  ];
+  return {
+    ...base,
+    kind: order.kind,
+    board: 'house',
+    tap: 'cards',
+    right: [dateAnswer(right)],
+    cards: cardsOf(random, dateAnswer(right), slips.map(dateAnswer)),
+    said: { date: right },
+    month,
+    hops: MONTHS.slice(0, month).map((one) => ({ at: monthAnswer(one), n: one })),
+  };
+}
+
+/** A day of the month, and what is said about it so that with its weekday it is the only one. */
+function secretDay(
+  random: Random,
+  clue: Clue,
+  days: readonly CalendarDate[],
+): { readonly said: Said; readonly day: number } {
+  switch (clue) {
+    case 'between': {
+      // At most a week to either side: the same weekday may be the day it has to be after.
+      const day = randomInt(random, 8, days.length - 7);
+      const [from, to] = [day - randomInt(random, 3, 7), day + randomInt(random, 3, 7)];
+      return { said: { date: days[from - 1]!, to: days[to - 1]! }, day };
+    }
+    case 'ends': {
+      const day = randomInt(random, 1, days.length);
+      return { said: { n: day % 10 }, day };
+    }
+    case 'twins':
+      return { said: {}, day: pick(random, [11, 22]) };
+    default: {
+      // Two of them are left after that date, one even and one odd.
+      const last = randomInt(random, days.length - 6, days.length);
+      const from = randomInt(random, last - 14, last - 8);
+      const even = clue === 'even';
+      return {
+        said: { date: days[from - 1]! },
+        day: (last % 2 === 0) === even ? last : last - 7,
+      };
+    }
+  }
+}
+
+/** Every Tuesday of a month. */
+const allOf = (year: number, month: Month, weekday: Weekday): CalendarDate[] =>
+  allDays(year, month).filter((date) => weekdayOf(date) === weekday);
 
 const inDays = (cards: readonly Answer[]): Answer[] => {
   const day = (card: Answer) => Number(card.split('-')[2]);
