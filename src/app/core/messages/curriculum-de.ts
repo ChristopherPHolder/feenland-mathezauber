@@ -422,6 +422,12 @@ export const curriculumDe: CurriculumMessages = {
   picnic16Help: 'Zwei Freunde legen ihre Stücke zusammen, wie 2⁄8 und 3⁄8.',
   picnic17: 'Liter, Stunde, Meter',
   picnic17Help: 'Brüche von Größen: ¼ Stunde sind 15 Minuten.',
+  picnic18: 'Mehr als ein Halb?',
+  picnic18Help: 'Ist ⅝ mehr oder weniger als ½? Oder gleich viel?',
+  picnic19: 'Einer nimmt etwas weg',
+  picnic19Help: 'Da liegen ⅞, ein Freund nimmt ⅜. Wie viel ist übrig?',
+  picnic20: 'Der ganze Korb',
+  picnic20Help: '⅓ der Beeren sind 4. Wie viele sind es insgesamt?',
 
   // Glaswerkstatt
   shapes: 'Formengarten',

@@ -71,7 +71,9 @@ import {
   roundStars,
   SHARES,
   sharePoints,
+  type DealTask,
   type MeasureTask,
+  onePlate,
   type PartsTask,
   Task,
   taskFriends,
@@ -371,6 +373,10 @@ export class Picnic {
         return { kind: 'compare', food: 'pie', left: frac(1, 2), right: frac(1, 5) };
       case 'parts': {
         // Thirds never come up in these shares.
+        if (task.op === 'take') {
+          const [first, second] = [frac(2, 3), frac(1, 3)];
+          return { kind: 'parts', food: 'pie', first, second, share: frac(1, 3), take: true };
+        }
         const [first, second] = [frac(1, 3), task.op === 'join' ? frac(1, 3) : null];
         return { kind: 'parts', food: 'pie', first, second, share: frac(2, 3) };
       }
@@ -380,6 +386,8 @@ export class Picnic {
           ? { kind: 'measure', unit: 'litre', share: frac(1, 10), answer: 100, others: [10, 900] }
           : { kind: 'measure', unit: 'metre', share: frac(1, 2), answer: 50, others: [20, 100] };
       case 'deal':
+        // Two berries on a plate are never asked with thirds.
+        if (task.whole) return { kind: 'deal', total: 6, plates: 3, others: [3, 4], whole: true };
         return { kind: 'deal', total: 6, plates: task.share.d === 2 ? 3 : 2, others: [2, 4] };
     }
   });
@@ -421,10 +429,18 @@ export class Picnic {
       case 'compare':
         return this.line(task.same ? 'askCompareSame' : 'askCompare');
       case 'deal':
+        if (task.whole)
+          return this.line('askWhole', { n: task.share.n * onePlate(task) }, { f: task.share });
         return phase === 'work'
           ? this.line('askDeal', { total: task.total, n: task.share.d })
           : this.line('askDealAnswer', { total: task.total }, { f: task.share });
       case 'parts':
+        if (task.op === 'take')
+          return this.line(
+            'askTake',
+            { name: this.heroName() },
+            { f: task.first, g: task.second! },
+          );
         return task.second
           ? this.line(
               'askJoin',
@@ -456,6 +472,7 @@ export class Picnic {
       case 'compare':
         return this.line('statusCompare');
       case 'deal':
+        if (task.whole) return this.line('statusMeasure');
         return this.line(this.phase() === 'work' ? 'statusDeal' : 'statusDealAnswer');
       case 'parts':
         return this.line('statusName');
@@ -634,7 +651,10 @@ export class Picnic {
     const values = { food: this.t(foodKey(task.food)), d: task.share.d, k: task.first.n };
     if (task.covered && !this.served()) return this.t('coveredLabel');
     return task.second
-      ? this.t('drawingJoin', { ...values, m: task.second.n })
+      ? this.t(task.op === 'take' ? 'drawingTake' : 'drawingJoin', {
+          ...values,
+          m: task.second.n,
+        })
       : this.t('drawingRest', values);
   }
   protected measureLabel(task: MeasureTask) {
@@ -693,20 +713,22 @@ export class Picnic {
     const task = this.task();
     if (task.kind !== 'deal') return null;
     const dealt = this.state().dealt;
-    const later = task.share.d - task.share.n;
+    const later = laterPlates(task);
+    const filled = filledPlates(this.state());
     const guests = this.guests();
     const plateLabels = guests.map((guest, index) =>
-      index >= guests.length - (task.share.n === 1 ? 0 : later)
+      index >= guests.length - later
         ? this.t('laterBerries', { n: dealt })
-        : this.t('plateBerries', { name: this.t(guest), n: dealt }),
+        : this.t('plateBerries', { name: this.t(guest), n: index < filled ? dealt : 0 }),
     );
     const left = basketLeft(this.state());
     return {
       total: task.total,
       dealt,
+      filled,
       before: this.round().dealtBefore,
       guests,
-      later: task.share.n === 1 ? 0 : later,
+      later,
       basketLabel: left ? this.t('basketLabel', { n: left }) : this.t('basketEmpty'),
       plateLabels,
       handfuls: task.handfuls.map((handful) => ({
@@ -772,11 +794,11 @@ export class Picnic {
           sides = this.blankets().map((blanket) => blanket.friends);
         break;
       case 'deal': {
-        const later = task.share.n === 1 ? 0 : task.share.d - task.share.n;
+        const filled = filledPlates(state);
         berries = {
           basket: basketLeft(state),
-          plates: Array.from({ length: task.share.d }, () => state.dealt),
-          later,
+          plates: Array.from({ length: task.share.d }, (_, i) => (i < filled ? state.dealt : 0)),
+          later: laterPlates(task),
         };
         break;
       }
@@ -1090,7 +1112,7 @@ export class Picnic {
         return { key: task.fair ? 'rightFair' : 'rightUnfair' };
       case 'parts': {
         const whole = task.share.n === task.share.d;
-        const key = task.op === 'rest' ? 'rightRest' : whole ? 'rightJoinWhole' : 'rightJoin';
+        const key = task.op !== 'join' ? 'rightRest' : whole ? 'rightJoinWhole' : 'rightJoin';
         return { key, fractions: { f: task.share } };
       }
       case 'measure':
@@ -1299,11 +1321,25 @@ const MEASURE_KEYS = {
   metre: { ask: 'askMetre', right: 'rightMetre', drawing: 'drawingMetre' },
 } as const;
 
+/** The plates of a deal that are kept for later, the last ones. */
+const laterPlates = ({ share, whole }: DealTask) =>
+  whole || share.n === 1 ? 0 : share.d - share.n;
+/** The plates with berries on them: all, or only the known ones until the whole is found. */
+const filledPlates = ({ task, phase }: TaskState) =>
+  task.kind === 'deal' ? (task.whole && phase !== 'done' ? task.share.n : task.share.d) : 0;
+
 /** The pieces of a parts task: eaten ones gone, or each friend's in its own colour. */
-function partsPieces({ share, first, second }: PartsTask) {
+function partsPieces({ op, share, first, second }: PartsTask) {
   const sizes = equalSizes(share.d);
   const mine = sizes.map((_, i) => i < first.n);
   if (!second) return { sizes, shaded: mine.map(() => false), second: [], gone: mine };
+  if (op === 'take')
+    return {
+      sizes,
+      shaded: sizes.map((_, i) => i < share.n),
+      second: mine.map((there, i) => there && i >= share.n),
+      gone: mine.map((there) => !there),
+    };
   const theirs = sizes.map((_, i) => i >= first.n && i < first.n + second.n);
   return { sizes, shaded: mine, second: theirs, gone: [] };
 }

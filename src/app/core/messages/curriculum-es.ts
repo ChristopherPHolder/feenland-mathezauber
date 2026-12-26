@@ -421,6 +421,12 @@ export const curriculumEs: CurriculumMessages = {
   picnic16Help: 'Dos amigos juntan sus trozos, como 2⁄8 y 3⁄8.',
   picnic17: 'Un litro, una hora, un metro',
   picnic17Help: 'Fracciones de medidas: ¼ de hora son 15 minutos.',
+  picnic18: '¿Más que la mitad?',
+  picnic18Help: '¿Es ⅝ más o menos que ½? ¿O lo mismo?',
+  picnic19: 'Un amigo toma trozos',
+  picnic19Help: 'Hay ⅞ y un amigo toma ⅜. ¿Cuánto queda?',
+  picnic20: 'Toda la cesta',
+  picnic20Help: '⅓ de las bayas son 4. ¿Cuántas hay en total?',
 
   // Taller de cristal
   shapes: 'Jardín de las Formas',

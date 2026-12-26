@@ -62,7 +62,7 @@ import type { Box } from './picnic-view';
           @if (!over()) {
             <svg class="dish" viewBox="0 0 60 60" aria-hidden="true">
               <circle class="rim" cx="30" cy="30" r="28" />
-              @for (berry of plateBerries(); track $index) {
+              @for (berry of $index < filled() ? plateBerries() : []; track $index) {
                 <circle
                   class="berry"
                   [class.new]="$index >= before()"
@@ -84,6 +84,8 @@ export class PicnicDeal {
   /** Berries on each plate now, and before the last handful (for the drop-in). */
   readonly dealt = input.required<number>();
   readonly before = input(0);
+  /** How many plates have their berries already; the others are still empty. */
+  readonly filled = input(Infinity);
   readonly guests = input.required<readonly FriendKind[]>();
   readonly later = input(0);
   readonly basketLabel = input.required<string>();

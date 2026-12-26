@@ -419,6 +419,12 @@ export const curriculumEn = {
   picnic16Help: 'Two friends put their pieces together, like 2⁄8 and 3⁄8.',
   picnic17: 'A litre, an hour, a metre',
   picnic17Help: 'Fractions of measures: ¼ of an hour is 15 minutes.',
+  picnic18: 'More than a half?',
+  picnic18Help: 'Is ⅝ more or less than ½? Or just the same?',
+  picnic19: 'One friend takes some',
+  picnic19Help: '⅞ is there and a friend takes ⅜. How much is left?',
+  picnic20: 'The whole basket',
+  picnic20Help: '⅓ of the berries is 4. How many are there in all?',
 
   // Glass workshop
   shapes: 'Shape Garden',

@@ -6,7 +6,15 @@ import {
   pieceSizes,
   sameFraction,
 } from './fractions';
-import { bigger, cutTicks, MEASURES, roundFood, type MeasureTask, Task } from './picnic-levels';
+import {
+  bigger,
+  cutTicks,
+  MEASURES,
+  onePlate,
+  roundFood,
+  type MeasureTask,
+  Task,
+} from './picnic-levels';
 
 /**
  * Help after a slip. It names what to look at, never the answer: no cut positions, no counts
@@ -43,9 +51,13 @@ export type Help =
   /** The same bottom numbers (same-size pieces), or the same top numbers (as many pieces). */
   | { readonly key: 'helpSameSize' }
   | { readonly key: 'helpSameCount' }
+  /** Against a half: how many pieces would be half of them? */
+  | { readonly key: 'helpHalf' }
   /** What is left, seen or worked out. */
   | { readonly key: 'helpRest' }
   | { readonly key: 'helpRestCovered' }
+  /** What is still there when a friend has taken some. */
+  | { readonly key: 'helpTake' }
   /** Two friends' pieces together: the size stays, the number of pieces grows. */
   | { readonly key: 'helpJoinSize' }
   | { readonly key: 'helpJoinCount' }
@@ -57,7 +69,10 @@ export type Help =
   | { readonly key: 'helpMoreParts' }
   /** Sharing a group: count the berries on one plate, or on the friends' plates. */
   | { readonly key: 'helpOnePlate' }
-  | { readonly key: 'helpSomePlates' };
+  | { readonly key: 'helpSomePlates' }
+  /** The whole basket: fill the empty plates in your head, from one plate or from several. */
+  | { readonly key: 'helpWhole' }
+  | { readonly key: 'helpWholeParts' };
 
 export type Side = 'left' | 'right' | 'same';
 export type Phase = 'work' | 'answer' | 'done';
@@ -82,11 +97,12 @@ export interface Step {
 }
 
 export function startTask(task: Task): TaskState {
+  const whole = task.kind === 'deal' && !!task.whole;
   return {
     task,
     cuts: task.kind === 'cut' ? [...task.preset] : [],
-    dealt: 0,
-    phase: 'work',
+    dealt: whole ? onePlate(task) : 0,
+    phase: whole ? 'answer' : 'work',
     slips: 0,
     tried: [],
   };
@@ -209,13 +225,15 @@ export function answerCompare(state: TaskState, side: Side): Step {
   if (task.kind !== 'compare' || state.phase !== 'work') return { right: false, state };
   if (side === bigger(task)) return { right: true, state: done(state) };
   const units = task.left.n === 1 && task.right.n === 1;
-  const key: Help['key'] = units
-    ? 'helpMoreFriends'
-    : task.left.d === task.right.d
-      ? 'helpSameSize'
-      : task.left.n === task.right.n
-        ? 'helpSameCount'
-        : 'helpHowMuch';
+  const key: Help['key'] = task.half
+    ? 'helpHalf'
+    : units
+      ? 'helpMoreFriends'
+      : task.left.d === task.right.d
+        ? 'helpSameSize'
+        : task.left.n === task.right.n
+          ? 'helpSameCount'
+          : 'helpHowMuch';
   return { right: false, state: slip(state, side), help: { key } as Help };
 }
 
@@ -226,10 +244,12 @@ export function answerParts(state: TaskState, answer: Fraction): Step {
   if (sameFraction(answer, task.share)) return { right: true, state: done(state) };
   const sameSize = answer.d === task.share.d;
   const key: Help['key'] =
-    task.op === 'join'
-      ? sameSize
-        ? 'helpJoinCount'
-        : 'helpJoinSize'
+    task.op !== 'rest'
+      ? !sameSize
+        ? 'helpJoinSize'
+        : task.op === 'join'
+          ? 'helpJoinCount'
+          : 'helpTake'
       : !sameSize
         ? 'helpBottom'
         : task.covered
@@ -285,10 +305,20 @@ export function deal(state: TaskState, handful: number): TaskState {
 export function answerDeal(state: TaskState, value: number): Step {
   const task = state.task;
   if (task.kind !== 'deal' || state.phase !== 'answer') return { right: false, state };
-  if (value === fractionOfSet(task.share, task.total)) return { right: true, state: done(state) };
+  const answer = task.whole ? task.total : fractionOfSet(task.share, task.total);
+  if (value === answer) return { right: true, state: done(state) };
+  const one = task.share.n === 1;
   return {
     right: false,
     state: slip(state, String(value)),
-    help: { key: task.share.n === 1 ? 'helpOnePlate' : 'helpSomePlates' },
+    help: {
+      key: task.whole
+        ? one
+          ? 'helpWhole'
+          : 'helpWholeParts'
+        : one
+          ? 'helpOnePlate'
+          : 'helpSomePlates',
+    },
   };
 }

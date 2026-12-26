@@ -39,6 +39,14 @@ import { ANIMAL_LOOKS, AnimalKind } from './animals';
         <circle cx="30" cy="11" r="3.5" [attr.fill]="look().dark" />
       }
     }
+    @if (kind() === 'lion') {
+      <path
+        d="M20 3l4 4 5-2 2 5 6 1-1 6 4 4-4 4 1 6-6 1-2 5-5-2-4 4-4-4-5 2-2-5-6-1 1-6-4-4 4-4-1-6 6-1 2-5 5 2z"
+        [attr.fill]="look().dark"
+      />
+    } @else if (kind() === 'cow') {
+      <path d="M12 11Q8 7 10 2q4 2 6 7zM28 11q4-4 2-9-4 2-6 7z" fill="#e6d3b0" />
+    }
     @if (kind() === 'hedgehog') {
       <path
         d="M3 24 6 12 10 16 13 6 17 12 20 3 23 12 27 6 30 16 34 12 37 24z"
@@ -68,6 +76,15 @@ import { ANIMAL_LOOKS, AnimalKind } from './animals';
       <circle cx="13" cy="12" r="5" fill="#fffdf8" />
       <circle cx="20" cy="10" r="5" fill="#fffdf8" />
       <circle cx="27" cy="12" r="5" fill="#fffdf8" />
+    }
+    @if (kind() === 'cow') {
+      <path d="M24 10q9 1 9.500 10-1 7-6 7-6-1-6-8 0-6 2.500-9z" [attr.fill]="look().dark" />
+      <circle cx="25.5" cy="20" r="3.2" fill="#fff" />
+    } @else if (kind() === 'penguin') {
+      <path
+        d="M20 17q-3-5-7-3-5 3-3.500 9 2 9 10.500 11 8.500-2 10.500-11 1.500-6-3.500-9-4-2-7 3z"
+        [attr.fill]="look().light"
+      />
     }
     @if (look().snout !== 'disc') {
       <ellipse cx="20" cy="29" rx="8" ry="6" [attr.fill]="look().light" />

@@ -88,14 +88,14 @@ describe('Picnic', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens on a level card with the film, the ant choice and seventeen levels', async () => {
+  it('opens on a level card with the film, the ant choice and twenty levels', async () => {
     const fixture = await setup('picnic-1');
     const host = el(fixture);
-    expect(host.querySelectorAll('.ui-level')).toHaveLength(17);
+    expect(host.querySelectorAll('.ui-level')).toHaveLength(20);
     expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('1');
     expect(host.querySelector('app-picnic-demo')).not.toBeNull();
     expect(host.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
-    expect(host.querySelectorAll('.friend-row li')).toHaveLength(17);
+    expect(host.querySelectorAll('.friend-row li')).toHaveLength(20);
   });
 
   it('cuts a pie fairly in halves and munches', async () => {
@@ -319,6 +319,51 @@ describe('Picnic', () => {
     expect(el(fixture).querySelector('.hint')!.textContent).toContain('for later');
     click(fixture, '.number-choice', 2);
     expect(status(fixture)).toContain('three quarters of 12 is 9');
+  });
+
+  it('takes a friend’s pieces away from what is there', async () => {
+    const fixture = await setup('picnic-19');
+    start(fixture);
+    useTask(fixture, {
+      kind: 'parts',
+      op: 'take',
+      food: 'pie',
+      first: frac(7, 8),
+      second: frac(2, 8),
+      share: frac(5, 8),
+      choices: [frac(2, 8), frac(5, 8), frac(6, 8), frac(5, 7)],
+      covered: false,
+    });
+    const pieces = (kind: string) => el(fixture).querySelectorAll(`.on-food .piece.${kind}`);
+    expect(pieces('gone')).toHaveLength(1);
+    click(fixture, '.fraction-choice', 0);
+    expect(el(fixture).querySelector('.hint')!.textContent).toContain('take away');
+    click(fixture, '.fraction-choice', 1);
+    expect(status(fixture)).toContain('five eighths is left');
+  });
+
+  it('asks for the whole basket and fills the empty plates at the end', async () => {
+    const fixture = await setup('picnic-20');
+    start(fixture);
+    useTask(fixture, {
+      kind: 'deal',
+      share: frac(1, 3),
+      total: 12,
+      handfuls: [],
+      choices: [7, 8, 12, 16],
+      whole: true,
+    });
+    const berries = () =>
+      [...el(fixture).querySelectorAll('.board .plate')].map(
+        (plate) => plate.querySelectorAll('.berry').length,
+      );
+    expect(berries()).toEqual([4, 0, 0]);
+    expect(el(fixture).querySelector('#ask')!.textContent).toContain('of the berries is 4');
+    click(fixture, '.number-choice', 0);
+    expect(el(fixture).querySelector('.hint')!.textContent).toContain('Every plate');
+    click(fixture, '.number-choice', 2);
+    expect(berries()).toEqual([4, 4, 4]);
+    expect(status(fixture)).toContain('one third of 12 is 4');
   });
 
   it('has no time track without ants', async () => {

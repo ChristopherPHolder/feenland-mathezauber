@@ -426,6 +426,12 @@ export const curriculumFr: CurriculumMessages = {
   picnic16Help: 'Deux amis mettent leurs parts ensemble, comme 2⁄8 et 3⁄8.',
   picnic17: 'Un litre, une heure, un mètre',
   picnic17Help: 'Des fractions de mesures : ¼ d’heure fait 15 minutes.',
+  picnic18: 'Plus que la moitié ?',
+  picnic18Help: '⅝, est-ce plus ou moins que ½ ? Ou autant ?',
+  picnic19: 'Un ami en prend',
+  picnic19Help: 'Il y a ⅞ et un ami prend ⅜. Combien en reste-t-il ?',
+  picnic20: 'Tout le panier',
+  picnic20Help: '⅓ des baies, c’est 4. Combien y en a-t-il en tout ?',
 
   // Atelier de verre
   shapes: 'Jardin des formes',

@@ -3,13 +3,17 @@ import { pick, randomInt, shuffle, type Random } from '../../core/random';
 import type { Food } from './picnic-levels';
 
 /**
- * Shares made of several pieces: what is left of a whole, and two friends' pieces put together.
+ * Shares made of several pieces: what is left of a whole, two friends' pieces put together, and
+ * what is left when a friend takes some of the pieces that are there.
  * The pieces always have the same size, so only their number changes.
  */
 export interface PartsTask {
   readonly kind: 'parts';
-  /** `rest`: `first` is gone, how much is left? `join`: `first` and `second` together. */
-  readonly op: 'rest' | 'join';
+  /**
+   * `rest`: `first` is gone, how much is left? `join`: `first` and `second` together.
+   * `take`: `first` is there and `second` of it goes.
+   */
+  readonly op: 'rest' | 'join' | 'take';
   readonly food: Food;
   readonly first: Fraction;
   readonly second: Fraction | null;
@@ -99,6 +103,36 @@ export function joinTask(random: Random, food: Food, covered = false, whole = fa
       ...shuffle(random, [frac(sum + 1, d), frac(sum - 1, d)]),
       frac(Math.max(a, sum - a), d),
       frac(sum, d + 1),
+      frac(1, d),
+    ]),
+    covered,
+  };
+}
+
+/** Some of a food is there, and a friend takes a part of it: how much is still there? */
+export function takeTask(random: Random, food: Food, covered = false): PartsTask {
+  const d = pick(random, [5, 6, 8] as const);
+  const there = randomInt(random, 3, d - 1);
+  // Never half of what is there: then both parts would be the same answer.
+  const taken = pick(
+    random,
+    Array.from({ length: there - 1 }, (_, index) => index + 1).filter((n) => n * 2 !== there),
+  );
+  const share = frac(there - taken, d);
+  return {
+    kind: 'parts',
+    op: 'take',
+    food,
+    first: frac(there, d),
+    second: frac(taken, d),
+    share,
+    // The part that goes, one piece off, and the pieces that were there counted as the whole.
+    choices: choices(random, share, [
+      frac(taken, d),
+      frac(there - taken, there),
+      ...shuffle(random, [frac(share.n + 1, d), frac(share.n - 1, d)]),
+      frac(there, d),
+      frac(share.n, d + 1),
       frac(1, d),
     ]),
     covered,
