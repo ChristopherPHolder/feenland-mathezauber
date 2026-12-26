@@ -34,7 +34,11 @@
   </g>
 
   <!-- The soup pot in the corner: it fills one share per line and glows on a streak. -->
-  <g class="cauldron" [class.bubbling]="frame().bubbling" [class.away]="frame().mode === 'pour'">
+  <g
+    class="cauldron"
+    [class.bubbling]="frame().bubbling"
+    [class.away]="frame().mode === 'pour' || frame().mode === 'jug'"
+  >
     <ellipse cx="54" cy="290" rx="44" ry="10" fill="#0003" />
     <path d="M14 254h80q2 34-40 36q-42-2-40-36z" fill="#3b3b46" />
     <ellipse cx="54" cy="254" rx="40" ry="9" fill="#25252e" />
@@ -54,7 +58,7 @@
     }
   </g>
 
-  @switch (frame().mode) {
+  @switch (frame().mode === 'jug' ? 'pour' : frame().mode) {
     @case ('balance') {
       <!-- The stand -->
       <path d="M170 286h60l-8-12h-44z" fill="#8a6421" />
@@ -342,42 +346,79 @@
           </g>
           <text class="jug-label" [attr.x]="jug.x" y="284">{{ jug.label }}</text>
         }
-        <rect
-          [attr.x]="potBox.x - potBox.width / 2"
-          [attr.y]="potBox.top"
-          [attr.width]="potBox.width"
-          [attr.height]="potBox.bottom - potBox.top"
-          rx="18"
-          fill="#e9f6fd88"
-          stroke="#4d7f9e"
-          stroke-width="4"
-        />
-        <rect
-          class="water"
-          [class.over]="view.over"
-          [attr.x]="potBox.x - potBox.width / 2 + 6"
-          [attr.y]="potBox.bottom - 6 - view.water"
-          [attr.width]="potBox.width - 12"
-          [attr.height]="view.water"
-          rx="12"
-          [attr.fill]="
-            view.item === 'milk' ? '#fbfaf5' : view.item === 'juice' ? '#c2357a' : '#5fb2e6'
-          "
-        />
-        <line
-          class="target"
-          [attr.x1]="potBox.x - potBox.width / 2 - 8"
-          [attr.x2]="potBox.x + potBox.width / 2 + 8"
-          [attr.y1]="view.lineY"
-          [attr.y2]="view.lineY"
-        />
-        <text
-          class="line-label"
-          [attr.x]="potBox.x + potBox.width / 2 + 12"
-          [attr.y]="view.lineY + 5"
-        >
-          {{ view.line }}
-        </text>
+        <g [attr.transform]="'translate(' + potShift() + ' 0)'">
+          <rect
+            [attr.x]="potBox.x - potBox.width / 2"
+            [attr.y]="potBox.top"
+            [attr.width]="potBox.width"
+            [attr.height]="potBox.bottom - potBox.top"
+            rx="18"
+            fill="#e9f6fd88"
+            stroke="#4d7f9e"
+            stroke-width="4"
+          />
+          <rect
+            class="water"
+            [class.over]="view.over"
+            [attr.x]="potBox.x - potBox.width / 2 + 6"
+            [attr.y]="potBox.bottom - 6 - view.water"
+            [attr.width]="potBox.width - 12"
+            [attr.height]="view.water"
+            rx="12"
+            [attr.fill]="
+              view.item === 'milk' ? '#fbfaf5' : view.item === 'juice' ? '#c2357a' : '#5fb2e6'
+            "
+          />
+          @if (view.marks; as marks) {
+            <rect
+              [attr.x]="potBox.x - 28"
+              [attr.y]="potBox.top + 4"
+              width="66"
+              [attr.height]="potBox.bottom - potBox.top - 8"
+              fill="#fff7e6"
+            />
+            @for (tick of view.ticks; track tick.value) {
+              <line
+                class="mark"
+                [class.long]="tick.labelled"
+                [attr.x1]="potBox.x - 28"
+                [attr.x2]="potBox.x - (tick.labelled ? 10 : tick.half ? 14 : 18)"
+                [attr.y1]="tick.y"
+                [attr.y2]="tick.y"
+              />
+              @if (tick.label) {
+                <text class="jug-mark" [attr.x]="potBox.x - 6" [attr.y]="tick.y + 4">
+                  {{ tick.label }}
+                </text>
+              }
+            }
+            <text class="jug-mark unit" [attr.x]="potBox.x - 6" [attr.y]="potBox.top + 25">
+              {{ marks.unit }}
+            </text>
+            <path
+              class="water-mark"
+              [attr.transform]="'translate(' + (potBox.x - 28) + ' ' + view.waterY + ')'"
+              d="M0 0l-16-6v12z"
+              fill="#d8343b"
+            />
+          }
+          @if (view.lineY !== null) {
+            <!-- On a measuring jug the line leaves the numbers free. -->
+            <path
+              class="target"
+              [class.solid]="view.marks"
+              [attr.transform]="'translate(' + potBox.x + ' ' + view.lineY + ')'"
+              [attr.d]="view.marks ? 'M-78 0h66M38 0h40' : 'M-78 0h156'"
+            />
+            <text
+              class="line-label"
+              [attr.x]="potBox.x + potBox.width / 2 + 12"
+              [attr.y]="view.lineY + 5"
+            >
+              {{ view.line }}
+            </text>
+          }
+        </g>
       }
     }
   }

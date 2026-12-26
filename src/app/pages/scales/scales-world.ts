@@ -26,7 +26,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Bramble, Face } from './scales-giant';
 import { ScalesLand } from './scales-land';
-import { DISHES, ITEM_LOOKS, PanThing, ScalesFrame, stackPan } from './scales-frame';
+import { DISHES, ITEM_LOOKS, JugMarks, PanThing, ScalesFrame, stackPan } from './scales-frame';
 import type { ItemId } from './scales-levels';
 import { dialAngle, dialMarks, swing } from './scales-math';
 import { Kit, makeItem, makeJug, makeThing } from './scales-models';
@@ -44,6 +44,7 @@ const CAULDRONS: Record<ScalesFrame['mode'], Vector3> = {
   balance: new Vector3(3.35, 0, 1.25),
   dial: new Vector3(2.75, 0, 1.2),
   pour: new Vector3(2.75, 0, 1.1),
+  jug: new Vector3(2.75, 0, 1.2),
 };
 /**
  * On a phone the dial view comes close, so the cauldron steps forward, in front of the counter's
@@ -63,6 +64,9 @@ const FACE = new Vector3(GIANT.x, 6.95, GIANT.z + 1.3);
 const POT_X = 0.2;
 const POT_HEIGHT = 2.3;
 const POT_RADIUS = 0.95;
+/** A measuring jug stands on the counter, close up, with a strip of marks this wide down its front. */
+const JUG_SIZE = 1.25;
+const STRIP = 0.95;
 /** The kitchen scale stands on a wooden counter, a bit smaller than life. */
 const COUNTER_TOP = 1.05;
 const SCALE_SIZE = 0.78;
@@ -153,6 +157,35 @@ const VIEWS: Record<
     pitch: 0.16,
     tallPitch: 0.1,
   },
+  jug: {
+    tall: [
+      at(-1.7, 0, 1.0),
+      at(CAULDRONS.jug.x + 0.3, 0.6, CAULDRONS.jug.z),
+      at(0, 4.2, 0),
+      HEAD_TOP,
+    ],
+    // Above the jug stays room for the time track.
+    close: [
+      at(-1.4, 1.0, 0.9),
+      at(1.4, 1.0, 0.9),
+      at(0, 4.9, 0.6),
+      at(CLOSE_DIAL_CAULDRON.x, 0.72, CLOSE_DIAL_CAULDRON.z + 0.55),
+    ],
+    low: [
+      at(-1.5, 1.0, 1.0),
+      at(CAULDRONS.jug.x + 0.7, 0.8, CAULDRONS.jug.z + 0.4),
+      at(0, 5.3, 0.6),
+    ],
+    wide: [
+      at(-2.1, 0, 1.0),
+      at(CAULDRONS.jug.x + 0.8, 0, CAULDRONS.jug.z),
+      at(-2.1, 4.2, 0),
+      at(CAULDRONS.jug.x + 0.8, 4.2, 0),
+      HEAD_TOP,
+    ],
+    pitch: 0.1,
+    tallPitch: 0.05,
+  },
 };
 
 interface Flier {
@@ -207,6 +240,13 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private readonly waterMaterial: MeshStandardMaterial;
   private readonly targetRing: Mesh;
   private readonly lineTag: Mesh;
+  /** The marks up a measuring jug, and the red arrow that rides on the water beside them. */
+  private readonly strip: Mesh;
+  private readonly stripCanvas = document.createElement('canvas');
+  private readonly stripTexture: CanvasTexture;
+  private readonly waterMark: Mesh;
+  /** The line on a measuring jug: it stops beside the numbers, so they stay readable. */
+  private readonly jugLine = new Group();
   private readonly jugs = new Group();
   private jugKey = '';
   private waterLevel = 0;
@@ -218,6 +258,8 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private readonly rest: [Vector3, Vector3] = [new Vector3(), new Vector3()];
   private readonly grips: [number, number] = [0, 0];
   private placeSide = 1;
+  /** The pan the last new thing landed on. */
+  private grownSide = 1;
   private addAt = -10;
 
   // The cauldron
@@ -247,7 +289,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private overAt = -10;
   private landedAt = -10;
 
-  // The feast table: twelve level plates at the back, this round's seven bowls in front
+  // The feast table: twenty level plates at the back, this round's seven bowls in front
   private readonly dishes: Group[] = [];
   private readonly bowls: Group[] = [];
   private readonly bowlFood: Mesh[] = [];
@@ -281,7 +323,11 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     this.dialTexture = new CanvasTexture(this.dialCanvas);
     this.dialTexture.colorSpace = SRGBColorSpace;
     this.buildCounter();
+    this.stripTexture = new CanvasTexture(this.stripCanvas);
+    this.stripTexture.colorSpace = SRGBColorSpace;
     ({
+      strip: this.strip,
+      waterMark: this.waterMark,
       water: this.water,
       material: this.waterMaterial,
       ring: this.targetRing,
@@ -460,11 +506,31 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     tag.scale.setScalar(0.95);
     const pot = new Group();
     pot.position.x = POT_X;
-    pot.add(water, glass, floor, lip, ring, tag);
+    const strip = new Mesh(
+      new PlaneGeometry(STRIP, POT_HEIGHT),
+      new MeshBasicMaterial({ map: this.stripTexture }),
+    );
+    strip.position.set(0.2, POT_HEIGHT / 2 + 0.06, POT_RADIUS + 0.01);
+    const waterMark = new Mesh(
+      new ConeGeometry(0.1, 0.3, 4),
+      this.kit.paint('#d8343b', { emissive: '#d8343b' }),
+    );
+    waterMark.rotation.z = -Math.PI / 2;
+    waterMark.position.set(0.2 - STRIP / 2 - 0.15, 0, POT_RADIUS + 0.02);
+    const pink = this.kit.paint('#e2467c', { emissive: '#e2467c' });
+    for (const [from, to] of [
+      [-POT_RADIUS, 0.2 - STRIP / 2 + 0.3],
+      [0.2 + STRIP / 2 - 0.06, POT_RADIUS],
+    ]) {
+      const bar = new Mesh(new BoxGeometry(to - from, 0.05, 0.03), pink);
+      bar.position.set((from + to) / 2, 0, POT_RADIUS + 0.03);
+      this.jugLine.add(bar);
+    }
+    pot.add(water, glass, floor, lip, ring, tag, strip, waterMark, this.jugLine);
     this.potRig.add(pot, this.jugs);
     this.potRig.visible = false;
     this.scene.add(this.potRig);
-    return { water, material, ring, tag };
+    return { water, material, ring, tag, strip, waterMark };
   }
 
   private buildCauldron() {
@@ -567,11 +633,11 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     }
     const china = this.kit.paint('#f7f3ea', { rough: 0.3 });
     // At the back: a plate per level, with its dish once that level is finished.
-    const plate = new CylinderGeometry(0.25, 0.21, 0.05, 20);
-    const dome = new SphereGeometry(0.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    const plate = new CylinderGeometry(0.215, 0.18, 0.05, 20);
+    const dome = new SphereGeometry(0.17, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
     for (let index = 0; index < DISHES.length; index++) {
-      const x = -2.1 + (index % 8) * 0.6;
-      const z = index < 8 ? -0.7 : -0.2;
+      const x = -2.1 + (index % 10) * 0.465;
+      const z = index < 10 ? -0.7 : -0.2;
       const dish = new Mesh(plate, china);
       dish.position.set(x, 1.26, z);
       const food = new Group();
@@ -632,8 +698,12 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       this.layoutCamera();
     }
     this.balance.visible = frame.mode === 'balance';
-    this.counter.visible = frame.mode === 'dial';
-    this.potRig.visible = frame.mode === 'pour';
+    const jug = frame.mode === 'jug';
+    this.counter.visible = frame.mode === 'dial' || jug;
+    this.kitchenScale.visible = frame.mode === 'dial';
+    this.potRig.visible = frame.mode === 'pour' || jug;
+    this.potRig.scale.setScalar(jug ? JUG_SIZE : 1);
+    this.potRig.position.set(jug ? -POT_X * JUG_SIZE : 0, jug ? COUNTER_TOP : 0, 0);
     this.fillPan(0, frame.left, newLine || first);
     this.fillPan(1, frame.right, newLine || first);
     if (frame.dial) this.paintDial(frame);
@@ -652,7 +722,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     this.fillBowls(frame, first);
     if (this.cooks.take(frame.cooks)) this.launch(frame);
     if (this.slips.take(frame.slips)) this.slipAt = this.elapsed;
-    if (this.adds.take(frame.adds)) this.placed(frame);
+    if (this.adds.take(frame.adds)) this.placed();
     if (this.pours.take(frame.pours)) this.pourStart = this.elapsed;
     if (frame.bubbling && !this.wasBubbling) this.overAt = this.elapsed;
     this.wasBubbling = frame.bubbling;
@@ -660,8 +730,8 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   }
 
   /** A weight went on: Bramble's nearer hand carries it to the child's pan. */
-  private placed(frame: ScalesFrame) {
-    this.placeSide = frame.left.some((thing) => thing.added) ? 0 : 1;
+  private placed() {
+    this.placeSide = this.grownSide;
     this.addAt = this.elapsed;
     this.kickAt = this.elapsed + LAND;
     // Weight landing on a pan pushes that side down a little before the beam is let go.
@@ -674,6 +744,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     if (key === this.panKeys[index]) return;
     const before = fresh ? 0 : this.loads[index].children.length;
     this.panKeys[index] = key;
+    if (things.length > this.loads[index].children.length) this.grownSide = index;
     const load = this.loads[index];
     load.clear();
     const placed = stackPan(things);
@@ -759,11 +830,18 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
 
   private setupPot(frame: ScalesFrame) {
     const pot = frame.pot!;
-    const key = `${frame.line}:${pot.capacity}:${pot.target}:${pot.line}:${pot.jugs.map((j) => j.label).join(',')}`;
+    const marks = pot.marks;
+    const key = `${frame.line}:${pot.capacity}:${pot.target}:${pot.line}:${pot.jugs.map((j) => j.label).join(',')}:${marks?.dial.step}/${marks?.dial.label}`;
     if (key === this.jugKey) return;
     this.jugKey = key;
-    const height = (pot.target / pot.capacity) * (POT_HEIGHT - 0.1) + 0.06;
+    const height = ((pot.target ?? 0) / pot.capacity) * (POT_HEIGHT - 0.1) + 0.06;
     this.targetRing.position.y = height;
+    this.targetRing.visible = !marks;
+    this.jugLine.position.y = height;
+    this.jugLine.visible = !!marks && pot.target !== null;
+    this.lineTag.visible = !marks;
+    this.strip.visible = this.waterMark.visible = !!marks;
+    if (marks) this.paintStrip(marks);
     this.lineTag.position.set(0, height + 0.32, POT_RADIUS + 0.05);
     this.lineTag.material = this.kit.label(pot.line, '#fff7e6', '#8c1f49', '#e2467c');
     this.waterMaterial.color.set(
@@ -789,13 +867,64 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     });
   }
 
+  /** The marks up the measuring jug, one canvas pixel row for each bit of water. */
+  private paintStrip(marks: JugMarks) {
+    const [width, height] = [420, 1016];
+    const canvas = this.stripCanvas;
+    canvas.width = width;
+    canvas.height = height;
+    const paint = () => {
+      const c = canvas.getContext('2d');
+      if (!c) return;
+      c.fillStyle = '#fff7e6';
+      c.fillRect(0, 0, width, height);
+      c.fillStyle = c.strokeStyle = '#3a2418';
+      c.lineCap = 'butt';
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      let label = 0;
+      const { max } = marks.dial;
+      for (const mark of dialMarks(marks.dial)) {
+        // The water rises over all but the top 0.1 of the jug.
+        const y = height * (1 - (mark.value / max) * (1 - 0.1 / POT_HEIGHT));
+        c.lineWidth = mark.labelled ? 11 : 7;
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(mark.labelled ? 130 : mark.half ? 100 : 72, y);
+        c.stroke();
+        if (!mark.labelled) continue;
+        const text = marks.labels[label++] ?? '';
+        c.font = '700 84px Fredoka, system-ui, sans-serif';
+        // The numbers at the ends stay on the strip.
+        c.fillText(text, 146, Math.max(40, Math.min(height - 40, y)));
+        if (mark.value === max) {
+          c.font = '700 58px Fredoka, system-ui, sans-serif';
+          c.fillStyle = '#8c1f49';
+          c.fillText(marks.unit, 146, Math.max(40, y) + 74);
+          c.fillStyle = '#3a2418';
+        }
+      }
+      this.stripTexture.needsUpdate = true;
+    };
+    // A canvas of another size needs its texture sent afresh.
+    this.stripTexture.dispose();
+    paint();
+    const key = this.jugKey;
+    void document.fonts?.ready.then(() => {
+      if (this.jugKey === key) {
+        paint();
+        this.draw();
+      }
+    });
+  }
+
   /** The cooked food flies from the scale into the cauldron with a splash. */
   private launch(frame: ScalesFrame) {
     this.cookAt = this.elapsed;
     const from = new Vector3();
     if (frame.mode === 'balance') this.loads[0].getWorldPosition(from);
     else if (frame.mode === 'dial') this.platformLoad.getWorldPosition(from);
-    else from.set(POT_X, POT_HEIGHT, 0);
+    else this.water.getWorldPosition(from).setY(this.potRig.position.y + POT_HEIGHT);
     const blob = new Mesh(
       this.kit.geometry('blob', () => new SphereGeometry(0.28, 14, 10)),
       this.kit.paint(soupOf(frame.dish)),
@@ -959,6 +1088,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       const h = Math.max(0.001, this.waterLevel * (POT_HEIGHT - 0.1));
       this.water.scale.y = h;
       this.water.position.y = 0.06 + h / 2;
+      this.waterMark.position.y = 0.06 + h;
       const age = t - this.pourStart;
       for (const jug of this.jugs.children) {
         const home = jug.userData['home'] as Vector3;
@@ -975,7 +1105,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
 
     // The cauldron moves aside for the counter and the pot.
     const spot =
-      frame.mode === 'dial' && this.closeView('dial')
+      (frame.mode === 'dial' || frame.mode === 'jug') && this.closeView(frame.mode)
         ? CLOSE_DIAL_CAULDRON
         : frame.mode === 'balance' && this.cauldronInFront
           ? TALL_CAULDRON
@@ -1062,7 +1192,8 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     if (addAge < PLACE_SECONDS + 0.4) this.pans[place].getWorldPosition(this.gaze);
     else if (t - this.cookAt < FLIGHT + 1.4 || sniff || flapping)
       this.gaze.copy(this.cauldron.position);
-    else if (frame.mode === 'dial') this.gaze.set(0, COUNTER_TOP + DIAL_Y * SCALE_SIZE, 1);
+    else if (frame.mode === 'dial' || frame.mode === 'jug')
+      this.gaze.set(0, COUNTER_TOP + DIAL_Y * SCALE_SIZE, 1);
     else if (frame.mode === 'pour') this.gaze.set(POT_X, POT_HEIGHT, 1);
     else this.gaze.set(BALANCE_X, PIVOT_Y - 0.6, 1);
     const jump = !calm && t - this.slipAt < 0.5 ? Math.sin(((t - this.slipAt) / 0.5) * Math.PI) : 0;
@@ -1152,6 +1283,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     this.kit.dispose();
     this.land.dispose();
     this.dialTexture.dispose();
+    this.stripTexture.dispose();
   }
 }
 

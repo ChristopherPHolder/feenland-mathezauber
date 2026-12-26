@@ -35,6 +35,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
 import { ScalesItem } from './scales-art';
+import { ScalesFacts, ScalesPans, ScalesSorter } from './scales-choices';
 import { ScalesDemo, DemoKind } from './scales-demo';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
 import { GUIDE_KEY, GUIDED_LINES, IDLE_GUIDE } from './scales-guide';
@@ -58,27 +59,35 @@ import {
   Task,
   TOTAL_STAGES,
   createRound,
+  jugAnswer,
+  orderAnswer,
 } from './scales-levels';
 import {
   addWeight,
   answerCompare,
   canPour,
+  chooseThing,
   checkPour,
   emptyPot,
   eraseDigit,
+  layWeight,
   LineState,
   lineTilt,
   Pick,
+  pieces,
   pour,
   poured,
   removeWeight,
   startLine,
   submitEntry,
+  togglePan,
+  typed,
   typeDigit,
   usedFewest,
   weigh,
+  weighedEnough,
 } from './scales-line';
-import { formatAmount, formatNumber, sum, unitSymbol, Unit } from './scales-math';
+import { Dial, formatAmount, formatNumber, sum, unitSymbol, Unit } from './scales-math';
 import { scalesText, ScalesMessageKey } from './scales-messages';
 import { ScalesScene } from './scales-scene';
 import { ScalesScores } from './scales-scores';
@@ -151,7 +160,14 @@ const DEMO_KINDS: readonly DemoKind[] = [
   'balance',
   'balance',
   'missing',
+  'order',
+  'parts',
+  'trade',
+  'jug',
+  'either',
 ];
+/** Pumpkins and honey jars share a pan with up to twelve others, so they are drawn smaller. */
+const TRADE_SIZE = 0.53;
 const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
 
 @Component({
@@ -170,6 +186,9 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
     ScalesScene,
     ScalesDemo,
     ScalesItem,
+    ScalesFacts,
+    ScalesPans,
+    ScalesSorter,
     PaceChooser,
     PlayBar,
     TimeTrack,
@@ -270,7 +289,7 @@ export class Scales {
   protected readonly demoKind = computed<DemoKind>(() => DEMO_KINDS[this.stage().stage - 1]);
   protected readonly demoDeka = computed(() => {
     const stage = this.stage().stage;
-    return stage < 13 ? null : stage === 14 ? 'fill' : 'lay';
+    return stage < 13 || stage > 15 ? null : stage === 14 ? 'fill' : 'lay';
   });
   /** Which controls hop to say "tap one of these": always while learning, else after a wait. */
   protected readonly nextTap = computed(() => {
@@ -282,7 +301,9 @@ export class Scales {
       case 'compare':
         return 'pick';
       case 'balance':
-        return line.placed.length ? 'weigh' : 'weights';
+        return pieces(line) ? 'weigh' : 'weights';
+      case 'order':
+        return weighedEnough(line) ? 'pick' : 'weights';
       case 'pour':
         return 'jugs';
       default:
@@ -299,10 +320,38 @@ export class Scales {
   protected readonly maxPieces = MAX_PIECES;
 
   protected amount(value: number, unit: Unit = this.unit()) {
+    // Honey jars have a name, not a number: every one of them is just one more.
+    const trade = this.trade();
+    if (trade && unit === 'thing') return this.t(trade.at(-1)!.as);
     return formatAmount(value, unit, this.i.locale(), (n) =>
       this.t(value === 1 ? 'blocksOne' : 'blocksMany', { n }),
     );
   }
+
+  /** Without weights: what each big thing weighs in smaller ones. */
+  protected readonly trade = computed(() => {
+    const task = this.task();
+    return task.kind === 'balance' ? (task.trade ?? null) : null;
+  });
+  protected readonly smallThing = computed(() => this.trade()?.at(-1)?.as ?? null);
+  /** The things to sort by weight, or the weights that may lie on either pan. */
+  protected readonly orderTask = computed(() => {
+    const task = this.task();
+    return task.kind === 'order' ? task : null;
+  });
+  protected readonly eitherTask = computed(() => {
+    const task = this.task();
+    return task.kind === 'balance' && task.either ? task : null;
+  });
+  /** On this line the weights are written as parts of a kilogram: ¼, ½ and 1 kg. */
+  private readonly weightUnit = computed<Unit>(() => {
+    const task = this.task();
+    return task.kind === 'balance' && task.parts === 'weights' ? 'part' : task.unit;
+  });
+  private foodUnit(task: Task): Unit {
+    return task.kind === 'balance' && task.parts === 'food' ? 'part' : task.unit;
+  }
+  protected readonly hasPieces = computed(() => pieces(this.line()) > 0);
 
   /** What the child adds to the pan, biggest first. */
   protected readonly sizes = computed(() => {
@@ -319,7 +368,9 @@ export class Scales {
     const task = this.task();
     switch (task.kind) {
       case 'balance':
-        return task.equation ? null : { item: task.item, amount: this.amount(task.need) };
+        return task.equation || task.trade
+          ? null
+          : { item: task.item, amount: this.amount(task.need, this.foodUnit(task)) };
       case 'dial':
         return { item: task.item, amount: '?' };
       case 'pour':
@@ -378,7 +429,19 @@ export class Scales {
             )
           : this.t(task.ask === 'heavier' ? 'askHeavier' : 'askLighter');
       case 'balance':
-        return this.t(task.equation ? 'askEquation' : 'askBalance');
+        return this.t(
+          task.equation
+            ? 'askEquation'
+            : task.trade
+              ? 'askTrade'
+              : task.either
+                ? 'askEither'
+                : 'askBalance',
+        );
+      case 'order':
+        return this.t(task.ask === 'heaviest' ? 'askHeaviest' : 'askLightest');
+      case 'jug':
+        return this.t(task.target === null ? 'askJug' : 'askJugMore');
       case 'missing':
         return this.t('askMissing');
       case 'dial':
@@ -409,7 +472,8 @@ export class Scales {
     const cooked = round.index + (line.done ? 1 : 0);
     return {
       line: round.index,
-      mode: task.kind === 'dial' ? 'dial' : task.kind === 'pour' ? 'pour' : 'balance',
+      mode:
+        task.kind === 'dial' || task.kind === 'pour' || task.kind === 'jug' ? task.kind : 'balance',
       left: this.pan('left'),
       right: this.pan('right'),
       tilt: lineTilt(line),
@@ -419,9 +483,7 @@ export class Scales {
           ? {
               dial: task.dial,
               value: task.amount,
-              labels: Array.from({ length: task.dial.max / task.dial.label + 1 }, (_, index) =>
-                formatNumber(index * task.dial.label, this.i.locale()),
-              ),
+              labels: this.dialLabels(task.dial),
               unit: unitSymbol(task.unit),
               item: task.item,
             }
@@ -435,9 +497,26 @@ export class Scales {
               line: this.amount(task.target),
               item: task.item,
               jugs: task.jugs.map((jug) => ({ amount: jug, label: this.amount(jug) })),
+              marks: null,
               lastJug: line.placed.at(-1) ?? 0,
             }
-          : null,
+          : task.kind === 'jug'
+            ? {
+                capacity: task.dial.max,
+                target: task.target,
+                // Once the line is cooked the jug is filled up to it.
+                filled: line.done ? (task.target ?? task.amount) : task.amount,
+                line: '',
+                item: task.item,
+                jugs: [],
+                marks: {
+                  dial: task.dial,
+                  labels: this.dialLabels(task.dial),
+                  unit: unitSymbol(task.unit),
+                },
+                lastJug: 0,
+              }
+            : null,
       soup: cooked / round.tasks.length,
       soupColor: DISHES[this.stage().stage - 1].color,
       timer: line.done ? null : timer,
@@ -460,11 +539,23 @@ export class Scales {
     import('./scales-world').then((m) => m.ScalesWorld),
   );
 
+  private dialLabels(dial: Dial) {
+    return Array.from({ length: dial.max / dial.label + 1 }, (_, index) =>
+      formatNumber(index * dial.label, this.i.locale()),
+    );
+  }
+
   /** What lies on one pan, worded for the world and the flat picture. */
   private pan(side: 'left' | 'right'): PanThing[] {
     const line = this.line();
     const task = line.task;
-    if (task.kind === 'dial' || task.kind === 'pour') return [];
+    if (task.kind === 'dial' || task.kind === 'pour' || task.kind === 'jug') return [];
+    if (task.kind === 'order') {
+      const at = line.pans[side === 'left' ? 0 : 1];
+      return at === null
+        ? []
+        : [{ kind: 'item', item: task.things[at].item, size: 1, label: '', added: true }];
+    }
     const loads: readonly Load[] = side === 'left' ? [task.left].flat() : [task.right].flat();
     const biggest = Math.max(
       1,
@@ -477,12 +568,20 @@ export class Scales {
       kind: 'weight',
       item: null,
       size: Math.sqrt(amount / biggest),
-      label: this.amount(amount, task.unit),
+      label: this.amount(amount, this.weightUnit()),
+      added,
+    });
+    const small = (item: ItemId, added: boolean): PanThing => ({
+      kind: 'item',
+      item,
+      size: TRADE_SIZE,
+      label: '',
       added,
     });
     const things = loads.map((load): PanThing => {
       switch (load.kind) {
         case 'item': {
+          if (task.kind === 'balance' && task.trade) return small(load.item, false);
           const labelled =
             (task.kind === 'compare' && task.labelled) ||
             (task.kind === 'balance' && !task.equation);
@@ -490,7 +589,7 @@ export class Scales {
             kind: 'item',
             item: load.item,
             size: 1,
-            label: labelled ? this.amount(load.amount, task.unit) : '',
+            label: labelled ? this.amount(load.amount, this.foodUnit(task)) : '',
             added: false,
           };
         }
@@ -510,8 +609,14 @@ export class Scales {
           };
       }
     });
-    if (task.kind === 'balance' && task.side === side)
-      things.push(...line.placed.map((amount) => weight(amount, true)));
+    if (task.kind === 'balance') {
+      const added = task.side === side ? line.placed : line.across;
+      things.push(
+        ...added.map((amount) =>
+          task.trade ? small(task.trade.at(-1)!.as, true) : weight(amount, true),
+        ),
+      );
+    }
     return things;
   }
 
@@ -529,6 +634,18 @@ export class Scales {
         n: (task.amount - from) / dial.step,
         from: this.amount(from, task.unit),
       });
+    }
+    if (task.kind === 'jug') {
+      const { max, label, step } = task.dial;
+      const from = Math.floor(task.amount / label) * label;
+      const read = this.t('jugSr', {
+        max: this.amount(max, task.unit),
+        label: this.amount(label, task.unit),
+        n: (task.amount - from) / step,
+        from: this.amount(from, task.unit),
+      });
+      if (task.target === null) return read;
+      return `${read} ${this.t('jugLineSr', { n: (task.target - task.amount) / step })}`;
     }
     if (task.kind === 'pour') {
       const filled = poured(line);
@@ -599,6 +716,8 @@ export class Scales {
         return task.left.amount > task.right.amount ? task.left.item : task.right.item;
       case 'missing':
         return 'salt';
+      case 'order':
+        return task.things[orderAnswer(task)].item;
       default:
         return task.item;
     }
@@ -608,7 +727,15 @@ export class Scales {
     switch (task.kind) {
       case 'compare':
         return this.t(this.taskItem(task));
+      case 'order':
+        return this.t(this.taskItem(task));
+      case 'jug':
+        return `${this.t(task.item)} · ${this.amount(jugAnswer(task), task.unit)}`;
       case 'balance':
+        if (task.trade)
+          return `${this.t(task.item)} = ${task.need} × ${this.t(task.trade.at(-1)!.as)}`;
+        if (task.parts)
+          return `${this.t(task.item)} · ${this.amount(task.need, this.foodUnit(task))}`;
         return task.equation
           ? `${this.t('salt')} · ${this.amount(task.need)}`
           : `${this.t(task.item)} · ${this.amount(task.need)}`;
@@ -737,6 +864,37 @@ export class Scales {
     this.focus('.weight-button');
   }
 
+  /** Lays one of the few weights on a pan, moves it over or takes it off. */
+  protected lay(size: number, side: Side) {
+    const round = this.round();
+    const line = layWeight(round.line, size, side);
+    if (line === round.line) return;
+    this.weightMoved(line, pieces(line) >= pieces(round.line), size / this.sizes()[0]);
+  }
+
+  /** Puts one of the things to sort on a pan, or takes it off. */
+  protected putOnPan(index: number) {
+    const round = this.round();
+    const line = togglePan(round.line, index);
+    if (line === round.line) return;
+    this.weightMoved(line, line.pans.includes(index), 0.6);
+    // The beam swings as soon as both pans are full.
+    if (line.weighings.length > round.line.weighings.length) this.sounds.play('creak');
+  }
+
+  private weightMoved(line: LineState, landed: boolean, size: number) {
+    const { counters } = this.round();
+    if (landed) this.sounds.play('clunk', size, this.scene()?.ready() ? WEIGHT_LANDS : 0);
+    else this.sounds.play('lift');
+    this.patch({ line, counters: { ...counters, adds: counters.adds + (landed ? 1 : 0) } });
+  }
+
+  protected choose(index: number) {
+    const line = chooseThing(this.line(), index);
+    if (line === this.line()) return;
+    this.settle(line);
+  }
+
   protected weighIt() {
     const line = weigh(this.line());
     if (line === this.line()) return;
@@ -837,7 +995,15 @@ export class Scales {
     const comesBack = plan.tasks.length > round.tasks.length;
     const tags: ScalesMessageKey[] = [];
     if (firstTry && (hearty || feast)) tags.push('firstTryTag');
-    if (fewest) tags.push(line.task.kind === 'pour' ? 'fewestPour' : 'fewestBonus');
+    if (fewest) {
+      tags.push(
+        line.task.kind === 'pour'
+          ? 'fewestPour'
+          : line.task.kind === 'order'
+            ? 'fewestWeighings'
+            : 'fewestBonus',
+      );
+    }
     if (inTime) tags.push('inTimeBonus');
     if (comesBack) tags.push('againTag');
     this.patch({
@@ -855,7 +1021,7 @@ export class Scales {
       counters: { ...round.counters, cooks: round.counters.cooks + 1 },
     });
     if (this.guide.add() >= GUIDED_LINES) this.learning.set(false);
-    if (line.task.kind !== 'dial' && line.task.kind !== 'pour') this.sounds.play('thud');
+    if (this.frame().mode === 'balance') this.sounds.play('thud');
     this.sounds.play('level', streak);
     // The food flies into the pot, splashes, and Bramble sniffs it.
     this.sounds.play('splash', 0, FOOD_LANDS);
@@ -916,8 +1082,7 @@ export class Scales {
       return;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('input, textarea, select')) return;
-    const kind = this.task().kind;
-    if (kind !== 'dial' && kind !== 'missing') return;
+    if (!typed(this.task())) return;
     if (/^\d$/.test(event.key)) {
       event.preventDefault();
       this.type(Number(event.key));
@@ -936,8 +1101,9 @@ export class Scales {
     const line = this.line();
     if (line.done) return this.t(line.slips === 0 ? 'statusCookedFirst' : 'statusCooked');
     if (this.round().bubbled && !line.verdict) return this.t('bubbled');
-    if (line.task.kind === 'balance' && line.held && line.placed.length)
-      return this.t('statusHeld');
+    if (line.task.kind === 'order' && !line.verdict && !line.pans.includes(null))
+      return this.t(weighedEnough(line) ? 'statusKnow' : 'statusSwap');
+    if (line.task.kind === 'balance' && line.held && pieces(line)) return this.t('statusHeld');
     if (line.task.kind === 'pour' && line.placed.length && !line.verdict)
       return this.t('statusPoured');
     if (line.entry) return this.t('statusTyped');
@@ -956,12 +1122,16 @@ export class Scales {
       case 'eachMark':
         return this.t('helpEachMark');
       case 'nearMark':
-        return this.t('helpNearMark');
+        return this.t(task.kind === 'jug' ? 'helpNearJug' : 'helpNearMark');
+      case 'wholeJug':
+        return this.t('helpWholeJug');
     }
     switch (line.verdict) {
       case 'leftDown':
       case 'rightDown': {
         const side = this.t(line.verdict === 'leftDown' ? 'helpLeftDown' : 'helpRightDown');
+        if (task.kind === 'balance' && (task.trade || task.either))
+          return `${side} ${this.t(task.trade ? 'helpTrade' : 'helpEither')}`;
         if (task.kind === 'missing' && line.guess !== null)
           return `${this.t('helpGuess', { w: this.amount(line.guess) })} ${side}`;
         return side;
@@ -973,6 +1143,8 @@ export class Scales {
       case 'under':
         return this.t('helpUnder');
       case 'wrongPick':
+        if (task.kind === 'order')
+          return this.t(task.ask === 'heaviest' ? 'helpHeaviest' : 'helpLightest');
         if (task.kind !== 'compare') return '';
         if (task.labelled) return this.t('helpLabelled');
         return this.t(
@@ -988,7 +1160,7 @@ export class Scales {
   }
 
   protected weightLabel(amount: number) {
-    return this.amount(amount);
+    return this.amount(amount, this.weightUnit());
   }
   /** On the pan's list six kinds of dekagram weights only fit without their unit. */
   protected chipLabel(amount: number) {
@@ -1006,12 +1178,16 @@ export class Scales {
     const kind = this.task().kind;
     this.focus(
       kind === 'balance'
-        ? '.weight-button'
-        : kind === 'pour'
-          ? '.jug-button'
-          : kind === 'compare'
-            ? '.pick'
-            : '.pad-key',
+        ? this.eitherTask()
+          ? '.lay'
+          : '.weight-button'
+        : kind === 'order'
+          ? '.put'
+          : kind === 'pour'
+            ? '.jug-button'
+            : kind === 'compare'
+              ? '.pick'
+              : '.pad-key',
     );
   }
 
@@ -1055,8 +1231,7 @@ export class Scales {
   }
 
   private focusAfterSlip(line: LineState) {
-    const kind = line.task.kind;
-    if (kind === 'dial' || kind === 'missing') this.focus('.pad-key');
+    if (typed(line.task)) this.focus('.pad-key');
   }
 
   private focus(selector: string) {

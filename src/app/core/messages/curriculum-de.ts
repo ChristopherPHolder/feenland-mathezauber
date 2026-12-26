@@ -532,6 +532,16 @@ export const curriculumDe: CurriculumMessages = {
   scales14Help: 'Wie viel fehlt auf 1 kg? Wie 72 dag + □ = 1 kg.',
   scales15: 'Brambles Rezept',
   scales15Help: 'Gleich schwere Kisten, doppelt so viel und was von 1 kg übrig bleibt.',
+  scales16: 'Das Schwerste von allen',
+  scales16Help: 'Wiege immer zwei Dinge, bis du das schwerste oder leichteste von allen kennst.',
+  scales17: 'Halbe und viertel Kilo',
+  scales17Help: '¾ kg im Rezept, 500 g und 250 g auf der Waage, und umgekehrt.',
+  scales18: 'Heute ohne Gewichte',
+  scales18Help: 'Ein Kürbis wiegt so viel wie 3 Honiggläser. Wie viele brauchst du für 2 Kürbisse?',
+  scales19: 'Der Messkrug',
+  scales19Help: 'Lies ab, wie viel im Krug ist und wie viel bis zum Strich fehlt.',
+  scales20: 'Gewichte auf beiden Schalen',
+  scales20Help: '2 kg nur mit einem 3-kg- und einem 1-kg-Gewicht? Eines kommt neben das Essen!',
   // Feenmarkt
   marketChapter: 'Der Feenmarkt',
   marketChapterHelp: heroLine(

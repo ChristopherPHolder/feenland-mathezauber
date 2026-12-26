@@ -71,15 +71,27 @@ export class ScalesScene {
   protected readonly pot = computed(() => {
     const view = this.frame().pot;
     if (!view) return null;
+    const marks = view.marks;
     const inner = POT.bottom - POT.top - 14;
     const height = (amount: number) => (inner * Math.min(amount, view.capacity)) / view.capacity;
     return {
       ...view,
       water: height(view.filled),
-      lineY: POT.bottom - 6 - height(view.target),
-      over: view.filled > view.target,
+      waterY: POT.bottom - 6 - height(view.filled),
+      lineY: view.target === null ? null : POT.bottom - 6 - height(view.target),
+      over: view.target !== null && view.filled > view.target,
+      ticks: marks
+        ? dialMarks(marks.dial).map((mark) => ({
+            ...mark,
+            y: POT.bottom - 6 - height(mark.value),
+            label: mark.labelled ? marks.labels[mark.value / marks.dial.label] : '',
+          }))
+        : [],
     };
   });
+
+  /** A measuring jug has no pouring jugs beside it, so it stands in the middle. */
+  protected readonly potShift = computed(() => (this.frame().mode === 'jug' ? -78 : 0));
 
   /** Jugs stand in a row to the left of the pot, biggest first. */
   protected readonly jugs = computed(() => {

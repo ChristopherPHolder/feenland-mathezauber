@@ -529,6 +529,16 @@ export const curriculumEn = {
   scales14Help: 'How much is missing to 1 kg? Like 72 dag + □ = 1 kg.',
   scales15: 'Bramble’s recipe',
   scales15Help: 'Equal boxes, twice as much and what is left of 1 kg.',
+  scales16: 'The heaviest of all',
+  scales16Help: 'Weigh two things at a time until you know the heaviest or lightest of all.',
+  scales17: 'Half and quarter kilos',
+  scales17Help: '¾ kg on the recipe, 500 g and 250 g on the scale, and the other way round.',
+  scales18: 'No weights today',
+  scales18Help: 'One pumpkin weighs as much as 3 honey jars. How many level 2 pumpkins?',
+  scales19: 'The measuring jug',
+  scales19Help: 'Read how much is in the jug, and how much is missing up to the line.',
+  scales20: 'Weights on both pans',
+  scales20Help: '2 kg with only a 3 kg and a 1 kg weight? One goes next to the food!',
   // Fairy market
   marketChapter: 'The Fairy Market',
   marketChapterHelp: heroLine(

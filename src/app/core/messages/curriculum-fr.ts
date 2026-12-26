@@ -541,6 +541,17 @@ export const curriculumFr: CurriculumMessages = {
   scales14Help: 'Combien manque-t-il pour 1 kg ? Comme 72 dag + □ = 1 kg.',
   scales15: 'La recette de Bramble',
   scales15Help: 'Des boîtes pareilles, deux fois plus et ce qui reste de 1 kg.',
+  scales16: 'Le plus lourd de tous',
+  scales16Help: 'Pèse deux choses à la fois jusqu’à trouver la plus lourde ou la plus légère.',
+  scales17: 'Demi-kilos et quarts de kilo',
+  scales17Help: '¾ kg sur la recette, 500 g et 250 g sur la balance, et l’inverse.',
+  scales18: 'Aujourd’hui sans poids',
+  scales18Help: 'Une citrouille pèse autant que 3 pots de miel. Combien en faut-il pour 2 ?',
+  scales19: 'Le pichet gradué',
+  scales19Help: 'Lis combien il y a dans le pichet et ce qui manque jusqu’au trait.',
+  scales20: 'Des poids sur les deux plateaux',
+  scales20Help:
+    '2 kg avec seulement un poids de 3 kg et un de 1 kg ? L’un va à côté de la nourriture !',
   // Marché des fées
   marketChapter: 'Le marché des fées',
   marketChapterHelp: heroLine(

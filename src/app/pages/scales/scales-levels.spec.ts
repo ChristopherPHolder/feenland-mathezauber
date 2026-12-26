@@ -5,8 +5,11 @@ import {
   cookPoints,
   createRound,
   fewestFor,
+  jugAnswer,
   LINES,
   MAX_PIECES,
+  onOnePan,
+  orderAnswer,
   POINTS,
   ROUND_LENGTH,
   roundStars,
@@ -19,7 +22,7 @@ import {
   taskKey,
   type Task,
 } from './scales-levels';
-import { fewestWeights, sum } from './scales-math';
+import { eitherPan, fewestWeights, sum } from './scales-math';
 
 /** A seeded random, so every failure can be replayed. */
 function seeded(seed: number) {
@@ -36,12 +39,12 @@ const rounds = (stage: number, count = 150) =>
   );
 
 describe('scales levels', () => {
-  it('has fifteen levels with stable ids in seven topics', () => {
-    expect(scalesLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 15 }, (_, index) => `scales-${index + 1}`),
-    );
+  it('has twenty levels with stable ids in seven topics', () => {
+    expect(scalesLevels.map((level) => Number(level.id.split('-')[1]))).toEqual([
+      1, 16, 2, 3, 4, 5, 6, 17, 7, 8, 18, 9, 10, 11, 19, 20, 12, 13, 14, 15,
+    ]);
     expect(new Set(scalesStages.map((stage) => stage.group)).size).toBe(7);
-    expect(scalesStage('scales-16')).toBeUndefined();
+    expect(scalesStage('scales-21')).toBeUndefined();
     expect(scalesStage('bakery-1')).toBeUndefined();
   });
 
@@ -125,6 +128,110 @@ describe('balancing', () => {
     for (const task of ofKind(rounds(7).flat(), 'balance')) {
       expect(task.equation).toBe(true);
       expect(task.left.length && task.right.length).toBeTruthy();
+    }
+  });
+});
+
+describe('parts of a kilogram', () => {
+  it('write the recipe in quarters, and on two lines the weights', () => {
+    for (const round of rounds(17, 60)) {
+      const tasks = ofKind(round, 'balance');
+      expect(tasks.map((task) => task.parts)).toEqual([
+        'food',
+        'food',
+        'food',
+        'food',
+        'weights',
+        'weights',
+        'food',
+      ]);
+      // Always a part: never whole kilograms.
+      for (const task of tasks) expect([250, 500, 750]).toContain(task.need % 1000);
+      expect(tasks[LINES].need).toBeGreaterThan(3000);
+    }
+  });
+});
+
+describe('weighing without weights', () => {
+  it('follows from the pictures, with room for every jar', () => {
+    for (const round of rounds(18)) {
+      const tasks = ofKind(round, 'balance');
+      tasks.forEach((task, index) => {
+        const facts = task.trade!;
+        expect(facts).toHaveLength(index < 4 ? 1 : 2);
+        const small = facts.at(-1)!.as;
+        // What each thing weighs in small ones, worked out from the pictures alone.
+        const worth = new Map([[small, 1]]);
+        for (const fact of [...facts].reverse())
+          worth.set(fact.item, fact.count * worth.get(fact.as)!);
+        expect(
+          sum(task.left.map((load) => (load.kind === 'item' ? worth.get(load.item)! : NaN))),
+        ).toBe(task.need);
+        expect(task.need).toBeLessThanOrEqual(MAX_PIECES);
+        // One picture alone never is the answer.
+        expect(facts.map((fact) => fact.count)).not.toContain(task.need);
+      });
+      // From the third line on some jars stand there already.
+      for (const index of [2, 3])
+        expect(tasks[index].left.some((load) => load.kind === 'item' && load.amount === 1)).toBe(
+          true,
+        );
+    }
+  });
+});
+
+describe('few weights on both pans', () => {
+  it('need one beside the food, and never more than there are', () => {
+    for (const round of rounds(20)) {
+      ofKind(round, 'balance').forEach((task, index) => {
+        expect(onOnePan(task.need, task.sizes)).toBe(false);
+        const way = eitherPan(task.need, task.sizes)!;
+        expect(sum(way.mine) - sum(way.across)).toBe(task.need);
+        expect(way.across.length).toBeGreaterThan(0);
+        expect(fewestFor(task)).toBe([2, 2, 2, 2, 3, 3, 4][index]);
+        expect(new Set(task.sizes).size).toBe(task.sizes.length);
+      });
+    }
+  });
+});
+
+describe('the heaviest of all', () => {
+  it('is one of three things, then of four, and the feast hides a light pillow', () => {
+    for (const round of rounds(16)) {
+      const tasks = ofKind(round, 'order');
+      expect(tasks.map((task) => task.things.length)).toEqual([3, 3, 3, 4, 4, 4, 4]);
+      for (const task of tasks) {
+        const best = task.things[orderAnswer(task)].amount;
+        const others = task.things.filter((_, at) => at !== orderAnswer(task));
+        for (const other of others)
+          expect(task.ask === 'heaviest' ? best > other.amount : best < other.amount).toBe(true);
+      }
+      expect(tasks[LINES].things[orderAnswer(tasks[LINES])].item).toBe('pillow');
+    }
+  });
+});
+
+describe('the measuring jug', () => {
+  it('stands between two numbers, and the line is always above the water', () => {
+    for (const round of rounds(19)) {
+      const tasks = ofKind(round, 'jug');
+      expect(tasks.map((task) => task.target !== null)).toEqual([
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+      ]);
+      for (const task of tasks) {
+        expect(task.amount % task.dial.label).not.toBe(0);
+        if (task.target === null) expect(jugAnswer(task)).toBe(task.amount);
+        else {
+          expect(task.target).toBeLessThanOrEqual(task.dial.max);
+          expect(task.target - task.amount).toBeGreaterThanOrEqual(2 * task.dial.step);
+        }
+      }
     }
   });
 });

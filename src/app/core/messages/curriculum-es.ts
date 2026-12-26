@@ -532,6 +532,16 @@ export const curriculumEs: CurriculumMessages = {
   scales14Help: '¿Cuánto falta para 1 kg? Como 72 dag + □ = 1 kg.',
   scales15: 'La receta de Bramble',
   scales15Help: 'Cajas iguales, el doble y lo que queda de 1 kg.',
+  scales16: 'Lo que más pesa',
+  scales16Help: 'Pesa de dos en dos hasta saber qué es lo que más o menos pesa.',
+  scales17: 'Medios y cuartos de kilo',
+  scales17Help: '¾ kg en la receta, 500 g y 250 g en la balanza, y al revés.',
+  scales18: 'Hoy sin pesas',
+  scales18Help: 'Una calabaza pesa lo mismo que 3 tarros de miel. ¿Cuántos hacen falta para 2?',
+  scales19: 'La jarra medidora',
+  scales19Help: 'Lee cuánto hay en la jarra y cuánto falta hasta la raya.',
+  scales20: 'Pesas en los dos platillos',
+  scales20Help: '¿2 kg solo con pesas de 3 kg y 1 kg? ¡Una va junto a la comida!',
   // Mercado de las hadas
   marketChapter: 'El mercado de las hadas',
   marketChapterHelp: heroLine(

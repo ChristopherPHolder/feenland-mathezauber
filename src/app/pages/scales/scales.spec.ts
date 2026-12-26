@@ -7,9 +7,9 @@ import { LocaleService } from '../../core/locale';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
 import { Scales } from './scales';
-import type { Task } from './scales-levels';
+import { jugAnswer, orderAnswer, type Task } from './scales-levels';
 import { startLine, type LineState } from './scales-line';
-import { fewestWeights } from './scales-math';
+import { eitherPan, fewestWeights } from './scales-math';
 import { scalesTranslations } from './scales-messages';
 import { ScalesScores } from './scales-scores';
 import { ScalesSounds } from './scales-sounds';
@@ -97,7 +97,46 @@ function solve(fixture: ComponentFixture<Scales>) {
       }
       break;
     }
+    case 'order': {
+      // The winner stays on the pans and meets the next one.
+      const put = (index: number) => {
+        el(fixture).querySelectorAll<HTMLButtonElement>('.put')[index].click();
+        fixture.detectChanges();
+      };
+      const better = (a: number, b: number) => {
+        const [x, y] = [current.things[a].amount, current.things[b].amount];
+        return x > y === (current.ask === 'heaviest') ? a : b;
+      };
+      let winner = 0;
+      put(0);
+      for (let next = 1; next < current.things.length; next++) {
+        put(next);
+        const loser = better(winner, next) === winner ? next : winner;
+        winner = better(winner, next);
+        if (next < current.things.length - 1) put(loser);
+      }
+      expect(winner).toBe(orderAnswer(current));
+      el(fixture).querySelectorAll<HTMLButtonElement>('.choose')[winner].click();
+      fixture.detectChanges();
+      break;
+    }
     case 'balance':
+      if (current.either) {
+        const way = eitherPan(current.need, current.sizes)!;
+        const pans = [...el(fixture).querySelectorAll('.pan')];
+        const mine = pans[current.side === 'left' ? 0 : 1];
+        const other = pans[current.side === 'left' ? 1 : 0];
+        for (const [pan, sizes] of [
+          [mine, way.mine],
+          [other, way.across],
+        ] as const)
+          for (const size of sizes) {
+            pan.querySelectorAll<HTMLButtonElement>('.lay')[current.sizes.indexOf(size)].click();
+            fixture.detectChanges();
+          }
+        click(fixture, '.weigh');
+        break;
+      }
       for (const size of fewestWeights(current.need, current.sizes)!) {
         const index = current.sizes.indexOf(size);
         el(fixture).querySelectorAll<HTMLButtonElement>('.weight-button')[index].click();
@@ -115,7 +154,12 @@ function solve(fixture: ComponentFixture<Scales>) {
       click(fixture, '.done-pour');
       break;
     default: {
-      const answer = current.kind === 'dial' ? current.amount : current.answer;
+      const answer =
+        current.kind === 'dial'
+          ? current.amount
+          : current.kind === 'jug'
+            ? jugAnswer(current)
+            : current.answer;
       for (const digit of String(answer)) click(fixture, '.pad-key', digit);
       click(fixture, '.pad-key.check');
     }
@@ -148,11 +192,79 @@ describe('The Giant’s Scales', () => {
   it('opens on the level card with the film, the feast table and the timer choice', () => {
     const fixture = setup('scales-3');
     const page = el(fixture);
-    expect(page.querySelectorAll('.ui-level')).toHaveLength(15);
-    expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(20);
+    expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('4');
     expect(page.querySelector('app-scales-demo')).not.toBeNull();
-    expect(page.querySelectorAll('.plate')).toHaveLength(15);
+    expect(page.querySelectorAll('.plate')).toHaveLength(20);
     expect(page.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
+  });
+
+  it.each([16, 17, 18, 19, 20])('cooks a whole round of level %i right first time', (level) => {
+    const fixture = setup(`scales-${level}`);
+    start(fixture);
+    for (let line = 0; line < 7; line++) {
+      solve(fixture);
+      expect(status(fixture)).toBe(en.statusCookedFirst);
+      click(fixture, '.after-cook .button');
+    }
+    expect(el(fixture).querySelectorAll('.star.earned')).toHaveLength(3);
+    expect(el(fixture).querySelector('.dish-line')!.textContent).toContain(
+      en[`dish${level}` as keyof typeof en],
+    );
+  });
+
+  it('lets two things on the pans at a time and asks only when enough were weighed', () => {
+    const fixture = setup('scales-16');
+    start(fixture);
+    useTask(fixture, {
+      kind: 'order',
+      unit: 'kg',
+      things: [
+        { kind: 'item', item: 'honey', amount: 2 },
+        { kind: 'item', item: 'rock', amount: 7 },
+        { kind: 'item', item: 'pumpkin', amount: 9 },
+      ],
+      ask: 'heaviest',
+    });
+    const put = (n: number) => {
+      el(fixture).querySelectorAll<HTMLButtonElement>('.put')[n].click();
+      fixture.detectChanges();
+    };
+    const choices = () => [...el(fixture).querySelectorAll<HTMLButtonElement>('.choose')];
+    put(0);
+    put(1);
+    expect(el(fixture).querySelectorAll<HTMLButtonElement>('.put')[2].disabled).toBe(true);
+    expect(choices().every((button) => button.disabled)).toBe(true);
+    expect(status(fixture)).toBe(en.statusSwap);
+    put(0);
+    put(2);
+    expect(status(fixture)).toBe(en.statusKnow);
+    // A wrong pick gets the rule, not the answer.
+    choices()[1].click();
+    fixture.detectChanges();
+    expect(hint(fixture)).toContain(en.helpHeaviest);
+    expect(hint(fixture)).not.toContain(en.pumpkin);
+    choices()[2].click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.statusCooked);
+  });
+
+  it('moves a weight from one pan to the other', () => {
+    const fixture = setup('scales-20');
+    start(fixture);
+    useTask(fixture, { ...pumpkin, need: 2, sizes: [3, 1], either: true });
+    const lay = (n: number) => {
+      el(fixture).querySelectorAll<HTMLButtonElement>('.lay')[n].click();
+      fixture.detectChanges();
+    };
+    const pressed = () =>
+      [...el(fixture).querySelectorAll('.lay')].map((b) => b.getAttribute('aria-pressed'));
+    lay(0);
+    expect(pressed()).toEqual(['true', 'false', 'false', 'false']);
+    lay(2);
+    expect(pressed()).toEqual(['false', 'false', 'true', 'false']);
+    lay(2);
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false']);
   });
 
   it('balances a pumpkin with weights and cooks it, with the fewest-weights bonus', () => {
