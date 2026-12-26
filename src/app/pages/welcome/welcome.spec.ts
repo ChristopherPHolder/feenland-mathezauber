@@ -68,7 +68,7 @@ describe('Home', () => {
     const h = await openRoute('/');
     const tile = h.routeNativeElement?.querySelector('[data-game="number-walls"]');
     expect(tile?.textContent).toContain(
-      TestBed.inject(LocaleService).t('chapterStars', { n: 4, total: 33 }),
+      TestBed.inject(LocaleService).t('chapterStars', { n: 4, total: 60 }),
     );
   });
   it("leads into today's adventure and says how far it is", async () => {

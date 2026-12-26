@@ -47,6 +47,6 @@ Il y a aussi quelque chose à découvrir. Échangez les deux briques des bords, 
 
 ## Le jeu : Murs magiques
 
-Dans notre jeu [Murs magiques](play:/adventure/number-wall), l’enfant construit le mur avec une fée, pendant qu’un troll attend sa gemme. Il y a onze niveaux, de deux briques jusqu’à 10 à un mur géant de quatre étages jusqu’à 100. Après une erreur, le jeu rappelle la règle, jamais le nombre. [Voici pourquoi](guide:why-no-answers).
+Dans notre jeu [Murs magiques](play:/adventure/number-wall), l’enfant construit le mur avec une fée, pendant qu’un troll attend sa gemme. Il y a vingt niveaux, de deux briques jusqu’à 10 à un mur de cinq étages. En chemin, il y a des briques jumelles, une brique fausse à trouver et des murs bleus qui multiplient. Après une erreur, le jeu rappelle la règle, jamais le nombre. [Voici pourquoi](guide:why-no-answers).
 
 Si ce sont les calculs comme 8 + 5 qui ralentissent, travaillez d’abord [le passage de la dizaine](guide:crossing-ten).

@@ -37,7 +37,7 @@ describe('Games hub', () => {
     // Eleven magic-wall levels link straight into the wall game.
     expect(
       page.querySelectorAll('#number-walls a[href^="/adventure/number-wall?level="]').length,
-    ).toBe(11);
+    ).toBe(20);
     expect(page.querySelector('[aria-label*="unlock" i], .locked')).toBeNull();
     expect(page.querySelector('.recommended')?.id).toBe('defend-fairy-castle');
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
@@ -90,7 +90,7 @@ describe('Games hub', () => {
       i.t('topicLevel'),
     );
     expect(tabs('compare-crocodile')).toHaveLength(6);
-    expect(tabs('number-walls')).toHaveLength(3);
+    expect(tabs('number-walls')).toHaveLength(5);
     expect(tabs('unicorn-race')).toHaveLength(5);
     for (const game of ['friends-of-ten', 'compare-crocodile', 'number-walls', 'unicorn-race']) {
       const selected = tabs(game).filter((tab) => tab.getAttribute('aria-selected') === 'true');
@@ -231,10 +231,10 @@ describe('Games hub', () => {
     expect(router.url).toBe('/adventure/practice-30-9');
     await navigate(h, '/adventure/number-wall?level=4');
     expect(router.url).toBe('/adventure/number-wall?level=4');
-    // Level 4 (two missing bricks) is seventh in the list, easiest first: its start screen opens.
+    // Level 4 (two missing bricks) is eighth in the list, easiest first: its start screen opens.
     expect(
       h.routeNativeElement?.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim(),
-    ).toBe('7');
+    ).toBe('8');
     expect(TestBed.inject(ProgressService).progress()).toEqual(emptyProgress);
     // Compiles three games on the way, which takes long on a busy machine.
   }, 30_000);

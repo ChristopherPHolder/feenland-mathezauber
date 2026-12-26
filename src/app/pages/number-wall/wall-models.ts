@@ -59,7 +59,18 @@ export function wallHalfWidth(bottomCount: number): number {
   return (bottomCount * BRICK.w + (bottomCount - 1) * BRICK.gap) / 2;
 }
 
-export type BrickLook = 'given' | 'filled' | 'golden' | 'open' | 'selected';
+export type BrickLook =
+  | 'given'
+  | 'filled'
+  | 'golden'
+  | 'open'
+  | 'selected'
+  /** A brick of a times wall, a loose brick (and one picked up), and an empty twin. */
+  | 'times'
+  | 'loose'
+  | 'lifted'
+  | 'twin'
+  | 'pickedTwin';
 
 const LOOKS: Readonly<
   Record<BrickLook, { color: string; emissive: string; opacity: number; ink: string }>
@@ -69,6 +80,11 @@ const LOOKS: Readonly<
   golden: { color: '#ffd66b', emissive: '#a06a00', opacity: 1, ink: '#3d2a00' },
   open: { color: '#fff6fa', emissive: '#6e4f5a', opacity: 0.88, ink: PINK },
   selected: { color: '#ffd3e4', emissive: '#c91860', opacity: 1, ink: PINK },
+  times: { color: '#a5c9f7', emissive: '#000000', opacity: 1, ink: INK },
+  loose: { color: '#ffb770', emissive: '#000000', opacity: 1, ink: INK },
+  lifted: { color: '#ffd3a1', emissive: '#7a3a00', opacity: 1, ink: INK },
+  twin: { color: '#f1e8ff', emissive: '#5b4a80', opacity: 0.92, ink: '#5f27a3' },
+  pickedTwin: { color: '#dcc4ff', emissive: '#7b46c4', opacity: 1, ink: '#4f1d8f' },
 };
 
 let brickGeometry: BufferGeometry | undefined;
@@ -108,6 +124,7 @@ export class Brick {
   private label?: TextLabel;
   private ink = '';
   look: BrickLook = 'given';
+  text = '';
 
   constructor(
     readonly row: number,
@@ -147,6 +164,7 @@ export class Brick {
 
   setLook(look: BrickLook, text: string) {
     const spec = LOOKS[look];
+    this.text = text;
     if (look !== this.look || !this.label) {
       this.look = look;
       this.material.color.set(spec.color);

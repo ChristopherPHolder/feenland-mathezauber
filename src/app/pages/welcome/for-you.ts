@@ -9,7 +9,7 @@ import { LocaleService } from '../../core/locale';
 import { PlayLog } from '../../core/play-log';
 import { Players } from '../../core/players/players';
 import { ProgressService } from '../../core/progress';
-import { levels as wallLevels } from '../number-wall/number-wall';
+import { levels as wallLevels } from '../number-wall/wall-cards';
 import { NumberWallStore } from '../number-wall/number-wall-store';
 import { playLabel } from './play-labels';
 

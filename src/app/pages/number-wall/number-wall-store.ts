@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Service, signal } from '@angular/core';
-import { levels, Pace, paces, Rating, WallLevel } from './number-wall';
+import { levels, Pace, paces, Rating, WallLevel } from './wall-cards';
 export interface WallSave {
   readonly version: 1;
   /** Best star rating per level, 1–3; absent until the level's first world is built. */

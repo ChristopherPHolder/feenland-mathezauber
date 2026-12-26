@@ -83,7 +83,7 @@ Each game's levels are grouped into topics (`Level.group` in the catalog, a mess
 - A link to a level (`/games#crocodile-7`) opens that level's topic first, so the card it lands on is visible.
 - Levels are listed easiest first. Level ids never change: new levels got new ids (`crocodile-8`, `practice-30-12`, wall level 5 …) and were slotted into the order, so the number on a card is its position, not its id.
 
-Magic walls keeps its own list (`levels` in `number-wall.ts`, each with a `group` in its rules); the hub turns it into cards the same way.
+Magic walls keeps its own list (`levels` and their topics in `wall-cards.ts`, apart from the rules so the start download stays small); the hub turns it into cards the same way.
 
 ## Inside a game
 
@@ -96,7 +96,7 @@ Every game shows `GameHeader` (`src/app/shared/game-header.ts`) above its menu:
 Switching levels never requires leaving the game:
 
 - **The Hungry Crocodile** has a level strip 1–20 on its intro (rows of seven on a phone); the current level is marked with `aria-current="page"`.
-- **Magic walls** lists its eleven levels on the intro and also accepts `?level=n` (`/adventure/number-wall?level=3`) so the hub can open a level directly.
+- **Magic walls** lists its twenty levels on the intro and also accepts `?level=n` (`/adventure/number-wall?level=3`) so the hub can open a level directly.
 - **The Unicorn Rainbow Race** has five race routes (`/adventure/unicorn-race-1` … `-5`); its intro lists all five as cards with the current one marked `aria-current="page"`, and the finish offers the next race directly. The Stable (the horse creator) is a phase of the race page, not a route: it opens once on a child's first visit and again from their horse in the intro line-up (the ✏️ badge); Done goes back to the intro with focus on that horse.
 - **The Treasure Lock** has nine level routes (`/adventure/treasure-lock-1` … `-9`); its intro has a level strip 1–9, numbered by position (level 8, halving back, shows as 7), with the current level marked `aria-current="page"`, and the finish offers the next level.
 - **The Firework Show** has twenty level routes (`/adventure/fireworks-1` … `-20`); its intro has a level strip 1–20 with the current level marked `aria-current="page"`, and the finish offers the next level.

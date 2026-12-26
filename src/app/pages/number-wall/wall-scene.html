@@ -20,41 +20,64 @@
       <path d="M38 1 30 13l5 6-11 8 4 8-10 4" />
     </svg>
   }
+  @if (marks()?.wish; as wish) {
+    <span class="wish" aria-hidden="true">{{ i.format(wish) }}</span>
+  }
   @for (row of rows(); track row.rowIndex) {
     <div class="row">
-      @for (col of row.cols; track col) {
-        @if (plusBefore({ row: row.rowIndex, col })) {
-          <span class="plus" aria-hidden="true">+</span>
+      @for (cell of row.cells; track cell.brick.col) {
+        @if (cell.sign; as sign) {
+          <span class="plus" [class.is-equal]="sign.equal" aria-hidden="true">{{ sign.text }}</span>
         }
-        @if (isOpen({ row: row.rowIndex, col })) {
+        @if (cell.tap) {
           <button
             type="button"
-            class="brick open"
-            [class.selected]="isSelected({ row: row.rowIndex, col })"
-            [class.wobble]="wobbling() && isSelected({ row: row.rowIndex, col })"
-            [attr.data-row]="row.rowIndex"
-            [attr.data-col]="col"
-            [attr.aria-pressed]="isSelected({ row: row.rowIndex, col })"
-            [attr.aria-label]="emptyLabel({ row: row.rowIndex, col })"
-            (click)="select.emit({ row: row.rowIndex, col })"
+            class="brick"
+            [class.open]="cell.gap"
+            [class.loose]="cell.loose"
+            [class.selected]="cell.picked"
+            [class.twin]="cell.twin"
+            [class.pair]="cell.lit"
+            [class.wobble]="cell.shaking"
+            [attr.data-row]="cell.brick.row"
+            [attr.data-col]="cell.brick.col"
+            [attr.aria-pressed]="cell.pressed"
+            [attr.aria-label]="cell.label"
+            (click)="select.emit(cell.brick)"
           >
-            <span aria-hidden="true">{{
-              isSelected({ row: row.rowIndex, col }) && entry() ? entry() : '?'
-            }}</span>
+            <span aria-hidden="true">{{ cell.text }}</span>
+            @if (cell.twin) {
+              <svg class="bow" viewBox="0 0 40 22" aria-hidden="true">
+                <path d="M20 11 4 2v18zM20 11l16-9v18z" />
+                <circle cx="20" cy="11" r="5" />
+              </svg>
+            }
           </button>
         } @else {
           <div
             class="brick"
-            [attr.data-row]="row.rowIndex"
-            [attr.data-col]="col"
-            [class.filled]="isFilled({ row: row.rowIndex, col })"
-            [class.pair]="isPair({ row: row.rowIndex, col })"
-            [class.golden]="isGolden({ row: row.rowIndex, col })"
-            [class.sparkle]="isJustFilled({ row: row.rowIndex, col })"
-            [attr.aria-label]="t('wallBrickValue', { n: value({ row: row.rowIndex, col }) })"
+            [attr.data-row]="cell.brick.row"
+            [attr.data-col]="cell.brick.col"
+            [class.filled]="cell.filled"
+            [class.pair]="cell.lit"
+            [class.golden]="cell.golden"
+            [class.sparkle]="cell.sparkle"
+            [class.twin]="cell.twin"
+            [attr.aria-label]="cell.label"
             role="img"
           >
-            <span aria-hidden="true">{{ i.format(value({ row: row.rowIndex, col })) }}</span>
+            <span aria-hidden="true">{{ cell.text }}</span>
+            @if (cell.crown) {
+              <svg class="crown" viewBox="0 0 40 22" aria-hidden="true">
+                <path d="M4 20V5l9 7 7-10 7 10 9-7v15z" />
+              </svg>
+            }
+            @if (cell.twin) {
+              <svg class="bow" viewBox="0 0 40 22" aria-hidden="true">
+                <path d="M20 11 4 2v18zM20 11l16-9v18z" />
+                <circle cx="20" cy="11" r="5" />
+              </svg>
+            }
           </div>
         }
       }

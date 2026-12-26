@@ -35,7 +35,7 @@
             <div class="trick-card">
               <h3>{{ i.t('wallTrickTitle') }}</h3>
               <p>{{ i.t(levelHelp(chosen())) }}</p>
-              <p class="trick-rule">{{ i.t('wallRule') }}</p>
+              <p class="trick-rule">{{ t(ruleKey(chosen())) }}</p>
             </div>
             <ui-pace-chooser
               class="pace"
@@ -106,7 +106,7 @@
       </section>
     }
     @case ('playing') {
-      @if (wall(); as current) {
+      @if (view(); as current) {
         <ui-play-bar
           class="hud"
           scoreKind="gems"
@@ -114,7 +114,7 @@
           [scoreLabel]="i.t('wallGems')"
           [bump]="gemPop()"
           [boosted]="combo() > 0"
-          [helpLabel]="i.t(findsStart() ? 'wallDemoOpen' : 'wallShowTrick')"
+          [helpLabel]="i.t(startFilm() ? 'wallDemoOpen' : 'wallShowTrick')"
           (help)="openStartDemo()"
         >
           <div
@@ -213,6 +213,7 @@
                 [selected]="selected()"
                 [justFilled]="justFilled()"
                 [entry]="entry()"
+                [marks]="marks()"
                 [wobbling]="wobbling()"
                 [built]="built()"
                 [wallsDone]="castleDone()"
@@ -233,7 +234,9 @@
                 [build]="frame().build"
                 [rects]="brickRects()"
                 [filled]="filled()"
+                [taps]="taps()"
                 [selected]="selected()"
+                [picked]="marks()?.picked ?? []"
                 [entry]="entry()"
                 [trollProgress]="trollProgress()"
                 (select)="select($event)"
@@ -252,25 +255,18 @@
             <p
               class="status"
               role="status"
-              [class.happy]="feedback().kind === 'correct' || built()"
+              [class.happy]="
+                feedback().kind === 'correct' || feedback().kind === 'found' || built()
+              "
               [class.alert]="feedback().kind === 'troll' || crumbled()"
               [class.hint]="hinting() || feedback().kind === 'stuck'"
               [class.nudge]="nudge()"
             >
-              @if (hinting() && hintKind() !== 'fillOther') {
-                @let below = hintKind() === 'complete' || hintKind() === 'addedInstead';
-                <span class="hint-wall" aria-hidden="true">
-                  <span class="hint-brick" [class.ask]="!below">{{ below ? '' : '?' }}</span>
-                  <span class="hint-row"
-                    ><span class="hint-brick"></span><span class="hint-plus">+</span
-                    ><span class="hint-brick" [class.ask]="below">{{
-                      below ? '?' : ''
-                    }}</span></span
-                  >
-                </span>
+              @if (drawnHint(); as drawn) {
+                <app-wall-hint [hint]="drawn" />
               } @else if (built()) {
                 <ui-icon kind="star" />
-              } @else if (feedback().kind === 'correct') {
+              } @else if (feedback().kind === 'correct' || feedback().kind === 'found') {
                 <ui-icon kind="check" />
               } @else if (feedback().kind === 'troll' || crumbled()) {
                 <app-wall-troll-face class="status-troll" />
@@ -279,13 +275,16 @@
             </p>
             <div class="dock-rule" aria-hidden="true">
               <div class="demo-wall">
-                <div class="row"><span class="brick filled">5</span></div>
                 <div class="row">
-                  <span class="brick">2</span><span class="plus">+</span
+                  <span class="brick filled">{{ current.times ? 6 : 5 }}</span>
+                </div>
+                <div class="row">
+                  <span class="brick">2</span
+                  ><span class="plus">{{ current.times ? timesSign() : '+' }}</span
                   ><span class="brick">3</span>
                 </div>
               </div>
-              <p class="rule">{{ i.t('wallRule') }}</p>
+              <p class="rule">{{ t(ruleKey(level(), current)) }}</p>
             </div>
             @if (built()) {
               <button #nextButton type="button" class="button primary next" (click)="next()">
@@ -313,14 +312,29 @@
               <button #nextButton type="button" class="button primary next" (click)="rebuild()">
                 {{ i.t('wallRebuild') }} <span aria-hidden="true">🧱</span>
               </button>
+            } @else if (wish(); as goal) {
+              <app-wall-wish class="wish" [wish]="goal.wanted" [top]="goal.top" />
             } @else {
-              <div class="pad" role="group" [attr.aria-label]="i.t('wallPad')">
+              <div
+                class="pad"
+                [class.is-resting]="taps() === 'all'"
+                role="group"
+                [attr.aria-label]="i.t('wallPad')"
+              >
                 @for (digit of ['1', '2', '3', '4', '5', '6', '7', '8', '9']; track digit) {
-                  <button type="button" class="key" (click)="type(digit)">{{ digit }}</button>
+                  <button
+                    type="button"
+                    class="key"
+                    [disabled]="taps() === 'all'"
+                    (click)="type(digit)"
+                  >
+                    {{ digit }}
+                  </button>
                 }
                 <button
                   type="button"
                   class="key erase"
+                  [disabled]="taps() === 'all'"
                   [attr.aria-label]="i.t('wallDelete')"
                   (click)="erase()"
                 >
@@ -328,7 +342,9 @@
                     <path d="M9 5h11v14H9l-6-7zM12 9l6 6m0-6-6 6" />
                   </svg>
                 </button>
-                <button type="button" class="key" (click)="type('0')">0</button>
+                <button type="button" class="key" [disabled]="taps() === 'all'" (click)="type('0')">
+                  0
+                </button>
                 <button
                   type="button"
                   class="key check"
@@ -344,7 +360,7 @@
         </div>
         @if (coaching()) {
           <ui-coach-dialog
-            [heading]="i.t(findsStart() ? 'wallDemoTitle' : 'wallTrickTitle')"
+            [heading]="i.t(startFilm() ? 'wallDemoTitle' : 'wallTrickTitle')"
             [goLabel]="i.t('wallDemoGo')"
             (done)="closeStartDemo()"
           >

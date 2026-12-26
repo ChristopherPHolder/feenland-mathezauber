@@ -21,7 +21,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | --------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Defend the Castle     | a battle of 10 questions (`STAGE_QUESTIONS`)                                                         | 10 × (8–15 s + spell) ≈ 2–3 min                                                                                               |
 | The Hungry Crocodile  | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables)                                     | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min                                                                               |
-| Magic walls           | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls                                             | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                                                                                           |
+| Magic walls           | 8 two-brick walls, 5–6 three-row walls or puzzles, 4 walls of four or five rows                      | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                                                                                           |
 | Unicorn Rainbow Race  | one heat (six per track)                                                                             | 60–90 s per heat; two or three heats in a sitting                                                                             |
 | The Treasure Lock     | 6 chests of 2–6 hops each, a second try, the big chest last                                          | 6–7 × 20–30 s ≈ 2–3.5 min                                                                                                     |
 | The Potion Cauldron   | 6 potions of 2–5 bottles, the big cauldron last                                                      | 6 × 20–40 s ≈ 2–4 min                                                                                                         |
@@ -124,15 +124,26 @@ Every level has its own hat.
 
 A snack the child needed help with, or lost to the heron, swims back two snacks later with its sides swapped (`snack-return.ts`, at most three per round, never after the big fish), so a round only ends once each comparison has been seen through on a first try or the cap is reached. While Kiki shakes her head after a wrong pick, further taps are ignored, so tapping all three answers in a row does not get through a snack.
 
-### Magic walls: 11 levels (`pages/number-wall/number-wall.ts`)
+### Magic walls: 20 levels (`pages/number-wall/number-wall.ts`)
 
-| Topic           | Levels, easiest first                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------- |
-| Two-brick walls | tiny walls to 10 · the top brick to 20 · a bottom brick missing · walls of whole tens to 100                |
-| Three rows      | build it up (only the bottom row given) · one brick missing · two missing · two missing with numbers to 100 |
-| Four rows       | a tall tower (build it up) · three gaps to 50 · the giant wall to 100                                       |
+| Topic              | Levels, easiest first                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Two-brick walls    | tiny walls to 10 · the top brick to 20 · a bottom brick missing · twin bricks (both bottom bricks hold the same number) · walls of whole tens to 100                                 |
+| Three rows         | build it up (only the bottom row given) · one brick missing · two missing · whole tens to 100 · always 100 (down from the top with tens and fives) · two missing with numbers to 100 |
+| Wall puzzles       | the wrong brick (find it, then put it right) · which place? (swap loose bricks until the wanted number is at the top)                                                                |
+| Four rows and more | a tall tower (build it up) · three gaps to 50 · the giant wall to 100 · the sky-high wall (five rows, up to four gaps)                                                               |
+| Times walls        | times walls (two rows, tables to 10) · tall times walls (three rows, up and down) · the master wall (twins, a wrong brick, swapping, times and five rows in turn)                    |
 
-Every wall is checked to have exactly one solution. Missing-brick patterns are `top`, `bottom`, `any`, `buildUp` and `mixed` (one bottom brick plus others).
+Every wall is checked to have exactly one solution. Missing-brick patterns are `top`, `bottom`, `any`, `buildUp`, `mixed` (one bottom brick plus others) and `down` (never the top). A level's `plan` changes the rules from one wall of the run to the next, so a level can grow, or mix kinds like the master wall.
+
+The kinds that came with levels 12 to 20 (issue #908) each show what is new on the wall itself, in 3D and in the flat scene, and open with a short film once per device:
+
+- **Twins** are violet, wear a bow each and have = between them. They are one answer: tapping, typing and laying go for both. In a wall of three rows the outer brick beside them is hidden too, so being twins is the only way in.
+- **The wrong brick**: every brick can be tapped. The spec tries every other single repair of thousands of walls to prove that only one brick can be wrong. The first miss says that the tapped brick is right, the next ones name three bricks that do not fit together, never which of the three it is.
+- **Which place?** has no keypad. Tapping two loose bricks swaps them and the sums above change at once; the wanted number hangs on a sign over the wall and stands in the card beside the one there now. Every order that shows it is accepted. A swap that brings the goal no nearer costs the prize for no mistakes, nothing else.
+- **Times walls** are blue, with the times sign between their bricks. Adding instead of multiplying and taking away instead of sharing are known slips with help of their own.
+
+The troll's time follows `effortOf(wall)`, which counts a wall in gaps: a wrong brick is worth three, loose bricks one each, and a wall of five rows one more than its gaps.
 
 ### Unicorn Rainbow Race: 22 tracks (`pages/unicorn-race/race-questions.ts`)
 

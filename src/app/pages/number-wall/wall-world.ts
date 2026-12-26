@@ -31,7 +31,8 @@ import {
   smooth,
 } from '../../shared/three/motion';
 import { BrickId, sameBrick } from './number-wall';
-import { BRICKS_EVENT, BrickRect, WallFrame } from './wall-frame';
+import { WallExtras } from './wall-extras';
+import { BRICKS_EVENT, BrickRect, hasBrick, WallFrame } from './wall-frame';
 import {
   Brick,
   BRICK,
@@ -40,7 +41,6 @@ import {
   Castle,
   crackTexture,
   heartGeometry,
-  PINK,
   Scenery,
 } from './wall-models';
 import { WallFx } from './wall-fx';
@@ -56,6 +56,8 @@ import {
   rippleGlow,
   rippleHop,
   settleDip,
+  SWAP,
+  swapPose,
   WOBBLE,
   WobblePose,
   wobblePose,
@@ -73,6 +75,8 @@ const SETTLE = 0.07;
 const CELEBRATE = 2.6;
 const MISS_RED = new Color('#ff4d5e');
 const PINK_GLOW = new Color('#ff3d8b');
+const VIOLET_GLOW = new Color('#8a3df5');
+const BLUE_GLOW = new Color('#1a8cff');
 const PAIR_GLOW = new Color('#ffbf1f');
 const GOLD_GLOW = new Color('#ffcf3a');
 const DANGER_SKY = new Color('#ffc7a6');
@@ -119,7 +123,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
   private readonly fx = new WallFx();
   private readonly glow = new PointLight('#ffd27a', 0, 14, 1.6);
   private readonly sky = new HemisphereLight('#e4f4ff', '#7fbf63', 0.9);
-  private readonly plus: Mesh;
+  private readonly extras = new WallExtras();
   private readonly bubble = new Group();
   private readonly heart: Mesh;
   private readonly halves: Mesh[];
@@ -131,6 +135,12 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
   private readonly misses = new EventCounter();
   private readonly bonks = new EventCounter();
   private readonly casts = new EventCounter();
+  private readonly swaps = new EventCounter();
+  private swapAt = -10;
+  /** The sums over two swapped bricks wait until both have landed. */
+  private sumsWait = false;
+  /** Bricks over the loose ones whose number has just changed, which light up. */
+  private changed: Brick[] = [];
   private build = -1;
   private buildAt = -10;
   private readonly dropAt = new Map<string, number>();
@@ -192,20 +202,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     this.fairy.renderOrder = 5;
     this.scene.add(this.fairy);
 
-    const plusLabel = new TextLabel('+', {
-      ink: PINK,
-      fill: '#ffffff',
-      border: PINK,
-      radius: 0.5,
-      width: 128,
-      height: 128,
-    });
-    this.plus = new Mesh(
-      new PlaneGeometry(0.46, 0.46),
-      new MeshBasicMaterial({ map: plusLabel.texture, transparent: true, depthWrite: false }),
-    );
-    this.plus.renderOrder = 4;
-    this.wallGroup.add(this.plus);
+    this.wallGroup.add(this.extras.group);
 
     const bubbleSkin = new Mesh(
       new SphereGeometry(1.45, 22, 14),
@@ -269,7 +266,8 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
 
     if (this.placed.take(frame.placed) && frame.justFilled) {
       const id = frame.justFilled;
-      this.dropAt.set(keyOf(id), t);
+      const twins = frame.marks?.twins ?? [];
+      for (const brick of hasBrick(twins, id) ? twins : [id]) this.dropAt.set(keyOf(brick), t);
       this.lastDrop = { row: id.row, col: id.col, at: t };
       if (!frame.built && rowDone(frame, id.row)) this.rowRipple = { row: id.row, at: t };
       const brick = this.brickAt(id);
@@ -285,23 +283,45 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
       const head = this.troll.root.position.clone().add(new Vector3(-1.1, 2.4, 0.4));
       this.trip = { start: t, to: head, cast: true };
     }
+    if (this.swaps.take(frame.swaps)) {
+      this.swapAt = t;
+      this.changed = [];
+      this.sumsWait = !this.calm;
+    }
     // The celebration starts when the last brick lands, not when it is typed.
-    if (frame.built && !this.wasBuilt) this.builtAt = t + (this.lastDrop ? DROP_LAND : 0);
+    if (frame.built && !this.wasBuilt)
+      this.builtAt = t + (this.lastDrop ? DROP_LAND : this.sumsWait ? SWAP + 0.25 : 0);
     if (frame.crumbled && !this.wasCrumbled) this.crumbleAt = t + IMPACT;
     if (frame.trollAsleep && !this.wasAsleep && this.castAt < t - 0.1) this.castAt = t;
     this.wasBuilt = frame.built;
     this.wasCrumbled = frame.crumbled;
     this.wasAsleep = frame.trollAsleep;
 
-    for (const brick of this.bricks) {
-      const { look, text } = lookOf(frame, brick);
-      brick.setLook(look, text);
-    }
-    this.placePlus(frame);
+    this.paintBricks(frame);
+    const wish = frame.marks?.wish;
+    this.extras.place(
+      this.bricks,
+      frame.marks,
+      wish === undefined ? '' : String(wish),
+      !frame.crumbled && (!frame.built || !!frame.marks?.times),
+    );
     this.castle?.pennants.forEach((pennant, index) => {
       pennant.visible = index < frame.wallsDone;
     });
     if (this.castle) this.castle.flag.visible = frame.wallsDone >= frame.total;
+  }
+
+  private paintBricks(frame: WallFrame) {
+    for (const brick of this.bricks) {
+      const { look, text } = lookOf(frame, brick);
+      // A wrong brick that was tapped falls to dust, and its gap is there to fill.
+      if (brick.look !== 'selected' && look === 'selected' && brick.text !== '?' && text === '?')
+        this.fx.dust(this.at.copy(brick.root.position).setZ(BRICK.d / 2), 14, '#d9c9a8', 1.2);
+      const sum = !!frame.marks?.wish && brick.row > 0;
+      if (sum && this.sumsWait) continue;
+      if (sum && brick.text && brick.text !== text) this.changed.push(brick);
+      brick.setLook(look, text);
+    }
   }
 
   /** A new wall: builds the castle for its size and stacks fresh bricks that pop in. */
@@ -313,6 +333,10 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     this.rowRipple = undefined;
     this.crumbleAt = -10;
     this.builtAt = -10;
+    this.swapAt = -10;
+    this.sumsWait = false;
+    this.changed = [];
+    this.extras.release();
     this.wasCrumbled = frame.crumbled;
     this.wasBuilt = frame.built;
     const bottom = frame.rows[0]?.length ?? 2;
@@ -357,21 +381,6 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
 
   private brickAt(id: BrickId): Brick | undefined {
     return this.bricks.find((brick) => brick.row === id.row && brick.col === id.col);
-  }
-
-  /** The + badge sits in the gap between the two bricks to add. */
-  private placePlus(frame: WallFrame) {
-    const pair = frame.pair;
-    const left = pair && this.brickAt(pair);
-    const right = pair && this.brickAt({ row: pair.row, col: pair.col + 1 });
-    this.plus.visible = !!left && !!right && !frame.built && !frame.crumbled;
-    if (left && right) {
-      this.plus.position
-        .copy(left.root.position)
-        .add(right.root.position)
-        .multiplyScalar(0.5)
-        .setZ(BRICK.d / 2 + 0.12);
-    }
   }
 
   protected override layout(aspect: number) {
@@ -423,7 +432,13 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     this.scenery.sunGlow.scale.setScalar(1 + this.danger * 0.35 + (calm ? 0 : Math.sin(t) * 0.04));
 
     this.wallGroup.position.x = shake(t, this.bonkAt + IMPACT, 0.6, 0.16);
+    if (this.sumsWait && t >= this.swapAt + SWAP) {
+      this.sumsWait = false;
+      this.changed = [];
+      this.paintBricks(frame);
+    }
     this.updateBricks(frame, t, calm);
+    this.extras.sway(t, calm);
     this.updateCelebration(frame, dt, t, calm);
     this.updateCracks(frame, t);
     this.updateTroll(frame, dt, t, calm);
@@ -467,7 +482,8 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
 
   private updateBricks(frame: WallFrame, t: number, calm: boolean) {
     const pulse = calm ? 0.7 : 0.5 + 0.5 * Math.sin(t * 4.2);
-    const pair = frame.pair;
+    const { picked = [], shaking = [], lit = [], taps } = frame.marks ?? {};
+    const swapped = t - this.swapAt;
     const pose = this.pose;
     const drop = this.lastDrop;
     const rowRipple = this.rowRipple;
@@ -514,8 +530,24 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
         }
       }
 
-      const isSelected = !!frame.selected && sameBrick(frame.selected, brick);
-      const missing = isSelected && miss >= 0 && miss < WOBBLE && !built;
+      const isSelected = hasBrick(picked, brick);
+      const missing = miss >= 0 && miss < WOBBLE && !built && hasBrick(shaking, brick);
+      if (brick.row === 0 && frame.swap && swapped < SWAP) {
+        // Loose bricks change places: each comes flying from where the other one lay.
+        const at = frame.swap.indexOf(brick.col);
+        const from = at < 0 ? 0 : (frame.swap[1 - at]! - brick.col) * (BRICK.w + BRICK.gap);
+        const { x, y, z } = swapPose(swapped, from, calm);
+        block.position.set(x, y, z);
+      } else if (isSelected && taps === 'bottom') {
+        // Picked up: it slides out towards us and waits for the other brick.
+        block.position.set(0, 0.16 + (calm ? 0 : 0.03 * Math.sin(t * 5)), 0.6);
+        block.rotation.x = -0.08;
+      }
+      if (this.changed.includes(brick)) {
+        const flash = rippleGlow(swapped - (calm ? 0 : SWAP), (brick.row - 1) * 0.12, 0);
+        shine = Math.max(shine, flash);
+        if (!calm) brick.face.scale.setScalar(1 + 0.25 * flash);
+      }
       if (missing) {
         // A wrong answer: the brick won't fit. It slides out, wobbles and slides back in,
         // the same way for any wrong number, so it never points at the right one.
@@ -525,8 +557,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
         block.position.z += this.wobble.z;
         block.rotation.z = this.wobble.roll;
       }
-      const inPair =
-        !!pair && pair.row === brick.row && (pair.col === brick.col || pair.col + 1 === brick.col);
+      const inPair = hasBrick(lit, brick);
 
       if (built) {
         // The finished wall lights up from the bottom row up, each brick hopping as the light
@@ -538,11 +569,19 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
         if (!calm) block.position.y += rippleHop(builtAge, delay);
         shine = Math.max(shine, 0.55 * rippleGlow(builtAge, delay, 0.1));
       } else if (isSelected) {
-        brick.glowTo(PINK_GLOW, 0.25 + 0.45 * pulse);
+        brick.glowTo(
+          brick.look === 'pickedTwin'
+            ? VIOLET_GLOW
+            : brick.look === 'lifted'
+              ? PAIR_GLOW
+              : PINK_GLOW,
+          0.25 + (brick.look === 'lifted' ? 0.15 : 0.45) * pulse,
+        );
         if (!calm) block.scale.multiplyScalar(1 + 0.035 * pulse);
       } else if (inPair) {
         const strength = frame.hinting ? 0.35 + 0.5 * pulse : 0.12 + 0.3 * pulse;
-        brick.glowTo(PAIR_GLOW, strength);
+        // Gold on blue would turn white, and the wall must stay blue.
+        brick.glowTo(brick.look === 'times' ? BLUE_GLOW : PAIR_GLOW, strength);
         if (frame.hinting && !calm) block.scale.multiplyScalar(1 + 0.05 * pulse);
       } else brick.glowTo(PAIR_GLOW, 0);
 
@@ -918,6 +957,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
   }
 
   override dispose() {
+    this.extras.dispose();
     for (const brick of this.bricks) brick.dispose();
     super.dispose();
   }
@@ -955,19 +995,22 @@ function settleWeight(brick: Brick, drop: Drop): number {
 }
 
 function lookOf(frame: WallFrame, brick: Brick): { look: BrickLook; text: string } {
-  const has = (list: readonly BrickId[]) => list.some((id) => sameBrick(id, brick));
+  const { marks } = frame;
   const value = String(frame.rows[brick.row]?.[brick.col] ?? '');
-  if (has(frame.missing) && !has(frame.filled)) {
-    const selected = !!frame.selected && sameBrick(frame.selected, brick);
+  const picked = hasBrick(marks?.picked ?? [], brick);
+  const filled = hasBrick(frame.filled, brick);
+  if (hasBrick(frame.missing, brick) && !filled) {
+    const twin = hasBrick(marks?.twins ?? [], brick);
     return {
-      look: selected ? 'selected' : 'open',
-      text: selected && frame.entry ? frame.entry : '?',
+      look: twin ? (picked ? 'pickedTwin' : 'twin') : picked ? 'selected' : 'open',
+      text: picked && frame.entry ? frame.entry : '?',
     };
   }
-  return {
-    look: has(frame.golden) ? 'golden' : has(frame.filled) ? 'filled' : 'given',
-    text: value,
-  };
+  if (hasBrick(frame.golden, brick)) return { look: 'golden', text: value };
+  if (filled) return { look: 'filled', text: value };
+  if (marks?.taps === 'bottom' && brick.row === 0)
+    return { look: picked ? 'lifted' : 'loose', text: value };
+  return { look: marks?.times ? 'times' : 'given', text: value };
 }
 
 function disposeGroup(group: Group) {
