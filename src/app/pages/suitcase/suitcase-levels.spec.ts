@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { translations } from '../../core/messages/all';
+import { buildCase } from './suitcase-room';
+import { Kit } from './suitcase-models';
+import { stickerSvg } from './suitcase-stickers';
 import {
   dragonPicks,
   fillShelf,
+  freePlaces,
   goesBack,
   isMastered,
   judgedTurns,
@@ -14,6 +18,10 @@ import {
   suitcaseLevels,
   suitcaseStage,
   suitcaseStages,
+  swapped,
+  swapPlaces,
+  thingsOut,
+  TRIPS,
   tripStars,
   turnCount,
   turnPoints,
@@ -41,7 +49,85 @@ describe('the trips', () => {
       }
     expect(suitcaseStage('suitcase-10')?.trip).toBe('rainbow');
     expect(suitcaseStage('suitcase-18')?.trip).toBe('stars');
-    expect(suitcaseStage('suitcase-19')).toBeUndefined();
+    expect(suitcaseStage('suitcase-19')?.trip).toBe('mill');
+    expect(suitcaseStage('suitcase-21')).toBeUndefined();
+  });
+
+  it('plays its twenty trips in this order, the one without an end last', () => {
+    expect(suitcaseStages.map((stage) => stage.stage)).toEqual([
+      1, 2, 3, 4, 5, 19, 6, 7, 8, 9, 10, 11, 12, 13, 20, 14, 15, 16, 17, 18,
+    ]);
+  });
+
+  it('has a place on the case and a sticker of its own for each trip', () => {
+    expect(new Set(suitcaseStages.map((stage) => stage.trip)).size).toBe(TRIPS.length);
+    // Saved stickers go by the level's number, so the trips stand in that order.
+    for (const stage of suitcaseStages) expect(TRIPS[stage.stage - 1]).toBe(stage.trip);
+    expect(new Set(TRIPS.map(stickerSvg)).size).toBe(TRIPS.length);
+    const kit = new Kit();
+    const { stickers, dispose } = buildCase(kit);
+    expect(stickers).toHaveLength(TRIPS.length);
+    stickers.forEach((one, index) => {
+      // On the lid, and off its neighbours but for the paper's corners.
+      expect(Math.abs(one.position.x) + 0.14).toBeLessThanOrEqual(0.95);
+      expect(one.position.z - 0.14).toBeGreaterThan(0);
+      expect(one.position.z + 0.14).toBeLessThan(1.12);
+      for (const other of stickers.slice(index + 1))
+        expect(
+          Math.hypot(one.position.x - other.position.x, one.position.z - other.position.z),
+        ).toBeGreaterThan(0.26);
+    });
+    dispose();
+    kit.dispose();
+  });
+
+  it('brings a few more things to the shelf every turn where everything else is packed', () => {
+    const mill = suitcaseStage('suitcase-19')!;
+    expect([3, 4, 5, 6].map((length) => thingsOut(mill, length))).toEqual([5, 7, 8, 10]);
+    expect(mill.others).toHaveLength(turnCount(mill));
+    expect(mill.shelf).toBe(thingsOut(mill, mill.to));
+    for (let seed = 1; seed < 60; seed++) {
+      const random = seeded(seed * 31);
+      let places = freePlaces(mill, [], 5, random);
+      for (const out of [5, 7, 8, 10]) {
+        places = [...places, ...freePlaces(mill, places, out - places.length, random)];
+        expect(new Set(places).size).toBe(out);
+        expect(Math.max(...places)).toBeLessThan(mill.shelf);
+        const next = newPlaces(places, random, mill.shelf);
+        expect(new Set(next).size).toBe(out);
+        next.forEach((place, index) => expect(place).not.toBe(places[index]));
+        places = next;
+      }
+    }
+    // Everywhere else the shelf is full from the start.
+    for (const stage of suitcaseStages.filter((one) => !one.others))
+      expect(thingsOut(stage, stage.from)).toBe(stage.shelf);
+  });
+
+  it('lets two things change places, further apart later on, and never just back again', () => {
+    const circus = suitcaseStage('suitcase-20')!;
+    expect(circus.swaps).toHaveLength(turnCount(circus));
+    for (let seed = 1; seed < 200; seed++) {
+      const random = seeded(seed * 101);
+      let list: string[] = [];
+      let last: string[] = [];
+      for (const [turn, length] of [3, 4, 5, 6].entries()) {
+        while (list.length < length) list.push(`thing-${list.length}`);
+        const places = swapPlaces(circus, list, last, random);
+        expect(places[1] - places[0]).toBe(circus.swaps![turn]);
+        const pair = places.map((place) => list[place]);
+        expect(pair.every((id) => last.includes(id))).toBe(false);
+        const next = swapped(list, places);
+        expect([next[places[1]], next[places[0]]]).toEqual(pair);
+        // Nobody else moves, and a swap is never the whole list turned round but in the middle.
+        next.forEach((id, place) => {
+          if (!places.includes(place)) expect(id).toBe(list[place]);
+        });
+        expect(next).not.toEqual([...list].reverse());
+        last = pair;
+        list = next;
+      }
+    }
   });
 
   it('fills every shelf with different things, enough for the longest list and one to spare', () => {

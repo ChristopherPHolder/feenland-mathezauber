@@ -1,4 +1,4 @@
-import { type Board, cubesOf, leanOf, type Piece, type Rider } from './tub-boards';
+import { type Board, comingAlong, cubesOf, drySeats, kilosIn, leanOf, type Piece, type Rider } from './tub-boards'; // prettier-ignore
 import { floats } from './tub-stuff';
 
 /** What happened last; the picture shows it once. */
@@ -17,7 +17,7 @@ export interface TubPlay {
   /** For a crossing: the things in the gaps, and those that went the other way. */
   readonly landed: readonly number[];
   readonly lost: readonly { readonly thing: number; readonly gap: number }[];
-  /** For the glass: the pieces in it, in the order they went in. */
+  /** For the glass and the boat: what is in it, in the order it went in. */
   readonly inside: readonly number[];
   /** For the raft: where every animal of the crew sits. */
   readonly seats: readonly (number | null)[];
@@ -35,8 +35,9 @@ export function startPlay(board: Board): TubPlay {
     landed: [],
     lost: [],
     inside: [],
-    seats: board.kind === 'raft' ? board.crew.map(() => null) : [],
-    hold: board.kind === 'raft' ? 0 : null,
+    seats: board.kind === 'raft' ? board.crew.map((_, n) => board.from?.[n] ?? null) : [],
+    // Where somebody has to be found first, nobody is chosen yet.
+    hold: board.kind === 'raft' && !board.from && !board.take ? 0 : null,
     misses: 0,
     last: { n: 0, what: 'none', who: 0, riders: [] },
     shown: false,
@@ -52,7 +53,7 @@ function dropThing(play: TubPlay, thing: number): TubPlay {
   const { board, landed, lost } = play;
   if (board.kind !== 'hop' || !board.things[thing]) return play;
   if (landed.includes(thing) || lost.some((one) => one.thing === thing)) return play;
-  if (floats(board.things[thing]) === (board.wants === 'float')) {
+  if (floats(board.things[thing], board.salt) === (board.wants === 'float')) {
     const now = [...landed, thing];
     return { ...play, landed: now, last: happens(play, 'fits', thing), solved: now.length === board.gaps }; // prettier-ignore
   }
@@ -64,19 +65,24 @@ function dropThing(play: TubPlay, thing: number): TubPlay {
   };
 }
 
-// ---- The glass -----------------------------------------------------------------------------------------------
+// ---- The glass, and the boat ---------------------------------------------------------------------------------
 
-/** So many cubes are under water. */
-export const levelOf = ({ board, inside }: Pick<TubPlay, 'board' | 'inside'>): number =>
-  board.kind === 'rise' ? cubesOf([...board.start, ...inside.map((n) => board.pieces[n]!)]) : 0;
+/** So many cubes are under water; or so many kilos are on the boat. */
+export function levelOf({ board, inside }: Pick<TubPlay, 'board' | 'inside'>): number {
+  if (board.kind === 'rise') return cubesOf([...board.start, ...inside.map((n) => board.pieces[n]!)]); // prettier-ignore
+  if (board.kind === 'load') return kilosIn([...board.start, ...inside.map((n) => board.cargo[n]!)]); // prettier-ignore
+  return 0;
+}
 export const isFull = ({ board, inside }: TubPlay): boolean =>
-  board.kind === 'rise' && inside.length >= board.take;
+  (board.kind === 'rise' || board.kind === 'load') && inside.length >= board.take;
 function dropPiece(play: TubPlay, piece: number): TubPlay {
   const { board, inside } = play;
-  if (board.kind !== 'rise' || !board.pieces[piece] || inside.includes(piece) || isFull(play)) return play; // prettier-ignore
+  if (board.kind !== 'rise' && board.kind !== 'load') return play;
+  const all: readonly unknown[] = board.kind === 'rise' ? board.pieces : board.cargo;
+  if (!all[piece] || inside.includes(piece) || isFull(play)) return play;
   const now = [...inside, piece];
   const level = levelOf({ board, inside: now });
-  // Too much: the ledge gets wet, and the piece comes back.
+  // Too much: the ledge or the deck gets wet, and the piece comes back.
   if (level > board.goal) return { ...play, misses: play.misses + 1, last: happens(play, 'over', piece) }; // prettier-ignore
   const solved = level === board.goal;
   const low = !solved && now.length === board.take;
@@ -102,15 +108,31 @@ const waits = (seats: TubPlay['seats']): number | null => {
   const next = seats.indexOf(null);
   return next < 0 ? null : next;
 };
+/** Nobody has to be shown a place where there is only one. */
+export const onlyPlace = (board: Board): number | null => {
+  if (board.kind !== 'raft' || !board.take) return null;
+  const free = drySeats(board).filter((seat) => !board.aboard.some((one) => one.seat === seat));
+  return free.length === 1 ? free[0]! : null;
+};
 /** Takes an animal by the paw; if it sits on the raft already, it comes back first. */
 export function choose(play: TubPlay, crew: number): TubPlay {
-  const { solved, seats } = play;
-  if (solved || seats[crew] === undefined) return play;
-  if (seats[crew] === null) return { ...play, hold: crew };
+  const { board, solved, seats } = play;
+  if (solved || board.kind !== 'raft' || seats[crew] === undefined) return play;
+  // It stays where it is until it is shown another place.
+  if (board.from) return play.hold === crew ? play : { ...play, hold: crew };
+  if (seats[crew] === null) {
+    const place = onlyPlace(board);
+    if (place !== null) return sit({ ...play, seats: seats.map(() => null), hold: crew }, place);
+    // Another one instead: whoever came last goes back.
+    const full = seats.filter((seat) => seat !== null).length >= comingAlong(board);
+    if (full) return { ...play, seats: seats.map((seat, n) => (n === play.last.who ? null : seat)), hold: crew }; // prettier-ignore
+    return { ...play, hold: crew };
+  }
   return { ...play, seats: seats.map((seat, n) => (n === crew ? null : seat)), hold: crew, last: happens(play, 'back', crew) }; // prettier-ignore
 }
 export const isFree = ({ board, seats }: TubPlay, seat: number): boolean =>
-  !ridersOf(board, seats).some((rider) => rider.seat === seat);
+  !ridersOf(board, seats).some((rider) => rider.seat === seat) &&
+  !(board.kind === 'raft' && board.wet?.includes(seat));
 export function sit(play: TubPlay, seat: number): TubPlay {
   const { board, seats, hold, solved } = play;
   if (solved || board.kind !== 'raft' || hold === null || !isFree(play, seat)) return play;
@@ -118,12 +140,13 @@ export function sit(play: TubPlay, seat: number): TubPlay {
   const lean = leanOf(ridersOf(board, now));
   // Too much on one side: everybody slides into the water and has to climb out again.
   if (Math.abs(lean) > board.limit)
-    return { ...play, seats: seats.map(() => null), hold: 0, misses: play.misses + 1, last: happens(play, 'tips', hold, now) }; // prettier-ignore
-  const all = !now.includes(null);
+    return { ...play, seats: startPlay(board).seats, hold: startPlay(board).hold, misses: play.misses + 1, last: happens(play, 'tips', hold, now) }; // prettier-ignore
+  const all = now.filter((one) => one !== null).length === comingAlong(board);
   return {
     ...play,
     seats: now,
-    hold: waits(now),
+    // Where somebody has to be chosen, the child chooses.
+    hold: all || board.take ? null : waits(now),
     solved: all && lean === 0,
     misses: play.misses + (all && lean !== 0 ? 1 : 0),
     last: happens(play, all && lean !== 0 ? 'leans' : 'sits', hold),
@@ -159,6 +182,7 @@ export const parseTubPace = (value: unknown): TubPace =>
 function usual(board: Board): number {
   if (board.kind === 'hop') return 8 + board.things.length * 2 + board.gaps * 2;
   if (board.kind === 'rise') return 12 + board.pieces.length * 2 + board.take * 5;
+  if (board.kind === 'load') return 14 + board.cargo.length * 2 + board.take * 5;
   return 14 + board.aboard.length * 4 + board.crew.length * 7;
 }
 export const roundSeconds = (pace: TubPace, board: Board): number =>

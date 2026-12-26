@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 1,120 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 1,140 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -17,66 +17,66 @@ The research on session length for young children is thin. This is what it suppo
 
 These estimates assume a seven-year-old answering steadily, animations included.
 
-| Game                  | One level is                                                                                         | Estimate                                                                                                                      |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Defend the Castle     | a battle of 10 questions (`STAGE_QUESTIONS`)                                                         | 10 × (8–15 s + spell) ≈ 2–3 min                                                                                               |
-| The Hungry Crocodile  | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables)                                     | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min                                                                               |
-| Magic walls           | 8 two-brick walls, 5–6 three-row walls or puzzles, 4 walls of four or five rows                      | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                                                                                           |
-| Unicorn Rainbow Race  | one heat (six per track)                                                                             | 60–90 s per heat; two or three heats in a sitting                                                                             |
-| The Treasure Lock     | 6 chests of 2–6 hops each, a second try, the big chest last                                          | 6–7 × 20–30 s ≈ 2–3.5 min                                                                                                     |
-| The Potion Cauldron   | 6 potions of 2–5 bottles, the big cauldron last                                                      | 6 × 20–40 s ≈ 2–4 min                                                                                                         |
-| The Firework Show     | 12 fireworks and the grand finale, then the show                                                     | 12 × 8–12 s + finale and show ≈ 2–3 min                                                                                       |
-| The Star Catcher      | 10 stars (8 on sum levels) and a 3-star finale                                                       | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min                                                                         |
-| The Mushroom Drums    | 3 verses of 6–10 drums plus a 4-drum solo, about 28 answers                                          | 28 × 2.5–4 s + demos and titles ≈ 2–3.5 min                                                                                   |
-| The Fairy Bakery      | 6 trays and the party cake (cut, two pieces, a total)                                                | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min; level 20 ≈ 5 min                                                             |
-| The Mountain Gondola  | 8–10 cabins (8 on two-digit levels), the big summit cabin last                                       | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                                                                                   |
-| The Fairy Picnic      | 6 shares and the big cake (cut, name, compare, join or deal)                                         | 7 × 15–30 s ≈ 2–3.5 min                                                                                                       |
-| The Giant’s Scales    | 6 recipe lines and the feast dish (weigh, read, pour or compare)                                     | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                                                                                  |
-| The Fairy Market      | 6–7 treats and the big buy (two questions a treat on level 5)                                        | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min                                                                            |
-| The Meadow Count      | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read                                      | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min                                                                   |
-| Dragon Duels          | one duel: 33–46 sprite energy, 2–5 a hit (15–19 sums), boss 50                                       | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min                                                                       |
-| The Clock Tower       | 8 events and the midnight bell, up to 2 missed times again                                           | 9 × 12–20 s ≈ 2–3 min; how long and visitors ≈ 3–4 min                                                                        |
-| The Glass Workshop    | 5 windows, towers or solids and a showpiece (fewer on the piece levels)                              | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model)                                                                   |
-| The Gem Mine          | 6 orders and the royal order, plus up to 2 missed orders again                                       | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min                                                                           |
-| The Hundred Garden    | 5–7 cut-outs, 7 ways, 9–10 finds, 6–7 families or 9 mixed turns, up to 2 again                       | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min                                                                              |
-| Beaver Bridge         | 6 gaps and the long last gap (measure, cut, the piece flies)                                         | 7–9 × 15–30 s ≈ 2–4.5 min                                                                                                     |
-| The Pattern Weaver    | 6 ribbons and the festival ribbon, plus up to 2 kinds again                                          | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
-| The Story Theatre     | 5 stories and the grand finale, plus up to 2 kinds again                                             | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)                                                                    |
-| The Wishing Fair      | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again                                 | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                                                                      |
-| The Dragon Post       | 5–7 letters and the express letter, plus up to 2 kinds again                                         | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
-| The Calendar House    | 6 visitors and the big feast, plus up to 2 kinds again                                               | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                                                                      |
-| Dragon Meadows        | 4–7 dragons and the big order, plus up to 2 kinds again                                              | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
-| The Riddle Express    | 4–6 riddles, the last one the big one, plus up to 2 kinds again                                      | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
-| The Lantern Lake      | up to 3 lakes (one big one on three levels), about 9 lanterns of the child's                         | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace)                                                 |
-| The Penguin Ferry     | 4–5 crowds and the special passenger's, plus up to 2 kinds again                                     | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
-| The Flying Carpets    | 4–6 carpets, the last one the special one, plus up to 2 kinds again                                  | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
-| The Deep Dive         | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again                      | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
-| Turtle Land           | one land of 3–12 tiles, then 1–6 sums; on the last four levels with a neighbour                      | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate)  |
-| Caterpillar Jam       | 3–4 leaves, each solved in 1–13 moves                                                                | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                        |
-| Washing Day           | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang                                  | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                    |
-| Who Is Still Awake?   | 2–3 searches, each 4–7 questions and up to 19 lights to put out                                      | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                    |
-| The Runaway Planets   | 2–4 skies, rows of rings or trips, each 1–8 moves                                                    | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                                |
-| The Sleepy Robots     | 2–3 robots, each 2–7 parts to turn, flip and fit                                                     | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                 |
-| The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                               | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
-| Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                             | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
-| Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                      | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
-| The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                 | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
-| The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                         | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
-| The Picky Monsters    | 4–6 monsters with 6–9 things each, 4–6 with 2–3 test bites, or 3 tables with 2–3 guests              | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
-| The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
-| The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
-| The Little Wilderness | 4–5 places: who has to live here, a change, a food chain or its gap, a lost kind, or the winter      | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
-| The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong    | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                     |
-| The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows        | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
-| The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                         | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
-| Wet Paint!            | 3–4 towns of 4–13 streets                                                                            | 3–4 × 20–90 s ≈ 2–5 min (rules checked by `paint-stages.spec.ts`, seconds are an estimate)                                    |
-| The Sunbeam Palace    | 4–6 halls with 1–6 mirrors, stones or windows                                                        | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
-| The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
-| The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
-| The Wandering Library | 4–9 books with 1–2 pushes each, or a match of 18–25 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
-| The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–14 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
-| Agent Chameleon       | 5 messages of 3–7 letters, or 4 where the key has to be found out                                    | 5 × 15–40 s or 4 × 30–70 s ≈ 1.5–4 min (rules checked by `agent-game.spec.ts`, seconds are an estimate)                       |
-| Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
+| Game                  | One level is                                                                                              | Estimate                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Defend the Castle     | a battle of 10 questions (`STAGE_QUESTIONS`)                                                              | 10 × (8–15 s + spell) ≈ 2–3 min                                                                                               |
+| The Hungry Crocodile  | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables)                                          | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min                                                                               |
+| Magic walls           | 8 two-brick walls, 5–6 three-row walls or puzzles, 4 walls of four or five rows                           | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                                                                                           |
+| Unicorn Rainbow Race  | one heat (six per track)                                                                                  | 60–90 s per heat; two or three heats in a sitting                                                                             |
+| The Treasure Lock     | 6 chests of 2–6 hops each, a second try, the big chest last                                               | 6–7 × 20–30 s ≈ 2–3.5 min                                                                                                     |
+| The Potion Cauldron   | 6 potions of 2–5 bottles, the big cauldron last                                                           | 6 × 20–40 s ≈ 2–4 min                                                                                                         |
+| The Firework Show     | 12 fireworks and the grand finale, then the show                                                          | 12 × 8–12 s + finale and show ≈ 2–3 min                                                                                       |
+| The Star Catcher      | 10 stars (8 on sum levels) and a 3-star finale                                                            | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min                                                                         |
+| The Mushroom Drums    | 3 verses of 6–10 drums plus a 4-drum solo, about 28 answers                                               | 28 × 2.5–4 s + demos and titles ≈ 2–3.5 min                                                                                   |
+| The Fairy Bakery      | 6 trays and the party cake (cut, two pieces, a total)                                                     | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min; level 20 ≈ 5 min                                                             |
+| The Mountain Gondola  | 8–10 cabins (8 on two-digit levels), the big summit cabin last                                            | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                                                                                   |
+| The Fairy Picnic      | 6 shares and the big cake (cut, name, compare, join or deal)                                              | 7 × 15–30 s ≈ 2–3.5 min                                                                                                       |
+| The Giant’s Scales    | 6 recipe lines and the feast dish (weigh, read, pour or compare)                                          | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                                                                                  |
+| The Fairy Market      | 6–7 treats and the big buy (two questions a treat on level 5)                                             | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min                                                                            |
+| The Meadow Count      | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read                                           | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min                                                                   |
+| Dragon Duels          | one duel: 33–46 sprite energy, 2–5 a hit (15–19 sums), boss 50                                            | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min                                                                       |
+| The Clock Tower       | 8 events and the midnight bell, up to 2 missed times again                                                | 9 × 12–20 s ≈ 2–3 min; how long and visitors ≈ 3–4 min                                                                        |
+| The Glass Workshop    | 5 windows, towers or solids and a showpiece (fewer on the piece levels)                                   | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model)                                                                   |
+| The Gem Mine          | 6 orders and the royal order, plus up to 2 missed orders again                                            | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min                                                                           |
+| The Hundred Garden    | 5–7 cut-outs, 7 ways, 9–10 finds, 6–7 families or 9 mixed turns, up to 2 again                            | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min                                                                              |
+| Beaver Bridge         | 6 gaps and the long last gap (measure, cut, the piece flies)                                              | 7–9 × 15–30 s ≈ 2–4.5 min                                                                                                     |
+| The Pattern Weaver    | 6 ribbons and the festival ribbon, plus up to 2 kinds again                                               | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
+| The Story Theatre     | 5 stories and the grand finale, plus up to 2 kinds again                                                  | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)                                                                    |
+| The Wishing Fair      | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again                                      | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                                                                      |
+| The Dragon Post       | 5–7 letters and the express letter, plus up to 2 kinds again                                              | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
+| The Calendar House    | 6 visitors and the big feast, plus up to 2 kinds again                                                    | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                                                                      |
+| Dragon Meadows        | 4–7 dragons and the big order, plus up to 2 kinds again                                                   | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
+| The Riddle Express    | 4–6 riddles, the last one the big one, plus up to 2 kinds again                                           | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
+| The Lantern Lake      | up to 3 lakes (one big one on three levels), about 9 lanterns of the child's                              | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace)                                                 |
+| The Penguin Ferry     | 4–5 crowds and the special passenger's, plus up to 2 kinds again                                          | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
+| The Flying Carpets    | 4–6 carpets, the last one the special one, plus up to 2 kinds again                                       | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
+| The Deep Dive         | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again                           | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
+| Turtle Land           | one land of 3–12 tiles, then 1–6 sums; on the last four levels with a neighbour                           | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate)  |
+| Caterpillar Jam       | 3–4 leaves, each solved in 1–13 moves                                                                     | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                        |
+| Washing Day           | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang                                       | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                    |
+| Who Is Still Awake?   | 2–3 searches, each 4–7 questions and up to 19 lights to put out                                           | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                    |
+| The Runaway Planets   | 2–4 skies, rows of rings or trips, each 1–8 moves                                                         | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                                |
+| The Sleepy Robots     | 2–3 robots, each 2–7 parts to turn, flip and fit                                                          | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                 |
+| The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                                    | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
+| Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                                  | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
+| Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                           | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
+| The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                      | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
+| The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                              | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
+| The Picky Monsters    | 4–6 monsters with 6–9 things each, 4–6 with 2–3 test bites, or 3 tables with 2–3 guests                   | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
+| The Pop-up Book       | 4–5 pages of 1–4 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                    | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
+| The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, 2–3 plaster casts, or 3–5 places on a way | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
+| The Little Wilderness | 4–5 places: who has to live here, a change, a food chain or its gap, a lost kind, or the winter           | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
+| The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong         | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                     |
+| The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows             | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
+| The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                              | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
+| Wet Paint!            | 3–4 towns of 4–13 streets                                                                                 | 3–4 × 20–90 s ≈ 2–5 min (rules checked by `paint-stages.spec.ts`, seconds are an estimate)                                    |
+| The Sunbeam Palace    | 4–6 halls with 1–6 mirrors, stones or windows                                                             | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
+| The Music Box         | 4–6 machines with 2–9 cogs                                                                                | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
+| The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                               | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
+| The Wandering Library | 4–9 books with 1–2 pushes each, or a match of 18–25 turns                                                 | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
+| The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–14 days                                                     | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
+| Agent Chameleon       | 5 messages of 3–7 letters, or 4 where the key has to be found out                                         | 5 × 15–40 s or 4 × 30–70 s ≈ 1.5–4 min (rules checked by `agent-game.spec.ts`, seconds are an estimate)                       |
+| Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                      | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
@@ -878,15 +878,30 @@ A game about the world, on a globe instead of a flat map (issue #834). The order
 
 The optional night takes only its bonus with it. Every level ends with a photo for the child's travel album.
 
-### The Pop-up Book: 14 levels (`pages/popup/popup-stages.ts`)
+### The Pop-up Book: 20 levels (`pages/popup/popup-stages.ts`)
 
-| Topic                   | Levels, easiest first                                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Write the word          | a short word from exactly its letters · 3 letters too many · letters that are easily mixed up (B, D, P) · long words |
-| Words that cross        | 2 words · 3 words · 3 words, and one picture is an ink blot · 4 words with letters too many                          |
-| Find the mistake        | one wrong letter in each of 3 words · in each of 4 words that cross                                                  |
-| Everything in its place | 4 words are there, where do they go? · 5 words                                                                       |
-| Read and write          | a sentence to read instead of a picture · one page of everything                                                     |
+| Level | Topic                   | What is new                                                                             |
+| ----- | ----------------------- | --------------------------------------------------------------------------------------- |
+| 1     | Write the word          | A short word from exactly its letters                                                   |
+| 2     | Write the word          | Three letters too many                                                                  |
+| 3     | Everything in its place | Read and match: three or four words of the same length, and their pictures (`popup-15`) |
+| 4     | Write the word          | Only the vowels are gone (`popup-16`)                                                   |
+| 5     | Words that cross        | Two words                                                                               |
+| 6     | Words that cross        | Three words                                                                             |
+| 7     | Write the word          | Letters that are easily mixed up (B, D, P)                                              |
+| 8     | Find the mistake        | Shaken words: all letters are there, and two at a time change places (`popup-17`)       |
+| 9     | Find the mistake        | One wrong letter in each of three words                                                 |
+| 10    | Words that cross        | Three words, and one picture is an ink blot                                             |
+| 11    | Read and write          | Three words are hidden among other letters, across and down (`popup-19`)                |
+| 12    | Everything in its place | Four words are there: where do they go?                                                 |
+| 13    | Write the word          | Words in parts: a square for every syllable (`popup-18`)                                |
+| 14    | Write the word          | Long words                                                                              |
+| 15    | Words that cross        | Four words with letters too many                                                        |
+| 16    | Read and write          | A little rhyme without its last word (`popup-20`)                                       |
+| 17    | Read and write          | A sentence to read instead of a picture                                                 |
+| 18    | Everything in its place | Five words                                                                              |
+| 19    | Find the mistake        | One wrong letter in each of four words that cross                                       |
+| 20    | Read and write          | One page of nearly everything                                                           |
 
 The first game about letters (issue #852), after picture crosswords, games with one shared pool of letters and Kriss-Kross puzzles. The words, pictures, riddles and levels are our own. Practising spelling on purpose helps more than spelling by the way, and it helps reading too: that is the result of a [review of 53 studies](https://link.springer.com/article/10.1007/s11145-014-9517-0) by Graham and Santangelo (2014). Those studies were about lessons with a teacher; that a game does the same is our hope and not a finding.
 
@@ -895,19 +910,36 @@ The first game about letters (issue #852), after picture crosswords, games with 
 - **Wrong letters look or sound like the right ones.** The letters too many and the misprints come from a table for each language (`popup-words.ts`), because what is easily mixed up is not the same in German and in Spanish. A misprint never makes another word of the game, and it is never where two words cross.
 - **Words are capital letters, as in every crossword.** So there is no ß, and French and Spanish have no accents in the squares (Ñ stays). When a word is right, it is shown as it is written, with its accents and small letters.
 - **No answer is given away.** The first miss says that something is wrong, the second takes the wrong letters out. The lamp shows letters without their order, which costs the star of that word.
-- **There is only one way to fit the words in.** `popup-game.spec.ts` checks it, and that counting the squares alone is not enough.
+- **There is only one way to fit the words in.** `popup-game.spec.ts` checks it, and that counting the squares alone is not enough. Where the pictures are there to match, all words are equally long, so only reading helps.
+- **Every language has its own syllables and rhymes.** `popup-parts.ts` splits words the way children clap them and schools write them, `popup-verses.ts` has little verses whose last word is a thing of the book. A verse never contains its own answer.
+- **Hidden words are hidden fairly.** Every word can be read once and no other thing of the book is there, its first letter is on the page more than once, and nothing rude comes about by chance (`popup-hide.ts`, checked over many seeds).
 
 The optional bookworm crawls along the upper edge of the book and leaves one bite after the other behind it. When the time is up it is there and eats the bookmark. That costs the bonus and not the star. Every level puts a landscape with a tongue twister into the child's book.
 
-### The X-ray Clinic: 14 levels (`pages/xray/xray-stages.ts`)
+### The X-ray Clinic: 20 levels (`pages/xray/xray-stages.ts`)
 
-| Topic                 | Levels, easiest first                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Swallowed!            | one or two things that nobody should swallow · the same beside food that may stay                                     |
-| Bones                 | six bones to find by name · the bone with a crack · arms, legs and pelvis · bones of animals · what is this bone for? |
-| Who is it?            | three animals that look very different · four that look alike, without their outline                                  |
-| Inside the body       | brain, heart, lungs, stomach, liver and gut · what does each of them do? · a day with everything                      |
-| Ways through the body | the way of the food · food or breath, whose way is it?                                                                |
+| Level | Id        | Topic                 | What is new                                                                    |
+| ----- | --------- | --------------------- | ------------------------------------------------------------------------------ |
+| 1     | `xray-1`  | Swallowed!            | One or two things that nobody should swallow                                   |
+| 2     | `xray-2`  | Swallowed!            | Beside them food, which may stay                                               |
+| 3     | `xray-15` | Swallowed!            | Only the shadow of the thing: which of three, then four alike, has that shape? |
+| 4     | `xray-3`  | Bones                 | Six bones to find by name                                                      |
+| 5     | `xray-4`  | Bones                 | One bone has a crack                                                           |
+| 6     | `xray-16` | Bones                 | Two or three plaster casts: under which one has the bone healed?               |
+| 7     | `xray-5`  | Who is it?            | Three animals that look very different                                         |
+| 8     | `xray-6`  | Inside the body       | Brain, heart, lungs, stomach, liver and gut                                    |
+| 9     | `xray-7`  | Bones                 | Arms, legs and pelvis                                                          |
+| 10    | `xray-17` | Bones                 | A bone is missing: which card fits, first with its outline and then without    |
+| 11    | `xray-8`  | Ways through the body | The way of the food                                                            |
+| 12    | `xray-9`  | Inside the body       | What does each organ do?                                                       |
+| 13    | `xray-10` | Who is it?            | Four that look alike, without their outline                                    |
+| 14    | `xray-18` | Bones                 | The child’s own left and right, from the front and from behind                 |
+| 15    | `xray-11` | Ways through the body | Food or breath, whose way is it?                                               |
+| 16    | `xray-12` | Bones                 | Bones of animals                                                               |
+| 17    | `xray-19` | Bones                 | Your arm, its wing: bones of the child are shown, the same ones are looked for |
+| 18    | `xray-13` | Bones                 | What is this bone for?                                                         |
+| 19    | `xray-20` | Inside the body       | Without the light: tap from outside where something is                         |
+| 20    | `xray-14` | Inside the body       | A day with everything                                                          |
 
 The first game about the body (issue #860), after doctor kits and see-through body books. The pictures, patients and levels are our own. The body is a fixed topic of the first school years (there is [Austrian teaching material on the way of the food](https://www.oesz.at/fileadmin/external_import/oeszatdb42/chawid/028b_dieVerdauung_FokusDaz_Grundschule_Oesz.pdf)), and when children draw what they think is inside them, they know some organs far better than others ([Reiss and Tunnicliffe, 2001](https://discovery-pp.ucl.ac.uk/id/eprint/1490583/1/Reiss2001Students383.pdf)). So the easy levels have the brain and the heart, and gullet, windpipe and gut come later.
 
@@ -915,6 +947,9 @@ The first game about the body (issue #860), after doctor kits and see-through bo
 - **A wrong tap teaches a name.** The game says what was tapped ("That is the liver.") and keeps the name on the desk. It never says where the right part is. The lamp describes the place, or lets the edge of the light get warmer, and costs the star of that patient.
 - **The names come first, and then what the parts do.** The questions about what a part does never contain its name; `xray-messages.spec.ts` checks that in all four languages.
 - **The same bones in everybody.** The animals show that a wing, a flipper and a leg have the same bones as an arm, only longer, shorter or bent.
+- **The eyes search, and later the head.** Level 20 takes the light away: a child taps the patient from outside, and the photo opens where it was right. Near the right part counts as right there.
+- **Left is the child's left.** Whoever looks at you has it on the other side. A miss says that it was the other side; the lamp says to stand as the child stands.
+- **What is on the cards can be told apart.** The bones that look alike (a neck and a tail, two legs) are never on the cards together, and neither are things with the same shadow (`xray-stages.spec.ts`).
 - **Only facts that last.** No disputed numbers, and nobody bleeds, cries or gets a needle.
 - **What can be tapped is drawn there.** `xray-bodies.spec.ts` checks the places of all bones and organs, that cracks lie on bones and that things in a tummy lie side by side.
 
@@ -1026,30 +1061,36 @@ A game about cogs (issue #887), after building sets and gear puzzles that exist 
 
 With the optional clock two big candles beside the machine burn down: the wax gets shorter, drips run, and their light on the wooden floor shrinks. Then the box plays in the dark, and only the bonus is gone.
 
-### The Bathtub Harbour: 14 levels (`pages/tub/tub-stages.ts`)
+### The Bathtub Harbour: 20 levels (`pages/tub/tub-stages.ts`)
 
-| Level | Topic           | What is new                                                        |
-| ----- | --------------- | ------------------------------------------------------------------ |
-| 1     | Float or sink?  | Two or three things that float make a way for the mouse            |
-| 2     | Float or sink?  | The same shape twice, of two materials                             |
-| 3     | Float or sink?  | The crab wants what sinks                                          |
-| 4     | Float or sink?  | A big pumpkin floats, a small grape does not: size does not decide |
-| 5     | Float or sink?  | A bit of everything, for the mouse and for the crab                |
-| 6     | The water rises | One piece lifts the water by as many lines as it has cubes         |
-| 7     | The water rises | Two pieces together                                                |
-| 8     | The water rises | Kilos are written on the pieces, and they make no difference       |
-| 9     | The water rises | Something lies in the glass already, or three pieces are needed    |
-| 10    | On the raft     | The same animal, or another one, on the other side                 |
-| 11    | On the raft     | Up to three animals sit there already                              |
-| 12    | On the raft     | Two animals find their places                                      |
-| 13    | On the raft     | Three or four, in an order in which the raft never tips over       |
-| 14    | On the raft     | A bit of everything                                                |
+| Level | Topic           | What is new                                                                        |
+| ----- | --------------- | ---------------------------------------------------------------------------------- |
+| 1     | Float or sink?  | Two or three things that float make a way for the mouse                            |
+| 2     | Float or sink?  | The same shape twice, of two materials                                             |
+| 3     | Float or sink?  | The crab wants what sinks                                                          |
+| 4     | Float or sink?  | A big pumpkin floats, a small grape does not: size does not decide                 |
+| 5     | Float or sink?  | Heavy, but hollow: a pot of iron floats, a ball of iron sinks (`tub-15`)           |
+| 6     | Float or sink?  | A bit of everything, for the mouse and for the crab                                |
+| 7     | Float or sink?  | Salt in the water: the egg, the potato and the grape float now (`tub-16`)          |
+| 8     | The water rises | One piece lifts the water by as many lines as it has cubes                         |
+| 9     | The water rises | Two pieces together                                                                |
+| 10    | The water rises | Kilos are written on the pieces, and they make no difference                       |
+| 11    | The water rises | Something lies in the glass already, or three pieces are needed                    |
+| 12    | The water rises | Wood floats and half of it looks out: two wooden cubes are one line (`tub-17`)     |
+| 13    | The water rises | A boat goes down one line for every kilo, however big the load is (`tub-18`)       |
+| 14    | On the raft     | The same animal, or another one, on the other side                                 |
+| 15    | On the raft     | Up to three animals sit there already                                              |
+| 16    | On the raft     | The place is given, and one of four animals fits: the other places leak (`tub-19`) |
+| 17    | On the raft     | Two animals find their places                                                      |
+| 18    | On the raft     | Three or four, in an order in which the raft never tips over                       |
+| 19    | On the raft     | Everybody is on board and it is crooked: one of them has to move (`tub-20`)        |
+| 20    | On the raft     | A bit of everything                                                                |
 
 A game about floating, displacement and balance (issue #891). Balancing animals on something that rocks is known from wooden games such as [Riff Raff](https://www.majorfun.com/riff-raff/); water that rises with what goes in is as old as the fable of the crow and the jug. The bath, everybody in it, the levels and all rules around them are our own.
 
-- **Material before size.** The teaching units of the [University of Münster](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue1_information.pdf) let second-graders find out that neither size nor weight nor shape decides whether a full body floats, but what it is made of. So the same shapes appear in two materials, and big things that float lie beside small ones that sink. Hollow things (ships, bowls) are left out: they are the unit’s next step.
-- **How much water makes way.** [The same units](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue2_information.pdf) go on to the water that is pushed aside: it depends on how big a thing is, not on how heavy. Every cube has edges of ten centimetres and weighs what such a cube of stone, iron or gold weighs, in whole kilos; and a glass two cubes wide shows it line by line.
-- **Balance is weight times distance.** The mouse weighs 1, the hedgehog 2, the cat 3 and the pig 4; the places are 1, 2 and 3 away from the mast (`leanOf`). `raftWays` proves that every round has an order in which nobody gets wet.
+- **Material before size.** The teaching units of the [University of Münster](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue1_information.pdf) let second-graders find out that neither size nor weight nor shape decides whether a full body floats, but what it is made of. So the same shapes appear in two materials, and big things that float lie beside small ones that sink. Hollow things are the unit’s next step and have a level of their own (`tub-15`): there every shape appears once full and once with air in it. In salt water (`tub-16`) only things float that really do so there, the egg, the potato and the grape.
+- **How much water makes way.** [The same units](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue2_information.pdf) go on to the water that is pushed aside: it depends on how big a thing is, not on how heavy. Every cube has edges of ten centimetres and weighs what such a cube of stone, iron or gold weighs, in whole kilos; and a glass two cubes wide shows it line by line. What floats pushes away only as much as it weighs: wood of half the weight of water lifts it by half its cubes, and a boat goes down line by line with every kilo. That is why the kilos count in `tub-18` and not in `tub-8`, and its film shows it.
+- **Balance is weight times distance.** The mouse weighs 1, the hedgehog 2, the cat 3 and the pig 4; the places are 1, 2 and 3 away from the mast (`leanOf`). `raftWays` proves that every round has an order in which nobody gets wet; with one free place exactly one animal fits, and with everybody on board there is always one move that does it.
 - **The water answers.** Nothing is just marked wrong: things sink, the ledge gets wet, the raft tips over, and everybody climbs out again.
 - **No help shows the answer.** It says something about every thing, line or place, never about one of them (`tub.spec.ts`).
 
@@ -1389,20 +1430,24 @@ A game of finding a rule from examples (issue #845), after _Things in Rings_ (th
 
 With the optional dinner bell the monsters get hungrier while the time runs out: waves of heat rise from the tummy up to the ears, and the tummy rumbles more and more. When the time is up they growl once, the table shakes, and the things on it change places. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
 
-### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
+### Pack My Suitcase: 20 levels (`pages/suitcase/suitcase-levels.ts`)
 
 | Topic          | Levels, easiest first                                                                                                                                                                                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | First trips    | cottage 1 → 4 things · beach 2 → 5, the child picks every other thing · forest 2 → 6, the sneeze blows everything to a new place                                                                                                                                                           |
-| Look-alikes    | snow 2 → 5 in red and blue · castle 3 → 6 in four colours                                                                                                                                                                                                                                  |
+| Look closely   | snow 2 → 5 in red and blue · castle 3 → 6 in four colours · windmill: 3 → 6 things were in the case, pack the 2 → 4 others                                                                                                                                                                 |
 | Backwards      | island 2 → 4 · city 2 → 5: the last thing goes in first                                                                                                                                                                                                                                    |
 | Long trips     | round the world 3 → 7 · moon 4 → 8 with look-alikes (needs three stars) · rainbow 3 → 12, until three turns were not by heart (needs three stars)                                                                                                                                          |
-| Tricky trips   | night train 2 → 8, two new things a turn · harbour 3 → 7, an arrow shows only after the sneeze which way round to pack · jungle 4 → 7, one thing stays at home every turn · volcano 3 → 7 backwards in four colours                                                                        |
+| Tricky trips   | night train 2 → 8, two new things a turn · harbour 3 → 7, an arrow shows only after the sneeze which way round to pack · jungle 4 → 7, one thing stays at home every turn · circus 3 → 6, two things change places before the sneeze · volcano 3 → 7 backwards in four colours             |
 | Memory masters | desert 3 → 6, a whole new list every turn · under the sea 3 → 9, two a turn, look-alikes and the arrow · castle in the clouds 4 → 7, a new list every turn with four colours · to the stars from 3, a new list and the arrow every turn, until three were not by heart (needs three stars) |
 
 The one game that is not maths (issue #616). It trains remembering things in order. The list is built up one thing at a time and said again from the start on every turn, so a child packs the beginning of the list many times before it gets long. Backwards lists are harder than forward ones, so those trips end at four and five things. The game does not promise more than practice at remembering: training studies find that people get better at tasks like the one they train, with no convincing evidence that it carries over to reading or arithmetic ([Melby-Lervåg, Redick and Hulme 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4968033)).
 
 Levels 11–18 (issue #699) are harder in what the child does with the list, not only in its length. A list that grows by one is said again every turn, so its beginning is practised many times. Two new things a turn halve that practice, and a new list every turn (`fresh`) takes it away: three to six new things then ask for more than eight things in a growing list. The arrow (`way: 'either'`) comes only after the sneeze, so the list has to be held in a way that works in both directions; it never points the same way three times running. When a thing stays at home (`staysHome`) the list has to be put together again without it. Each rule comes in on a trip of its own before two are mixed. On the way to the stars a miss keeps the length, and five and six things earn two and three stars.
+
+Two trips came with issue #908; their ids are 19 and 20, but they stand sixth and fifteenth. At the windmill (`others`) the child does not say the list but knows it again: everything that was not in the case goes in, in any order, and a tap on something that was in it is the slip. Every turn has a new list, and a few more things come to the shelf (5, 7, 8, then 10). Remembering what stayed on the shelf works as well, and the memory trick says so. It does not count for the longest list by heart, because nobody said a list. At the circus (`swaps`) the dragon holds up two things of the list and they change places in it, with a sign that shows both places. First they are neighbours, later two and three places apart, never the same pair twice running. The changed list is the one that grows on, so the child has to bring the list up to date in the head, not only add to it. Hints and "Look again" follow the new order.
+
+The number on a level's card is its place in the game. Stickers, best scores and the spot on the case go by the id, so `TRIPS` stays in id order.
 
 `suitcase-levels.ts` holds the rules as pure functions. A slip on a place asks what comes after the last thing; the second slip on it, or "Look again", shows the whole list once more. A turn with a slip or a look still counts and still grows the list, but it is not "by heart". Stars: three when all but one turn were by heart, two for half of them, always at least one; on the endless trip the longest list by heart counts (eight and six). On the look-alike trips the shelf holds the same thing in several colours, so the colour has to be remembered too.
 

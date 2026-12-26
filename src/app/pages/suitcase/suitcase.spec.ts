@@ -28,7 +28,11 @@ interface Internals {
     byHeart: boolean;
     backwards: boolean;
     ways: readonly boolean[];
+    pair: readonly string[];
+    changed: boolean;
+    longest: number;
   }>;
+  others: Signal<readonly string[]>;
   order: Signal<readonly string[]>;
   frame: Signal<SuitcaseFrame>;
   stars: Signal<number>;
@@ -67,8 +71,10 @@ function start(page: Page) {
 
 /** Taps a thing the way a finger does: through its button, if that is enabled. */
 function tap(page: Page, id: string) {
-  const things = round(page).things;
-  const at = round(page).places[things.findIndex((one) => one.id === id)];
+  const { things, places } = round(page);
+  // The buttons stand in shelf order; a shelf with gaps has none for an empty place.
+  const place = places[things.findIndex((one) => one.id === id)];
+  const at = places.filter((other) => other < place).length;
   el(page).querySelectorAll<HTMLButtonElement>('button.thing')[at].click();
   page.detectChanges();
 }
@@ -353,6 +359,146 @@ describe('Pack My Suitcase', () => {
     }
     until(page, 'done');
     expect(inner(page).stars()).toBe(3);
+  });
+
+  /** Packs everything that was not on the list, last one first: any order will do. */
+  const packOthers = (page: Page) => {
+    until(page, 'pack');
+    for (const id of [...inner(page).others()].reverse()) tap(page, id);
+  };
+
+  it('packs everything that was not in the case, and then the list hops in too', () => {
+    localStorage.setItem('feenland.suitcase-pace.v1', 'relaxed');
+    const page = open('suitcase-19');
+    expect(text(page, 'app-game-header')).toContain('Level 6 of 20');
+    start(page);
+    for (const [known, others] of [
+      [3, 2],
+      [4, 3],
+      [5, 3],
+      [6, 4],
+    ]) {
+      expect(round(page).things).toHaveLength(known + others);
+      // As many places as there are things to find, from the start of the turn, and no numbers.
+      expect(el(page).querySelectorAll('.slot')).toHaveLength(others);
+      expect(text(page, '.slot')).toBe('?');
+      until(page, 'pack');
+      expect(round(page).list).toHaveLength(known);
+      expect(inner(page).others()).toHaveLength(others);
+      expect(text(page, '.sign')).toBe(en.signOthers);
+      expect(text(page, '.status')).toBe(en.statusOthers);
+      packOthers(page);
+      expect(round(page).phase).toBe('along');
+      expect(text(page, '.status')).toBe(en.statusAlong);
+      // The timer has stopped: the hop at the end costs the child nothing.
+      expect(el(page).querySelector<HTMLElement>('ui-time-track')!.dataset['state']).toBe('won');
+      const filled = () => el(page).querySelectorAll('.slot-picture').length;
+      expect(filled()).toBe(others);
+      until(page, 'close');
+      expect(filled()).toBe(others);
+      expect(
+        inner(page)
+          .frame()
+          .things.every((one) => one.packed),
+      ).toBe(true);
+      wait(page, 200);
+      until(page, 'add', 'leave');
+    }
+    until(page, 'done');
+    expect(inner(page).stars()).toBe(3);
+    // Knowing what was there is not saying a list by heart.
+    expect(TestBed.inject(SuitcaseScores).longest()).toBe(0);
+    expect(el(page).querySelectorAll('.packing-list li')).toHaveLength(10);
+    expect(el(page).querySelectorAll('.tiles li')).toHaveLength(3);
+    expect(TestBed.inject(SuitcaseScores).stuck()[18]).toBe(true);
+  });
+
+  it('says after a slip that this one was in the case, and never which one was not', () => {
+    const page = open('suitcase-19');
+    start(page);
+    until(page, 'pack');
+    const [first] = inner(page).others();
+    tap(page, first);
+    tap(page, round(page).list[1]);
+    expect(round(page)).toMatchObject({ packed: 1, byHeart: false });
+    expect(text(page, '.status')).toBe(en.hintOthers);
+    tap(page, round(page).list[0]);
+    // The list is shown again, and only the list.
+    expect(round(page).phase).toBe('peek');
+    const seen = new Set<string>();
+    for (let t = 0; t < 80 && round(page).phase === 'peek'; t++) {
+      const { shown } = round(page);
+      if (shown) seen.add(shown);
+      expect(el(page).querySelector('.slot.shown')).toBeNull();
+      wait(page, 100);
+    }
+    expect([...seen]).toEqual(round(page).list);
+    expect(round(page)).toMatchObject({ phase: 'pack', packed: 0 });
+    packOthers(page);
+    until(page, 'close');
+    expect(round(page).turns).toEqual([false]);
+  });
+
+  it('lets two things change places before the sneeze and wants the new order', () => {
+    const page = open('suitcase-20');
+    expect(text(page, 'app-game-header')).toContain('Level 15 of 20');
+    start(page);
+    for (const length of [3, 4, 5, 6]) {
+      until(page, 'swap');
+      const before = round(page).list;
+      expect(before).toHaveLength(length);
+      const { pair } = round(page);
+      const places = pair.map((id) => before.indexOf(id) + 1);
+      const names = pair.map((id) =>
+        thingName('en', round(page).things.find((one) => one.id === id) as never),
+      );
+      expect(text(page, '.status')).toBe(
+        en.saySwap.replace('{one}', names[0]).replace('{other}', names[1]),
+      );
+      const sign = () =>
+        [...el(page).querySelectorAll('.sign b')].map((one) => Number(one.textContent));
+      expect(sign()).toEqual(places);
+      expect(inner(page).frame().pair).toEqual(pair);
+      expect(el(page).querySelectorAll('.slot.shown')).toHaveLength(2);
+      for (let t = 0; t < 40 && !round(page).changed; t++) wait(page, 100);
+      expect(sign()).toEqual(places);
+      expect(inner(page).frame().pair).toEqual([...pair].reverse());
+      until(page, 'pack');
+      const after = round(page).list;
+      expect(after[places[0] - 1]).toBe(pair[1]);
+      expect(after[places[1] - 1]).toBe(pair[0]);
+      expect(text(page, '.status')).toBe(en.statusSwapped);
+      if (length === 4) {
+        // A slip is asked back in the new order, and looking again shows that order.
+        tap(page, wrong(page));
+        expect(text(page, '.status')).toContain(en.hintFirstNow);
+        el(page).querySelector<HTMLButtonElement>('.peek')!.click();
+        page.detectChanges();
+        until(page, 'pack');
+        expect(round(page).list).toEqual(after);
+      }
+      nextTurn(page);
+    }
+    expect(round(page).turns).toEqual([true, false, true, true]);
+    expect(round(page).longest).toBe(6);
+  });
+
+  it('counts a turn of two new things as one turn', () => {
+    const page = open('suitcase-11');
+    start(page);
+    nextTurn(page);
+    expect(text(page, '.turn-count')).toBe('Turn 2 of 4');
+  });
+
+  it('goes on to the trip after this one, whatever its number', () => {
+    const page = open('suitcase-5');
+    const links = [...el(page).querySelectorAll('a.ui-level')];
+    expect(links).toHaveLength(20);
+    expect(links.map((one) => one.textContent!.trim())).toEqual(
+      Array.from({ length: 20 }, (_, index) => `${index + 1}`),
+    );
+    expect(links[5].getAttribute('href')).toBe('/adventure/suitcase-19');
+    expect(el(page).querySelectorAll('.stickers li')).toHaveLength(20);
   });
 
   it('keeps the length on the way to the stars until it is packed by heart', () => {

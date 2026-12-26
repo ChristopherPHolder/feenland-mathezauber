@@ -35,6 +35,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
+import type { ToyId } from '../../shared/toys/toy-list';
 import { TOY_NAMES } from '../../shared/toys/toy-names';
 import { ToyPicture } from '../../shared/toys/toy-picture';
 import { askText } from './xray-ask';
@@ -43,10 +44,13 @@ import { XrayDemo } from './xray-demo';
 import type { Dot } from './xray-draw';
 import { frameOf, LEAVES, LOOKS_AT, needsOf, PARTY } from './xray-frame';
 import {
+  cardsOf,
   choose,
   CLEAN_POINTS,
   guess,
   helpFor,
+  isAnswer,
+  isBlind,
   isClean,
   LIGHT_POINTS,
   lightSize,
@@ -55,6 +59,7 @@ import {
   parseXrayPace,
   partsOf,
   PATIENT_POINTS,
+  sideAt,
   startPlay,
   starsFor,
   type Target,
@@ -72,11 +77,11 @@ import { xrayText, type XrayMessageKey } from './xray-messages';
 import { XRAY_MUSIC } from './xray-music';
 import type { PartId, PatientId } from './xray-parts';
 import { XrayPatient } from './xray-patient';
-import { HEART_PHOTO, PHOTOS, XrayPicture } from './xray-picture';
+import { photoOf, XrayBone, XrayPicture } from './xray-picture';
 import { XrayScene } from './xray-scene';
 import { XrayScores } from './xray-scores';
 import { XraySounds } from './xray-sounds';
-import { openClinic, xrayStage, xrayStages, type XrayTask } from './xray-stages';
+import { openClinic, SIDED, xrayStage, xrayStages, type XrayTask } from './xray-stages';
 import { PART_WORDS, PATIENT_NAMES } from './xray-words';
 import type { XrayState } from './xray-world';
 
@@ -141,6 +146,7 @@ let numbers = 0;
     ThreeStage,
     TimeTrack,
     ToyPicture,
+    XrayBone,
     XrayDemo,
     XrayPatient,
     XrayPicture,
@@ -164,17 +170,19 @@ export class XrayClinic {
 
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
-  protected readonly heart = HEART_PHOTO;
+  protected readonly photoOf = photoOf;
   protected readonly stage = computed(() => xrayStage(this.params()?.get('id')) ?? xrayStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `xray-${this.position()}`);
-  protected readonly levelLinks = xrayStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its photo go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => xrayStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `xray-${this.number()}`);
+  protected readonly levelLinks = xrayStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `xray-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `xray-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -209,8 +217,10 @@ export class XrayClinic {
   protected readonly stars = computed((): 1 | 2 | 3 =>
     this.round().clean.length ? starsFor(this.round().clean) : 1,
   );
-  /** In some levels animals are chosen from cards; there the desk is always high enough for them. */
-  protected readonly tall = computed(() => this.stage().tasks.some(({ kind }) => kind === 'who'));
+  /** In some levels there are cards or a picture on the desk: there it is always high enough for them. */
+  protected readonly tall = computed(() =>
+    this.stage().tasks.some((task) => 'cards' in task || task.kind === 'same'),
+  );
 
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const { clean } = this.round();
@@ -254,7 +264,8 @@ export class XrayClinic {
     const { kind } = play.task;
     return frameOf(play, {
       number,
-      light: { at: light, r: lightSize(play.task, this.awake()) },
+      // A resting doctor only shows what was tapped by mistake.
+      light: { at: isBlind(play.task) && !wrong ? lightStart(play.task) : light, r: lightSize(play.task, this.awake()) }, // prettier-ignore
       warm: play.helped && (kind === 'things' || kind === 'crack') ? warmth(play, light) : null,
       wrong,
       tired: late,
@@ -292,6 +303,22 @@ export class XrayClinic {
           ? []
           : [spot(toy, place, { on: 'thing', n }, this.t('thing', { name: this.toys()[toy] }))],
       );
+    if (task.kind === 'cast')
+      return task.casts.map((n, i) => {
+        const { at: place } = bodyOf(task.patient).cracks[n]!;
+        return spot(`cast ${n}`, place, { on: 'cast', n }, this.t('castSpot', { n: i + 1 }));
+      });
+    if (task.kind === 'side')
+      return SIDED.flatMap((part) => {
+        const { hits } = bodyOf(task.patient).bones.find(({ id }) => id === part)!;
+        const [x, y] = hits[Math.floor(hits.length / 4)]!;
+        const { name } = this.words()[part];
+        // Where it is in the picture, and not whose left that is.
+        return [Math.min(x, 120 - x), Math.max(x, 120 - x)].map(
+          (at, n) =>
+          spot(`${part} ${n ? 'high' : 'low'}`, [at, y], { on: 'part', part, side: sideAt(at, task.behind) }, this.t(n ? 'spotRight' : 'spotLeft', { name })), // prettier-ignore
+        );
+      });
     const parts = partsOf(task).map(({ id, hits }) => {
       const [x, y] = hits[Math.floor(hits.length / 2)]!;
       return spot(id, [x, y], { on: 'part', part: id }, this.words()[id].name);
@@ -303,21 +330,41 @@ export class XrayClinic {
     return parts.sort((one, other) => one.y - other.y);
   });
 
-  /** who: the cards. */
+  /** The cards: animals, things or bones. */
   protected readonly cards = computed(() => {
     const { task, struck, solved } = this.play();
-    if (task.kind !== 'who') return [];
-    return task.cards.map((id) => {
+    return cardsOf(task).map((id) => {
       const gone = struck.includes(id);
+      const name = this.cardName(task, id);
       return {
         id,
         gone,
-        right: solved && id === task.patient,
-        name: this.names()[id][0],
-        label: this.t(gone ? 'cardGone' : 'card', { name: this.names()[id][0] }),
+        right: solved && isAnswer(task, id),
+        animal: task.kind === 'who' ? (id as PatientId) : null,
+        toy: task.kind === 'shadow' ? (id as ToyId) : null,
+        bone: task.kind === 'gap' ? { patient: task.patient, part: id as PartId } : null,
+        // What a thing or a bone is called is told when the right one is found.
+        name: task.kind === 'who' ? name : '',
+        label: this.t(gone ? 'cardGone' : 'card', { name }),
       };
     });
   });
+  private cardName({ kind }: XrayTask, id: string): string {
+    if (kind === 'shadow') return this.toys()[id as ToyId];
+    return kind === 'gap' ? this.words()[id as PartId].name : this.names()[id as PatientId][0];
+  }
+  protected readonly cardsLabel = computed(() => {
+    const { kind } = this.task();
+    return this.t(kind === 'shadow' ? 'askShadow' : kind === 'gap' ? 'askGap' : 'cardsLabel');
+  });
+  /** same: the bones of the child, and what they are called. */
+  protected readonly mine = computed(() => {
+    const task = this.task();
+    if (task.kind !== 'same') return null;
+    const name = task.mine.map((part) => this.words()[part].name).join(', ');
+    return { parts: task.mine, label: this.t('mine', { name }) };
+  });
+  protected readonly whole = { patient: 'child' } as const;
   /** things: what is out already, and how many are still inside. */
   protected readonly tray = computed(() => {
     const { task, out } = this.play();
@@ -334,7 +381,7 @@ export class XrayClinic {
   protected readonly notes = computed(() => {
     const { task, tried, step } = this.play();
     const { phase } = this.round();
-    if (task.kind === 'things' || task.kind === 'who') return [];
+    if (task.kind === 'things' || cardsOf(task).length) return [];
     const note = (part: PartId, right: boolean) => ({
       part,
       right,
@@ -352,13 +399,13 @@ export class XrayClinic {
   protected readonly how = computed(() => {
     const { task } = this.play();
     if (task.kind === 'things' || this.notes().length || this.locked()) return null;
-    return this.t(task.kind === 'who' ? 'howWho' : 'how');
+    return this.t(isBlind(task) ? 'howBlind' : 'how');
   });
 
   /** The finger that shows how: from the light to the patient and back. */
   protected readonly shows = computed(() => {
     const { at, phase, light } = this.round();
-    if (at || phase !== 'play' || !this.learning() || this.moved()) return null;
+    if (at || phase !== 'play' || !this.learning() || this.moved() || isBlind(this.task())) return null; // prettier-ignore
     const from = toScreen(this.layout(), light);
     const to = toScreen(this.layout(), [60, 66]);
     return { x: from[0], y: from[1], dx: to[0] - from[0], dy: to[1] - from[1] };
@@ -436,10 +483,8 @@ export class XrayClinic {
     return `tip${stage}` as XrayMessageKey;
   }
   protected photoName(stage: number) {
-    return stage === HEART_PHOTO ? this.words().heart.name : this.names()[PHOTOS[stage - 1]!][0];
-  }
-  protected photoOf(stage: number): PatientId {
-    return PHOTOS[stage - 1]!;
+    const { patient, part } = photoOf(stage);
+    return part ? this.words()[part].name : this.names()[patient][0];
   }
   protected tells(stage: number) {
     return this.t(`tells${stage}` as XrayMessageKey);
@@ -494,6 +539,11 @@ export class XrayClinic {
     const place = this.at(event);
     const { light } = this.round();
     const touch = event.pointerType !== 'mouse';
+    if (isBlind(this.task())) {
+      // There is no light to move: a tap is a tap.
+      this.drag = { id: event.pointerId, from: [event.clientX, event.clientY], grab: [0, 0], moves: false, touch }; // prettier-ignore
+      return;
+    }
     const within = Math.hypot(place[0] - light[0], place[1] - light[1]) <= this.frame().light.r + 2;
     // A finger beside the light calls it; one in the light takes it along.
     if (!within) this.shine(place);
@@ -502,7 +552,7 @@ export class XrayClinic {
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
   protected move(event: PointerEvent) {
-    if (this.locked()) return;
+    if (this.locked() || isBlind(this.task())) return;
     const { drag } = this;
     if (!drag) {
       if (event.pointerType === 'mouse') this.shine(this.at(event));
@@ -531,7 +581,7 @@ export class XrayClinic {
     if (this.drag?.id === event.pointerId) this.drag = null;
   }
   protected shine(to: Dot) {
-    if (this.locked()) return;
+    if (this.locked() || isBlind(this.task())) return;
     this.moved.set(true);
     this.armIdle();
     this.patch({ light: inside(this.layout(), to) });
@@ -539,6 +589,7 @@ export class XrayClinic {
   private tapAt(place: Dot) {
     this.armIdle();
     const target = targetAt(this.play(), place);
+    if (isBlind(this.task())) this.patch({ light: place });
     if (target) return this.tap(target);
     this.sounds.play('nothing');
   }
@@ -550,7 +601,7 @@ export class XrayClinic {
     this.armIdle();
     this.took(choose(this.play(), target), target);
   }
-  protected pick(card: PatientId) {
+  protected pick(card: string) {
     if (this.locked()) return;
     this.armIdle();
     const out = guess(this.play(), card);
@@ -558,7 +609,15 @@ export class XrayClinic {
     if (out.result === 'solved') return this.took(out);
     this.sounds.play('miss');
     this.patch({ play: out.play });
-    this.say({ key: 'missWho', values: { the: this.names()[card][1] } });
+    this.say(this.missedCard(out.play.task, card));
+  }
+  private missedCard({ kind }: XrayTask, card: string): Said {
+    if (kind === 'shadow')
+      return { key: 'missShadow', values: { name: this.toys()[card as ToyId] } };
+    if (kind === 'who')
+      return { key: 'missWho', values: { the: this.names()[card as PatientId][1] } };
+    const { the, many } = this.words()[card as PartId];
+    return { key: many ? 'missParts' : 'missPart', values: { the } };
   }
   private took({ play, result }: Outcome, target?: Target) {
     const { task } = play;
@@ -589,6 +648,10 @@ export class XrayClinic {
         const air = task.kind === 'way' && task.way === 'air';
         return this.missed(play, { key: air ? 'missAir' : 'missFoodWay', values: { the } }, part);
       }
+      case 'cracked':
+        return this.missed(play, { key: 'missCast' });
+      case 'otherSide':
+        return this.missed(play, { key: 'missSide' });
       case 'other':
         return this.missed(play, { key: many ? 'missParts' : 'missPart', values: { the } }, part);
     }
@@ -601,7 +664,15 @@ export class XrayClinic {
         return { key: 'rightWho', values: { the: this.names()[task.patient][1] } };
       case 'way':
         return { key: task.way === 'air' ? 'rightAir' : 'rightFood' };
+      case 'shadow':
+        return { key: 'rightThing', values: { name: this.toys()[task.things[0]!.toy] } };
+      case 'cast':
+        return { key: 'rightCast' };
+      case 'side':
+        return { key: 'rightSide' };
       case 'part':
+      case 'gap':
+      case 'same':
       case 'does': {
         const { the, many } = this.words()[task.part];
         return { key: many ? 'rightParts' : 'rightPart', values: { the } };
@@ -669,6 +740,14 @@ export class XrayClinic {
         return this.say({ key: 'helpWarm' }, 6000);
       case 'who':
         return this.say({ key: 'helpWho' }, 6000);
+      case 'shadow':
+        return this.say({ key: 'helpShadow' }, 6000);
+      case 'gap':
+        return this.say({ key: 'helpGap' }, 6000);
+      case 'cast':
+        return this.say({ key: 'helpCast' }, 6000);
+      case 'side':
+        return this.say({ key: 'helpSide' }, 6000);
       default: {
         const where = task.kind === 'way' ? task.stations[step]! : task.part;
         return this.say({ key: 'ask', where }, 7000);
@@ -700,7 +779,7 @@ export class XrayClinic {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new photo.
@@ -734,7 +813,7 @@ export class XrayClinic {
       if (phase === 'party') return this.finish();
       if (phase === 'play' && !target?.closest('button')) {
         event.preventDefault();
-        this.tapAt(light);
+        if (!isBlind(this.task())) this.tapAt(light);
       }
       return;
     }
@@ -782,10 +861,10 @@ export class XrayClinic {
   /** The photo of every level, or its empty frame. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return xrayStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.photoName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return this.levelLinks.map(({ stage, position }) => {
+      const mine = found.includes(`xray-${stage}`);
+      const values = { n: position, name: this.photoName(stage) };
+      return { stage, position, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
     });
   });
   /** The photo that is telling something. */

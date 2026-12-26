@@ -198,6 +198,43 @@
 .sign.is-fresh {
   --sign-edge: var(--gold-deep);
 }
+.sign.is-swap {
+  --sign-edge: #7a4fb5;
+}
+.sign.is-others {
+  --sign-edge: #1d7a5a;
+}
+.sign .luggage {
+  fill: #c98652;
+  stroke: #6f3a17;
+  stroke-width: 2.4;
+}
+.is-others .lines {
+  stroke: #6f3a17;
+}
+.sign .strike {
+  fill: none;
+  stroke: #d3264f;
+  stroke-width: 4;
+}
+/* A place of the list and what is in it now. */
+.sign .is-swapped {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: auto;
+}
+.sign .is-last {
+  flex-direction: row-reverse;
+}
+.is-swapped b {
+  color: var(--sign-edge);
+  font-size: 22px;
+}
+.sign-picture {
+  width: 46px;
+}
 .sign.is-there,
 .sign.is-back {
   gap: 10px;
@@ -380,6 +417,12 @@
   }
   .sign .is-start {
     border-radius: 7px;
+  }
+  .is-swapped b {
+    font-size: 17px;
+  }
+  .sign-picture {
+    width: 32px;
   }
 }
 

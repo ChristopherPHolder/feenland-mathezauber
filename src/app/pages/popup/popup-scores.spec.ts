@@ -8,12 +8,15 @@ describe('what The Pop-up Book keeps', () => {
   it('keeps the best round of every level, and its page', () => {
     const scores = TestBed.inject(PopupScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('popup-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('popup-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('popup-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('popup-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'popup-3': 140, 'popup-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.found()).toEqual(['popup-1', 'popup-3']);
+    // In the order of the levels, not of their numbers.
+    scores.finish('popup-15', 10);
+    expect(scores.found()).toEqual(['popup-1', 'popup-15', 'popup-3']);
   });
 
   it('reads only what it can trust', () => {

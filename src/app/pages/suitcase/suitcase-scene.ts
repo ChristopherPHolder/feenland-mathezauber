@@ -258,13 +258,17 @@ export class SuitcaseScene {
     const size = this.unit() * scale;
     return this.frame().things.map((one) => {
       const cell = cells[one.cell];
-      if (this.frame().shown === one.id) {
-        const big = this.unit() * 1.2;
+      const { shown, pair } = this.frame();
+      const side = pair ? pair.indexOf(one.id) : -1;
+      if (shown === one.id || side >= 0) {
+        const big = this.unit() * (side >= 0 ? 1 : 1.2);
+        // Two things that change places are held up side by side.
+        const middle = this.floor().x + (side >= 0 ? (side - 0.5) * this.unit() * 1.5 : 0);
         return {
           ...one,
           packed: false,
           shown: true,
-          x: this.floor().x - big / 2,
+          x: middle - big / 2,
           y: box.y - big * 0.55,
           size: big,
         };

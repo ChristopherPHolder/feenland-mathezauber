@@ -428,6 +428,9 @@
 }
 /* A tablet held upright has the room for a big desk. */
 @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .game {
+    --desk: 446px;
+  }
   .play-area {
     --cards: 176px;
     --says: 72px;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoSteps, demoTask, XrayDemo } from './xray-demo';
-import { choose, guess, isClean, partsOf, startPlay, type XrayPlay } from './xray-game';
+import { cardsOf, choose, guess, isClean, partsOf, startPlay, type XrayPlay } from './xray-game';
 import { type XrayMessageKey, xrayTranslations } from './xray-messages';
 import { type FilmKind, xrayStages } from './xray-stages';
 
@@ -15,6 +15,12 @@ const LAST: Readonly<Record<FilmKind, XrayMessageKey>> = {
   crack: 'capPlaster',
   who: 'capWho',
   way: 'capWay',
+  shadow: 'capOut',
+  cast: 'capOff',
+  gap: 'capFits',
+  side: 'capYes',
+  same: 'capSame',
+  blind: 'capYes',
 };
 const KINDS = Object.keys(LAST) as FilmKind[];
 const en = xrayTranslations.en;
@@ -24,8 +30,12 @@ const movesFrom = (play: XrayPlay): XrayPlay[] => {
     ...(task.kind === 'things'
       ? task.things.map((_, n) => choose(play, { on: 'thing', n }).play)
       : []),
-    ...(task.kind === 'who' ? task.cards.map((card) => guess(play, card).play) : []),
-    ...partsOf(task).map(({ id }) => choose(play, { on: 'part', part: id }).play),
+    ...cardsOf(task).map((card) => guess(play, card).play),
+    ...(task.kind === 'cast' ? task.casts.map((n) => choose(play, { on: 'cast', n }).play) : []),
+    ...partsOf(task).flatMap(
+      ({ id }) =>
+      ([undefined, 'left', 'right'] as const).map((side) => choose(play, { on: 'part', part: id, side }).play), // prettier-ignore
+    ),
     choose(play, { on: 'crack' }).play,
   ];
 };

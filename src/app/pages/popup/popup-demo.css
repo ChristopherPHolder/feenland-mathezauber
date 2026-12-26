@@ -30,12 +30,14 @@
 }
 app-popup-scene {
   width: 560px;
-  height: 290px;
 }
 .desk {
   position: absolute;
   inset: 290px 0 0;
   background: #fbf6ea;
+}
+.desk.bare {
+  display: none;
 }
 .sentence {
   margin: 0;
@@ -64,7 +66,6 @@ app-popup-scene {
   translate: -50% -50%;
 }
 .key {
-  width: 50px;
 }
 .key.none {
   background: #eee8dc;

@@ -1,6 +1,7 @@
 import { french } from '../../core/french';
 import type { Locale } from '../../core/messages';
 import type { PartId, PatientId } from './xray-parts';
+import type { Side, SidedId } from './xray-stages';
 
 /** What a part is called, and where it is, in words: that is the help. */
 export interface PartWords {
@@ -200,3 +201,52 @@ export const PATIENT_NAMES: Readonly<Record<Locale, Names>> = {
     penguin: ['Manchot', 'le manchot'],
   },
 };
+
+/** "Where is the child's left hand?", in one piece for every part: the words bend with it. */
+type Sided = Readonly<Record<SidedId, readonly [left: string, right: string]>>;
+const SIDES: Readonly<Record<Locale, readonly [ask: (what: string) => string, parts: Sided]>> = {
+  en: [
+    (what) => `Where is the child’s ${what}? Tap it!`,
+    {
+      hand: ['left hand', 'right hand'],
+      foot: ['left foot', 'right foot'],
+      knee: ['left knee', 'right knee'],
+      foreArm: ['left forearm', 'right forearm'],
+      thigh: ['left thigh', 'right thigh'],
+    },
+  ],
+  de: [
+    (what) => `Wo ist ${what} vom Kind? Tipp darauf!`,
+    {
+      hand: ['die linke Hand', 'die rechte Hand'],
+      foot: ['der linke Fuß', 'der rechte Fuß'],
+      knee: ['das linke Knie', 'das rechte Knie'],
+      foreArm: ['der linke Unterarm', 'der rechte Unterarm'],
+      thigh: ['der linke Oberschenkel', 'der rechte Oberschenkel'],
+    },
+  ],
+  es: [
+    (what) => `¿Dónde está ${what} del niño? ¡Toca ahí!`,
+    {
+      hand: ['la mano izquierda', 'la mano derecha'],
+      foot: ['el pie izquierdo', 'el pie derecho'],
+      knee: ['la rodilla izquierda', 'la rodilla derecha'],
+      foreArm: ['el antebrazo izquierdo', 'el antebrazo derecho'],
+      thigh: ['el muslo izquierdo', 'el muslo derecho'],
+    },
+  ],
+  fr: [
+    (what) => french(`Où est ${what} de l’enfant ? Touche !`),
+    {
+      hand: ['la main gauche', 'la main droite'],
+      foot: ['le pied gauche', 'le pied droit'],
+      knee: ['le genou gauche', 'le genou droit'],
+      foreArm: ['l’avant-bras gauche', 'l’avant-bras droit'],
+      thigh: ['la cuisse gauche', 'la cuisse droite'],
+    },
+  ],
+};
+export function askSide(locale: Locale, part: SidedId, side: Side): string {
+  const [ask, parts] = SIDES[locale];
+  return ask(parts[part][side === 'left' ? 0 : 1]);
+}

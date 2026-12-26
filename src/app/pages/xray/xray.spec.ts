@@ -7,7 +7,7 @@ import { recordedRounds } from '../../testing/recorded-rounds';
 import { XrayClinic } from './xray';
 import type { Dot } from './xray-draw';
 import type { XrayFrame } from './xray-frame';
-import { goals, type Target, targetAt, type XrayPlay } from './xray-game';
+import { cardsOf, goals, isAnswer, type Target, targetAt, type XrayPlay } from './xray-game';
 import { toScreen, type XrayLayout } from './xray-layout';
 import { xrayTranslations } from './xray-messages';
 import { type XrayTask, xrayStages } from './xray-stages';
@@ -89,7 +89,8 @@ function setup(id: string, pace = 'off') {
   };
   const move = () => {
     const { task } = play();
-    if (task.kind === 'who') return click(`.card-who[data-id="${task.patient}"]`);
+    const right = cardsOf(task).find((card) => isAnswer(task, card));
+    if (right) return click(`.card-who[data-id="${right}"]`);
     // First the light, and then a tap in it.
     const at = goal();
     point('pointermove', at, 'mouse');
@@ -103,8 +104,8 @@ function setup(id: string, pace = 'off') {
   };
   const wrong = () => {
     const { task } = play();
-    if (task.kind === 'who')
-      return click(`.card-who[data-id="${task.cards.find((id) => id !== task.patient)}"]`);
+    const card = cardsOf(task).find((one) => !isAnswer(task, one));
+    if (card) return click(`.card-who[data-id="${card}"]`);
     const right = targetAt(play(), goal());
     const other = all('.spot').find(
       (spot) =>
@@ -165,6 +166,53 @@ describe('The X-ray Clinic', () => {
       ]);
     },
   );
+
+  it('goes on to the next level in the row, not to the next number', async () => {
+    const clinic = setup('xray-2');
+    expect(clinic.all('ui-level-row a').slice(1, 4).map((one) => one.getAttribute('href'))).toEqual(['/adventure/xray-2', '/adventure/xray-15', '/adventure/xray-3']); // prettier-ignore
+    clinic.begin();
+    while (clinic.phase() !== 'party') await clinic.solve();
+    await clinic.wait(6000);
+    expect(clinic.root.querySelector('.outcome-actions a')!.getAttribute('href')).toBe('/adventure/xray-15'); // prettier-ignore
+  });
+
+  it('level 20: the light stays where the doctor rests, and only shows what was wrong', async () => {
+    const clinic = setup('xray-20');
+    clinic.begin();
+    const { light } = clinic.game.frame();
+    clinic.point('pointermove', [60, 60], 'mouse');
+    clinic.key('ArrowRight');
+    expect(clinic.game.frame().light).toEqual(light);
+    expect(clinic.game.shows()).toBeNull();
+    clinic.point('pointerdown', [54, 79]);
+    clinic.point('pointerup', [54, 79]);
+    if (clinic.phase() === 'play') {
+      expect(clinic.game.frame().light.at[0]).toBeCloseTo(54);
+      await clinic.wait(2000);
+      expect(clinic.game.frame().light).toEqual(light);
+    }
+    await clinic.solve();
+    expect(clinic.game.round().clean).toHaveLength(1);
+  });
+
+  it('level 18: says that it was the other side, and tells no name', () => {
+    const clinic = setup('xray-18');
+    clinic.begin();
+    const { task } = clinic.play();
+    if (task.kind !== 'side') throw new Error('a side');
+    const [x, y] = clinic.goal();
+    clinic.point('pointermove', [120 - x, y], 'mouse');
+    clinic.point('pointerdown', [120 - x, y], 'mouse');
+    clinic.point('pointerup', [120 - x, y], 'mouse');
+    expect(clinic.text('.status')).toBe(en.missSide);
+    expect(clinic.all('.spot')).toHaveLength(10);
+  });
+
+  it('level 19: shows the bones of the child on the desk', () => {
+    const clinic = setup('xray-19');
+    clinic.begin();
+    expect(clinic.all('.mine app-xray-picture')).toHaveLength(1);
+  });
 
   it('says the name of what was tapped by mistake, and keeps it on the desk', async () => {
     const clinic = setup('xray-6');

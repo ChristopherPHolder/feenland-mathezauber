@@ -3,8 +3,8 @@ import type { Locale } from '../../core/messages';
 import { TOTAL_STAGES } from './xray-levels';
 import { type XrayMessageKey, xrayTranslations } from './xray-messages';
 import { BONES, ORGANS, PATIENTS } from './xray-parts';
-import { PART_SETS, WAYS } from './xray-stages';
-import { PART_WORDS, PATIENT_NAMES } from './xray-words';
+import { PART_SETS, SAME, SAME_LIMBS, SIDED, WAYS } from './xray-stages';
+import { askSide, PART_WORDS, PATIENT_NAMES } from './xray-words';
 
 const LOCALES = Object.keys(xrayTranslations) as Locale[];
 
@@ -53,8 +53,15 @@ describe('the words of The X-ray Clinic', () => {
       }
   });
 
+  it('asks for every side in words of its own', () => {
+    for (const locale of LOCALES) {
+      const all = SIDED.flatMap((part) => [askSide(locale, part, 'left'), askSide(locale, part, 'right')]); // prettier-ignore
+      expect(new Set(all).size, locale).toBe(SIDED.length * 2);
+    }
+  });
+
   it('helps with the place, and never with the name', () => {
-    const asked = new Set([...Object.values(PART_SETS).flat().map(([, part]) => part), ...WAYS.food, ...WAYS.air]); // prettier-ignore
+    const asked = new Set([...Object.values(PART_SETS).flat().map(([, part]) => part), ...[...SAME, ...SAME_LIMBS].map(([, part]) => part), ...WAYS.food, ...WAYS.air]); // prettier-ignore
     for (const locale of LOCALES)
       for (const part of asked) {
         const { name, where } = PART_WORDS[locale][part];

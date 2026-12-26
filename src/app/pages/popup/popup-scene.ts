@@ -130,7 +130,7 @@ const fadedOf = (bits: readonly Bit[]): readonly Bit[] => {
                   class="letter"
                   [attr.y]="one.h * 0.31"
                   [attr.x]="one.number ? one.w * 0.06 : 0"
-                  [attr.font-size]="one.h * 0.88"
+                  [attr.font-size]="one.size"
                 >
                   {{ one.letter }}
                 </text>
@@ -383,6 +383,8 @@ export class PopupScene {
         ...button,
         w: button.w * 0.88,
         h: button.h * 0.88,
+        // A part of a word needs the breadth of its square.
+        size: Math.min(button.h * 0.77, (button.w * 1.15) / one.letter.length),
       };
     });
   });

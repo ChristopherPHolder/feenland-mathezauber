@@ -1,4 +1,12 @@
-import { type Cell, cellOf, cellsOf, crossings, lettersOf, type Slot } from './popup-cross';
+import {
+  type Cell,
+  cellOf,
+  cellsOf,
+  crossings,
+  lettersOf,
+  type Slot,
+  unitsOf,
+} from './popup-cross';
 import type { PopupPage } from './popup-stages';
 
 export interface PopupPlay {
@@ -9,7 +17,7 @@ export interface PopupPlay {
   readonly solved: readonly boolean[];
   /** The word that is being written. place: the place that waits for a word. */
   readonly active: number | null;
-  /** The square for the next letter. */
+  /** The square for the next letter. swap, find: the one that was tapped first. */
   readonly cursor: Cell | null;
   /** place: the word that is being placed, as a number of `slots`. */
   readonly picked: number | null;
@@ -21,7 +29,7 @@ export interface PopupPlay {
 }
 
 export function startPlay(page: PopupPage): PopupPlay {
-  const letters = new Map<Cell, string>();
+  const letters = new Map<Cell, string>(page.printed);
   if (page.kind === 'mend') {
     for (const [cell, letter] of lettersOf(page.slots)) letters.set(cell, letter);
     for (const [cell, letter] of page.misprints) letters.set(cell, letter);
@@ -45,6 +53,9 @@ export const isDone = ({ solved }: PopupPlay): boolean => solved.every(Boolean);
 export function fixedCells({ page, solved }: PopupPlay): ReadonlySet<Cell> {
   return new Set(page.slots.flatMap((slot, n) => (solved[n] ? cellsOf(slot) : [])));
 }
+/** Squares nobody can write in: those of words that are right, and what was printed there before. */
+const closedCells = (play: PopupPlay): ReadonlySet<Cell> =>
+  new Set([...fixedCells(play), ...play.page.printed.keys()]);
 /** The words through a square that are not right yet. */
 const openAt = ({ page, solved }: PopupPlay, cell: Cell): readonly number[] =>
   page.slots.flatMap((slot, n) => (!solved[n] && cellsOf(slot).includes(cell) ? [n] : []));
@@ -86,7 +97,7 @@ export function left(play: PopupPlay, letter: string): number {
   const printed = page.kind === 'mend' ? lettersOf(page.slots) : null;
   let used = 0;
   for (const [cell, one] of letters) {
-    if (one !== letter) continue;
+    if (one !== letter || page.printed.has(cell)) continue;
     // Mending: only a mended square has a letter of the desk.
     if (!printed || (page.misprints.has(cell) && page.misprints.get(cell) !== one)) used++;
   }
@@ -106,7 +117,7 @@ export function tapCell(play: PopupPlay, cell: Cell): PopupPlay {
     return { ...play, active: open.find((n) => n !== active)! };
   const n = here ? active : open[0]!;
   if (!letters.has(cell)) return { ...play, active: n, cursor: cell, wrong: new Set() };
-  if (!here) return goTo(play, n);
+  if (!here || page.printed.has(cell)) return goTo(play, n);
   return take({ ...play, active: n }, cell);
 }
 function take(play: PopupPlay, cell: Cell): PopupPlay {
@@ -119,7 +130,7 @@ function take(play: PopupPlay, cell: Cell): PopupPlay {
 export function erase(play: PopupPlay): PopupPlay {
   const { active, cursor, page, letters } = play;
   if (page.kind !== 'write' || active === null) return play;
-  const fixed = fixedCells(play);
+  const fixed = closedCells(play);
   const cells = cellsOf(page.slots[active]!);
   const at = cursor === null ? cells.length : cells.indexOf(cursor);
   const last = [...cells.keys()]
@@ -145,7 +156,7 @@ export function put(play: PopupPlay, letter: string): Outcome | null {
   const { page, cursor, active } = play;
   if (cursor === null || active === null || left(play, letter) < 1) return null;
   if (page.kind === 'mend') return mend(play, letter, cursor, active);
-  if (page.kind !== 'write' || fixedCells(play).has(cursor)) return null;
+  if (page.kind !== 'write' || closedCells(play).has(cursor)) return null;
   const letters = new Map(play.letters).set(cursor, letter);
   const next: PopupPlay = { ...play, letters, wrong: new Set() };
   // The letter may finish the word that crosses here, too.
@@ -162,7 +173,8 @@ export function put(play: PopupPlay, letter: string): Outcome | null {
   const slot = page.slots[missed]!;
   const misses = next.misses.map((one, n) => (n === missed ? one + 1 : one));
   const cells = cellsOf(slot);
-  const off = cells.filter((cell, n) => letters.get(cell) !== slot.text[n]);
+  const units = unitsOf(slot);
+  const off = cells.filter((cell, n) => letters.get(cell) !== units[n]);
   if (misses[missed]! <= KEEPS)
     // It is only said that something is wrong: the child looks for it.
     return { play: { ...next, misses, active: missed, cursor: null }, right, missed };
@@ -200,10 +212,92 @@ function mend(play: PopupPlay, letter: string, cell: Cell, active: number): Outc
   };
 }
 
+// ---- All letters are there already ----------------------------------------------------------------
+
+/** One more miss for a word. */
+const missOf = ({ misses }: PopupPlay, n: number) =>
+  misses.map((one, k) => (k === n ? one + 1 : one));
+/** A tap on a square where nothing is written: letters change places, or a word is found. */
+export function touch(play: PopupPlay, cell: Cell): Outcome {
+  const { page, cursor } = play;
+  const none = (more: Partial<PopupPlay>): Outcome => ({
+    play: { ...play, wrong: new Set(), ...more },
+    right: [],
+    missed: null,
+  });
+  if (fixedCells(play).has(cell)) return { play, right: [], missed: null };
+  if (cursor === cell) return none({ cursor: null });
+  return page.kind === 'swap' ? swap(play, cell, none) : find(play, cell, none);
+}
+type None = (more: Partial<PopupPlay>) => Outcome;
+function swap(play: PopupPlay, cell: Cell, none: None): Outcome {
+  const { page, cursor, active, letters } = play;
+  const n = openAt(play, cell)[0];
+  if (n === undefined) return none({});
+  const same = cursor !== null && letters.get(cursor) === letters.get(cell);
+  if (cursor === null || n !== active || same) return none({ active: n, cursor: cell });
+  const next = new Map(letters).set(cell, letters.get(cursor)!).set(cursor, letters.get(cell)!);
+  const slot = page.slots[n]!;
+  const inPlace = (all: ReadonlyMap<Cell, string>) =>
+    cellsOf(slot).filter((one, k) => all.get(one) === slot.text[k]).length;
+  const after: PopupPlay = { ...play, letters: next, cursor: null, wrong: new Set() };
+  if (inPlace(next) === slot.text.length) {
+    const solved = play.solved.map((is, k) => is || k === n);
+    return { play: { ...after, solved, active: null }, right: [n], missed: null };
+  }
+  if (inPlace(next) > inPlace(letters)) return { play: after, right: [], missed: null };
+  return {
+    play: { ...after, misses: missOf(play, n), wrong: new Set([cell, cursor]) },
+    right: [],
+    missed: n,
+  };
+}
+/** The first letter and the last one: the word between them. */
+function find(play: PopupPlay, cell: Cell, none: None): Outcome {
+  const { page, cursor, active, solved } = play;
+  const line = cursor === null ? [] : between(cursor, cell);
+  // Too near, or in no line with it: the child begins somewhere else.
+  if (line.length < 3) return none({ cursor: cell });
+  const n = page.slots.findIndex((slot, k) => {
+    const cells = cellsOf(slot);
+    return !solved[k] && cells.length === line.length && cells.every((one, at) => one === line[at]);
+  });
+  if (n >= 0)
+    return {
+      play: {
+        ...play,
+        solved: solved.map((is, k) => is || k === n),
+        cursor: null,
+        active: active === n ? null : active,
+        wrong: new Set(),
+      },
+      right: [n],
+      missed: null,
+    };
+  const near = openAt(play, cursor!)[0] ?? openAt(play, cell)[0];
+  const missed = near ?? active ?? firstOpen(play)!;
+  return {
+    play: { ...play, misses: missOf(play, missed), cursor: null, wrong: new Set(line) },
+    right: [],
+    missed,
+  };
+}
+/** The squares from one to the other, as they are read. None, when they are not in one line. */
+function between(one: Cell, other: Cell): readonly Cell[] {
+  const [ax, ay] = one.split(',').map(Number) as [number, number];
+  const [bx, by] = other.split(',').map(Number) as [number, number];
+  if (ax !== bx && ay !== by) return [];
+  const [x, y] = [Math.min(ax, bx), Math.min(ay, by)];
+  const many = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) + 1;
+  return Array.from({ length: many }, (_, n): Cell =>
+    ax === bx ? `${x},${y + n}` : `${x + n},${y}`,
+  );
+}
+
 // ---- The words are there, their places are not ------------------------------------------------------
 
 /** Why a word does not go here. */
-export type Misfit = 'long' | 'short' | 'clash' | 'other';
+export type Misfit = 'long' | 'short' | 'clash' | 'other' | 'picture';
 /** A word is taken from the desk. When a place waits for one, it goes there at once. */
 export const pickStrip = (play: PopupPlay, strip: number): PopupPlay =>
   play.solved[strip] ? play : { ...play, picked: play.picked === strip ? null : strip };
@@ -238,7 +332,9 @@ export function place(
         ? 'short'
         : clash.length
           ? 'clash'
-          : 'other';
+          : play.page.clues[to] === 'picture'
+            ? 'picture'
+            : 'other';
   const misses = play.misses.map((one, n) => (n === strip ? one + 1 : one));
   return {
     play: { ...play, misses, active: null, picked: strip, wrong: new Set(clash) },
@@ -265,6 +361,17 @@ export function helpFor(play: PopupPlay): { readonly play: PopupPlay; readonly h
   const { page, solved, letters } = play;
   const n = play.active ?? firstOpen(play);
   if (n === null) return { play, help: NOTHING };
+  if (page.kind === 'place' && page.clues.includes('picture')) {
+    // One of two pictures: which of them, only reading tells.
+    const open = page.slots.flatMap((_, k) => (solved[k] ? [] : [k]));
+    const strip = play.picked ?? page.strips.find((k) => !solved[k])!;
+    const other = open[(open.indexOf(strip) + 1) % open.length]!;
+    const two = open.length > 1 ? [strip, other] : [];
+    return {
+      play: { ...play, picked: strip, helped: mark(play, strip) },
+      help: { ...NOTHING, cells: new Set(two.flatMap((k) => cellsOf(page.slots[k]!))), strip },
+    };
+  }
   if (page.kind === 'place') {
     // The word with the fewest places that could be its own.
     const open = page.slots.flatMap((_, k) => (solved[k] ? [] : [k]));
@@ -293,6 +400,15 @@ export function helpFor(play: PopupPlay): { readonly play: PopupPlay; readonly h
   const slot = page.slots[n]!;
   const cells = cellsOf(slot);
   const after = { ...play, active: n, helped: mark(play, n) };
+  if (page.kind === 'find') {
+    // Every square with the first letter of the word: one of them is it.
+    const cells = [...letters].flatMap(([cell, letter]) => (letter === slot.text[0] ? [cell] : []));
+    return { play: { ...after, cursor: null }, help: { ...NOTHING, cells: new Set(cells) } };
+  }
+  if (page.kind === 'swap') {
+    const off = cells.find((cell, k) => letters.get(cell) !== slot.text[k])!;
+    return { play: { ...after, cursor: null }, help: { ...NOTHING, cells: new Set([off]) } };
+  }
   if (page.kind === 'mend') {
     const twice = crossings(page.slots);
     const at = cells.findIndex((cell) => page.misprints.has(cell));
@@ -303,9 +419,7 @@ export function helpFor(play: PopupPlay): { readonly play: PopupPlay; readonly h
     const some = [at, next ?? (at ? at - 1 : 1)].map((k) => cellOf(slot, k));
     return { play: after, help: { letters: new Set(), cells: new Set(some), strip: null } };
   }
-  const missing = cells.flatMap((cell, k) =>
-    letters.get(cell) === slot.text[k] ? [] : [slot.text[k]!],
-  );
+  const missing = unitsOf(slot).filter((unit, k) => letters.get(cells[k]!) !== unit);
   return {
     play: play.cursor ? after : goTo(after, n),
     help: { letters: new Set(missing), cells: new Set(), strip: null },

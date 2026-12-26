@@ -9,12 +9,19 @@ export const FIRST_SHOW_SECONDS = 2.3;
 /** What stays at home is held up a little longer: the list changes in the middle. */
 export const HOME_SECONDS = 1.7;
 export const DROP_SECONDS = 0.5;
+/** Two things of the list are held up side by side, then change over and stay up a moment. */
+export const PAIR_SECONDS = 1.9;
+export const CHANGE_SECONDS = 0.7;
+export const CHANGED_SECONDS = 1.6;
 /** The dragon breathes in, sneezes, and everything has landed on the shelf. */
 export const INHALE_SECONDS = 0.7;
 export const SCATTER_SECONDS = 1.15;
 export const SNEEZE_SECONDS = INHALE_SECONDS + SCATTER_SECONDS;
 /** A thing the child packs flies this long; the next tap need not wait for it. */
 export const FLY_SECONDS = 0.5;
+/** What the dragon packed itself hops back in, one thing after the other. */
+export const ALONG_SECONDS = 1.25;
+export const ALONG_GAP = 0.1;
 /** Looking again: each thing is held up this long. */
 export const PEEK_SECONDS = 0.95;
 /** The lid falls shut and the catches snap. */
@@ -36,6 +43,8 @@ export type CaseMood = 'wait' | 'happy' | 'oops' | 'proud';
 /** Everything the scene shows: the 3D world and the flat scene draw the same frame. */
 export interface SuitcaseFrame {
   readonly things: readonly PlacedThing[];
+  /** Places on the shelf; some may be empty. */
+  readonly cells: number;
   readonly trip: TripId;
   readonly hero: AvatarSpec;
   /** The travel dragon's id (`DRAGONS`). */
@@ -43,6 +52,8 @@ export interface SuitcaseFrame {
   readonly open: boolean;
   /** Held up over the case for everyone to see. */
   readonly shown: string | null;
+  /** Two things of the list held up side by side, left and right: they change places in it. */
+  readonly pair: readonly [string, string] | null;
   /** Who holds it up: whoever picked it. */
   readonly by: 'dragon' | 'hero';
   /** What is held up comes off the list: it stays at home. */

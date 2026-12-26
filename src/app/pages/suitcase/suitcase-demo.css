@@ -65,6 +65,16 @@
 .places app-thing-picture {
   width: 8cqw;
 }
+.places.is-long app-thing-picture {
+  width: 5cqw;
+}
+/* Three have room to be a little bigger. */
+.places.is-long:not(:has(li:nth-child(4))) li {
+  width: 7.4cqw;
+}
+.places.is-long:not(:has(li:nth-child(4))) app-thing-picture {
+  width: 6.4cqw;
+}
 .case {
   left: 30%;
   top: 9%;
@@ -105,6 +115,16 @@
   top: 4%;
   scale: 1.25;
 }
+.thing.at-left,
+.thing.at-right {
+  z-index: 2;
+  left: 32%;
+  top: 6%;
+  scale: 1.1;
+}
+.thing.at-right {
+  left: 53%;
+}
 .thing.at-case {
   left: 41.5%;
   top: 32%;
@@ -131,6 +151,15 @@
 }
 .sign .arrow {
   fill: var(--pink-deep);
+}
+.sign .luggage {
+  fill: #c98652;
+  stroke: #6f3a17;
+  stroke-width: 2.4;
+}
+.sign .strike {
+  stroke: #d3264f;
+  stroke-width: 4;
 }
 .finger {
   z-index: 4;

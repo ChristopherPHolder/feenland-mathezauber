@@ -47,6 +47,69 @@ const part = (name: 'heart' | 'skull'): XrayTask => ({
 });
 
 describe('the rules of The X-ray Clinic', () => {
+  it('knows what was swallowed by its shadow, and lets it out', () => {
+    const task: XrayTask = {
+      kind: 'shadow',
+      patient: 'dog',
+      things: [{ toy: 'trumpet', at: [50, 60], food: false }],
+      cards: ['guitar', 'trumpet', 'lamp'],
+    };
+    const wrong = guess(startPlay(task), 'lamp');
+    expect(wrong.play).toMatchObject({ struck: ['lamp'], misses: 1, solved: false });
+    const right = guess(wrong.play, 'trumpet');
+    expect(right).toMatchObject({ result: 'solved', play: { solved: true, out: new Set([0]) } });
+    expect(helpFor(startPlay(task)).struck).toEqual(['guitar']);
+  });
+
+  it('takes off the one cast under which the bone has healed', () => {
+    const task: XrayTask = { kind: 'cast', patient: 'dog', casts: [0, 1, 2], healed: 1 };
+    const { cracks } = bodyOf('dog');
+    for (const n of task.casts)
+      expect(targetAt(startPlay(task), cracks[n]!.at)).toEqual({ on: 'cast', n });
+    expect(targetAt(startPlay(task), [60, 30])).toBeNull();
+    expect(choose(startPlay(task), { on: 'cast', n: 0 })).toMatchObject({
+      result: 'cracked',
+      play: { misses: 1, solved: false },
+    });
+    expect(choose(startPlay(task), { on: 'cast', n: 1 }).result).toBe('solved');
+  });
+
+  it('looks for the bone that fits in the gap', () => {
+    const task: XrayTask = {
+      kind: 'gap',
+      patient: 'dog',
+      part: 'tail',
+      cards: ['skull', 'tail', 'ribs'],
+      outline: true,
+    };
+    expect(partsOf(task).map(({ id }) => id)).not.toContain('tail');
+    expect(guess(startPlay(task), 'ribs').result).toBe('other');
+    expect(guess(startPlay(task), 'tail').result).toBe('solved');
+  });
+
+  it('means the left of the child, from the front and from behind', () => {
+    for (const behind of [false, true]) {
+      const task: XrayTask = { kind: 'side', patient: 'child', part: 'hand', side: 'left', behind };
+      const [low, high] = [
+        targetAt(startPlay(task), [24, 78]),
+        targetAt(startPlay(task), [96, 78]),
+      ];
+      const [right, wrong] = behind ? [low, high] : [high, low];
+      expect(choose(startPlay(task), right!).result).toBe('solved');
+      expect(choose(startPlay(task), wrong!).result).toBe('otherSide');
+      for (const goal of goals(startPlay(task))) expect(goal[0] < 60).toBe(behind);
+    }
+  });
+
+  it('is generous without the light', () => {
+    const task = (blind: boolean): XrayTask => ({ kind: 'part', patient: 'child', part: 'heart', blind }); // prettier-ignore
+    // Between the heart and a lung.
+    const at = [69.5, 56.5] as const;
+    expect(targetAt(startPlay(task(true)), at)).toEqual({ on: 'part', part: 'heart' });
+    expect(targetAt(startPlay(task(false)), at)).toEqual({ on: 'part', part: 'lungs' });
+    expect(targetAt(startPlay(task(true)), [50, 60])).toEqual({ on: 'part', part: 'lungs' });
+  });
+
   it('takes out what does not belong in a tummy, and leaves the food', () => {
     const start = startPlay(things);
     expect(targetAt(start, [51, 61])).toEqual({ on: 'thing', n: 0 });

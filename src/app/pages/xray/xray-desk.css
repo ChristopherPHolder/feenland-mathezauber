@@ -32,6 +32,49 @@
   min-height: 0;
   aspect-ratio: auto;
 }
+.card-who app-xray-bone {
+  align-self: stretch;
+  min-height: 0;
+  margin: 0 3px;
+}
+.card-who .toy {
+  position: relative;
+  align-self: stretch;
+  min-height: 0;
+}
+.card-who app-toy-picture {
+  position: absolute;
+  inset: 0;
+  max-height: 100%;
+  margin: auto;
+}
+/* Things and bones have no name on their cards, so they have all the room. */
+.card-who:has(app-xray-bone),
+.card-who:has(.toy) {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.gone app-xray-bone,
+.gone .toy {
+  opacity: 0.3;
+}
+/* The child's own bones, and beside them what was tapped. */
+.mine {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
+}
+.mine app-xray-picture {
+  flex: none;
+  height: 100%;
+  background: #0d2347;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #58a9a6;
+}
+.mine .notes:empty {
+  display: none;
+}
 .card-who:active:not([aria-disabled='true']) {
   translate: 0 3px;
 }
@@ -127,10 +170,27 @@
 }
 /* Beside the patient. */
 @media (orientation: landscape) {
+  .mine {
+    flex-direction: column;
+    align-items: center;
+  }
+  .mine app-xray-picture {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    max-width: calc(100% - 6px);
+    max-height: 300px;
+  }
   .who {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: minmax(0, 170px);
     align-content: center;
+  }
+  /* Three cards: the last one stands in the middle. */
+  .who > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 5px);
   }
   .tray {
     flex-wrap: wrap;

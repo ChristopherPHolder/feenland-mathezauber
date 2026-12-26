@@ -40,12 +40,16 @@ import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
 import { SuitcaseDemo } from './suitcase-demo';
 import {
+  ALONG_SECONDS,
+  CHANGED_SECONDS,
+  CHANGE_SECONDS,
   CLOSE_SECONDS,
   DROP_SECONDS,
   FINALE_SECONDS,
   FIRST_SHOW_SECONDS,
   HOME_SECONDS,
   INHALE_SECONDS,
+  PAIR_SECONDS,
   PEEK_SECONDS,
   type PlacedThing,
   SCATTER_SECONDS,
@@ -58,6 +62,7 @@ import { labelHeight, suitcaseLayout } from './suitcase-layout';
 import {
   dragonPicks,
   fillShelf,
+  freePlaces,
   goesBack,
   GOLDEN_STREAK,
   isMastered,
@@ -71,10 +76,14 @@ import {
   type SuitcasePace,
   suitcaseStage,
   suitcaseStages,
+  swapped,
+  swapPlaces,
+  thingsOut,
   TICKETS,
   TOTAL_STAGES,
   tripStars,
   turnCount,
+  turnOf,
   turnPoints,
 } from './suitcase-levels';
 import { type SuitcaseMessageKey, suitcaseText } from './suitcase-messages';
@@ -91,13 +100,28 @@ import { SUITCASE_MUSIC } from './suitcase-music';
 
 /**
  * Where a turn stands. On some trips the dragon first takes a thing off the list (`home`). A new
- * thing is held up and dropped in (`add`), or the child picks one (`choose`); the dragon sneezes
- * everything out; the child packs it all again; the lid shuts. `peek` shows the list once more.
+ * thing is held up and dropped in (`add`), or the child picks one (`choose`); on some trips two
+ * things then change places on the list (`swap`); the dragon sneezes everything out; the child
+ * packs it all again, or everything else, and then the list hops in too (`along`); the lid shuts.
+ * `peek` shows the list once more.
  */
-type Phase = 'home' | 'add' | 'choose' | 'sneeze' | 'pack' | 'peek' | 'close' | 'leave' | 'done';
+type Phase =
+  | 'home'
+  | 'add'
+  | 'choose'
+  | 'swap'
+  | 'sneeze'
+  | 'pack'
+  | 'peek'
+  | 'along'
+  | 'close'
+  | 'leave'
+  | 'done';
 type RewardKind = 'packed' | 'heart' | 'golden' | 'finale';
 
 interface Round {
+  /** Everything the trip has for its shelf; `things` are the ones there this turn. */
+  readonly stock: readonly Thing[];
   readonly things: readonly Thing[];
   /** The shelf place of each thing, in the order of `things`. */
   readonly places: readonly number[];
@@ -114,6 +138,12 @@ interface Round {
   readonly phase: Phase;
   /** How many of the list are back in the case, in pack order. */
   readonly packed: number;
+  /** Where the child packs everything else: what is in the case so far. */
+  readonly found: readonly string[];
+  /** The things that change places on the list now, or did so last, the left one first. */
+  readonly pair: readonly string[];
+  /** The two are in their new places. */
+  readonly changed: boolean;
   /** Things shown so far while looking at the list again. */
   readonly recalled: number;
   readonly shown: string | null;
@@ -149,6 +179,8 @@ const REWARD_PAUSE = 1000;
 const FRESH_PAUSE = 1500;
 /** A second slip on one thing: a moment to see it hop back before the list is shown. */
 const SLIP_PAUSE = 800;
+/** The last of the other things lands before the dragon's own follow it. */
+const ALONG_PAUSE = 450;
 const HURRY_SECONDS = 5;
 const seconds = (value: number) => value * 1000;
 
@@ -198,8 +230,10 @@ export class Suitcase {
     () => suitcaseStage(this.params()?.get('id')) ?? suitcaseStages[0],
   );
   protected readonly levelId = computed(() => `suitcase-${this.stage().stage}`);
+  /** The number a child sees: the level's place in the game, not the one in its id. */
+  protected readonly position = computed(() => suitcaseStages.indexOf(this.stage()) + 1);
   protected readonly nextLink = computed(() => {
-    const next = suitcaseStages[this.stage().stage];
+    const next = suitcaseStages[this.position()];
     return next ? ['/adventure', `suitcase-${next.stage}`] : null;
   });
 
@@ -223,7 +257,8 @@ export class Suitcase {
     const { phase, late } = this.round();
     if (!this.timed() || !this.balloonTotal()) return null;
     if (phase === 'pack' || phase === 'peek') return late ? 'over' : 'running';
-    return !late && (phase === 'close' || phase === 'leave') ? 'won' : null;
+    const packed = phase === 'along' || phase === 'close' || phase === 'leave';
+    return !late && packed ? 'won' : null;
   });
   /** The dragon's and the lid's beats: they wait while the help film or another tab is open. */
   private readonly script = sequence();
@@ -247,17 +282,28 @@ export class Suitcase {
   );
   /** The list in the order it has to go in this turn. */
   private readonly order = computed(() => packOrder(this.round().list, this.round().backwards));
+  /** Everything that is not on the list: what goes in where the child packs everything else. */
+  private readonly others = computed(() => {
+    const { things, list } = this.round();
+    return things.filter((one) => !list.includes(one.id)).map((one) => one.id);
+  });
   /** The case has gone back on the shelf: only what the child has packed is in it. */
   private readonly inCase = computed<ReadonlySet<string>>(() => {
     const round = this.round();
     switch (round.phase) {
       case 'pack':
-        return new Set(this.order().slice(0, round.packed));
+      case 'along':
+        return new Set(this.stage().others ? round.found : this.order().slice(0, round.packed));
       case 'sneeze':
         // The case is full until the sneeze itself; `packed` drops to 0 with it.
         return new Set(round.packed ? round.list : []);
       case 'peek':
         return new Set();
+      case 'close':
+      case 'leave':
+      case 'done':
+        // Everything else is in, and the list has hopped in after it.
+        return new Set(this.stage().others ? round.things.map((one) => one.id) : round.list);
       default:
         return new Set(round.list);
     }
@@ -272,6 +318,7 @@ export class Suitcase {
     () => TICKETS - this.round().turns.filter((byHeart) => !byHeart).length,
   );
   protected readonly turnTotal = computed(() => turnCount(this.stage()));
+  protected readonly turn = computed(() => turnOf(this.stage(), this.round().target) + 1);
   protected readonly stars = computed(() =>
     tripStars(this.stage(), this.heartTurns(), this.round().longest),
   );
@@ -309,14 +356,29 @@ export class Suitcase {
     const due =
       round.phase === 'pack' ? (round.backwards ? last - round.packed : round.packed) : -1;
     const inCase = this.inCase();
+    const { others } = this.stage();
+    if (others)
+      // Any order: a place has no number, and fills with whatever was found next.
+      return Array.from({ length: others[this.turn() - 1] }, (_, index) => ({
+        index,
+        label: '?',
+        done: round.found[index] ?? null,
+        due: round.phase === 'pack' && index === round.found.length,
+        shown: false,
+      }));
     const seen = round.phase === 'pack' || round.phase === 'close' || round.phase === 'leave';
     return Array.from({ length: Math.max(round.target, round.list.length) }, (_, index) => {
       const id = round.list[index];
       return {
         index,
+        label: `${index + 1}`,
         done: seen && id !== undefined && inCase.has(id) && order.includes(id) ? id : null,
         due: index === due,
-        shown: round.phase === 'peek' && id !== undefined && id === round.shown,
+        shown:
+          id !== undefined &&
+          (round.phase === 'peek'
+            ? id === round.shown
+            : round.phase === 'swap' && round.pair.includes(id)),
       };
     });
   });
@@ -367,11 +429,13 @@ export class Suitcase {
     const round = this.round();
     return {
       things: this.placed(),
+      cells: this.stage().shelf,
       trip: this.stage().trip,
       hero: this.hero.avatar(),
       dragon: this.hatchery.favorite()?.id ?? 'ember',
       open: round.phase !== 'close' && round.phase !== 'leave' && round.phase !== 'done',
       shown: round.shown,
+      pair: round.phase === 'swap' ? this.heldPair() : null,
       by: round.by,
       choosing: round.phase === 'choose',
       backwards: round.backwards,
@@ -380,7 +444,7 @@ export class Suitcase {
       mood:
         round.phase === 'leave'
           ? 'proud'
-          : round.phase === 'close'
+          : round.phase === 'close' || round.phase === 'along'
             ? 'happy'
             : round.slip
               ? 'oops'
@@ -406,14 +470,18 @@ export class Suitcase {
 
   /**
    * The sign on the bed. It carries the trip's rule without words: which way round the list goes
-   * (its numbers and an arrow), that a thing stays at home, or that a whole new list begins.
+   * (its numbers and an arrow), that a thing stays at home, that two things change places, that
+   * what was in the case is not to be packed, or that a whole new list begins.
    */
   protected readonly sign = computed(() => {
     const { phase, list, backwards, turns } = this.round();
-    const { way, fresh } = this.stage();
+    const { way, fresh, others } = this.stage();
     const { room } = this.layout();
     const at = { x: room.x + room.w / 2, y: room.y + room.h };
     if (phase === 'home') return { kind: 'home', text: this.t('signHome'), last: 0, at };
+    if (phase === 'swap') return { kind: 'swap', text: '', last: 0, at };
+    if (others && (phase === 'pack' || phase === 'peek'))
+      return { kind: 'others', text: this.t('signOthers'), last: 0, at };
     if (fresh && turns.length && phase === 'add' && !list.length)
       return { kind: 'fresh', text: this.t('signFresh'), last: 0, at };
     if (way !== 'there' && list.length > 1 && (phase === 'pack' || phase === 'peek')) {
@@ -422,6 +490,16 @@ export class Suitcase {
     }
     return null;
   });
+
+  /** The two things that change places, as they are held up: left and right. */
+  private readonly heldPair = computed<readonly [string, string]>(() => {
+    const { pair, changed } = this.round();
+    return changed ? [pair[1], pair[0]] : [pair[0], pair[1]];
+  });
+  /** The same on the sign: two places of the list, and what is in each of them now. */
+  protected readonly swapSign = computed(() =>
+    this.heldPair().map((id) => ({ id, place: this.round().list.indexOf(id) + 1 })),
+  );
 
   protected readonly reward = computed(() => {
     const round = this.round();
@@ -443,7 +521,10 @@ export class Suitcase {
   /** The finished list with its pictures and names. */
   protected readonly packingList = computed(() => {
     const locale = this.i.locale();
-    return this.round().list.map((id) => ({ id, name: thingName(locale, this.byId().get(id)!) }));
+    const { list } = this.round();
+    // Where the child packed everything else, the case holds both.
+    const all = this.stage().others ? [...list, ...this.others()] : list;
+    return all.map((id) => ({ id, name: thingName(locale, this.byId().get(id)!) }));
   });
 
   /** Calm on the level card, playing during a round, everything for a golden or last case. */
@@ -544,7 +625,8 @@ export class Suitcase {
   private addNext() {
     const round = this.round();
     if (round.list.length >= round.target) {
-      this.sneeze();
+      if (this.stage().swaps) this.swap();
+      else this.sneeze();
       return;
     }
     if (!dragonPicks(this.stage(), round.list.length + 1)) {
@@ -595,6 +677,34 @@ export class Suitcase {
     ]);
   }
 
+  /** Two things of the list come out of the case and change places in it. */
+  private swap() {
+    const { list, pair } = this.round();
+    const places = swapPlaces(this.stage(), list, pair);
+    this.patch({
+      phase: 'swap',
+      by: 'dragon',
+      changed: false,
+      pair: places.map((place) => list[place]),
+    });
+    this.sounds.play('show', list.length);
+    this.voice.say(this.swapSentence());
+    this.script.play([
+      {
+        after: seconds(PAIR_SECONDS),
+        run: () => {
+          this.patch({ changed: true, list: swapped(list, places) });
+          this.sounds.play('sign', 0);
+        },
+      },
+      {
+        // They drop back in while the dragon already breathes in.
+        after: seconds(CHANGE_SECONDS + CHANGED_SECONDS),
+        run: () => this.sneeze(),
+      },
+    ]);
+  }
+
   private sneeze() {
     const round = this.round();
     this.patch({ phase: 'sneeze', packed: round.list.length, sneezes: round.sneezes + 1 });
@@ -606,7 +716,9 @@ export class Suitcase {
           const now = this.round();
           this.patch({
             packed: 0,
-            places: this.stage().shuffled ? newPlaces(now.places) : now.places,
+            places: this.stage().shuffled
+              ? newPlaces(now.places, Math.random, this.stage().shelf)
+              : now.places,
           });
         },
       },
@@ -626,11 +738,16 @@ export class Suitcase {
   }
 
   private beginPacking() {
-    this.patch({ phase: 'pack', packed: 0, shown: null, tries: 0, slip: null });
+    this.patch({ phase: 'pack', packed: 0, found: [], shown: null, tries: 0, slip: null });
     if (this.timed() && !this.balloonTotal())
-      this.balloon.start(packSeconds(this.pace(), this.round().list.length));
+      this.balloon.start(packSeconds(this.pace(), this.due().length));
     this.balloon.release('peek');
     this.focusShelf();
+  }
+
+  /** What the child has to pack this turn; its order counts only where the list goes back in. */
+  private due(): readonly string[] {
+    return this.stage().others ? this.others() : this.order();
   }
 
   /** May still join the list: not on it, and not told to stay at home on this trip. */
@@ -652,16 +769,35 @@ export class Suitcase {
       return;
     }
     if (round.phase !== 'pack' || this.inCase().has(id)) return;
-    if (id !== this.order()[round.packed]) {
+    const due = this.due();
+    if (this.stage().others ? !due.includes(id) : id !== due[round.packed]) {
       this.missed(id);
       return;
     }
     const packed = round.packed + 1;
-    this.patch({ packed, tries: 0, slip: null, packs: round.packs + 1 });
+    const found = [...round.found, id];
+    this.patch({ packed, found, tries: 0, slip: null, packs: round.packs + 1 });
     this.sounds.play('pack', packed - 1);
     this.voice.say(thingName(this.i.locale(), this.byId().get(id)!));
-    if (packed === round.list.length) this.shut();
-    else this.focusShelf(true);
+    if (packed < due.length) this.focusShelf(true);
+    else if (this.stage().others) this.bringAlong();
+    else this.shut();
+  }
+
+  /** Everything else is in: now the things of the list hop in as well, and nothing is left. */
+  private bringAlong() {
+    this.balloon.stop();
+    this.patch({ phase: 'along' });
+    this.script.play([
+      {
+        after: ALONG_PAUSE,
+        run: () => {
+          this.patch({ found: [...this.round().found, ...this.round().list] });
+          this.sounds.play('drop');
+        },
+      },
+      { after: seconds(ALONG_SECONDS), run: () => this.shut() },
+    ]);
   }
 
   private missed(id: string) {
@@ -681,7 +817,7 @@ export class Suitcase {
     const round = this.round();
     if (round.phase !== 'pack') return;
     this.balloon.hold('peek');
-    this.patch({ phase: 'peek', packed: 0, recalled: 0, byHeart: false, streak: 0 });
+    this.patch({ phase: 'peek', packed: 0, found: [], recalled: 0, byHeart: false, streak: 0 });
     this.script.play([
       ...round.list.map((id, index) => ({
         after: index === 0 ? pause + 350 : seconds(PEEK_SECONDS),
@@ -717,7 +853,13 @@ export class Suitcase {
       }) + this.chain.add(inTime);
     const streak = byHeart ? round.streak + 1 : 0;
     const tags: string[] = [];
-    if (byHeart) tags.push(this.t('listTag', { n: round.list.length }));
+    const { others } = this.stage();
+    if (byHeart)
+      tags.push(
+        others
+          ? this.t('othersTag', { n: this.others().length })
+          : this.t('listTag', { n: round.list.length }),
+      );
     if (inTime) tags.push(this.t('inTimeTag'));
     this.patch({
       phase: 'close',
@@ -731,7 +873,8 @@ export class Suitcase {
       ways: [...round.ways, round.backwards],
       streak,
       bestStreak: Math.max(round.bestStreak, streak),
-      longest: byHeart ? Math.max(round.longest, round.list.length) : round.longest,
+      // Knowing what was there is not saying the list: that is no longest list by heart.
+      longest: byHeart && !others ? Math.max(round.longest, round.list.length) : round.longest,
     });
     if (this.guide.add() >= GUIDED_TURNS) this.learning.set(false);
     this.sounds.play('close');
@@ -747,14 +890,23 @@ export class Suitcase {
 
   private nextTurn() {
     const round = this.round();
-    const { fresh, staysHome } = this.stage();
+    const stage = this.stage();
+    const { fresh, staysHome } = stage;
+    const target = nextLength(stage, round.target, round.turns.at(-1) ?? false);
+    const things = round.stock.slice(0, thingsOut(stage, target));
     this.balloon.clear();
     this.patch({
       phase: 'add',
+      things,
+      places: [
+        ...round.places,
+        ...freePlaces(stage, round.places, things.length - round.places.length),
+      ],
       list: fresh ? [] : round.list,
-      target: nextLength(this.stage(), round.target, round.turns.at(-1) ?? false),
+      target,
       backwards: false,
       packed: 0,
+      found: [],
       tries: 0,
       late: false,
       byHeart: true,
@@ -805,9 +957,21 @@ export class Suitcase {
     return this.t('sayHome', { thing: thingName(this.i.locale(), this.byId().get(id)!) });
   }
 
+  private swapSentence() {
+    const [one, other] = this.round().pair.map((id) =>
+      thingName(this.i.locale(), this.byId().get(id)!),
+    );
+    return this.t('saySwap', { one, other });
+  }
+
   protected readonly statusText = computed(() => {
     const round = this.round();
+    const { others, swaps } = this.stage();
     switch (round.phase) {
+      case 'swap':
+        return this.swapSentence();
+      case 'along':
+        return this.t('statusAlong');
       case 'home':
         return this.homeSentence(round.left.at(-1)!);
       case 'add':
@@ -830,20 +994,26 @@ export class Suitcase {
       }
       case 'pack':
         if (round.late && !round.slip) return this.t('statusLate');
+        if (others) return this.t(round.packed > 0 ? 'statusOthersMore' : 'statusOthers');
         if (round.packed > 0) return this.t('statusMore');
+        if (swaps) return this.t('statusSwapped');
         return this.t(round.backwards ? 'statusBack' : 'statusPack');
       case 'close':
-        return this.t(round.turns.at(-1) ? 'statusHeart' : 'statusClosed');
+        return this.t(
+          !round.turns.at(-1) ? 'statusClosed' : others ? 'statusOthersHeart' : 'statusHeart',
+        );
       default:
         return this.t('statusLeave');
     }
   });
 
   /** The slip was on something the dragon took off the list. */
-  protected readonly leftBehind = computed(() => {
+  private readonly leftBehind = computed(() => {
     const { slip, left, list } = this.round();
     return slip !== null && left.includes(slip) && !list.includes(slip);
   });
+  /** "Not yet!": its turn may still come. Never so for what stays at home or was in the case. */
+  protected readonly notYet = computed(() => !this.leftBehind() && !this.stage().others);
 
   /** After a slip: a question that brings the list back to mind, never the thing itself. */
   protected readonly hintText = computed(() => {
@@ -852,10 +1022,14 @@ export class Suitcase {
     // It was on the list once: say why it is not the answer.
     if (this.leftBehind()) return this.t('hintHome');
     if (round.phase !== 'pack') return '';
+    if (this.stage().others) return this.t('hintOthers');
     const { backwards } = round;
-    if (round.packed === 0) return this.t(backwards ? 'hintLast' : 'hintFirst');
+    // On a list that has changed, "now" says which order counts.
+    const now = !!this.stage().swaps;
+    if (round.packed === 0)
+      return this.t(now ? 'hintFirstNow' : backwards ? 'hintLast' : 'hintFirst');
     const previous = this.byId().get(this.order()[round.packed - 1])!;
-    return this.t(backwards ? 'hintBefore' : 'hintAfter', {
+    return this.t(now ? 'hintAfterNow' : backwards ? 'hintBefore' : 'hintAfter', {
       thing: thingName(this.i.locale(), previous),
     });
   });
@@ -911,10 +1085,12 @@ export class Suitcase {
 
   private fresh(): Round {
     const stage = this.stage();
-    const things = fillShelf(stage);
+    const stock = fillShelf(stage);
+    const things = stock.slice(0, thingsOut(stage, stage.from));
     return {
+      stock,
       things,
-      places: things.map((_, index) => index),
+      places: freePlaces(stage, [], things.length),
       list: [],
       target: stage.from,
       left: [],
@@ -922,6 +1098,9 @@ export class Suitcase {
       ways: [],
       phase: 'add',
       packed: 0,
+      found: [],
+      pair: [],
+      changed: false,
       recalled: 0,
       shown: null,
       by: 'dragon',

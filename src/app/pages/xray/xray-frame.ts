@@ -4,10 +4,19 @@ import type { Dot } from './xray-draw';
 import { isNear, partsOf, showsOrgans, type XrayPlay } from './xray-game';
 import type { XrayNeeds } from './xray-layout';
 import type { Body, PartId, PatientId } from './xray-parts';
+import { isPaired } from './xray-stages';
 
 export interface Light {
   readonly at: Dot;
   readonly r: number;
+}
+export type Half = 'low' | 'high';
+export interface Gap {
+  readonly part: PartId;
+  readonly half: Half | null;
+  readonly outline: boolean;
+  /** Where the question mark stands. */
+  readonly at: Dot;
 }
 /**
  * Everything needed to draw one moment of the clinic. The room (in 3D or flat), the patient and the
@@ -28,7 +37,17 @@ export interface XrayFrame {
   /** How warm the edge of the light is (0 to 1). Null: no help was asked for. */
   readonly warm: number | null;
   readonly things: readonly { readonly toy: ToyId; readonly at: Dot; readonly out: boolean }[];
+  /** Of the things only their shadow is to be seen. */
+  readonly dark: boolean;
   readonly crack: (Body['cracks'][number] & { readonly mended: boolean }) | null;
+  /** Plaster casts: with a crack under them still, or taken off. */
+  readonly casts: readonly (Body['cracks'][number] & { readonly n: number; readonly cracked: boolean; readonly off: boolean })[]; // prettier-ignore
+  /** The bone that is missing. The child has only lost one of two. */
+  readonly gap: Gap | null;
+  /** The child has turned its back to us. */
+  readonly behind: boolean;
+  /** Of the part that was found only the piece on this side of the sheet. */
+  readonly half: Half | null;
   /** Parts that were found, and one that was tapped by mistake. */
   readonly lit: readonly PartId[];
   readonly wrong: PartId | null;
@@ -48,6 +67,17 @@ export const needsOf = ({ near }: Pick<XrayFrame, 'near'>, timed: boolean): Xray
   timed,
 });
 
+/** The child has lost only one of two hands. */
+export const halfFor = (patient: PatientId, part: PartId): Half | null =>
+  patient === 'child' && isPaired(part) ? 'low' : null;
+function gapOf({ task, solved }: XrayPlay): Gap | null {
+  if (task.kind !== 'gap' || solved) return null;
+  const { patient, part, outline } = task;
+  const half = halfFor(patient, part);
+  const hits = bodyOf(patient).bones.find(({ id }) => id === part)!.hits.filter(([x]) => !half || x < 60); // prettier-ignore
+  const middle = (axis: 0 | 1) => hits.reduce((sum, hit) => sum + hit[axis], 0) / hits.length;
+  return { part, half, outline, at: [middle(0), middle(1)] };
+}
 /** Before the mouth, or before the nose: there the way begins. */
 const BEFORE: Dot = [82, 31];
 export function frameOf(
@@ -76,10 +106,21 @@ export function frameOf(
     screen: task.kind !== 'who' ? 'none' : solved ? 'open' : 'shut',
     shape: !(task.kind === 'who' && task.alike),
     things:
-      task.kind === 'things'
+      task.kind === 'things' || task.kind === 'shadow'
         ? task.things.map(({ toy, at }, n) => ({ toy, at, out: out.has(n) }))
         : [],
+    dark: task.kind === 'shadow' && !solved,
     crack: crack && { ...crack, mended: solved },
+    casts:
+      task.kind === 'cast'
+        ? task.casts.map((n) => ({ ...bodyOf(patient).cracks[n]!, n, cracked: n !== task.healed, off: solved && n === task.healed })) // prettier-ignore
+        : [],
+    gap: gapOf(play),
+    behind: task.kind === 'side' && task.behind,
+    half:
+      task.kind === 'side'
+        ? (task.side === 'left') === task.behind ? 'low' : 'high'
+        : task.kind === 'gap' ? halfFor(patient, task.part) : null, // prettier-ignore
     lit: task.kind === 'way' ? stations : solved && 'part' in task ? [task.part] : [],
     traveller:
       task.kind === 'way' ? { toy: task.toy, at: middle ? [middle[0], middle[1]] : BEFORE } : null,

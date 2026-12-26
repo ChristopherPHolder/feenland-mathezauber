@@ -7,7 +7,12 @@ export interface Slot extends Word {
   readonly x: number;
   readonly y: number;
   readonly down: boolean;
+  /** What is in each square, when that is more than one letter: the parts of the word. */
+  readonly units?: readonly string[];
 }
+/** What belongs into its squares, one after the other. */
+export const unitsOf = ({ text, units }: Pick<Slot, 'text' | 'units'>): readonly string[] =>
+  units ?? [...text];
 export interface Cross {
   readonly columns: number;
   readonly rows: number;
@@ -23,12 +28,15 @@ export const cellAt = (x: number, y: number): Cell => `${x},${y}`;
 export const cellOf = ({ x, y, down }: Slot, n: number): Cell =>
   down ? cellAt(x, y + n) : cellAt(x + n, y);
 export const cellsOf = (slot: Slot): readonly Cell[] =>
-  Array.from(slot.text, (_, n) => cellOf(slot, n));
+  unitsOf(slot).map((_, n) => cellOf(slot, n));
 
 /** All squares with their letters. */
 export function lettersOf(slots: readonly Slot[]): ReadonlyMap<Cell, string> {
   const letters = new Map<Cell, string>();
-  for (const slot of slots) cellsOf(slot).forEach((cell, n) => letters.set(cell, slot.text[n]!));
+  for (const slot of slots) {
+    const units = unitsOf(slot);
+    cellsOf(slot).forEach((cell, n) => letters.set(cell, units[n]!));
+  }
   return letters;
 }
 /** Squares that belong to two words. */
@@ -146,8 +154,8 @@ export function crossing(
 const size = ({ columns, rows }: Cross) => Math.max(columns / 1.5, rows) * 10 + columns + rows;
 
 /** Words one below the other, with a free line between them. */
-export function list(words: readonly Word[]): Cross {
-  const columns = Math.max(...words.map(({ text }) => text.length));
+export function list(words: readonly (Word & Pick<Slot, 'units'>)[]): Cross {
+  const columns = Math.max(...words.map((word) => unitsOf(word).length));
   return {
     columns,
     rows: words.length * 2 - 1,

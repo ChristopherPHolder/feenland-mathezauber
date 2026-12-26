@@ -60,6 +60,7 @@ import {
   isClean,
   isFull,
   leans,
+  levelOf,
   parseTubPace,
   ridersOf,
   ROUND_POINTS,
@@ -73,7 +74,7 @@ import {
   type TubPlay,
 } from './tub-game';
 import { IDLE_GUIDE } from './tub-guide';
-import { BEFORE, DECK, GLASS, LINE, seatPlaces, type Target, targetAt, tubLayout } from './tub-layout'; // prettier-ignore
+import { BEFORE, BOAT, DECK, deckOf, GLASS, LINE, seatPlaces, type Target, targetAt, tubLayout } from './tub-layout'; // prettier-ignore
 import { TOTAL_STAGES } from './tub-levels';
 import { type TubMessageKey, tubText } from './tub-messages';
 import { TUB_MUSIC } from './tub-music';
@@ -81,7 +82,8 @@ import { TubScene } from './tub-scene';
 import { TubScores } from './tub-scores';
 import { TubSounds } from './tub-sounds';
 import { boardsOf, tubStage, tubStages } from './tub-stages';
-import { CREW, floats, STUFF, type StuffId, weightOf } from './tub-stuff';
+import { markOf } from './tub-pictures';
+import { CREW, floats, saltedOnly, STUFF, type StuffId, weightOf } from './tub-stuff';
 import type { TubState } from './tub-world';
 
 interface Round {
@@ -158,15 +160,17 @@ export class BathtubHarbour {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => tubStage(this.params()?.get('id')) ?? tubStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `tub-${this.position()}`);
-  protected readonly levelLinks = tubStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its picture go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => tubStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `tub-${this.number()}`);
+  protected readonly levelLinks = tubStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `tub-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `tub-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -261,6 +265,9 @@ export class BathtubHarbour {
     const { board, hold } = play;
     if (board.kind === 'hop') return this.t(board.wants === 'float' ? 'askHop' : 'askCrab');
     if (board.kind === 'rise') return this.t(board.take > 1 ? 'askRise' : 'askRise1', { n: board.take }); // prettier-ignore
+    if (board.kind === 'load') return this.t('askLoad', { n: board.take });
+    if (board.from) return this.t(hold === null ? 'askMove' : 'askWhere', { name: this.crewName(board.crew[hold ?? 0]!) }); // prettier-ignore
+    if (board.take) return this.t(board.take > 1 ? 'askPick2' : 'askPick');
     if (board.crew.length > 1) return this.t('askAll');
     return this.t('askSit', { name: this.crewName(board.crew[hold ?? 0]!) });
   });
@@ -288,6 +295,8 @@ export class BathtubHarbour {
     }
     if (board.kind === 'rise')
       return Array.from({ length: board.goal }, (_, n) => tag(at.glass - GLASS / 2 - 0.34, BEFORE + (n + 1) * LINE, `${n + 1}`, true)); // prettier-ignore
+    // The lines on the boat stand for kilos: a number at every one of them would not find room.
+    if (board.kind === 'load') return this.boatTags(board.goal);
     return seatPlaces(board).map(({ x }) => tag(x, DECK - 0.62, `${Math.round(Math.abs(x) / 1.15)}×`, true)); // prettier-ignore
   });
 
@@ -306,6 +315,7 @@ export class BathtubHarbour {
     return this.targets().map((target) => {
       const { kind, n } = target;
       const place = at.place(target);
+      const kilos = board.kind === 'load' ? { n: board.cargo[n]!.kilos } : null;
       const label =
         kind === 'seat'
           ? this.t(n < 0 ? 'seatLeft' : 'seatRight', { n: Math.abs(n) })
@@ -313,12 +323,26 @@ export class BathtubHarbour {
             ? this.t('holdWho', { name: this.crewName(board.crew[n]!), n: weightOf(board.crew[n]!) }) // prettier-ignore
             : board.kind === 'hop'
               ? this.t('dropThing', { name: this.stuffName(board.things[n]!) })
-              : this.t(kind === 'inside' ? 'takePiece' : 'dropPiece', {
-                  n: board.pieces[n]!.cubes,
-                });
+              : kilos
+                ? this.t(kind === 'inside' ? 'takeCargo' : 'loadCargo', kilos)
+                : this.pieceLabel(kind === 'inside', n);
       return { key: `${kind} ${n}`, label, x: place.x, y: place.y, go: () => this.touch(target) };
     });
   });
+
+  private pieceLabel(inside: boolean, n: number): string {
+    const { board } = this.play();
+    const { cubes, made } = (board as Extract<Board, { kind: 'rise' }>).pieces[n]!;
+    if (made === 'wood') return this.t(inside ? 'takeWood' : 'dropWood', { n: cubes });
+    return this.t(inside ? 'takePiece' : 'dropPiece', { n: cubes });
+  }
+  /** What the boat carries now, and what it may carry, beside its lines. */
+  private boatTags(goal: number) {
+    const at = this.layout();
+    const deck = deckOf(levelOf(this.play()));
+    const tag = (kilos: number) => ({ ...at.place({ x: -BOAT - 0.35, y: deck - markOf(kilos) }), text: `${kilos}`, small: true }); // prettier-ignore
+    return Array.from({ length: Math.floor(goal / 5) + 1 }, (_, n) => tag(n * 5));
+  }
 
   protected readonly reward = computed(() => {
     const { phase, complete, clean } = this.round();
@@ -453,7 +477,8 @@ export class BathtubHarbour {
     const { board } = before;
     if (kind === 'rack' && isFull(before)) {
       this.sounds.play('nothing');
-      return this.patch({ said: this.t('glassFull'), bad: false });
+      const boat = board.kind === 'load';
+      return this.patch({ said: this.t(boat ? 'boatFull' : 'glassFull'), bad: false });
     }
     const play =
       kind === 'seat'
@@ -481,14 +506,15 @@ export class BathtubHarbour {
     if (last.n === before.last.n) return good(null);
     if (board.kind === 'hop') {
       const id = board.things[last.who]!;
-      const why = this.t(`why${STUFF[id].made}` as TubMessageKey);
+      const why = this.t(board.salt && saltedOnly(id) ? 'whysalt' : (`why${STUFF[id].made}` as TubMessageKey)); // prettier-ignore
       const said = this.t('lost', { name: this.stuffName(id), why });
       return last.what === 'lost' ? bad(said) : good(said);
     }
-    if (last.what === 'over') return bad(this.t('over'));
-    if (last.what === 'low') return bad(this.t('low'));
-    if (last.what === 'in') return good(play.solved ? null : this.t('moreIn'));
-    if (last.what === 'leans') return bad(this.t('leans'));
+    const boat = board.kind === 'load';
+    if (last.what === 'over') return bad(this.t(boat ? 'overBoat' : 'over'));
+    if (last.what === 'low') return bad(this.t(boat ? 'lowBoat' : 'low'));
+    if (last.what === 'in') return good(play.solved ? null : this.t(boat ? 'moreLoad' : 'moreIn'));
+    if (last.what === 'leans') return bad(this.t(board.kind === 'raft' && board.take ? 'notFit' : 'leans')); // prettier-ignore
     if (last.what === 'tips') {
       const lean = leans({ board, seats: last.riders });
       return bad(this.t(lean < 0 ? 'tipsLeft' : 'tipsRight'));
@@ -512,11 +538,18 @@ export class BathtubHarbour {
       if (what === 'leans') sounds.play('wrong', 0, FALL + 0.4);
       return;
     }
+    if (board.kind === 'load') {
+      sounds.play('sits', play.inside.length, FALL);
+      sounds.play('splash', 1, FALL + 0.05);
+      if (what === 'over' || what === 'low') sounds.play('wrong', 0, FALL + 0.7);
+      return;
+    }
     const size = board.kind === 'hop' ? STUFF[board.things[who]!].size : Math.min(3, board.pieces[who]!.cubes); // prettier-ignore
     sounds.play('splash', size, FALL);
-    if (board.kind === 'hop' && !floats(board.things[who]!))
+    if (board.kind === 'hop' && !floats(board.things[who]!, board.salt))
       sounds.play('sinks', size, FALL + 0.25);
-    if (board.kind === 'rise') sounds.play('sinks', size, FALL + 0.2);
+    if (board.kind === 'rise' && board.pieces[who]!.made !== 'wood')
+      sounds.play('sinks', size, FALL + 0.2);
     if (what === 'lost' || what === 'over' || what === 'low') sounds.play('wrong', 0, FALL + 0.7);
   }
 
@@ -568,12 +601,14 @@ export class BathtubHarbour {
     if (this.locked()) return;
     this.sounds.play('help');
     this.armIdle();
-    const { kind } = this.play().board;
+    const { board } = this.play();
+    const { kind } = board;
+    const wood = board.kind === 'rise' && board.pieces.some(({ made }) => made === 'wood');
     this.patch({
       play: helpFor(this.play()),
       helped: true,
       bad: false,
-      said: this.t(kind === 'hop' ? 'helpStuff' : kind === 'rise' ? 'helpRise' : 'helpRaft'),
+      said: this.t(kind === 'hop' ? 'helpStuff' : kind === 'rise' ? (wood ? 'helpWood' : 'helpRise') : kind === 'load' ? 'helpLoad' : 'helpRaft'), // prettier-ignore
     });
   }
   /** The time is up: the shark is here, and there is no bonus. It only wants to watch. */
@@ -599,7 +634,7 @@ export class BathtubHarbour {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new thing.
@@ -642,17 +677,17 @@ export class BathtubHarbour {
   /** The thing of every level. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return tubStages.map(({ stage }) => {
-      const mine = found.includes(stage);
+    return tubStages.map(({ stage }, n) => {
+      const mine = found.includes(`tub-${stage}`);
       return {
         stage,
         mine,
         bits: mine ? thingBits(stage) : shadowBits(stage),
-        label: this.t(mine ? 'albumMine' : 'albumFree', { n: stage, name: this.name(stage) }),
+        label: this.t(mine ? 'albumMine' : 'albumFree', { n: n + 1, name: this.name(stage) }),
       };
     });
   });
-  protected readonly wonThing = computed(() => thingBits(this.position()));
+  protected readonly wonThing = computed(() => thingBits(this.number()));
   /** The thing that has just been tapped. */
   protected readonly openCard = linkedSignal<number | null>(() => {
     this.stage();

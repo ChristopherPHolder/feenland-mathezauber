@@ -21,7 +21,7 @@ import { XrayBody } from './xray-body';
 import { XrayDoctor } from './xray-doctor';
 import { type Light, lightWhen, type XrayFrame } from './xray-frame';
 import type { XrayLayout } from './xray-layout';
-import { FILM, ROOM } from './xray-looks';
+import { CASTS, FILM, ROOM } from './xray-looks';
 import { doctorSpot } from './xray-sleepy';
 
 const cropOf = (id: ToyId): string => `${sheetPlace(id).join(' ')} 1 1`;
@@ -57,6 +57,10 @@ const warmColour = (warm: number): string => `hsl(${Math.round(215 - 215 * warm)
             rx="6"
           />
         </clipPath>
+        <!-- Everything that is there in one colour: a shadow on the photo. -->
+        <filter [attr.id]="clip + '-shadow'" color-interpolation-filters="sRGB">
+          <feColorMatrix values="0 0 0 0 1  0 0 0 0 0.85  0 0 0 0 0.54  0 0 0 1 0" />
+        </filter>
         <radialGradient [attr.id]="clip + '-dark'">
           <stop offset="0" [attr.stop-color]="film.deep" />
           <stop offset="1" [attr.stop-color]="film.dark" />
@@ -73,7 +77,38 @@ const warmColour = (warm: number): string => `hsl(${Math.round(215 - 215 * warm)
         @for (key of [one.number]; track key) {
           <g class="patient" [attr.data-mood]="one.mood">
             @if (one.screen !== 'shut' && !guests().length) {
-              <g appXrayBody [patient]="one.patient" />
+              <g appXrayBody [patient]="one.patient" [behind]="one.behind" />
+            }
+            @if (!guests().length) {
+              @for (cast of one.casts; track cast.n) {
+                <g
+                  class="cast"
+                  [class.off]="cast.off"
+                  [attr.transform]="'translate(' + cast.at + ') rotate(' + cast.turn + ')'"
+                >
+                  <g class="shell" [attr.fill]="castColours[$index % 4]">
+                    <rect
+                      x="-6"
+                      [attr.y]="-castHigh(cast)"
+                      width="12"
+                      [attr.height]="castHigh(cast) * 2"
+                      rx="2.4"
+                    />
+                    <path
+                      [attr.d]="
+                        'M-3 ' +
+                        -castHigh(cast) +
+                        'v' +
+                        castHigh(cast) * 2 +
+                        'M1.500 ' +
+                        -castHigh(cast) +
+                        'v' +
+                        castHigh(cast) * 2
+                      "
+                    />
+                  </g>
+                </g>
+              }
             }
             @if (!guests().length && one.crack?.mended && one.crack; as crack) {
               <g
@@ -81,9 +116,9 @@ const warmColour = (warm: number): string => `hsl(${Math.round(215 - 215 * warm)
                 [attr.transform]="'translate(' + crack.at + ') rotate(' + crack.turn + ')'"
               >
                 <rect
-                  x="-7"
+                  x="-6"
                   [attr.y]="-crack.wide * 1.35"
-                  width="14"
+                  width="12"
                   [attr.height]="crack.wide * 2.7"
                   rx="2.4"
                 />
@@ -140,23 +175,62 @@ const warmColour = (warm: number): string => `hsl(${Math.round(215 - 215 * warm)
                   [lit]="one.lit"
                   [wrong]="one.wrong"
                   [face]="!!one.traveller"
+                  [gap]="one.gap"
+                  [half]="one.half"
+                  [behind]="one.behind"
                 />
+                @for (cast of one.casts; track cast.n) {
+                  <g [attr.transform]="'translate(' + cast.at + ') rotate(' + cast.turn + ')'">
+                    @if (!cast.off) {
+                      <rect
+                        class="veil"
+                        x="-6"
+                        [attr.y]="-castHigh(cast)"
+                        width="12"
+                        [attr.height]="castHigh(cast) * 2"
+                        rx="2.4"
+                      />
+                    }
+                    @if (cast.cracked) {
+                      <path class="crack" [attr.d]="crackLine(cast.wide)" />
+                    }
+                  </g>
+                }
                 @if (one.crack && !one.crack.mended) {
                   <g
                     [attr.transform]="
                       'translate(' + one.crack.at + ') rotate(' + one.crack.turn + ')'
                     "
                   >
-                    <path class="crack" [attr.d]="crackLine()" />
+                    <path class="crack" [attr.d]="crackLine(one.crack.wide)" />
                   </g>
                 }
                 @for (thing of things(); track thing.toy) {
                   @if (!thing.out) {
                     <g [attr.transform]="'translate(' + thing.at + ')'">
-                      <circle class="halo" r="6.4" />
-                      <svg x="-5.500" y="-5.500" width="11" height="11" [attr.viewBox]="thing.crop">
-                        <image [attr.href]="sheet" [attr.width]="columns" [attr.height]="rows" />
-                      </svg>
+                      @if (one.dark) {
+                        <circle class="hollow" r="9.8" />
+                        <g [attr.filter]="'url(#' + clip + '-shadow)'">
+                          <svg x="-8" y="-8" width="16" height="16" [attr.viewBox]="thing.crop">
+                            <image
+                              [attr.href]="sheet"
+                              [attr.width]="columns"
+                              [attr.height]="rows"
+                            />
+                          </svg>
+                        </g>
+                      } @else {
+                        <circle class="halo" r="6.4" />
+                        <svg
+                          x="-5.500"
+                          y="-5.500"
+                          width="11"
+                          height="11"
+                          [attr.viewBox]="thing.crop"
+                        >
+                          <image [attr.href]="sheet" [attr.width]="columns" [attr.height]="rows" />
+                        </svg>
+                      }
                     </g>
                   }
                 }
@@ -274,10 +348,13 @@ export class XrayPatient {
       return { id, at: `translate(${x} ${y}) scale(${size})` };
     });
   });
-  protected readonly crackLine = computed(() => {
-    const wide = this.frame().crack?.wide ?? 4;
+  protected crackLine(wide: number) {
     return `M-0.6 ${-wide * 0.62}L1 ${-wide * 0.25}L-1.1 ${wide * 0.1}L0.700 ${wide * 0.62}`;
-  });
+  }
+  protected readonly castColours = CASTS;
+  protected castHigh({ wide }: { readonly wide: number }) {
+    return Math.max(4.2, wide * 1.35);
+  }
   /** Beside the light, on the side where there is room. */
   protected readonly side = computed((): 1 | -1 => {
     const { at, r } = this.light();
