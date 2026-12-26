@@ -302,24 +302,28 @@ export const standBits: readonly Bit[] = [
   ball('#e9d9a6', 0, 0, 0.74, 0.2, { z: 0.06, deep: 0.12 }),
   ball('#cdb877', 0, 0.01, 0.52, 0.12, { z: 0.14, deep: 0.08 }),
 ];
-/** The crown over it: heaps of leaves, wide enough to go on behind the bar on top. */
-export function crownBits(rows: number): readonly Bit[] {
-  const wide = 1.9 + rows * 0.28;
-  const heaps: readonly (readonly [number, number, number])[] = [
-    [-1, -1.7, 1.7],
-    [1, -1.7, 1.7],
-    [-0.55, -2.1, 1.9],
-    [0.55, -2.1, 1.9],
-    [0, -2.4, 2.3],
-    [-0.75, -1.35, 1.1],
-    [0.75, -1.35, 1.1],
+/** The twigs in the crown: the leaves hide them until they are down. */
+export function twigBits(rows: number): readonly Bit[] {
+  const wide = 0.8 + rows * 0.13;
+  const twig = (from: readonly [number, number], to: readonly [number, number], thick: number) =>
+    [-1, 1].map((side) =>
+      line(OAK.bark, [side * from[0], from[1]], [side * to[0], to[1]], thick, {
+        z: -1.05,
+        deep: thick * 0.8,
+      }),
+    );
+  return [
+    ...twig([1.4, -1.85], [1.75 * wide, -3.1], 0.3),
+    ...twig([1.6, -2.4], [2.7 * wide, -3], 0.18),
+    ...twig([2, -1.7], [3.1 * wide, -2.15], 0.2),
+    ...twig([2.6, -1.9], [3.5 * wide, -2.75], 0.12),
+    ...twig([2.8, -2], [3.9 * wide, -1.85], 0.11),
+    ...twig([1.35, -1.8], [0.45, -2.6], 0.22),
+    ...twig([0.8, -2.25], [0.15, -3.3], 0.13),
+    ...twig([0.95, -2.15], [1.05, -3.2], 0.12),
+    ...twig([0.7, -2.35], [0.1, -2.2], 0.09),
+    ...twig([1.6, -2.5], [1.3, -3.4], 0.1),
   ];
-  return heaps.map(([x, y, size], n) =>
-    ball(LEAVES[n % 4]!, x * wide, y, size * 1.25, size * 0.9, {
-      z: -1.1 - (n % 3) * 0.12,
-      deep: 0.5,
-    }),
-  );
 }
 /** The branch on which the next nuts wait, and the flap that lets them go. */
 export const branchBits = (many: number): readonly Bit[] => {

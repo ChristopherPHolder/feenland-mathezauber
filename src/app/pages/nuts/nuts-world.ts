@@ -11,6 +11,7 @@ import { clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/m
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import type { NutFrame } from './nuts-frame';
 import {
@@ -31,6 +32,7 @@ import {
   spotOf,
   waiting,
 } from './nuts-layout';
+import { LeafFall } from './nuts-leaf-fall';
 import { LEAVES, LIGHT, SKY, WOODLAND } from './nuts-looks';
 import { leans, type Part } from './nuts-machine';
 import {
@@ -48,7 +50,7 @@ import {
   makeStand,
   SquirrelModel,
 } from './nuts-models';
-import { branchBits, crownBits, flapBits, WOODS } from './nuts-things';
+import { branchBits, flapBits, twigBits, WOODS } from './nuts-things';
 
 export interface NutState {
   readonly frame: NutFrame;
@@ -105,7 +107,8 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
   );
   /** Everything of this one machine. */
   private readonly machine = new Group();
-  private crown?: Mesh;
+  private readonly fall = new LeafFall(this.kit);
+  private gone = 0;
   private places: Placed[] = [];
   private pegs: Mesh[] = [];
   private glows: Mesh[] = [];
@@ -164,7 +167,7 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
     this.flap.position.set(-0.2, 0.52, 0);
     far.add(this.sky, ...this.hills, this.woods);
     tree.add(far, this.moss, this.edge, this.machine, this.flap, this.squirrel.root);
-    tree.add(...this.leaves, this.spray);
+    tree.add(...this.leaves, this.fall.root, this.spray);
     scene.add(new HemisphereLight('#fff8e8', '#c9a878', 1.7), tree);
   }
 
@@ -212,6 +215,11 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
     this.woods.scale.setScalar(1.5);
     // Not wider than the picture: the wood is drawn for a phone and for a table alike.
     this.woods.scale.x = Math.max(1.5, wide / 9);
+    this.fall.plant(rows, {
+      left: -(at.cx + left) / at.cell - 0.3,
+      right: (width + right - at.cx) / at.cell + 0.3,
+      deep: Math.min(1.5, Math.max(0.5, (height - at.cy) / at.cell + ground + 0.2)),
+    });
   }
 
   private sync(frame: NutFrame) {
@@ -252,8 +260,7 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
       lean: 0,
     }));
     machine.add(makeOak(kit, rows, DROP, groundOf(rows)));
-    this.crown = makeDrawing(kit, `crown ${rows}`, () => crownBits(rows));
-    machine.add(this.crown);
+    machine.add(makeDrawing(kit, `twigs ${rows}`, () => twigBits(rows)));
     machine.add(makeDrawing(kit, `branch ${slots}`, () => branchBits(slots)));
     const place = (mesh: Object3D, { x, y }: Spot, z = 0) => {
       mesh.position.set(x, -y, z);
@@ -477,8 +484,8 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
   }
 
   /** Leaves come down all the time; before the wind lets the nuts go they fly. */
-  private autumn({ near, mood, run }: NutFrame, at: NutLayout, dt: number, t: number) {
-    const { calm, crown } = this;
+  private autumn({ near, gone, mood, run }: NutFrame, at: NutLayout, dt: number, t: number) {
+    const { calm } = this;
     const blows = t - this.gustAt < GUST;
     const close = near === null || run || mood !== 'play' ? 0 : smooth((near - 0.35) / 0.65);
     const [wide, tall] = [this.width / at.cell, this.height / at.cell];
@@ -508,13 +515,11 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
       leaf.rotation.set(t * 1.7 + n, t * 1.1 + n * 2, Math.sin(t + n));
       leaf.scale.setScalar(0.8 + (n % 3) * 0.25);
     });
-    if (crown) {
-      const sway = calm
-        ? 0
-        : Math.sin(t * (blows ? 14 : 1.1 + close * 3)) * (blows ? 0.12 : 0.02 + close * 0.05);
-      crown.position.x = sway;
-      crown.rotation.z = sway * 0.12;
-    }
+    const sway = calm
+      ? 0
+      : Math.sin(t * (blows ? 14 : 1.1 + close * 3)) * (blows ? 0.12 : 0.02 + close * 0.05);
+    this.gone = followGone(this.gone, gone, dt, calm);
+    this.fall.update(this.gone, dt, t, sway, calm);
     this.glowMaterials.help.opacity = calm ? 0.7 : 0.62 + Math.sin(t * 5) * 0.2;
   }
 
@@ -522,6 +527,7 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
     super.dispose();
     this.spray.dispose();
     this.light.dispose();
+    this.fall.dispose();
     this.glowMaterials.help.dispose();
     this.glowMaterials.cursor.dispose();
     this.kit.dispose();

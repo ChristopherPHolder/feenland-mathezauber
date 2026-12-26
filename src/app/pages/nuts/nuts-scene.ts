@@ -25,12 +25,12 @@ import {
   spotOf,
   waiting,
 } from './nuts-layout';
+import { fallingLeaves, leftOf, tufts } from './nuts-leaves';
 import { INK, LIGHT, SKY, WOODLAND } from './nuts-looks';
 import {
   basketBack,
   basketFront,
   branchBits,
-  crownBits,
   flapBits,
   labelBits,
   nutBits,
@@ -41,6 +41,7 @@ import {
   slotBits,
   squirrelBits,
   standBits,
+  twigBits,
   WOODS,
 } from './nuts-things';
 
@@ -67,7 +68,23 @@ import {
         </g>
         <rect x="-40" [attr.y]="ground() - 0.34" width="80" height="20" [attr.fill]="wood.moss" />
         <rect x="-40" [attr.y]="ground() - 0.34" width="80" height=".1" [attr.fill]="wood.light" />
-        <g [appBits]="crown()" />
+        <g [appBits]="twigs()" />
+        @for (tuft of tufts(); track $index) {
+          <ellipse
+            class="tuft"
+            [class.down]="tuft.down"
+            [attr.cx]="tuft.x"
+            [attr.cy]="tuft.y"
+            [attr.rx]="tuft.w * 0.58"
+            [attr.ry]="tuft.h * 0.58"
+            [attr.fill]="tuft.color"
+          />
+        }
+        @for (leaf of leaves(); track $index) {
+          <g class="leaf" [style.transform]="leaf.at">
+            <path d="M-.24 0q.22 -.2 .48 0q-.26 .2 -.48 0z" [attr.fill]="leaf.color" />
+          </g>
+        }
         <g [appBits]="oak()" />
         <g [appBits]="branch()" />
         <g [appBits]="rope()" />
@@ -101,6 +118,11 @@ import {
         <g class="squirrel" [style.transform]="squirrel().at">
           <g [class.hops]="f.mood === 'glad' || f.mood === 'party'" [appBits]="squirrel().bits" />
         </g>
+        @for (leaf of leaves(); track $index) {
+          <g class="lies" [class.down]="leaf.down" [style.transform]="leaf.lies">
+            <path d="M-.24 0q.22 -.2 .48 0q-.26 .2 -.48 0z" [attr.fill]="leaf.color" />
+          </g>
+        }
         @for (nut of nuts(); track nut.k) {
           <g [attr.transform]="nut.at"><g [appBits]="nut.bits" /></g>
         }
@@ -158,6 +180,25 @@ import {
     .glows {
       opacity: 0.75;
     }
+    .tuft {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.6s ease-in-out;
+    }
+    .tuft.down {
+      transform: scale(0);
+    }
+    .leaf {
+      transition: transform 1.2s ease-in;
+    }
+    /* A leaf falls behind the oak, and then lies before it. */
+    .lies {
+      opacity: 0;
+    }
+    .lies.down {
+      opacity: 1;
+      transition: opacity 0.2s 1.1s;
+    }
     .squirrel {
       transition: transform 0.35s ease-in-out;
     }
@@ -183,8 +224,19 @@ import {
     :host-context(.calm-motion) .hops {
       animation: none;
     }
-    :host-context(.calm-motion) .squirrel {
+    :host-context(.calm-motion) .squirrel,
+    :host-context(.calm-motion) .tuft,
+    :host-context(.calm-motion) .leaf,
+    :host-context(.calm-motion) .lies.down {
       transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .squirrel,
+      .tuft,
+      .leaf,
+      .lies.down {
+        transition: none;
+      }
     }
   `,
 })
@@ -217,7 +269,30 @@ export class NutsScene {
     return `translate(${cx} ${cy}) scale(${cell})`;
   });
   protected readonly ground = computed(() => groundOf(this.frame().rows));
-  protected readonly crown = computed(() => crownBits(this.frame().rows));
+  protected readonly twigs = computed(() => twigBits(this.frame().rows));
+  /** The time as the leaves of the oak: what is in the crown, and what is on the ground. */
+  private readonly gone = computed(() => this.frame().gone ?? 0);
+  private readonly rows = computed(() => this.frame().rows);
+  private readonly allTufts = computed(() => tufts(this.rows()));
+  private readonly allLeaves = computed(() => {
+    const { width, height, cx, cy, cell } = this.layout();
+    return fallingLeaves(this.rows(), 150, {
+      left: -cx / cell,
+      right: (width - cx) / cell,
+      deep: Math.min(1.5, Math.max(0.5, (height - cy) / cell - this.ground())),
+    });
+  });
+  protected readonly tufts = computed(() =>
+    this.allTufts().map((tuft) => ({ ...tuft, down: leftOf(tuft, this.gone()) < 0.5 })),
+  );
+  protected readonly leaves = computed(() =>
+    this.allLeaves().map(({ home, rest, at, turn, size, color }) => {
+      const down = this.gone() >= at;
+      const put = ({ x, y }: { x: number; y: number }) =>
+        `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${size})`;
+      return { color, down, at: put(down ? rest : home), lies: put(rest) };
+    }),
+  );
   protected readonly oak = computed(() => oakBits(this.frame().rows, DROP, this.ground()));
   protected readonly branch = computed(() => branchBits(this.frame().slots));
   protected readonly rope = computed(() => {

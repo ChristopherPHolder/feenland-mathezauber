@@ -275,6 +275,12 @@ export class NutMachine {
     return this.learning() && simple && phase === 'play' && !help ? helpFor(play, false) : null;
   });
 
+  /** The leaves that are down stay down while the nuts roll, and go up again when it was right. */
+  private readonly goneTime = computed(() => {
+    const { late, phase } = this.round();
+    if (!this.timed() || !this.clock.total() || (phase !== 'play' && phase !== 'run')) return null;
+    return late ? 1 : 1 - this.timeShare();
+  });
   protected readonly frame = computed<NutFrame>(() => {
     const { number, play, phase, run, mood, help, gusts, late } = this.round();
     const { task, parts, nuts, turned, spot } = play;
@@ -299,6 +305,7 @@ export class NutMachine {
       run,
       gusts,
       near: this.timed() && !late && phase === 'play' ? 1 - this.timeShare() : null,
+      gone: this.goneTime(),
       mood: phase === 'party' ? 'party' : mood,
     };
   });

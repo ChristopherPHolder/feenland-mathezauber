@@ -1,30 +1,38 @@
-import { approach } from './motion';
+import { approach, clamp01 } from './motion';
+
+/*
+ * The time of a round as something in the scene that empties, fills or goes out bit by bit. Plain
+ * numbers only, so the 3D worlds and the flat scenes count the same.
+ */
 
 /**
  * How much of a round's time has gone: 0 at the start (and always without a timer), 1 when it has
  * run out. `left` is the share a countdown has left, null when there is none.
  */
-export const goneOf = (left: number | null): number =>
-  left === null ? 0 : Math.min(1, Math.max(0, 1 - left));
+export const goneOf = (left: number | null): number => (left === null ? 0 : clamp01(1 - left));
 
 /**
- * Follows the time that has gone, for the thing in a scene that shows it: smoothly while it runs
- * out, and quickly back when the round is over. With calm motion it is simply where it belongs.
+ * Follows the share of the time that is gone (0 to 1, null without a clock), smoothly though the
+ * clock ticks. With the round over or the clock off it runs back to 0, quicker than it came. With
+ * calm motion it is simply where it belongs.
  */
-export function followGone(now: number, goal: number, dt: number, calm: boolean): number {
+export function followGone(
+  shown: number,
+  gone: number | null,
+  dt: number,
+  calm: boolean,
+  back = 4.5,
+): number {
+  const goal = clamp01(gone ?? 0);
   if (calm) return goal;
-  const next = approach(now, goal, goal < now ? 4.5 : 3, dt);
+  const next = approach(shown, goal, goal < shown ? back : 3, dt);
   return Math.abs(next - goal) < 0.0005 ? goal : next;
 }
 
 /**
- * The part that one of `count` things plays that go one after the other (lamps going out, animals
- * falling asleep): 0 before its turn, 1 after it. All of them are through when `gone` is 1.
- * `overlap` is how many others it shares its time with; 0 is strictly one by one.
+ * How far the `n`th of `many` things has come that happen one after the other while the time runs
+ * out (lamps going out, animals falling asleep): 0 before its turn, 1 after it. `soft` is how many
+ * are on their way at once; 1 is strictly one by one.
  */
-export function turnOf(gone: number, n: number, count: number, overlap = 0): number {
-  if (gone <= 0 || count <= 0) return 0;
-  const from = n / (count + overlap);
-  const lasts = (1 + overlap) / (count + overlap);
-  return Math.min(1, Math.max(0, (gone - from) / lasts));
-}
+export const turnOf = (gone: number, n: number, many: number, soft = 1): number =>
+  clamp01((gone * (many - 1 + soft) - n) / soft);

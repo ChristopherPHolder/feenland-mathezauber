@@ -311,6 +311,7 @@ export function demoFrame({ play, help, run, mood }: DemoStep): NutFrame {
     run,
     gusts: 0,
     near: null,
+    gone: null,
     mood,
   };
 }

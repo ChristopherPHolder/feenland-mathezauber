@@ -1279,7 +1279,7 @@ A machine for thinking ahead, after Turing Tumble (issue #840), whose [educator 
 - **A mistake is information.** A machine that is not right yet stops at the first nut that goes wrong and stays as it was built. One try is free, because trying out is how machines are built.
 - **The lantern never names the answer.** It lights up the beginning of the way but not the last part, how many nuts come by but not where to stand, or the first place that is not right but not the part it needs.
 
-The optional autumn wind lets the nuts go when the time is up. That costs the bonus and not the star. Every level adds a nut or seed to the store.
+The optional autumn wind plucks the leaves off the oak while the time runs: the crown gets barer, the heap on the ground grows, and when the time is up the last gust lets the nuts go. That costs the bonus and not the star. Every level adds a nut or seed to the store.
 
 ### The Butterfly Ball: 14 levels (`pages/ball/ball-stages.ts`)
 
