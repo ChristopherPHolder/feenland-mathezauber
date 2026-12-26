@@ -13,6 +13,7 @@ import {
 import { TextLabel } from '../../shared/three/labels';
 import { Kit } from '../../shared/three/toy-kit';
 import { MONEY_LOOK } from './market-frame';
+import { packRows } from './market-offers';
 import type { GoodId } from './market-levels';
 import { Denomination, faceUnit, faceValue, isNote } from './market-money';
 
@@ -362,6 +363,39 @@ function goodParts(kit: Kit, id: GoodId): Group {
 }
 
 /** One treat as a single baked mesh in a group, about 0.5 tall, standing on y = 0. */
+/** A pack: so many of one treat in rows on a little stand, so that every one can be counted. */
+export function buildPack(kit: Kit, id: GoodId, count: number, width: number): Group {
+  const pack = new Group();
+  const { cols, rows } = packRows(count);
+  // Beside other packs a single one is no bigger than theirs.
+  const cell = Math.min(width / cols, width > 0.6 ? 0.42 : 0.26);
+  const scale = cell / 0.46;
+  // A mat of its own, so that two packs beside each other stay two packs.
+  const mat = new Mesh(
+    roundedBox(cols * cell + 0.05, 0.02, 0.24 + (rows - 1) * 0.17, 0.01),
+    kit.mat('#8fc7e8'),
+  );
+  mat.position.set(0, 0.01, -(rows - 1) * 0.085);
+  pack.add(mat);
+  for (let row = rows - 1; row >= 0; row--) {
+    const lift = row * scale * 0.42;
+    const z = -row * 0.17;
+    // The full row stands in front, what is left over behind it.
+    const inRow = row === rows - 1 ? count - cols * (rows - 1) : cols;
+    if (row) {
+      const step = new Mesh(roundedBox(inRow * cell, lift, 0.16, 0.02), kit.mat('#f4e6d0'));
+      step.position.set(0, lift / 2, z);
+      pack.add(step);
+    }
+    for (let n = 0; n < inRow; n++) {
+      const good = buildGood(kit, id);
+      good.scale.setScalar(scale);
+      good.position.set((n - (inRow - 1) / 2) * cell, lift + 0.02, z);
+      pack.add(good);
+    }
+  }
+  return pack;
+}
 export function buildGood(kit: Kit, id: GoodId): Group {
   const group = new Group();
   group.add(kit.bake(`good|${id}`, () => goodParts(kit, id)));

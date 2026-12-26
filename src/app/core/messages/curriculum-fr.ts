@@ -460,6 +460,14 @@ export const curriculumFr: CurriculumMessages = {
   market16: 'Au rayon du boulanger',
   market16Help:
     'Payer des prix comme 2,70 € avec des euros et des centimes. Trois étoiles pour réussir.',
+  marketOffers: 'Des achats malins',
+  market17: 'Le prix de 1 seul',
+  market17Help: '3 rubans pour 6 € : partage le prix.',
+  market18: 'La meilleure offre',
+  market18Help: '4 pour 8 € ou 5 pour 15 € : où en as-tu le plus pour ton argent ?',
+  market19: 'Le moins cher possible',
+  market19Help:
+    'À l’unité ou en paquet ? Remplis toutes les places pour peu d’argent. Trois étoiles pour réussir.',
   marketPlan: 'Prévoir et économiser',
   market11: 'Plan de fête',
   market11Help:

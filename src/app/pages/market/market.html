@@ -305,7 +305,9 @@
           }
         </ol>
         @if (round().golden) {
-          <p class="golden-chip">{{ t('goldenChip') }}</p>
+          <p class="golden-chip">
+            <span class="golden-word">{{ goldenWord() }}</span> ×2
+          </p>
         }
         @if (voice.available()) {
           <!-- Read-aloud talks, so it wears a speech bubble: the header's speaker is the sound. -->
@@ -439,7 +441,7 @@
         <p
           class="status"
           [class.is-empty]="!statusText()"
-          [class.is-tray]="status()?.key === 'trayHas'"
+          [class.is-tray]="status()?.key === 'trayHas' || status()?.key === 'packsPlaces'"
           role="status"
           aria-live="polite"
           aria-atomic="true"
@@ -553,6 +555,70 @@
               {{ t('planDone') }}
             </button>
           </section>
+        } @else if (step() === 'better') {
+          <div
+            class="offers"
+            role="group"
+            [attr.aria-label]="t('askBetter')"
+            [class.is-guided]="guideNow()"
+          >
+            @for (pack of packs(); track pack.index) {
+              <button
+                type="button"
+                class="offer"
+                [attr.aria-label]="pack.label"
+                (click)="pickOffer(pack.index)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="pile"
+                  [ngTemplateOutletContext]="{ $implicit: pack }"
+                />
+              </button>
+            }
+          </div>
+        } @else if (step() === 'packs') {
+          <section class="plan packs" [attr.aria-label]="t('askPacks')">
+            <div class="fill">
+              <p class="places" role="img" [attr.aria-label]="placesText()">
+                @for (place of places(); track $index) {
+                  <span class="place" [class.full]="place.full" [class.extra]="place.extra">{{
+                    place.full ? emoji[turn().good] : ''
+                  }}</span>
+                }
+              </p>
+              <div class="offers" [class.is-guided]="guideNow()">
+                @for (pack of packs(); track pack.index) {
+                  <div class="offer-take">
+                    <button
+                      type="button"
+                      class="offer"
+                      [attr.aria-label]="pack.label"
+                      (click)="takePack(pack.index)"
+                    >
+                      <ng-container
+                        [ngTemplateOutlet]="pile"
+                        [ngTemplateOutletContext]="{ $implicit: pack }"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      class="offer-back"
+                      [class.none]="!pack.taken"
+                      [disabled]="!pack.taken"
+                      (click)="returnPack(pack.index)"
+                    >
+                      <span aria-hidden="true">−</span>
+                      <span>{{ pack.taken }} ×</span>
+                      <span class="sr-only">{{ pack.back }}</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+            <button class="button primary pay" type="button" (click)="submitPacks()">
+              {{ t('packsDone') }}
+            </button>
+          </section>
         } @else if (counting()) {
           <section #dropTray class="tray" [attr.aria-label]="t('trayLabel')">
             <div class="tray-coins">
@@ -624,6 +690,14 @@
         }
       </div>
     </div>
+    <ng-template #pile let-pack>
+      <span class="pile" aria-hidden="true">
+        @for (slot of pack.slots; track slot) {
+          <span>{{ emoji[turn().good] }}</span>
+        }
+      </span>
+      <strong class="offer-price" aria-hidden="true">{{ pack.priceText }}</strong>
+    </ng-template>
     @if (coaching()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
         <app-market-demo [film]="film()" [alternate]="filmAlternate()" />

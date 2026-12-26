@@ -12,6 +12,7 @@ import {
   type Writing,
 } from './market-money';
 import { pick, randomInt, type Random } from '../../core/random';
+import { betterTurn, oneTurn, type Pack, packsTurn, pickPackGood } from './market-offers';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
 export { seeded, type Random } from '../../core/random';
 
@@ -28,7 +29,19 @@ export { seeded, type Random } from '../../core/random';
  * What the child does on a turn, in order: add up a shopping list ("total"), pay with coins,
  * judge "enough?", type what's left.
  */
-export type Step = 'total' | 'pay' | 'enough' | 'left' | 'change' | 'give' | 'plan' | 'need';
+export type Step =
+  | 'total'
+  | 'pay'
+  | 'enough'
+  | 'left'
+  | 'change'
+  | 'give'
+  | 'plan'
+  | 'need'
+  // Clever shopping, see `market-offers.ts`.
+  | 'one'
+  | 'better'
+  | 'packs';
 /** How the purse looks: every coin on show, or only a tag with its amount. */
 export type Look = 'coins' | 'tag';
 /** The skill a level is about; it also picks the level's tip card. */
@@ -48,7 +61,10 @@ export type MarketSkill =
   | 'cents'
   | 'fullEuro'
   | 'comma'
-  | 'bakery';
+  | 'bakery'
+  | 'one'
+  | 'better'
+  | 'packs';
 
 /** The animals who come to buy when the hero works the till. */
 export const CUSTOMERS = ['fox', 'rabbit', 'hedgehog', 'squirrel'] as const;
@@ -106,6 +122,10 @@ export interface MarketTurn {
   readonly customer?: Customer;
   /** Party plan: the treats the hero may add if they still fit the budget (the wants). */
   readonly offers?: readonly Item[];
+  /** Clever shopping: the offers for `good`, which of them is the best, and how many it takes. */
+  readonly packs?: readonly Pack[];
+  readonly best?: number;
+  readonly need?: number;
   /** Wish jar: the purse is the jar the hero saves in, and the treat is their big wish. */
   readonly jar?: boolean;
   /** Wish jar: the pocket money that goes into the jar after this day. */
@@ -703,6 +723,33 @@ export const marketStages: readonly MarketStage[] = [
     round: (random) =>
       eachTurn(7, (index, big, previous) => bakeryTurn(random, index, big, previous)),
   },
+  {
+    stage: 17,
+    group: 'marketOffers',
+    skill: 'one',
+    example: '3 → 6 €',
+    turns: 7,
+    round: (random) => eachTurn(7, (index, big, previous) => oneTurn(random, index, big, previous)),
+  },
+  {
+    stage: 18,
+    group: 'marketOffers',
+    skill: 'better',
+    example: '4 → 8 € · 5 → 15 €',
+    turns: 7,
+    round: (random) =>
+      eachTurn(7, (index, big, previous) => betterTurn(random, index, big, previous)),
+  },
+  {
+    stage: 19,
+    group: 'marketOffers',
+    skill: 'packs',
+    example: '3 + 1 + 1',
+    turns: 6,
+    strict: true,
+    round: (random) =>
+      eachTurn(6, (index, big, previous) => packsTurn(random, index, big, previous)),
+  },
 ];
 
 export const TOTAL_STAGES = marketStages.length;
@@ -826,6 +873,7 @@ export function checkLeft(turn: MarketTurn, typed: number): LeftResult {
 
 /** Every turn can be done: an exact pay is possible, a "what's left" is never negative. */
 export function isPlayable(turn: MarketTurn): boolean {
+  if (turn.packs) return turn.price > 0;
   if (turn.steps.includes('plan')) return checkPlan(turn, []) === 'ok';
   if (turn.steps.includes('need')) return turn.price > purseTotal(turn);
   if (turn.steps.includes('change') && changeDue(turn) <= 0) return false;
@@ -856,14 +904,16 @@ export function replayMissed(
   // A shopping list comes back as it was; a single treat comes back as another treat.
   copy[target] = missed.items
     ? missed
-    : {
-        ...missed,
-        good: (missed.write ? pickCentGood : pickGood)(
-          random,
-          missed.price,
-          round[target - 1]?.good,
-        ),
-      };
+    : missed.packs
+      ? { ...missed, good: pickPackGood(random, round[target - 1]?.good) }
+      : {
+          ...missed,
+          good: (missed.write ? pickCentGood : pickGood)(
+            random,
+            missed.price,
+            round[target - 1]?.good,
+          ),
+        };
   return copy;
 }
 
@@ -907,10 +957,12 @@ export const MARKET_PACES = [
 ] as const;
 export type MarketPace = (typeof MARKET_PACES)[number]['id'];
 
-/** Daylight for a whole round, in seconds; the spree's two questions a turn get more. */
+/** Daylight for a whole round, in seconds; the spree's two questions a turn and filling a list get more. */
 export function daylightSeconds(pace: MarketPace, stage: MarketStage): number {
   const base = MARKET_PACES.find((item) => item.id === pace)!.seconds;
-  return Math.round(base * stage.turns * (stage.skill === 'spree' ? 1.5 : 1));
+  return Math.round(
+    base * stage.turns * (stage.skill === 'spree' || stage.skill === 'packs' ? 1.5 : 1),
+  );
 }
 
 export function parseMarketPace(value: unknown): MarketPace {

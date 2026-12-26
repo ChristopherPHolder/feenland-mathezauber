@@ -1,0 +1,193 @@
+/* Clever shopping: offers side by side, each a pile with its price, and the list to fill. */
+.offers {
+  display: flex;
+  gap: 8px;
+  border-radius: var(--radius-tile);
+}
+.offers.is-guided {
+  box-shadow: 0 0 0 4px var(--gold);
+}
+.offers > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.offer {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 4px;
+  justify-items: center;
+  align-items: center;
+  width: 100%;
+  min-height: 92px;
+  padding: 8px 6px;
+  border: 2px solid var(--bronze);
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.offer:focus-visible,
+.offer-back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .offer:hover {
+    background: var(--success-ground);
+  }
+}
+.pile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 7.2em;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.offer-price {
+  font: 700 22px var(--font-sans);
+}
+.fill {
+  display: grid;
+  gap: 8px;
+}
+.offer-take {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+}
+.offer-back {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 2px solid var(--success-strong);
+  border-radius: var(--radius-chip);
+  background: var(--success-ground);
+  color: var(--ink);
+  font: 700 18px var(--font-sans);
+  cursor: pointer;
+}
+/* Nothing taken yet: its place stays free, so the buttons never move under a finger. */
+.offer-back.none {
+  visibility: hidden;
+}
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.place {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px dashed #b98a52;
+  border-radius: 10px;
+  background: #fff8ec;
+  font-size: 22px;
+  line-height: 1;
+}
+.place.full {
+  border-style: solid;
+}
+.place.extra {
+  border-color: var(--pink-deep);
+  background: #ffe3ef;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .place.full {
+    animation: offer-land 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .offers.is-guided {
+    animation: offer-hop 1.2s ease-in-out infinite;
+  }
+}
+@keyframes offer-land {
+  from {
+    transform: translateY(12px) scale(0.6);
+  }
+}
+@keyframes offer-hop {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 420px), (max-height: 700px) {
+  .offer {
+    min-height: 76px;
+    padding: 5px 4px;
+  }
+  .pile {
+    font-size: 18px;
+  }
+  .place {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
+  }
+}
+/* Sideways phones: the list and the offers on the right, the way on under the question. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .controls > .packs {
+    display: contents;
+  }
+  .controls > .offers,
+  .packs > .fill {
+    grid-column: 2;
+    grid-row: 1 / span 8;
+  }
+  .packs > .pay {
+    grid-column: 1;
+    grid-row: 8;
+  }
+  .offer {
+    min-height: 60px;
+  }
+  .offer-back {
+    min-height: 40px;
+  }
+}
+@media (max-width: 480px) {
+  .golden-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .fill,
+  .offer-take {
+    gap: 4px;
+  }
+  .place {
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
+  }
+  .offer {
+    min-height: 52px;
+    padding: 3px;
+  }
+  .pile {
+    font-size: 14px;
+  }
+  .offer-price {
+    font-size: 18px;
+  }
+  .offer-back {
+    min-height: 32px;
+  }
+  .packs > .pay {
+    min-height: 40px;
+  }
+  .controls:has(> .packs) .good-emoji {
+    display: none;
+  }
+}

@@ -12,7 +12,18 @@ import { Denomination, EURO, formatMoney, writeMoney } from './market-money';
  * The films: paying coin by coin, enough?, counting up to what's left, adding a list; and with
  * cents: small coins, counting up to a whole euro, and reading the digits of a price tag.
  */
-export type Film = 'pay' | 'enough' | 'left' | 'total' | 'small' | 'full' | 'comma';
+export type Film =
+  | 'pay'
+  | 'enough'
+  | 'left'
+  | 'total'
+  | 'small'
+  | 'full'
+  | 'comma'
+  // Clever shopping: sharing out a price, comparing two offers, and filling a list.
+  | 'one'
+  | 'better'
+  | 'packs';
 
 export function filmFor(skill: MarketSkill): Film {
   switch (skill) {
@@ -34,7 +45,10 @@ export function filmFor(skill: MarketSkill): Film {
     case 'fullEuro':
       return 'full';
     case 'comma':
-      return 'comma';
+    case 'one':
+    case 'better':
+    case 'packs':
+      return skill;
     default:
       return 'total';
   }
@@ -73,6 +87,26 @@ export const FILM_NUMBERS = {
     { whole: 1, digit: 4 },
     { whole: 2, digit: 5 },
   ],
+  /** So many for a price: what one costs, in the end. */
+  one: [
+    { count: 3, one: 2 },
+    { count: 3, one: 3 },
+  ],
+  better: [
+    [
+      { count: 2, one: 3 },
+      { count: 4, one: 2 },
+    ],
+    [
+      { count: 3, one: 3 },
+      { count: 5, one: 1 },
+    ],
+  ],
+  /** Four places: single ones, or a pack of three and a single one. */
+  packs: [
+    { one: 3, pack: 7 },
+    { one: 4, pack: 9 },
+  ],
 } as const;
 
 /** Whether the turn on screen (prices in cents) would be answered by the usual film. */
@@ -92,6 +126,12 @@ export function filmClash(film: Film, prices: readonly number[]): boolean {
       return used.has(usual.small[0].price);
     case 'full':
       return used.has(usual.full[0].price);
+    case 'one':
+      return used.has(usual.one[0].count * usual.one[0].one);
+    case 'better':
+      return usual.better[0].every(({ count, one }) => used.has(count * one));
+    case 'packs':
+      return used.has(usual.packs[0].pack);
     case 'comma': {
       const { whole, digit } = usual.comma[0];
       return used.has(whole + digit / 10) || used.has(whole + digit / 100);
@@ -107,6 +147,9 @@ const STEPS: Record<Film, readonly number[]> = {
   small: [1100, 1000, 1000, 1000, 2600],
   full: [1300, 900, 900, 900, 2600],
   comma: [1500, 1700, 1900, 1900, 3000],
+  one: [1400, 1300, 1300, 2800],
+  better: [1500, 1900, 1900, 3000],
+  packs: [1300, 1900, 1500, 3000],
 };
 const CAPTIONS: Record<Film, readonly MarketMessageKey[]> = {
   pay: ['demoPay1', 'demoPay1', 'demoPay1', 'demoPay1', 'demoPay2'],
@@ -115,6 +158,9 @@ const CAPTIONS: Record<Film, readonly MarketMessageKey[]> = {
   total: ['demoTotal1', 'demoTotal2', 'demoTotal2', 'demoTotal2', 'demoTotal3'],
   small: ['demoPay1', 'demoPay1', 'demoPay1', 'demoPay1', 'demoPay2'],
   full: ['demoFull1', 'demoFull2', 'demoFull2', 'demoFull2', 'demoFull3'],
+  one: ['demoOne1', 'demoOne2', 'demoOne2', 'demoOne3'],
+  better: ['demoBetter1', 'demoBetter2', 'demoBetter2', 'demoBetter3'],
+  packs: ['demoPacks1', 'demoPacks2', 'demoPacks3', 'demoPacks3'],
   comma: ['demoComma1', 'demoComma2', 'demoComma3', 'demoComma4', 'demoComma5'],
 };
 /** The little number track of the counting films: 0 to 10 (or 0 to 100 c) across the picture. */
@@ -212,6 +258,86 @@ const trackX = (n: number) => 30 + n * 26;
           }
           @if (step() === 4) {
             <text class="mark no" x="248" y="132">✗</text>
+          }
+        }
+        @case ('one') {
+          <g class="tag" transform="translate(116 14)">
+            <rect width="88" height="38" rx="10" />
+            <text x="44" y="26">{{ money(one().count * one().one) }}</text>
+          </g>
+          @for (at of upTo(one().count); track at) {
+            <g [attr.transform]="'translate(' + spread(at, one().count, 80) + ' 0)'">
+              <text class="ware" y="104">🎀</text>
+              @for (coin of upTo(sharedOut()); track coin) {
+                <g
+                  class="coin"
+                  [attr.transform]="'translate(' + (coin - (one().one - 1) / 2) * 25 + ' 132)'"
+                >
+                  <circle r="12" [attr.fill]="look(100).rim" />
+                  <circle r="9" [attr.fill]="look(100).fill" />
+                  <text y="4">1</text>
+                </g>
+              }
+              @if (step() === 3) {
+                <g class="bubble" transform="translate(0 182)">
+                  <rect x="-30" y="-16" width="60" height="28" rx="14" />
+                  <text y="4">{{ money(one().one) }}</text>
+                </g>
+              }
+            </g>
+          }
+        }
+        @case ('better') {
+          @for (offer of better(); track $index) {
+            <g [attr.transform]="'translate(' + (82 + $index * 156) + ' 0)'">
+              <g class="tag" transform="translate(-68 20)">
+                <rect width="136" height="118" rx="14" />
+                @if (step() === 3 && $index) {
+                  <rect class="winner" x="-4" y="-4" width="144" height="126" rx="17" />
+                }
+                @for (at of upTo(offer.count); track at) {
+                  <text
+                    class="ware small-ware"
+                    [attr.x]="68 + ((at % 3) - (offer.count === 2 ? 0.5 : 1)) * 38"
+                    [attr.y]="38 + Math.floor(at / 3) * 34"
+                  >
+                    🍎
+                  </text>
+                }
+                <text x="68" y="108" class="price">{{ money(offer.count * offer.one) }}</text>
+              </g>
+              @if (step() > $index) {
+                <g class="bubble" transform="translate(0 172)">
+                  <rect x="-52" y="-18" width="104" height="34" rx="17" />
+                  <text y="5">1 🍎 = {{ money(offer.one) }}</text>
+                </g>
+              }
+            </g>
+          }
+        }
+        @case ('packs') {
+          @for (at of upTo(4); track at) {
+            <g [attr.transform]="'translate(' + spread(at, 4, 50) + ' 40)'">
+              <rect class="place" x="-20" y="-20" width="40" height="40" rx="9" />
+              @if (step()) {
+                <text class="ware small-ware" y="10">🍪</text>
+              }
+            </g>
+          }
+          @if (step() > 1) {
+            <rect class="winner" x="62" y="14" width="146" height="52" rx="13" />
+          }
+          @for (line of packLines(); track $index) {
+            @if (step() > $index) {
+              <g class="tag" [attr.transform]="'translate(' + (18 + $index * 146) + ' 92)'">
+                <rect width="138" height="58" rx="12" />
+                @if (step() === 3 && $index) {
+                  <rect class="winner" x="-4" y="-4" width="146" height="66" rx="15" />
+                }
+                <text x="69" y="24" class="small">{{ line.sum }}</text>
+                <text x="69" y="47">= {{ money(line.total) }}</text>
+              </g>
+            }
           }
         }
         @case ('comma') {
@@ -338,6 +464,19 @@ const trackX = (n: number) => 30 + n * 26;
       fill: var(--pink-deep);
       text-decoration: underline;
     }
+    .ware {
+      font-size: 34px;
+    }
+    .small-ware {
+      font-size: 24px;
+    }
+    .place {
+      fill: #fff8ec;
+      stroke: #b98a52;
+      stroke-width: 2;
+      stroke-dasharray: 5 4;
+    }
+    .winner,
     .tag .winner {
       fill: none;
       stroke: var(--success-strong);
@@ -471,6 +610,28 @@ export class MarketDemo {
       return { marks, coins: [...euros, ...cents] };
     });
   });
+  protected readonly Math = Math;
+  protected readonly one = computed(() => FILM_NUMBERS.one[this.set()]);
+  /** How many euros lie under every ribbon by now. */
+  protected readonly sharedOut = computed(() =>
+    this.step() === 3 ? this.one().one : Math.min(this.step(), this.one().one),
+  );
+  protected readonly better = computed(() => FILM_NUMBERS.better[this.set()]);
+  protected readonly packLines = computed(() => {
+    const { one, pack } = FILM_NUMBERS.packs[this.set()];
+    const say = (parts: readonly number[]) => ({
+      sum: parts.map((euros) => euros).join(' + '),
+      total: parts.reduce((sum, euros) => sum + euros, 0),
+    });
+    return [say([one, one, one, one]), say([pack, one])];
+  });
+  protected upTo(count: number) {
+    return Array.from({ length: count }, (_, n) => n);
+  }
+  /** The middle of one of so many things beside each other. */
+  protected spread(at: number, count: number, apart: number) {
+    return 160 + (at - (count - 1) / 2) * apart;
+  }
   protected readonly total = computed(() => FILM_NUMBERS.total[this.set()]);
   protected readonly enoughTotal = computed(() =>
     this.enough().purse.reduce((sum: number, coin) => sum + coin / EURO, 0),

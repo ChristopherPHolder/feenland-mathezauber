@@ -7,6 +7,7 @@ import { duskOf } from './market-dusk';
 import { GOOD_EMOJI, MarketFrame, MONEY_LOOK } from './market-frame';
 import { GOOD_IDS } from './market-levels';
 import { isNote } from './market-money';
+import { packRows } from './market-offers';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /** Sky colours through the window: midday, golden hour, dusk. */
@@ -150,7 +151,24 @@ let nextId = 0;
         <circle cx="23" cy="27" r="5" fill="#a87b1c" />
       </g>
       <!-- The treat with its price tag -->
-      @if (showTreat()) {
+      @if (offers().length) {
+        @for (offer of offers(); track $index) {
+          <g [attr.transform]="'translate(' + offer.x + ' 170)'">
+            @for (one of offer.places; track $index) {
+              <text
+                [attr.x]="one.x"
+                [attr.y]="one.y"
+                class="pack"
+                [class.small]="offers().length > 1"
+              >
+                {{ emoji[offer.good] }}
+              </text>
+            }
+            <rect x="-24" y="4" width="48" height="22" rx="6" fill="#fffdf5" stroke="#8a5a2b" />
+            <text y="20" class="tag">{{ offer.priceText }}</text>
+          </g>
+        }
+      } @else if (showTreat()) {
         <g [attr.transform]="'translate(150 ' + (frame().big ? 158 : 164) + ')'">
           @if (frame().big) {
             <circle cx="0" cy="-8" r="22" fill="#fff3b0" opacity="0.8" />
@@ -313,6 +331,12 @@ let nextId = 0;
     .treat {
       font-size: 30px;
     }
+    .pack {
+      font-size: 24px;
+    }
+    .pack.small {
+      font-size: 17px;
+    }
     .treat.big {
       font-size: 40px;
     }
@@ -439,6 +463,26 @@ export class MarketShop {
   protected readonly sunShown = computed(() => (this.frame().sunset >= 1 ? 0 : 1));
   protected readonly shelfGoods = computed(() => GOOD_IDS.slice(0, this.frame().shelf));
   protected readonly basketGoods = computed(() => this.frame().basket.slice(-9));
+  /** The packs on the counter, every treat in its place (above the counter's edge). */
+  protected readonly offers = computed(() => {
+    const { good, count, priceText, extras } = this.frame();
+    if (!count || !this.showTreat()) return [];
+    const packs = [{ good, count, priceText }, ...extras.map((one) => ({ count: 1, ...one }))];
+    const cell = packs.length > 1 ? 17 : 25;
+    return packs.map((pack, at) => {
+      const { cols, rows } = packRows(pack.count);
+      const places = Array.from({ length: pack.count }, (_, n) => {
+        const row = Math.floor(n / cols);
+        const inRow = row === rows - 1 ? pack.count - cols * row : cols;
+        return { x: ((n % cols) - (inRow - 1) / 2) * cell, y: -2 - row * cell };
+      });
+      return {
+        ...pack,
+        places,
+        x: packs.length > 1 ? 82 + at * (packs.length > 2 ? 72 : 96) : 150,
+      };
+    });
+  });
   protected readonly showTreat = computed(
     () => this.frame().outcome === 'none' && !this.frame().empty,
   );

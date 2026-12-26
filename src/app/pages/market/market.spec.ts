@@ -222,7 +222,7 @@ describe('The Fairy Market', () => {
     expect(text).toContain(en.coinByCoin);
     expect(text).toContain(en.paceTitle);
     expect(text).toContain(en.shelfEmpty);
-    expect(element(fixture).querySelectorAll('.ui-level')).toHaveLength(16);
+    expect(element(fixture).querySelectorAll('.ui-level')).toHaveLength(19);
     expect(element(fixture).querySelector('app-market-demo .caption')!.textContent).toContain(
       en.demoPay1,
     );
@@ -534,5 +534,66 @@ describe('The Fairy Market', () => {
     click(fixture, '.judge-button.yes');
     next(fixture);
     expect(element(fixture).querySelectorAll('.receipt li')).toHaveLength(1);
+  });
+
+  it('asks on level 17 what one of a pack costs', () => {
+    const fixture = setup('market-17');
+    start(fixture);
+    const pack = current(fixture).packs![0]!;
+    type(fixture, pack.price / 100);
+    expect(status(fixture)).toContain('That is the price for all of them. How much is just 1 ');
+    type(fixture, pack.price / 100 / pack.count);
+    expect(internals(fixture).round().phase).toBe('solved');
+    expect(status(fixture)).toMatch(/^Right! 1 [a-z]+ costs €\d\.$/);
+  });
+
+  it('lets the child tap the better offer on level 18', () => {
+    const fixture = setup('market-18');
+    start(fixture);
+    const { best, packs } = current(fixture);
+    const offers = () => element(fixture).querySelectorAll<HTMLButtonElement>('.offer');
+    expect(offers()).toHaveLength(packs!.length);
+    offers()[1 - best!]!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.betterPrice);
+    offers()[best!]!.click();
+    fixture.detectChanges();
+    expect(internals(fixture).round().phase).toBe('solved');
+  });
+
+  it('fills the list on level 19: short, too many, too dear, and as cheap as possible', () => {
+    const fixture = setup('market-19');
+    start(fixture);
+    const { need } = current(fixture);
+    const take = (at: number) => {
+      element(fixture).querySelectorAll<HTMLButtonElement>('.offer')[at]!.click();
+      fixture.detectChanges();
+    };
+    const back = (at: number) => {
+      element(fixture).querySelectorAll<HTMLButtonElement>('.offer-back')[at]!.click();
+      fixture.detectChanges();
+    };
+    const full = () => element(fixture).querySelectorAll('.place.full').length;
+    take(0);
+    expect(full()).toBe(1);
+    click(fixture, '.pay');
+    expect(status(fixture)).toBe(en.packsShort);
+    for (let n = 0; n < need!; n++) take(0);
+    expect(full()).toBe(need! + 1);
+    expect(element(fixture).querySelectorAll('.place.extra')).toHaveLength(1);
+    // The basket never gets fuller than that.
+    take(0);
+    expect(full()).toBe(need! + 1);
+    click(fixture, '.pay');
+    expect(status(fixture)).toBe(en.packsOver);
+    back(0);
+    click(fixture, '.pay');
+    expect(status(fixture)).toMatch(/^Every place is full, but it can be cheaper\./);
+    const size = current(fixture).packs![1]!.count;
+    while (full()) back(0);
+    for (let n = 0; n < Math.floor(need! / size); n++) take(1);
+    while (full() < need!) take(0);
+    click(fixture, '.pay');
+    expect(internals(fixture).round().phase).toBe('solved');
   });
 });
