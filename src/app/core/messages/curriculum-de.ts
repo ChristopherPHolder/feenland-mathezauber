@@ -1134,6 +1134,21 @@ export const curriculumDe: CurriculumMessages = {
   theatre13Help: 'Hier steht eine Rechnung. Welche von drei Geschichten passt dazu?',
   theatre14: 'Die große Premiere',
   theatre14Help: 'Alle Arten von Geschichten im Wechsel. Drei Sterne zum Meistern.',
+  theatre15: 'Welche Frage?',
+  theatre15Help: 'Die Rechnung hängt schon auf der Bühne. Finde die Frage, die sie beantwortet.',
+  theatre16: 'Mal so viele',
+  theatre16Help: '3 mehr oder 3-mal so viele? Dieselben Zahlen, bis 20.',
+  theatre17: 'Es bleibt etwas übrig',
+  theatre17Help:
+    'Teilen, das nicht aufgeht: Wie viele bleiben, wie viele für jeden, wie viele für alle?',
+  theatre18: 'Eine Zahl fehlt',
+  theatre18Help:
+    'Manchmal kann niemand die Antwort wissen. Finde heraus, nach welcher Zahl du fragen musst.',
+  theatre19: 'Geschichte durcheinander',
+  theatre19Help: 'Bring die Sätze in die richtige Reihenfolge, und die Puppen spielen sie.',
+  theatre20: 'Alle gleich, und dann?',
+  theatre20Help:
+    'Zuerst haben alle gleich viele, dann kommen welche dazu oder gehen weg: 3 · 4 + 5.',
   // The Dragon Post: laying routes and reading a plan.
   postChapter: 'Die Drachenpost',
   postChapterHelp:

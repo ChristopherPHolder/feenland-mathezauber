@@ -1,8 +1,8 @@
-/** Sums as the theatre writes them, and the five things that can happen in a story. */
+/** Sums as the theatre writes them, and the things that can happen in a story. */
 
 export type Op = '+' | '−' | '×' | '÷';
 
-/** 9 + 4 − 3: worked out from left to right. Times and sharing only ever stand alone. */
+/** 9 + 4 − 3, 3 × 4 + 5: worked out from left to right. Times and sharing only stand first. */
 export interface Sum {
   readonly nums: readonly number[];
   readonly ops: readonly Op[];
@@ -33,11 +33,17 @@ export function sumText(sum: Sum, signs: { readonly times: string; readonly shar
 }
 
 /** What happens in a story. Stories are sorted by this, never by a word in them. */
-export const HAPPENINGS = ['together', 'away', 'compare', 'groups', 'share'] as const;
-export type Happening = (typeof HAPPENINGS)[number];
+export type Happening =
+  | 'together'
+  | 'away'
+  | 'compare'
+  | 'groups'
+  | 'share'
+  /** A number is missing, so nobody can know. */
+  | 'unknown';
 
 /** The plan a child picks: one thing that happens, or two in a row. */
-export type Plan = Happening | `${'together' | 'away'}-${'together' | 'away'}`;
+export type Plan = Happening | `${'together' | 'away' | 'groups'}-${'together' | 'away'}`;
 
 /** How a play is built: what happens, and which part of it nobody knows yet. */
 export type PlayShape =
@@ -55,4 +61,17 @@ export type PlayShape =
   | 'sharing'
   | 'pack'
   | 'two'
-  | 'extra';
+  | 'extra'
+  /** Two amounts, and how many they are together: the other question to a `diff`. */
+  | 'both'
+  /** "3 times as many": the bigger one unknown, or the smaller one (`part`). */
+  | 'times'
+  | 'part'
+  /** It does not come out even: what is left, how many each, how many dishes for all. */
+  | 'restOver'
+  | 'restEach'
+  | 'restAll'
+  /** A number is not told. */
+  | 'gap'
+  /** Equal groups, and then some come or go. */
+  | 'mix';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { THEATRE_CARDS, theatreLevels, TOTAL_STAGES } from './theatre-levels';
-import { type Play, playOf, PLAYS } from './theatre-plays';
+import { theatreLevels, TOTAL_STAGES } from './theatre-levels';
+import { answerOf, type Play, playOf, PLAYS, playsOf } from './theatre-plays';
 import {
   comebackStory,
   createRound,
@@ -26,7 +26,7 @@ import {
 } from './theatre-rounds';
 import { sumKey, sumValue } from './theatre-sums';
 
-/** Shows of every level: 14 levels, 120 shows, 6 stories each. */
+/** Shows of every level: 20 levels, 120 shows, 6 stories each. */
 const SHOWS = 120;
 const everyStory = (check: (story: Story, stage: TheatreStage, round: Story[]) => void) => {
   for (const stage of theatreStages) {
@@ -45,10 +45,12 @@ function counted(play: Play, { a, b, c }: Told['numbers']): number {
   switch (play.shape) {
     case 'join':
     case 'parts':
+    case 'both':
       return [...pile(a), ...pile(b)].length;
     case 'away':
       return pile(a).slice(b).length;
     case 'extra':
+    case 'gap':
       return play.base === 'join' ? [...pile(a), ...pile(b)].length : pile(a).slice(b).length;
     case 'gone':
       // `a` at first, `b` are left: everything after those went.
@@ -78,6 +80,28 @@ function counted(play: Play, { a, b, c }: Told['numbers']): number {
       return a - b;
     case 'groups':
       return pile(a).flatMap(() => pile(b)).length;
+    case 'times':
+      // The other one has this pile `b` times.
+      return pile(b).flatMap(() => pile(a)).length;
+    case 'part': {
+      let small = 0;
+      while (pile(b).flatMap(() => pile(small)).length !== a) small++;
+      return small;
+    }
+    case 'restOver':
+    case 'restEach':
+    case 'restAll': {
+      // `b` at a time for as long as it goes, and one more dish for what is left.
+      let left = a;
+      let rounds = 0;
+      for (; left >= b; left -= b) rounds++;
+      expect(left).toBeGreaterThan(1);
+      return { restOver: left, restEach: rounds, restAll: rounds + 1 }[play.shape];
+    }
+    case 'mix': {
+      const all = pile(a).flatMap(() => pile(b));
+      return play.steps![1] === '+' ? [...all, ...pile(c!)].length : all.slice(c).length;
+    }
     case 'sharing': {
       // One each, round and round, until nothing is left.
       const hands = Array.from({ length: b }, () => 0);
@@ -102,7 +126,7 @@ describe('the stories of the theatre', () => {
   it('are true: counting what happens gives the answer', () => {
     everyStory((story) => {
       expect(counted(playOf(story.play), story.numbers), where(story)).toBe(story.answer);
-      expect(sumValue(story.sum), where(story)).toBe(story.answer);
+      expect(answerOf(story), where(story)).toBe(story.answer);
     });
   });
 
@@ -133,7 +157,7 @@ describe('the stories of the theatre', () => {
       expect(keys.filter((key) => key === sumKey(story.sum))).toHaveLength(1);
       // No other card comes to the same number, so no other one can be called right.
       expect(
-        story.sums.filter((sum) => sumValue(sum) === story.answer),
+        story.sums.filter((sum) => sumValue(sum) === sumValue(story.sum)),
         where(story),
       ).toHaveLength(1);
       expect(keys.length).toBeGreaterThanOrEqual(3);
@@ -149,6 +173,7 @@ describe('the stories of the theatre', () => {
   it('always offer the other operation on the same two numbers', () => {
     everyStory((story) => {
       if (story.sum.ops.length > 1) return;
+      if (playOf(story.play).shape.startsWith('rest')) return;
       const others = story.sums.filter((sum) => sum.ops[0] !== story.sum.ops[0]);
       expect(others.length, where(story)).toBeGreaterThan(0);
     });
@@ -156,7 +181,7 @@ describe('the stories of the theatre', () => {
 
   it('offer exactly one right plan', () => {
     everyStory((story) => {
-      if (story.cards) return;
+      if (!story.plans.length) return;
       expect(new Set(story.plans).size).toBe(story.plans.length);
       expect(story.plans, where(story)).toContain(story.plan);
       expect(story.plan).toBe(planOf(story.play));
@@ -178,6 +203,110 @@ describe('the stories of the theatre', () => {
       }
     });
     expect(seen).toBe(SHOWS * SCENES);
+  });
+});
+
+const show = (id: string, check: (story: Story, round: Story[]) => void) => {
+  const stage = theatreStage(id)!;
+  const random = seeded(stage.stage * 101);
+  for (let n = 0; n < 200; n++) {
+    const round = createRound(stage, random);
+    for (const story of round) check(story, round);
+  }
+};
+
+describe('the levels with a rule of their own', () => {
+  it('"Which question?": two questions with a sum and one the story cannot answer', () => {
+    const plus: boolean[] = [];
+    show('theatre-15', (story) => {
+      const { a, b } = story.numbers;
+      expect(story.asks).toHaveLength(3);
+      expect(story.asks!.filter((play) => play === null)).toHaveLength(1);
+      const sums = story.asks!.flatMap((play) => (play ? [sumOf(play, story.numbers)] : []));
+      expect(sums.map(sumKey).sort()).toEqual([`${a} + ${b}`, `${a} − ${b}`]);
+      // Of the two, only the story's own question goes with the sum on the stage.
+      expect(sums.filter((sum) => sumKey(sum) === sumKey(story.sum))).toHaveLength(1);
+      expect(a + b).toBeLessThanOrEqual(20);
+      plus.push(story.sum.ops[0] === '+');
+    });
+    const share = plus.filter(Boolean).length / plus.length;
+    expect(share).toBeGreaterThan(0.4);
+    expect(share).toBeLessThan(0.6);
+  });
+
+  it('"So many times as many": the same numbers as "more", with another answer', () => {
+    show('theatre-16', (story, round) => {
+      expect(story.plans).toEqual([]);
+      const pair = round.filter((one) => one.slot >> 1 === story.slot >> 1);
+      expect(pair).toHaveLength(2);
+      expect(pair[0]!.numbers).toEqual(pair[1]!.numbers);
+      expect(pair[0]!.answer).not.toBe(pair[1]!.answer);
+      const shapes = pair.map((one) => playOf(one.play).shape).sort();
+      expect([
+        ['more', 'times'],
+        ['less', 'part'],
+      ]).toContainEqual(shapes);
+      expect(story.answer).toBeLessThanOrEqual(20);
+    });
+  });
+
+  it('"Some are left over": three questions about one pile, and three different answers', () => {
+    const asked = new Set<string>();
+    show('theatre-17', (story) => {
+      const { shape } = playOf(story.play);
+      if (!shape.startsWith('rest')) return;
+      asked.add(shape);
+      const { a, b } = story.numbers;
+      const [each, rest] = [Math.floor(a / b), a % b];
+      expect(rest, where(story)).toBeGreaterThanOrEqual(2);
+      expect(each, where(story)).not.toBe(rest);
+      expect([a, b], where(story)).not.toContain(story.answer);
+      const others = {
+        restOver: [each, each + 1],
+        restEach: [rest, each + 1],
+        restAll: [each, rest],
+      };
+      expect(others[shape as keyof typeof others], where(story)).not.toContain(story.answer);
+    });
+    expect(asked.size).toBe(3);
+  });
+
+  it('"A number is missing": in three of six stories nobody can know, in the others they can', () => {
+    show('theatre-18', (story, round) => {
+      const gap = playOf(story.play).shape === 'gap';
+      expect(story.plan === 'unknown').toBe(gap);
+      expect(story.plans).toContain('unknown');
+      expect(gap ? [...story.mixed!].sort((one, other) => one - other) : story.mixed).toEqual(
+        gap ? [0, 1, 2] : null,
+      );
+      expect(round.filter(({ plan }) => plan === 'unknown')).toHaveLength(3);
+    });
+  });
+
+  it('"Mixed-up story": every order of the sentences, never the right one', () => {
+    const orders = new Set<string>();
+    show('theatre-19', (story) => {
+      expect([...story.mixed!].sort((one, other) => one - other)).toEqual([0, 1, 2, 3]);
+      expect(story.mixed).not.toEqual([0, 1, 2, 3]);
+      expect(playOf(story.play).shape).toBe('two');
+      orders.add(story.mixed!.join(''));
+    });
+    expect(orders.size).toBeGreaterThan(12);
+  });
+
+  it('"Everyone, and then some more": groups first, then some come or go', () => {
+    const steps = new Set<string>();
+    show('theatre-20', (story) => {
+      steps.add(story.sum.ops.join(''));
+      expect(new Set(story.sums.map(sumValue)).size, where(story)).toBe(4);
+      expect(story.answer).toBeLessThanOrEqual(22);
+      expect(story.plans).toHaveLength(4);
+    });
+    expect([...steps].sort()).toEqual(['×+', '×−']);
+  });
+
+  it('has more than one play for each kind, so a second chance is another story', () => {
+    for (const { shape } of PLAYS) expect(playsOf(shape).length, shape).toBeGreaterThan(1);
   });
 });
 
@@ -275,14 +404,14 @@ describe('second chances', () => {
 
 describe('levels, points and patience', () => {
   it('finds each level by its id', () => {
+    expect(TOTAL_STAGES).toBe(20);
     expect(theatreStages).toHaveLength(TOTAL_STAGES);
     expect(theatreLevels).toHaveLength(TOTAL_STAGES);
     theatreLevels.forEach((level, index) => {
       const stage = theatreStage(level.id)!;
       expect(theatrePosition(stage)).toBe(index + 1);
-      expect(stage.demo).toBe(THEATRE_CARDS[index].demo);
     });
-    for (const id of ['theatre-0', 'theatre-15', 'theatre-01', 'bridge-1', '', null])
+    for (const id of ['theatre-0', 'theatre-21', 'theatre-01', 'bridge-1', '', null])
       expect(theatreStage(id)).toBeUndefined();
   });
 

@@ -1,4 +1,4 @@
-import type { StoryLines } from './theatre-stories';
+import type { AskLines, StoryLines } from './theatre-stories';
 
 /**
  * The stories in English. Each is its sentences as they are acted, then the question, then the
@@ -336,4 +336,188 @@ export const storiesEn: StoryLines = {
     'How many cookies are left?',
     '{n} cookies are left.',
   ],
+  bothApples: [
+    'Rufus has {a} apples.',
+    'Lotta has {b} apples.',
+    'How many apples do they have together?',
+    'Together they have {n} apples.',
+  ],
+  bothCarrots: [
+    'Kiko has {b} carrots.',
+    'Lotta has {a} carrots.',
+    'How many carrots do they have altogether?',
+    'They have {n} carrots altogether.',
+  ],
+  bothBalls: [
+    'Bruno catches {b} balls.',
+    'Fredo catches {a} balls.',
+    'How many balls do they catch altogether?',
+    'They catch {n} balls altogether.',
+  ],
+  bothStars: [
+    'Olga counts {a} stars.',
+    'Mila counts {b} stars.',
+    'How many stars do they count together?',
+    'Together they count {n} stars.',
+  ],
+  timesBalls: [
+    'Fredo has {a} balls.',
+    'Rufus has {b} times as many.',
+    'How many balls does Rufus have?',
+    'Rufus has {n} balls.',
+  ],
+  timesStars: [
+    'Mila cuts out {a} stars.',
+    'Olga cuts out {b} times as many.',
+    'How many stars does Olga cut out?',
+    'Olga cuts out {n} stars.',
+  ],
+  timesEggs: [
+    'Lotta paints {a} eggs.',
+    'Bruno paints {b} times as many.',
+    'How many eggs does Bruno paint?',
+    'Bruno paints {n} eggs.',
+  ],
+  partAcorns: [
+    'Kiko has {a} acorns.',
+    'That is {b} times as many as Mila has.',
+    'How many acorns does Mila have?',
+    'Mila has {n} acorns.',
+  ],
+  partFlowers: [
+    'Lotta has {a} flowers.',
+    'She has {b} times as many as Bruno.',
+    'How many flowers does Bruno have?',
+    'Bruno has {n} flowers.',
+  ],
+  partMushrooms: [
+    'Bruno has {a} mushrooms.',
+    'That is {b} times as many as Kiko has.',
+    'How many mushrooms does Kiko have?',
+    'Kiko has {n} mushrooms.',
+  ],
+  restBalls: [
+    'Rufus has {a} balls.',
+    '{b} frogs share them fairly.',
+    'How many balls are left over?',
+    '{n} balls are left over.',
+  ],
+  restEggs: [
+    'Olga has {a} eggs.',
+    'She puts {b} eggs in each nest.',
+    'How many eggs are left over?',
+    '{n} eggs are left over.',
+  ],
+  restFlowers: [
+    'Lotta has {a} flowers.',
+    '{b} mice share them fairly.',
+    'How many flowers does each mouse get?',
+    'Each mouse gets {n} flowers.',
+  ],
+  restLanterns: [
+    'Olga has {a} lanterns.',
+    '{b} hedgehogs share them fairly.',
+    'How many lanterns does each hedgehog get?',
+    'Each hedgehog gets {n} lanterns.',
+  ],
+  restNests: [
+    'Olga has {a} eggs.',
+    'Only {b} eggs fit in a nest.',
+    'How many nests does she need for all the eggs?',
+    'She needs {n} nests.',
+  ],
+  restVases: [
+    'Lotta has {a} flowers.',
+    'Only {b} flowers fit in a vase.',
+    'How many vases does she need for all the flowers?',
+    'She needs {n} vases.',
+  ],
+  gapApples: [
+    'Rufus has {a} apples.',
+    'Lotta brings some more.',
+    'How many apples are there now?',
+    'Now there are {n} apples.',
+  ],
+  gapLanterns: [
+    'Olga hangs up {a} lanterns.',
+    'Bruno hangs up some more.',
+    'How many lanterns are shining?',
+    '{n} lanterns are shining.',
+  ],
+  gapCookies: [
+    'Bruno has {a} cookies.',
+    'Mila eats some of them.',
+    'How many cookies are left?',
+    '{n} cookies are left.',
+  ],
+  gapBalls: [
+    'Rufus has {a} balls.',
+    'Some of them roll away.',
+    'How many balls does Rufus still have?',
+    'Rufus still has {n} balls.',
+  ],
+  mixAcorns: [
+    '{a} mice come on stage.',
+    'Each mouse brings {b} acorns.',
+    'Then Kiko brings {c} more.',
+    'How many acorns is that altogether?',
+    'That is {n} acorns altogether.',
+  ],
+  mixApples: [
+    '{a} hedgehogs walk through the forest.',
+    'Each hedgehog carries {b} apples.',
+    'Then Rufus brings {c} more.',
+    'How many apples are there now?',
+    'Now there are {n} apples.',
+  ],
+  mixCarrots: [
+    '{a} rabbits come into the garden.',
+    'Each rabbit picks {b} carrots.',
+    'Then Kiko takes {c} of them.',
+    'How many carrots are left?',
+    '{n} carrots are left.',
+  ],
+  mixBalls: [
+    '{a} frogs play by the pond.',
+    'Each frog has {b} balls.',
+    'Then {c} balls roll away.',
+    'How many balls are left?',
+    '{n} balls are left.',
+  ],
+};
+
+/** The questions to choose from beside the stories' own ones. */
+export const asksEn: AskLines = {
+  odd: {
+    diffApples: 'How many pears does Lotta have?',
+    diffCarrots: 'How many flowers does Lotta have?',
+    diffBalls: 'How many balls does Olga catch?',
+    diffStars: 'How many clouds are in the sky?',
+  },
+  gaps: {
+    gapApples: [
+      'Lotta brings {b} apples.',
+      'How many apples does Lotta bring?',
+      'How many apples does Rufus have?',
+      'What colour are the apples?',
+    ],
+    gapLanterns: [
+      'Bruno hangs up {b} lanterns.',
+      'How many lanterns does Bruno hang up?',
+      'How many lanterns does Olga hang up?',
+      'How big are the lanterns?',
+    ],
+    gapCookies: [
+      'Mila eats {b} cookies.',
+      'How many cookies does Mila eat?',
+      'How many cookies does Bruno have?',
+      'Who baked the cookies?',
+    ],
+    gapBalls: [
+      '{b} balls roll away.',
+      'How many balls roll away?',
+      'How many balls does Rufus have at first?',
+      'Who is Rufus playing with?',
+    ],
+  },
 };

@@ -1127,6 +1127,20 @@ export const curriculumEs: CurriculumMessages = {
   theatre13Help: 'Aquí tienes una cuenta. ¿Cuál de las tres historias encaja?',
   theatre14: 'El gran estreno',
   theatre14Help: 'Todos los tipos de historias, uno tras otro. Tres estrellas para dominarlo.',
+  theatre15: '¿Qué pregunta?',
+  theatre15Help: 'La cuenta ya cuelga en el escenario. Busca la pregunta que responde.',
+  theatre16: 'Tantas veces más',
+  theatre16Help: '¿3 más o 3 veces más? Los mismos números, hasta 20.',
+  theatre17: 'Sobran algunos',
+  theatre17Help:
+    'Repartos que no salen justos: ¿cuántos sobran, cuántos para cada uno, cuántos para todos?',
+  theatre18: 'Falta un número',
+  theatre18Help:
+    'A veces nadie puede saber la respuesta. Descubre por qué número hay que preguntar.',
+  theatre19: 'El cuento revuelto',
+  theatre19Help: 'Pon las frases en orden y los títeres las representan.',
+  theatre20: 'Todos igual, ¿y luego?',
+  theatre20Help: 'Primero todos tienen lo mismo, luego llegan o se van algunos: 3 × 4 + 5.',
   // The Dragon Post: laying routes and reading a plan.
   postChapter: 'El Correo del Dragón',
   postChapterHelp:

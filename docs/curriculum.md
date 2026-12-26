@@ -455,18 +455,29 @@ Five kinds look at a pattern from another side. `holes` leaves beads out anywher
 
 A round is six turns and the festival ribbon (`ROUND_LENGTH` 7), which pays double. A missed kind of turn comes back once before it with other beads or numbers (`withComeback`, `MAX_COMEBACKS` 2) and then counts for the turn it stands for, so three stars need six of seven and two need four. The skill report leaves the second chances out. The wind (`WEAVER_PACES`: 50, 30 or 18 s for a middling turn, shared out by kind) only carries off the bonus thread, worth 15 points.
 
-### The Story Theatre: 14 levels (`pages/theatre/theatre-rounds.ts`)
+### The Story Theatre: 20 levels (`pages/theatre/theatre-rounds.ts`)
 
-| Topic             | Levels, easiest first                                                                                                            |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Together and away | all together to 10 · some go away: how many are left, how many went · stories to 20 · what was there before (start unknown)      |
-| How many more?    | who has more, to 10 · more or fewer to 20, also turned round ("that is 5 more than Mila has") · big numbers to 100               |
-| Groups            | the same for everyone · sharing out, by people and by plates · plus or times, the same two numbers in two stories                |
-| The big show      | two things happen 9 + 4 − 3 · one number too many · find the story for a sum · the grand premiere (all kinds, needs three stars) |
+| Topic             | Levels, easiest first                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Together and away | all together to 10 · some go away: how many are left, how many went · stories to 20 · what was there before (start unknown)                                                                                                                 |
+| How many more?    | who has more, to 10 · more or fewer to 20, also turned round ("that is 5 more than Mila has") · which question fits this sum? · big numbers to 100                                                                                          |
+| Groups            | the same for everyone · sharing out, by people and by plates · plus or times, the same two numbers in two stories · 3 more or 3 times as many · some are left over                                                                          |
+| The big show      | two things happen 9 + 4 − 3 · a mixed-up story to put in order · everyone the same, and then some more 3 × 4 + 5 · one number too many · a number is missing · find the story for a sum · the grand premiere (all kinds, needs three stars) |
 
 The first game about word problems (issue #632). A story is a `Play` (`theatre-plays.ts`: who, what, where and its `shape`) with its numbers. The shapes follow the types research on word problems uses ([Carpenter and Moser 1984](https://doi.org/10.2307/748348)): join and part-whole, take away, change unknown (`gone`, `came`), start unknown (`beforeAway`, `beforeJoin`), compare with the difference, the bigger or the smaller amount unknown (`diff`, `more`, `less`), equal groups, and both ways of dividing (`sharing`, `pack`). Start-unknown and turned-round compare stories are the hardest and get their own levels. The child says what happens before choosing a sum, because the sign can be the opposite of the word: in "Kiko took 3 away, 4 are left" things go away and the sum is plus.
 
 The wrong sums (`sumsFor`) are the slips children make: the other signs on the same two numbers, the numbers the wrong way round (3 − 8) and, with a spare number, the sums that use it. The set is the same whatever happens in the story, so the cards never give it away. No story has a 1 in it (every noun stays a plural), no plus or minus story contains its own answer, and `theatre-rounds.spec.ts` acts out thousands of seeded stories by plain counting and checks each against its sum, its one right card and the level's range. Whole sentences are written per play and per language (`theatre-stories-<locale>.ts`); nothing is glued together from nouns.
+
+The levels 15 to 20 came later (issue #908) and stand where they fit in difficulty, so the place in the game is not the number of the level. Each asks for something else before the answer:
+
+- 15 "Which question?" hangs a sum on the stage, and the child picks its question. Both `diff` and `both` plays tell the same two sentences, so only the question decides; the third one cannot be answered from the story at all.
+- 16 "So many times as many" sets `times` and `part` beside `more` and `less`, always as a pair with the same two numbers. The board shows a wedge for "3 more" and three equal piles for "3 times".
+- 17 "Some are left over" asks one of three things about the same uneven pile: what is left, what each gets, or how many dishes it takes for all. The three answers always differ, and none of them is told or comes from taking away once. Whoever types one of the other two hears that the sum is worked out well and is asked to read the question again.
+- 18 "A number is missing": in three of the six stories one number is not told ("some of them roll away"). Then "Nobody can know" is the right thing to say, the child picks the question that finds the number, and only then does it hang on its board.
+- 19 "Mixed-up story" lays the four sentences in any order. Each one that is tapped in its turn is acted at once, so the stage shows whether the story makes sense.
+- 20 "Everyone, and then some more" has equal groups first and then some who come or go. The cards 3 + 4 + 5 and 3 × 5 + 4 are the slips.
+
+Levels 16 and 17 leave out "What happens in the story?", because for them the sum itself is that choice.
 
 What the puppets do is a script (`theatre-script.ts`): a list of tableaux with the place of every puppet, thing, board and cloth. The 3D stage, the flat stage, the film and the story cards all draw the same tableaux, and the spec counts what a child can see: every number needed hangs on a board, what nobody knows is under the cloth, and at the end the right amount stands there. More than 20 things in one place become a full basket with its number.
 

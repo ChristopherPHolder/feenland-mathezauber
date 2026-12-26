@@ -1163,6 +1163,21 @@ export const curriculumFr: CurriculumMessages = {
   theatre13Help: 'Voici un calcul. Laquelle des trois histoires lui va ?',
   theatre14: 'La grande première',
   theatre14Help: 'Toutes sortes d’histoires à la suite. Trois étoiles pour la maîtriser.',
+  theatre15: 'Quelle question ?',
+  theatre15Help:
+    'Le calcul est déjà accroché sur la scène. Trouve la question à laquelle il répond.',
+  theatre16: 'Tant de fois plus',
+  theatre16Help: '3 de plus ou 3 fois plus ? Les mêmes nombres, jusqu’à 20.',
+  theatre17: 'Il en reste',
+  theatre17Help:
+    'Des partages qui ne tombent pas juste : combien en reste-t-il, combien pour chacun, combien pour tous ?',
+  theatre18: 'Il manque un nombre',
+  theatre18Help:
+    'Parfois, personne ne peut connaître la réponse. Trouve quel nombre il faut demander.',
+  theatre19: 'L’histoire mélangée',
+  theatre19Help: 'Remets les phrases dans l’ordre, et les marionnettes les jouent.',
+  theatre20: 'Tous pareil, et ensuite ?',
+  theatre20Help: 'D’abord chacun en a autant, puis il en arrive ou il en part : 3 × 4 + 5.',
   // The Dragon Post: laying routes and reading a plan.
   postChapter: 'La poste du dragon',
   postChapterHelp:

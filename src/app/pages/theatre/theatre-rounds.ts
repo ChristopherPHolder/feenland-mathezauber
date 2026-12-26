@@ -1,6 +1,6 @@
 import { pick, randomInt, shuffle, type Random } from '../../core/random';
-import { THEATRE_CARDS, type DemoKind } from './theatre-levels';
-import { playOf, playsOf, type PlayId } from './theatre-plays';
+import { theatreLevels } from './theatre-levels';
+import { answerOf, playOf, playsOf, type PlayId } from './theatre-plays';
 import {
   type Happening,
   type Op,
@@ -9,7 +9,6 @@ import {
   type Sum,
   sum,
   sumKey,
-  sumValue,
 } from './theatre-sums';
 
 // ---- Stories -------------------------------------------------------------------------------------
@@ -42,6 +41,13 @@ export interface Story extends Told {
   readonly sums: readonly Sum[];
   /** "Make the story": the sum is given, and these stories are the choice. */
   readonly cards: readonly Told[] | null;
+  /** "Find the question": the sum is given, and these questions are the choice; null fits none. */
+  readonly asks: readonly (PlayId | null)[] | null;
+  /**
+   * Places in a mixed-up order: of the sentences to put in a row, or of the questions for a
+   * missing number, where 0 is the right one.
+   */
+  readonly mixed: readonly number[] | null;
   /** Which kind of story of its level this is, for a second chance of the same kind. */
   readonly slot: number;
 }
@@ -54,6 +60,7 @@ export function planOf(id: PlayId): Plan {
     case 'parts':
     case 'beforeJoin':
     case 'came':
+    case 'both':
       return 'together';
     case 'away':
     case 'gone':
@@ -64,10 +71,19 @@ export function planOf(id: PlayId): Plan {
     case 'less':
       return 'compare';
     case 'groups':
+    case 'times':
       return 'groups';
     case 'sharing':
     case 'pack':
+    case 'part':
+    case 'restOver':
+    case 'restEach':
+    case 'restAll':
       return 'share';
+    case 'gap':
+      return 'unknown';
+    case 'mix':
+      return `groups-${word(play.steps![1])}`;
     case 'extra':
       return play.base === 'join' ? 'together' : 'away';
     case 'two': {
@@ -86,6 +102,7 @@ export function sumOf(id: PlayId, { a, b, c }: StoryNumbers): Sum {
     case 'parts':
     case 'beforeAway':
     case 'more':
+    case 'both':
       return sum(a, '+', b);
     case 'away':
     case 'gone':
@@ -95,13 +112,20 @@ export function sumOf(id: PlayId, { a, b, c }: StoryNumbers): Sum {
     case 'less':
       return sum(a, '−', b);
     case 'groups':
+    case 'times':
       return sum(a, '×', b);
     case 'sharing':
     case 'pack':
+    case 'part':
+    case 'restOver':
+    case 'restEach':
+    case 'restAll':
       return sum(a, '÷', b);
     case 'extra':
+    case 'gap':
       return sum(a, play.base === 'join' ? '+' : '−', b);
     case 'two':
+    case 'mix':
       return { nums: [a, b, c!], ops: play.steps! };
   }
 }
@@ -215,6 +239,28 @@ function numbersFor(random: Random, id: PlayId, range: Range): StoryNumbers {
       const { groups, each } = lots(random, [2, 3, 4, 5], 20);
       return { a: groups * each, b: each };
     }
+    case 'both': {
+      const { q, r } = parts(random, range);
+      return { a: Math.max(q, r), b: Math.min(q, r) };
+    }
+    case 'times': {
+      const { groups, each } = lots(random, [2, 3, 4, 5], 20);
+      return { a: each, b: groups };
+    }
+    case 'part': {
+      const { groups, each } = lots(random, [2, 3, 4, 5], 20);
+      return { a: groups * each, b: groups };
+    }
+    case 'restOver':
+    case 'restEach':
+    case 'restAll':
+      return unevenly(random, play.shape);
+    case 'gap': {
+      const { whole, q, r } = parts(random, range);
+      return play.base === 'join' ? { a: r, b: q } : { a: whole, b: q };
+    }
+    case 'mix':
+      return groupsAndMore(random);
     case 'two':
       return twoSteps(random);
     case 'extra': {
@@ -250,6 +296,48 @@ function twoSteps(random: Random): StoryNumbers {
   }
 }
 
+/**
+ * A pile that does not come out even. How many each gets, how many are left and how many dishes
+ * it takes are three different numbers, and none of them is told, so a mixed-up answer shows.
+ */
+function unevenly(random: Random, shape: PlayShape): StoryNumbers {
+  for (;;) {
+    const b = randomInt(random, 3, 5);
+    const each = randomInt(random, 2, 6);
+    const rest = randomInt(random, 2, b - 1);
+    const a = b * each + rest;
+    if (a > 20 || each === rest || each === b || (shape !== 'restEach' && rest === each + 1))
+      continue;
+    // Five dishes stand on the stage, and their number is not the one that fits in a dish.
+    if (shape === 'restOver' && each > 5) continue;
+    if (shape === 'restAll' && (each > 4 || each + 1 === b)) continue;
+    // Taking away once must not come to the answer.
+    if ([each, rest, each + 1].includes(a - b)) continue;
+    return { a, b };
+  }
+}
+
+/** Equal groups, and then `c` come or go: every sum on the cards comes to something else. */
+function groupsAndMore(random: Random): StoryNumbers {
+  for (;;) {
+    const { groups: a, each: b } = lots(random, [3, 4, 5], 16);
+    const c = randomInt(random, 2, 6);
+    if (c === a || c === b) continue;
+    const results = [a * b + c, a * b - c, a + b + c, a * c + b];
+    if (new Set(results).size < 4 || results.some((result) => [a, b, c].includes(result))) continue;
+    if (a * b - c >= 2) return { a, b, c };
+  }
+}
+
+/** Two amounts of which both questions make sense: how many more, and how many together. */
+function twoQuestions(random: Random): StoryNumbers {
+  for (;;) {
+    const { q, r } = parts(random, 'twenty');
+    const [a, b] = [Math.max(q, r), Math.min(q, r)];
+    if (a - b >= 2 && a - b !== b) return { a, b };
+  }
+}
+
 // ---- The choices ---------------------------------------------------------------------------------
 
 /**
@@ -264,7 +352,14 @@ function sumsFor(random: Random, id: PlayId, numbers: StoryNumbers, ops: string)
   const big = Math.max(a, b);
   const small = Math.min(a, b);
   let all: Sum[];
-  if (c !== undefined) {
+  if (c !== undefined && playOf(id).shape === 'mix') {
+    all = [
+      { nums: [a, b, c], ops: ['×', '+'] },
+      { nums: [a, b, c], ops: ['×', '−'] },
+      { nums: [a, b, c], ops: ['+', '+'] },
+      { nums: [a, c, b], ops: ['×', '+'] },
+    ];
+  } else if (c !== undefined) {
     all = (['+', '−'] as const).flatMap((first) =>
       (['+', '−'] as const).map((second) => ({ nums: [a, b, c], ops: [first, second] })),
     );
@@ -286,6 +381,13 @@ const COMBINED: readonly Plan[] = [
   'away-together',
   'together-together',
   'away-away',
+];
+
+const WITH_GROUPS: readonly Plan[] = [
+  'groups-together',
+  'groups-away',
+  'together-away',
+  'together-together',
 ];
 
 /** Three stories for one sum: one fits it, the others do something else with the same numbers. */
@@ -317,11 +419,33 @@ function cardsFor(random: Random, right: Told): readonly Told[] {
 interface Slot {
   readonly shapes: readonly PlayShape[];
   readonly range: Range;
-  /** The sum is given and the child picks the story for it. */
-  readonly make?: boolean;
+  readonly task?: Task;
 }
+/**
+ * What the child does first, when that is not saying what happens: find the story for a sum, find
+ * the question for a sum, put the sentences in a row, or choose the sum at once.
+ */
+type Task = 'make' | 'ask' | 'order' | 'sum';
 const slot = (range: Range, ...shapes: PlayShape[]): Slot => ({ shapes, range });
-const make = (...shapes: PlayShape[]): Slot => ({ shapes, range: 'ten', make: true });
+const to = (task: Task, range: Range, ...shapes: PlayShape[]): Slot => ({ shapes, range, task });
+const make = (...shapes: PlayShape[]) => to('make', 'ten', ...shapes);
+
+/** The film a level shows on its card and behind "?". */
+export type DemoKind =
+  | 'together'
+  | 'away'
+  | 'before'
+  | 'compare'
+  | 'groups'
+  | 'share'
+  | 'two'
+  | 'make'
+  | 'ask'
+  | 'times'
+  | 'rest'
+  | 'order'
+  | 'mix'
+  | 'gap';
 
 export interface TheatreStage {
   readonly stage: number;
@@ -333,8 +457,8 @@ export interface TheatreStage {
   readonly ops: string;
   /** Six kinds of story; the last one is the grand finale. */
   readonly programme: readonly Slot[];
-  /** Two stories in a row share their numbers, so only what happens tells them apart. */
-  readonly pairs?: boolean;
+  /** Two stories in a row share these numbers, so only what happens tells them apart. */
+  readonly pairs?: (random: Random, pair: number) => StoryNumbers;
 }
 
 const TA: readonly Happening[] = ['together', 'away'];
@@ -343,8 +467,21 @@ const TAC: readonly Happening[] = ['together', 'away', 'compare'];
 /** Five stories and the grand finale. */
 export const SCENES = 6;
 
-const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>[] = [
-  {
+/** The same two numbers as groups and as two parts. */
+const lotsPair = (random: Random): StoryNumbers => {
+  const { groups, each } = lots(random, [3, 4, 5, 6, 10], 30);
+  return { a: groups, b: each };
+};
+/** The same two numbers as "3 times as many" and as "3 more", forwards and turned round. */
+const timesPair = (random: Random, pair: number): StoryNumbers => {
+  const { groups, each } = lots(random, pair === 1 ? [3, 4, 5] : [2, 3, 4, 5], 20);
+  return { a: pair === 1 ? groups * each : each, b: groups };
+};
+
+/** What each level plays, by its number; `theatre-levels.ts` has the order. */
+const PROGRAMMES: Readonly<Record<number, Omit<TheatreStage, 'stage' | 'masteryStars'>>> = {
+  1: {
+    demo: 'together',
     plans: TA,
     ops: '+−',
     programme: [
@@ -356,7 +493,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('ten', 'join', 'parts'),
     ],
   },
-  {
+  2: {
+    demo: 'away',
     plans: TA,
     ops: '+−',
     programme: [
@@ -368,7 +506,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('ten', 'away'),
     ],
   },
-  {
+  3: {
+    demo: 'away',
     plans: TA,
     ops: '+−',
     programme: [
@@ -380,7 +519,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('twenty', 'join', 'away'),
     ],
   },
-  {
+  4: {
+    demo: 'before',
     plans: TA,
     ops: '+−',
     programme: [
@@ -392,7 +532,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('twenty', 'beforeAway'),
     ],
   },
-  {
+  5: {
+    demo: 'compare',
     plans: TAC,
     ops: '+−',
     programme: [
@@ -404,7 +545,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('ten', 'diff'),
     ],
   },
-  {
+  6: {
+    demo: 'compare',
     plans: TAC,
     ops: '+−',
     programme: [
@@ -416,7 +558,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('twenty', 'diff', 'less'),
     ],
   },
-  {
+  7: {
+    demo: 'compare',
     plans: TAC,
     ops: '+−',
     programme: [
@@ -428,7 +571,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('hundred', 'more', 'less'),
     ],
   },
-  {
+  8: {
+    demo: 'groups',
     plans: ['together', 'away', 'groups'],
     ops: '+−×',
     programme: [
@@ -440,7 +584,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('tables', 'groups'),
     ],
   },
-  {
+  9: {
+    demo: 'share',
     plans: ['away', 'groups', 'share'],
     ops: '+−×÷',
     programme: [
@@ -452,10 +597,11 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('tables', 'pack', 'sharing'),
     ],
   },
-  {
+  10: {
+    demo: 'groups',
     plans: ['together', 'compare', 'groups'],
     ops: '+−×',
-    pairs: true,
+    pairs: lotsPair,
     programme: [
       slot('tables', 'groups'),
       slot('tables', 'parts'),
@@ -465,17 +611,20 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('tables', 'groups'),
     ],
   },
-  {
+  11: {
+    demo: 'two',
     plans: TA,
     ops: '+−',
     programme: Array.from({ length: SCENES }, () => slot('twenty', 'two')),
   },
-  {
+  12: {
+    demo: 'away',
     plans: TAC,
     ops: '+−',
     programme: Array.from({ length: SCENES }, () => slot('twenty', 'extra')),
   },
-  {
+  13: {
+    demo: 'make',
     plans: [],
     ops: '+−×÷',
     programme: [
@@ -487,7 +636,8 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       make('groups', 'sharing'),
     ],
   },
-  {
+  14: {
+    demo: 'two',
     plans: ['together', 'away', 'compare', 'groups', 'share'],
     ops: '+−×÷',
     programme: [
@@ -499,14 +649,77 @@ const PROGRAMMES: readonly Omit<TheatreStage, 'stage' | 'demo' | 'masteryStars'>
       slot('twenty', 'two', 'extra'),
     ],
   },
-];
+  15: {
+    demo: 'ask',
+    plans: [],
+    ops: '+−',
+    programme: [
+      to('ask', 'twenty', 'diff'),
+      to('ask', 'twenty', 'both'),
+      to('ask', 'twenty', 'diff'),
+      to('ask', 'twenty', 'both'),
+      to('ask', 'twenty', 'diff', 'both'),
+      to('ask', 'twenty', 'both', 'diff'),
+    ],
+  },
+  16: {
+    demo: 'times',
+    plans: [],
+    ops: '+−×÷',
+    pairs: timesPair,
+    programme: [
+      to('sum', 'tables', 'times'),
+      to('sum', 'tables', 'more'),
+      to('sum', 'tables', 'part'),
+      to('sum', 'tables', 'less'),
+      to('sum', 'tables', 'more'),
+      to('sum', 'tables', 'times'),
+    ],
+  },
+  17: {
+    demo: 'rest',
+    plans: [],
+    ops: '+−×÷',
+    programme: [
+      to('sum', 'twenty', 'restOver'),
+      to('sum', 'twenty', 'restEach'),
+      to('sum', 'twenty', 'restAll'),
+      to('sum', 'tables', 'away'),
+      to('sum', 'twenty', 'restEach', 'restAll'),
+      to('sum', 'twenty', 'restOver'),
+    ],
+  },
+  18: {
+    demo: 'gap',
+    plans: ['together', 'away', 'unknown'],
+    ops: '+−',
+    programme: [
+      slot('twenty', 'gap'),
+      slot('twenty', 'gone'),
+      slot('twenty', 'gap'),
+      slot('twenty', 'came'),
+      slot('twenty', 'join', 'away'),
+      slot('twenty', 'gap'),
+    ],
+  },
+  19: {
+    demo: 'order',
+    plans: [],
+    ops: '+−',
+    programme: Array.from({ length: SCENES }, () => to('order', 'twenty', 'two')),
+  },
+  20: {
+    demo: 'mix',
+    plans: [],
+    ops: '+−×',
+    programme: Array.from({ length: SCENES }, () => slot('tables', 'mix')),
+  },
+};
 
-export const theatreStages: readonly TheatreStage[] = THEATRE_CARDS.map((card, index) => ({
-  ...PROGRAMMES[index]!,
-  stage: index + 1,
-  demo: card.demo,
-  masteryStars: card.masteryStars ?? 2,
-}));
+export const theatreStages: readonly TheatreStage[] = theatreLevels.map(({ id }) => {
+  const stage = Number(id.slice('theatre-'.length));
+  return { ...PROGRAMMES[stage]!, stage, masteryStars: stage === 14 ? 3 : 2 };
+});
 
 export function theatreStage(id: string | null | undefined): TheatreStage | undefined {
   const match = /^theatre-([1-9]\d*)$/.exec(id ?? '');
@@ -521,17 +734,40 @@ export function theatrePosition(stage: TheatreStage): number {
 
 /** Dresses a told story up with its choices. */
 function staged(random: Random, stage: TheatreStage, index: number, story: Told): Story {
-  const { make: making } = stage.programme[index]!;
+  const { task } = stage.programme[index]!;
   const plan = planOf(story.play);
+  const { twin, shape } = playOf(story.play);
   return {
     ...story,
-    answer: sumValue(story.sum),
+    answer: answerOf(story),
     plan,
-    plans: plan.includes('-') ? COMBINED : stage.plans,
+    plans: task
+      ? []
+      : plan.startsWith('groups-')
+        ? WITH_GROUPS
+        : plan.includes('-')
+          ? COMBINED
+          : stage.plans,
     sums: sumsFor(random, story.play, story.numbers, stage.ops),
-    cards: making ? cardsFor(random, story) : null,
+    cards: task === 'make' ? cardsFor(random, story) : null,
+    asks:
+      task === 'ask'
+        ? shuffle(random, [story.play, (twin as PlayId) ?? twinOf(story.play), null])
+        : null,
+    mixed: task === 'order' ? mixedUp(random) : shape === 'gap' ? shuffle(random, [0, 1, 2]) : null,
     slot: index,
   };
+}
+
+/** The play that tells the same story and asks how many it is together. */
+const twinOf = (id: PlayId): PlayId => playsOf('both').find((one) => playOf(one).twin === id)!;
+
+/** Three sentences and the question, never in the right order already. */
+function mixedUp(random: Random): readonly number[] {
+  for (;;) {
+    const order = shuffle(random, [0, 1, 2, 3]);
+    if (order.filter((line, place) => line === place).length < 2) return order;
+  }
 }
 
 /** One story for a place in the programme, with a play that is still free if there is one. */
@@ -542,15 +778,16 @@ function tellStory(
   used: ReadonlySet<PlayId>,
   numbers?: StoryNumbers,
 ): Told {
-  const { shapes, range, make: making } = stage.programme[index]!;
+  const { shapes, range, task } = stage.programme[index]!;
   const all = playsOf(pick(random, shapes));
   const free = all.filter((id) => !used.has(id));
   const play = pick(random, free.length ? free : all);
   if (numbers) return told(play, numbers);
+  if (task === 'ask') return told(play, twoQuestions(random));
   for (;;) {
     const made = numbersFor(random, play, range);
     // Pictures on the story cards stay small enough to take in at a glance.
-    if (!making || Math.max(made.a, made.b) <= 12) return told(play, made);
+    if (task !== 'make' || Math.max(made.a, made.b) <= 12) return told(play, made);
   }
 }
 
@@ -560,10 +797,7 @@ export function createRound(stage: TheatreStage, random: Random = Math.random): 
   const stories: Story[] = [];
   let shared: StoryNumbers | undefined;
   for (let index = 0; index < stage.programme.length; index++) {
-    if (stage.pairs && index % 2 === 0) {
-      const { groups, each } = lots(random, [3, 4, 5, 6, 10], 30);
-      shared = { a: groups, b: each };
-    }
+    if (stage.pairs && index % 2 === 0) shared = stage.pairs(random, index / 2);
     const story = tellStory(random, stage, index, used, shared);
     used.add(story.play);
     stories.push(staged(random, stage, index, story));
@@ -637,11 +871,12 @@ export const THEATRE_PACES = [
 ] as const;
 export type TheatrePace = (typeof THEATRE_PACES)[number]['id'];
 
-/** Two things to follow, a spare number and big numbers take longer. */
+/** Two things to follow, a spare or a missing number and big numbers take longer. */
 export function patienceSeconds(pace: TheatrePace, story: Told): number {
   const base = THEATRE_PACES.find((item) => item.id === pace)?.base ?? 0;
   const { c, x, a } = story.numbers;
-  return Math.round(base * (c !== undefined || x !== undefined || a > 20 ? 1.25 : 1));
+  const more = c !== undefined || x !== undefined || a > 20 || playOf(story.play).shape === 'gap';
+  return Math.round(base * (more ? 1.25 : 1));
 }
 
 export function parseTheatrePace(value: unknown): TheatrePace {

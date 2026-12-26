@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { playOf, PLAYS } from './theatre-plays';
+import { answerOf, playOf, PLAYS, type PlayId } from './theatre-plays';
 import { createRound, sumOf, theatreStages, type StoryNumbers, type Told } from './theatre-rounds';
 import { performanceOf } from './theatre-script';
-import { STORIES, storyText } from './theatre-stories';
+import { ASKS, STORIES, storyText } from './theatre-stories';
 
 const LOCALES = ['en', 'de', 'es', 'fr'] as const;
 
@@ -17,9 +17,15 @@ function sample(id: (typeof PLAYS)[number]['id']): Told {
         ? { a: 12, b: 5, x: 7 }
         : play.shape === 'groups'
           ? { a: 3, b: 5 }
-          : play.shape === 'sharing' || play.shape === 'pack'
+          : play.shape === 'sharing' || play.shape === 'pack' || play.shape === 'part'
             ? { a: 12, b: 4 }
-            : { a: 12, b: 5 };
+            : play.shape === 'mix'
+              ? { a: 3, b: 5, c: 4 }
+              : play.shape === 'times'
+                ? { a: 3, b: 4 }
+                : play.shape.startsWith('rest')
+                  ? { a: 17, b: 5 }
+                  : { a: 12, b: 5 };
   return { play: id, numbers, sum: sumOf(id, numbers) };
 }
 const sorted = (list: readonly number[]) => [...list].sort((x, y) => x - y);
@@ -47,17 +53,40 @@ describe.each(LOCALES)('the stories in %s', (locale) => {
 
     // Every number the child needs is told, the answer is not, and the ending says it.
     const answer = playOf(id).shape;
-    const needed = Object.values(told.numbers) as number[];
+    const { a, b } = told.numbers;
+    const needed = answer === 'gap' ? [a] : (Object.values(told.numbers) as number[]);
     expect(sorted(digits(lines.join(' '))), id).toEqual(sorted(needed));
+    // The missing number stands in the story as soon as the child has asked for it.
+    if (answer === 'gap') {
+      const found = storyText(locale, told, true);
+      expect(digits(found.lines.join(' ')), id).toEqual([a, b]);
+      expect(found.question).toBe(question);
+    }
     expect(digits(question), question).toEqual([]);
-    expect(digits(ending), `${answer}: ${ending}`).toContain(
-      told.sum.ops.length > 1
-        ? told.sum.ops.reduce(
-            (n, op, i) => (op === '+' ? n + told.sum.nums[i + 1] : n - told.sum.nums[i + 1]),
-            told.sum.nums[0],
-          )
-        : { '+': 17, '−': 7, '×': 15, '÷': 3 }[told.sum.ops[0]],
-    );
+    expect(digits(ending), `${answer}: ${ending}`).toContain(answerOf(told));
+  });
+
+  it('ask three different questions wherever a question is chosen', () => {
+    const { odd, gaps } = ASKS[locale];
+    for (const { id, shape } of PLAYS) {
+      if (shape === 'both') {
+        // The same story word for word, so only the question tells the two apart.
+        const twin = playOf(id).twin as PlayId;
+        const numbers = { a: 12, b: 5 };
+        const [one, other] = [id, twin].map((play) =>
+          storyText(locale, { play, numbers, sum: sumOf(play, numbers) }),
+        );
+        expect(one!.lines, id).toEqual(other!.lines);
+        expect(new Set([one!.question, other!.question, odd[twin]]).size).toBe(3);
+        expect(odd[twin]).toMatch(/\?$/);
+      }
+      if (shape === 'gap') {
+        const [found, ...asks] = gaps[id as PlayId]!;
+        expect(found).toMatch(/\{b\}.*\.$/);
+        expect(new Set(asks).size).toBe(3);
+        for (const ask of asks) expect(ask, ask).toMatch(/^[¿\p{Lu}][^\d{}]*\?$/u);
+      }
+    }
   });
 
   it('have one sentence for each thing the puppets act', () => {

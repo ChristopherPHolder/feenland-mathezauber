@@ -1,0 +1,81 @@
+/* Sentences and questions to choose from: one under the other, as they are read. */
+.line-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 14px;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: start;
+}
+/* The number a sentence gets once it stands in its place. */
+.place {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px dashed #b08a4a;
+  color: var(--paper);
+  font-size: 17px;
+  line-height: 1;
+}
+.line-card.placed {
+  background: #eaf8e4;
+  cursor: default;
+  box-shadow: inset 0 0 0 2px var(--success-strong);
+}
+.placed .place {
+  border: 0;
+  background: var(--success-strong);
+}
+.cards.line-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 600px) and (orientation: portrait) {
+  .line-card {
+    min-height: 64px;
+    font-size: 21px;
+  }
+}
+@media (orientation: landscape) and (min-height: 521px) {
+  .line-cards {
+    gap: 7px;
+  }
+  /* Three numbers need the width of two cards beside each other, not four. */
+  .sum-cards.long {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .line-card {
+    min-height: 48px;
+    padding: 5px 10px;
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .line-card {
+    min-height: 44px;
+    padding: 3px 9px;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  /* With a hint the number boards on the stage hold the story. */
+  [data-step='ask'] .controls:has(.hint) .tale,
+  [data-step='missing'] .controls:has(.hint) .tale-line:not(.asked) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .place {
+    width: 22px;
+    height: 22px;
+    font-size: 14px;
+  }
+}

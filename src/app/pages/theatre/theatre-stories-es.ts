@@ -1,4 +1,4 @@
-import type { StoryLines } from './theatre-stories';
+import type { AskLines, StoryLines } from './theatre-stories';
 
 /** Las historias en español, con cada frase escrita entera (véase `theatre-stories-en.ts`). */
 export const storiesEs: StoryLines = {
@@ -332,4 +332,188 @@ export const storiesEs: StoryLines = {
     '¿Cuántas galletas quedan?',
     'Quedan {n} galletas.',
   ],
+  bothApples: [
+    'Rufus tiene {a} manzanas.',
+    'Lotta tiene {b} manzanas.',
+    '¿Cuántas manzanas tienen entre los dos?',
+    'Entre los dos tienen {n} manzanas.',
+  ],
+  bothCarrots: [
+    'Kiko tiene {b} zanahorias.',
+    'Lotta tiene {a} zanahorias.',
+    '¿Cuántas zanahorias tienen en total?',
+    'En total tienen {n} zanahorias.',
+  ],
+  bothBalls: [
+    'Bruno atrapa {b} pelotas.',
+    'Fredo atrapa {a} pelotas.',
+    '¿Cuántas pelotas atrapan en total?',
+    'En total atrapan {n} pelotas.',
+  ],
+  bothStars: [
+    'Olga cuenta {a} estrellas.',
+    'Mila cuenta {b} estrellas.',
+    '¿Cuántas estrellas cuentan entre las dos?',
+    'Entre las dos cuentan {n} estrellas.',
+  ],
+  timesBalls: [
+    'Fredo tiene {a} pelotas.',
+    'Rufus tiene {b} veces más.',
+    '¿Cuántas pelotas tiene Rufus?',
+    'Rufus tiene {n} pelotas.',
+  ],
+  timesStars: [
+    'Mila recorta {a} estrellas.',
+    'Olga recorta {b} veces más.',
+    '¿Cuántas estrellas recorta Olga?',
+    'Olga recorta {n} estrellas.',
+  ],
+  timesEggs: [
+    'Lotta pinta {a} huevos.',
+    'Bruno pinta {b} veces más.',
+    '¿Cuántos huevos pinta Bruno?',
+    'Bruno pinta {n} huevos.',
+  ],
+  partAcorns: [
+    'Kiko tiene {a} bellotas.',
+    'Tiene {b} veces más que Mila.',
+    '¿Cuántas bellotas tiene Mila?',
+    'Mila tiene {n} bellotas.',
+  ],
+  partFlowers: [
+    'Lotta tiene {a} flores.',
+    'Son {b} veces las flores que tiene Bruno.',
+    '¿Cuántas flores tiene Bruno?',
+    'Bruno tiene {n} flores.',
+  ],
+  partMushrooms: [
+    'Bruno tiene {a} setas.',
+    'Tiene {b} veces más que Kiko.',
+    '¿Cuántas setas tiene Kiko?',
+    'Kiko tiene {n} setas.',
+  ],
+  restBalls: [
+    'Rufus tiene {a} pelotas.',
+    '{b} ranas se las reparten por igual.',
+    '¿Cuántas pelotas sobran?',
+    'Sobran {n} pelotas.',
+  ],
+  restEggs: [
+    'Olga tiene {a} huevos.',
+    'Pone {b} huevos en cada nido.',
+    '¿Cuántos huevos sobran?',
+    'Sobran {n} huevos.',
+  ],
+  restFlowers: [
+    'Lotta tiene {a} flores.',
+    '{b} ratones se las reparten por igual.',
+    '¿Cuántas flores recibe cada ratón?',
+    'Cada ratón recibe {n} flores.',
+  ],
+  restLanterns: [
+    'Olga tiene {a} farolillos.',
+    '{b} erizos se los reparten por igual.',
+    '¿Cuántos farolillos recibe cada erizo?',
+    'Cada erizo recibe {n} farolillos.',
+  ],
+  restNests: [
+    'Olga tiene {a} huevos.',
+    'En un nido solo caben {b} huevos.',
+    '¿Cuántos nidos necesita para todos los huevos?',
+    'Necesita {n} nidos.',
+  ],
+  restVases: [
+    'Lotta tiene {a} flores.',
+    'En un jarrón solo caben {b} flores.',
+    '¿Cuántos jarrones necesita para todas las flores?',
+    'Necesita {n} jarrones.',
+  ],
+  gapApples: [
+    'Rufus tiene {a} manzanas.',
+    'Lotta trae algunas más.',
+    '¿Cuántas manzanas hay ahora?',
+    'Ahora hay {n} manzanas.',
+  ],
+  gapLanterns: [
+    'Olga cuelga {a} farolillos.',
+    'Bruno cuelga algunos más.',
+    '¿Cuántos farolillos brillan?',
+    'Brillan {n} farolillos.',
+  ],
+  gapCookies: [
+    'Bruno tiene {a} galletas.',
+    'Mila se come algunas.',
+    '¿Cuántas galletas quedan?',
+    'Quedan {n} galletas.',
+  ],
+  gapBalls: [
+    'Rufus tiene {a} pelotas.',
+    'Algunas se van rodando.',
+    '¿Cuántas pelotas le quedan a Rufus?',
+    'A Rufus le quedan {n} pelotas.',
+  ],
+  mixAcorns: [
+    '{a} ratones salen al escenario.',
+    'Cada ratón trae {b} bellotas.',
+    'Luego Kiko trae {c} más.',
+    '¿Cuántas bellotas son en total?',
+    'Son {n} bellotas en total.',
+  ],
+  mixApples: [
+    '{a} erizos pasean por el bosque.',
+    'Cada erizo lleva {b} manzanas.',
+    'Luego Rufus trae {c} más.',
+    '¿Cuántas manzanas hay ahora?',
+    'Ahora hay {n} manzanas.',
+  ],
+  mixCarrots: [
+    '{a} conejos entran en el huerto.',
+    'Cada conejo recoge {b} zanahorias.',
+    'Luego Kiko se lleva {c}.',
+    '¿Cuántas zanahorias quedan?',
+    'Quedan {n} zanahorias.',
+  ],
+  mixBalls: [
+    '{a} ranas juegan junto al estanque.',
+    'Cada rana tiene {b} pelotas.',
+    'Luego {c} pelotas se van rodando.',
+    '¿Cuántas pelotas quedan?',
+    'Quedan {n} pelotas.',
+  ],
+};
+
+/** The questions to choose from beside the stories' own ones. */
+export const asksEs: AskLines = {
+  odd: {
+    diffApples: '¿Cuántas peras tiene Lotta?',
+    diffCarrots: '¿Cuántas flores tiene Lotta?',
+    diffBalls: '¿Cuántas pelotas atrapa Olga?',
+    diffStars: '¿Cuántas nubes hay en el cielo?',
+  },
+  gaps: {
+    gapApples: [
+      'Lotta trae {b} manzanas.',
+      '¿Cuántas manzanas trae Lotta?',
+      '¿Cuántas manzanas tiene Rufus?',
+      '¿De qué color son las manzanas?',
+    ],
+    gapLanterns: [
+      'Bruno cuelga {b} farolillos.',
+      '¿Cuántos farolillos cuelga Bruno?',
+      '¿Cuántos farolillos cuelga Olga?',
+      '¿Cómo de grandes son los farolillos?',
+    ],
+    gapCookies: [
+      'Mila se come {b} galletas.',
+      '¿Cuántas galletas se come Mila?',
+      '¿Cuántas galletas tiene Bruno?',
+      '¿Quién ha hecho las galletas?',
+    ],
+    gapBalls: [
+      '{b} pelotas se van rodando.',
+      '¿Cuántas pelotas se van rodando?',
+      '¿Cuántas pelotas tiene Rufus al principio?',
+      '¿Con quién juega Rufus?',
+    ],
+  },
 };

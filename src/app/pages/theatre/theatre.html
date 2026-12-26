@@ -83,12 +83,13 @@
         [count]="t('posterProgress', { n: scores.posters(), total: total })"
       >
         <ul class="posters">
-          @for (stars of scores.wall(); track $index) {
+          @for (poster of scores.wall(); track poster.stage) {
             <li>
-              <app-theatre-poster [stage]="$index + 1" [stars]="stars" />
+              <app-theatre-poster [stage]="poster.stage" [stars]="poster.stars" />
               <span class="sr-only"
-                >{{ t('poster', { n: $index + 1 }) }}{{ stars === 3 ? ', ' + t('posterGold') : ''
-                }}{{ stars ? ' ✓' : '' }}</span
+                >{{ t('poster', { n: $index + 1 })
+                }}{{ poster.stars === 3 ? ', ' + t('posterGold') : ''
+                }}{{ poster.stars ? ' ✓' : '' }}</span
               >
             </li>
           }
@@ -241,7 +242,7 @@
     </ui-play-bar>
     <div
       class="play-area stage-area stage-fill"
-      [attr.data-step]="acting() === null ? round().step : 'watch'"
+      [attr.data-step]="acting() === null || round().step === 'order' ? round().step : 'watch'"
     >
       <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
         <div class="board stage-box" [class.golden]="golden()" [class.timed]="timed()">
@@ -292,7 +293,7 @@
                   : t('storyCount', { n: round().index + 1, total: round().stories.length })
             }}
           </p>
-          @if (round().step !== 'card') {
+          @if (round().step !== 'card' && round().step !== 'order') {
             <div class="tale">
               @for (line of text().lines; track $index) {
                 <p
@@ -305,12 +306,14 @@
               }
               @if (ended()) {
                 <p class="tale-line ending">{{ text().ending }}</p>
-              } @else if (acting() === null && round().step !== 'answer') {
+              } @else if (
+                acting() === null && round().step !== 'answer' && round().step !== 'ask'
+              ) {
                 <p class="tale-line asked">{{ text().question }}</p>
               }
             </div>
           }
-          @if (acting() === null) {
+          @if (acting() === null || round().step === 'order') {
             @if (!ended()) {
               <p class="question">{{ question() }}</p>
             }
@@ -332,7 +335,35 @@
           }
         </div>
         <div class="work">
-          @if (acting() !== null) {
+          @if (lineCards(); as cards) {
+            @if (acting() === null || round().step === 'order') {
+              <ul class="cards line-cards">
+                @for (card of cards; track card.key) {
+                  <li>
+                    <button
+                      type="button"
+                      class="card line-card"
+                      [class.tried]="card.tried"
+                      [class.placed]="card.place !== null"
+                      [attr.aria-disabled]="card.tried || card.place !== null"
+                      (click)="pickLine(card.key)"
+                    >
+                      @if (round().step === 'order') {
+                        <b class="place" aria-hidden="true">{{ card.place }}</b>
+                      }
+                      <span>{{ card.text }}</span>
+                      @if (card.place; as n) {
+                        <span class="sr-only">({{ t('inPlace', { n: n }) }})</span>
+                      } @else if (card.tried) {
+                        <span class="sr-only">({{ t('tried') }})</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @if (acting() !== null && round().step !== 'order') {
             <button type="button" class="button secondary skip" (click)="skip()">
               {{ t('skip') }}<ui-icon kind="arrow" />
             </button>
@@ -394,7 +425,11 @@
                 @if (strips(); as rows) {
                   <app-theatre-strips class="strips" [rows]="rows" />
                 }
-                <ul class="cards sum-cards" [style.--n]="sumCards().length">
+                <ul
+                  class="cards sum-cards"
+                  [class.long]="story().sum.ops.length > 1"
+                  [style.--n]="sumCards().length"
+                >
                   @for (card of sumCards(); track card.key) {
                     <li>
                       <button
@@ -415,7 +450,7 @@
               }
               @case ('answer') {
                 <p class="answer-line" aria-hidden="true">
-                  {{ sumText() }} =
+                  {{ sumText() }}{{ uneven() ? '' : ' =' }}
                   <span class="answer-box" [class.off]="round().off !== null">{{
                     round().typed || round().off || '?'
                   }}</span>
@@ -434,14 +469,14 @@
               }
               @case ('ending') {
                 <p class="answer-line">
-                  {{ sumText() }} = <b>{{ story().answer }}</b>
+                  {{ solvedLine(story()) }}
                 </p>
                 <button type="button" class="button primary next" (click)="next()">
                   {{ t(finale() ? 'lastBow' : 'nextStory') }}<ui-icon kind="arrow" />
                 </button>
               }
             }
-            @if (round().step !== 'card' && !ended()) {
+            @if (round().step !== 'card' && round().step !== 'order' && !ended()) {
               <button type="button" class="replay" (click)="watchAgain()">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />

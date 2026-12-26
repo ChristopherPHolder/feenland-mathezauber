@@ -1112,6 +1112,19 @@ export const curriculumEn = {
   theatre13Help: 'Here is a sum. Which of three stories fits it?',
   theatre14: 'The grand premiere',
   theatre14Help: 'Every kind of story, one after the other. Three stars to master it.',
+  theatre15: 'Which question?',
+  theatre15Help: 'The sum hangs on the stage already. Find the question it answers.',
+  theatre16: 'So many times as many',
+  theatre16Help: 'Three more, or three times as many? The same numbers, up to 20.',
+  theatre17: 'Some are left over',
+  theatre17Help:
+    'Sharing that does not come out even: how many are left, how many each, how many for all?',
+  theatre18: 'A number is missing',
+  theatre18Help: 'Sometimes nobody can know the answer. Find out which number to ask for.',
+  theatre19: 'Mixed-up story',
+  theatre19Help: 'Put the sentences in the right order, and the puppets act them.',
+  theatre20: 'Everyone, and then some more',
+  theatre20Help: 'First everyone has the same, then some come or go: 3 × 4 + 5.',
   // The Dragon Post: laying routes and reading a plan.
   postChapter: 'The Dragon Post',
   postChapterHelp:

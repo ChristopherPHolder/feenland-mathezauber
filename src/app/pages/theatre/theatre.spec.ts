@@ -29,6 +29,7 @@ interface Internals {
     comebackOf: readonly (number | null)[];
     index: number;
     step: string;
+    placed: number;
     results: readonly boolean[];
     score: number;
     complete: boolean;
@@ -80,11 +81,21 @@ function setup(id: string, pace = 'off') {
   const cards = () => game.story().cards!.map((card) => card.play === game.story().play);
   const solve = () => {
     if (game.round().step === 'card') click('.story-card', right(cards()));
+    while (game.round().step === 'order') {
+      clickLine(game.round().placed);
+      step(fixture, 500);
+    }
     watch();
+    if (game.round().step === 'ask') clickLine(game.story().asks!.indexOf(game.story().play), true);
     if (game.round().step === 'plan') click('.plan-card', right(plans()));
+    if (game.round().step === 'missing') clickLine(0);
     if (game.round().step === 'sum') click('.sum-card', right(sums()));
     type(game.story().answer);
   };
+  /** Taps a line card: a sentence or question by its place in the story, or by where it lies. */
+  function clickLine(line: number, lies = false) {
+    click('.line-card', lies ? line : game.story().mixed!.indexOf(line));
+  }
   const goOn = () => {
     click('.next');
     step(fixture, 1000);
@@ -98,6 +109,7 @@ function setup(id: string, pace = 'off') {
     watch,
     solve,
     goOn,
+    clickLine,
     start: () => click('.start-dock button'),
     wrongPlan: () => click('.plan-card', wrong(plans())),
     rightPlan: () => click('.plan-card', right(plans())),
@@ -129,10 +141,10 @@ describe('The Story Theatre', () => {
 
   it('opens on the level card with the film, the posters and the pace, timer off', () => {
     const { page, start, game } = setup('theatre-3');
-    expect(page.querySelectorAll('.ui-level')).toHaveLength(14);
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(20);
     expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-theatre-demo')).not.toBeNull();
-    expect(page.querySelectorAll('app-theatre-poster')).toHaveLength(14);
+    expect(page.querySelectorAll('app-theatre-poster')).toHaveLength(20);
     expect(page.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
     start();
     expect(game.frame().curtain).toBe(true);
@@ -265,6 +277,117 @@ describe('The Story Theatre', () => {
     expect(game.round().step).toBe('ending');
     expect(game.round().results).toEqual([false]);
   });
+
+  it('hangs a sum on the stage and asks for its question in "Which question?"', () => {
+    const { start, watch, page, game, question, clickLine, hint, type } = setup('theatre-15');
+    start();
+    watch();
+    const { asks, play, sum, answer } = game.story();
+    expect(game.round().step).toBe('ask');
+    expect(question().replaceAll('\u00a0', ' ')).toContain(sumKey(sum));
+    expect(page.querySelectorAll('.line-card')).toHaveLength(3);
+    expect(page.querySelector('.sum-card')).toBeNull();
+    clickLine(
+      asks!.findIndex((ask) => ask !== play),
+      true,
+    );
+    expect(hint()).toContain(en.hintQuestion);
+    expect(hint()).not.toMatch(/\d/);
+    clickLine(asks!.indexOf(play), true);
+    type(answer);
+    expect(game.round()).toMatchObject({ step: 'ending', results: [false] });
+  });
+
+  it('knows that nobody can know, asks for the number and then solves the story', () => {
+    const { start, watch, solve, goOn, page, game, hint, wrongPlan, rightPlan, clickLine } =
+      setup('theatre-18');
+    start();
+    while (game.story().plan !== 'unknown') {
+      solve();
+      goOn();
+    }
+    watch();
+    const { a, b } = game.story().numbers;
+    const tale = () => (page.querySelector('.tale')!.textContent!.match(/\d+/g) ?? []).map(Number);
+    expect(tale()).toEqual([a]);
+    wrongPlan();
+    expect(hint()).toContain(en.hintGap);
+    rightPlan();
+    expect(game.round().step).toBe('missing');
+    clickLine(2);
+    expect(hint()).toContain(en.hintAsk);
+    clickLine(0);
+    // Now the number stands in the story and on its board.
+    expect(game.round().step).toBe('sum');
+    expect(tale()).toEqual([a, b]);
+    expect(game.frame().tableau.boards.map((board) => board.value)).toContain(b);
+    solve();
+    expect(game.round().step).toBe('ending');
+  });
+
+  it('acts each sentence as soon as it stands in its place in "Mixed-up story"', () => {
+    const { fixture, start, page, game, question, clickLine, hint, solve } = setup(
+      'theatre-19',
+      'normal',
+    );
+    start();
+    step(fixture, 1200);
+    expect(game.frame().curtain).toBe(true);
+    expect(question()).toBe(en.askFirst);
+    clickLine(1);
+    expect(hint()).toContain(en.hintSentence);
+    clickLine(0);
+    expect(game.frame().curtain).toBe(false);
+    expect(question()).toBe(en.askNext);
+    expect(page.querySelectorAll('.line-card.placed')).toHaveLength(1);
+    // A sentence that has its place stays there, and the next one need not wait for the puppets.
+    clickLine(0);
+    expect(game.round().placed).toBe(1);
+    clickLine(1);
+    step(fixture, 12_000);
+    expect(game.round().step).toBe('order');
+    clickLine(2);
+    clickLine(3);
+    expect(game.round().step).toBe('sum');
+    solve();
+    expect(game.round()).toMatchObject({ step: 'ending', results: [false] });
+  });
+
+  it('says so when the answer belongs to another question about the same pile', () => {
+    const { start, watch, solve, goOn, page, game, rightSum, type, hint } = setup('theatre-17');
+    start();
+    while (game.story().sum.ops[0] !== '÷') {
+      solve();
+      goOn();
+    }
+    watch();
+    expect(page.querySelector('.plan-card')).toBeNull();
+    rightSum();
+    expect(page.querySelector('.answer-line')!.textContent).not.toContain('=');
+    const { a, b } = game.story().numbers;
+    const { answer } = game.story();
+    type([a % b, Math.floor(a / b)].find((n) => n !== answer)!);
+    expect(hint()).toContain(en.hintOther);
+    type(answer);
+    expect(game.round().step).toBe('ending');
+    expect(page.querySelector('.answer-line')!.textContent).toMatch(/\d+ ÷ \d+/);
+  });
+
+  it.each(['theatre-15', 'theatre-16', 'theatre-17', 'theatre-18', 'theatre-19', 'theatre-20'])(
+    '%s can be played to the end with three stars',
+    (id) => {
+      const { start, solve, goOn, game, page } = setup(id);
+      start();
+      while (!game.round().complete) {
+        solve();
+        goOn();
+      }
+      expect(game.round().results.every(Boolean)).toBe(true);
+      expect(game.round().results).toHaveLength(6);
+      expect(page.querySelectorAll('.acts li')).toHaveLength(6);
+      expect(TestBed.inject(TheatreScores).posters()).toBe(1);
+    },
+  );
 
   it('lets the audience get restless without taking anything away', async () => {
     const { fixture, start, watch, game, solve, page } = setup('theatre-1', 'fast');

@@ -405,8 +405,10 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
         landed: -100,
       };
     });
-    const text = `${spot.value ?? asked}`;
-    const look = [text, spot.value === null, spot.icon, spot.tint, spot.wedge].join('|');
+    const text = spot.text ?? `${spot.value ?? asked}`;
+    const look = [text, spot.value === null, spot.icon, spot.tint, spot.wedge, spot.times].join(
+      '|',
+    );
     if (actor.painted !== look) {
       const { material } = actor.face;
       material.map?.dispose();
@@ -479,6 +481,8 @@ export class TheatreWorld extends Stage implements StateWorld<TheatreFrame> {
         tint: null,
         arrow: null,
         wedge: null,
+        times: null,
+        text: null,
         before: false,
         down: true,
       },
