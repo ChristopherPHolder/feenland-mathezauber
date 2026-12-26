@@ -42,6 +42,7 @@ import {
 } from './fair-layout';
 import { isRow } from './fair-tasks';
 import { FAIR_PARTS, LOOKS, type FairPart } from './fair-things';
+import { LAMPS, placeBigWheel, ridesLit, spokeAngle, spokeLit, SPOKES } from './fair-wheel';
 
 /** One picture on the stage: pieces drawn in a box of 100 units, `scale` pixels to the unit. */
 interface Prop {
@@ -95,6 +96,8 @@ export function drawing(frame: FairFrame, stall: Stall) {
   const { counter, top, inner, scale } = stall;
   const spread = stall.shown.width / 2;
   const { kind, tally, ways } = frame;
+  const gone = frame.gone ? 1 : 1 - (frame.timer ?? 1);
+  const lit = ridesLit(frame.lit, gone);
 
   const park = [0, 1].flatMap((row) =>
     FAIR_PARTS.filter((part) => PARK_SPOTS[part][2] === row).map((part) => {
@@ -102,14 +105,7 @@ export function drawing(frame: FairFrame, stall: Stall) {
       const lift = part === 'fireworks' ? 2.1 : 0;
       const big = size * (stall.narrow ? 0.9 : 1.08);
       const y = counter + (row ? -0.05 : 0.35) + big * 0.48 + lift;
-      return prop(
-        part,
-        PARK_ART[part],
-        x * spread,
-        y,
-        big,
-        frame.lit.includes(part) ? 'lit' : 'dark',
-      );
+      return prop(part, PARK_ART[part], x * spread, y, big, lit.includes(part) ? 'lit' : 'dark');
     }),
   );
 
@@ -248,7 +244,6 @@ export function drawing(frame: FairFrame, stall: Stall) {
   });
 
   const lamp = placeLantern(stall, kind);
-  const gone = frame.timer === null ? 0 : 1 - frame.timer;
   const order = bulbOrder(AWNING_BULBS);
   const flags = 12;
   const eave = px(0, top);
@@ -291,6 +286,8 @@ export function drawing(frame: FairFrame, stall: Stall) {
           ...prop('lantern', LAMP_ART.slice(0, 2), lamp.x, lamp.y, 1.5),
           flame: frame.gone ? 0 : 0.35 + 0.65 * (frame.timer ?? 1),
         },
+    /** The big wheel behind the stall, whose spokes go out one after another. */
+    bigWheel: !frame.timed ? null : bigWheelArt(stall, gone),
     /** The string lights along the scallops go out one after another, and evening falls. */
     dusk: !frame.timed ? 0 : frame.gone ? 0.72 : gone * 0.42,
     bulbs: !frame.timed
@@ -304,6 +301,27 @@ export function drawing(frame: FairFrame, stall: Stall) {
           // They come back on in a wave from the middle.
           wait: ((AWNING_BULBS - 1 - rank) / AWNING_BULBS) * 0.7,
         })),
+  };
+}
+
+function bigWheelArt(stall: Stall, gone: number) {
+  const { x, y, r } = placeBigWheel(stall);
+  const hub = project(stall, x, y);
+  const size = r * stall.scale;
+  return {
+    ...hub,
+    r: size,
+    steel: Array.from({ length: SPOKES }, (_, n) => {
+      const a = spokeAngle(n);
+      return `M${hub.x} ${hub.y}L${hub.x + Math.cos(a) * size} ${hub.y - Math.sin(a) * size}`;
+    }).join(''),
+    lamps: LAMPS.map((lamp) => ({
+      x: hub.x + lamp.x * size,
+      y: hub.y - lamp.y * size,
+      r: Math.max(1.6, lamp.size * size),
+      on: spokeLit(lamp.spoke, gone),
+      tone: lamp.cabin ? BULB_TONES[lamp.spoke % BULB_TONES.length]! : '#ffe0a0',
+    })),
   };
 }
 
@@ -344,6 +362,25 @@ export function drawing(frame: FairFrame, stall: Stall) {
     <rect class="grass" [attr.y]="d.ground" width="100%" height="100%" />
     @if (d.dusk) {
       <rect class="dusk" [attr.opacity]="d.dusk" width="100%" height="100%" />
+    }
+    @if (d.bigWheel; as wheel) {
+      <path [attr.d]="wheel.steel" stroke="#6f62b8" stroke-width="2" />
+      <circle
+        [attr.cx]="wheel.x"
+        [attr.cy]="wheel.y"
+        [attr.r]="wheel.r"
+        fill="none"
+        stroke="#6f62b8"
+        stroke-width="3"
+      />
+      @for (lamp of wheel.lamps; track $index) {
+        <circle
+          [attr.cx]="lamp.x"
+          [attr.cy]="lamp.y"
+          [attr.r]="lamp.r"
+          [attr.fill]="lamp.on ? lamp.tone : '#4b4478'"
+        />
+      }
     }
     @if (frame().gone) {
       @for (fly of flies; track $index) {

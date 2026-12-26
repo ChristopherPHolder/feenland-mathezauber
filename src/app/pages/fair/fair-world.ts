@@ -89,6 +89,8 @@ import {
 import { PARK_SPOTS } from './fair-scene';
 import { isRow } from './fair-tasks';
 import { WHEEL_STEPS } from './fair-twists';
+import { placeBigWheel, ridesLit } from './fair-wheel';
+import { WheelLights } from './fair-wheel-lights';
 import { ballsOf, FAIR_PARTS, LOOKS, type Bag, type Kind } from './fair-things';
 
 const TILT = (CAMERA.tilt * Math.PI) / 180;
@@ -97,6 +99,7 @@ const Z = {
   sky: -80,
   dusk: -5.4,
   strings: -5,
+  bigWheel: -4.7,
   flies: -3,
   rosa: -1.5,
   board: -0.42,
@@ -193,6 +196,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
   private readonly lantern = new Group();
   private readonly flame: Mesh;
   private readonly lights: StringLights;
+  private readonly bigWheel: WheelLights;
   /** The plain bulbs of a stall without a lantern. */
   private readonly plain = new Group();
   private readonly glow: Sprite;
@@ -314,6 +318,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     this.lantern.add(metal, this.flame, this.glow, pane);
 
     this.lights = new StringLights(this.fx, this.halo.map);
+    this.bigWheel = new WheelLights(kit, this.halo.map);
 
     for (const part of this.rides.values()) scene.add(part.root);
     scene.add(
@@ -331,6 +336,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
       this.crowd,
       this.lantern,
       this.lights.root,
+      this.bigWheel.root,
       this.fx,
     );
   }
@@ -452,6 +458,8 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
         size: Math.min(0.12, span * 0.12),
       };
     });
+    const wheel = placeBigWheel(stall);
+    this.put(this.bigWheel.root, wheel.x, wheel.y, wheel.r, Z.bigWheel);
     const veil = this.depth(Z.dusk);
     this.lights.hang(
       [...behind.slice(0, 12), ...front, ...behind.slice(12)],
@@ -497,11 +505,10 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
       this.buildDesk(frame);
       this.since = still ? -9 : now;
     }
+    const lit = ridesLit(frame.lit, frame.gone ? 1 : 1 - (frame.timer ?? 1));
     for (const id of FAIR_PARTS)
-      this.rides
-        .get(id)!
-        .set(frame.lit.includes(id), !still && frame.lit.includes(id) && !this.shone.has(id));
-    this.shone = new Set(frame.lit);
+      this.rides.get(id)!.set(lit.includes(id), !still && lit.includes(id) && !this.shone.has(id));
+    this.shone = new Set(lit);
 
     const rosa = placeRosa(this.stall, frame.kind, !!frame.tally);
     const depth = this.depth(Z.rosa);
@@ -1012,6 +1019,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
     rosaAt.size = approach(rosaAt.size, rosaGoal.size, pace, dt);
     const cheering = frame.mood === 'happy';
     this.lights.update(frame, dt, t, calm);
+    this.bigWheel.update(frame, dt, t, calm);
     this.nightfall();
     // The lights pop: everybody jumps, and looks up at the dark string.
     const shock = calm ? 0 : clamp01(1 - (t - this.lights.outAt) / 1.3);
@@ -1251,6 +1259,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
   override dispose() {
     this.clearChart();
     this.lights.dispose();
+    this.bigWheel.dispose();
     this.scene.environment?.dispose();
     super.dispose();
     for (const ride of this.rides.values()) ride.dispose();
