@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { MusicBox } from './cog';
-import { fillings, loose, works } from './cog-boards';
+import { fillings, loose, perches, twists, works } from './cog-boards';
 import type { CogFrame } from './cog-frame';
 import { type CogPlay, rightOf } from './cog-game';
 import type { Board } from './cog-gears';
@@ -92,6 +92,14 @@ function setup(id: string, pace = 'off') {
     if (board.kind === 'count') {
       all('.number')[board.choices.indexOf(rightOf(board))]!.click();
       return fixture.detectChanges();
+    }
+    if (board.kind === 'seat')
+      return spot(`cog ${perches(board).find((n) => works(board, [], null, n))}`);
+    if (board.kind === 'twist') {
+      const right = twists(board.belts).find((belts) => works({ ...board, belts }, []))!;
+      for (const [n, { crossed }] of right.entries())
+        if (play().belts[n]!.crossed !== crossed) spot(`belt ${n}`);
+      return;
     }
     if (board.kind === 'take') return spot(`cog ${loose(board).find((n) => works(board, [], n))}`);
     const way = [...fillings(board)].find((put) => works(board, put))!;
@@ -258,6 +266,50 @@ describe('The Music Box', () => {
     page.click('ui-coach-dialog .primary');
     await page.wait(8000);
     expect(page.game.round().complete).toBe(true);
+  });
+
+  it('lets the hamster hop onto another cog, also while everything turns', async () => {
+    const page = setup('cog-16');
+    page.begin();
+    expect(page.all('.run')).toHaveLength(0);
+    const { board } = page.play();
+    const wrong = perches(board).find((n) => n && !works(board, [], null, n));
+    if (wrong !== undefined) {
+      page.spot(`cog ${wrong}`);
+      page.click('.run');
+      expect(page.play()).toMatchObject({ misses: 1, from: wrong, solved: false });
+      expect(page.all(`.spot[data-spot="cog ${wrong}"]`)).toHaveLength(0);
+    }
+    await page.playIt();
+    expect(page.game.round().clean).toEqual([wrong === undefined]);
+  });
+
+  it('counts anew after a miss where somebody wants to go round just so often', async () => {
+    const page = setup('cog-18');
+    page.begin();
+    const name = en[`who${page.play().board.dancers[0]!.who}` as 'who0'];
+    // A big cog under the feet is too slow for two rounds.
+    page.hold(3);
+    page.spot('peg 3');
+    page.hold(1);
+    page.spot('peg 0');
+    page.click('.run');
+    expect(page.play()).toMatchObject({ misses: 1, runs: true, solved: false });
+    expect(page.text('.note')).toBe(en.whyLess.replace('{name}', name));
+    page.spot('peg 3');
+    expect(page.play().runs).toBe(false);
+    expect(page.all('.run')).toHaveLength(1);
+    await page.playIt();
+    expect(page.game.round().clean).toEqual([false]);
+  });
+
+  it('goes on to the next level in the row, not to the next number', async () => {
+    const page = setup('cog-1');
+    expect(page.all('ui-level-row a').slice(0, 3).map((one) => one.getAttribute('href'))).toEqual(['/adventure/cog-1', '/adventure/cog-15', '/adventure/cog-2']); // prettier-ignore
+    page.begin();
+    while (page.phase() !== 'party') await page.playIt();
+    await page.wait(6000);
+    expect(page.root.querySelector('.outcome-actions a')!.getAttribute('href')).toBe('/adventure/cog-15'); // prettier-ignore
   });
 
   it('tells something about the thing that is tapped', () => {

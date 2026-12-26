@@ -1,6 +1,7 @@
-import { loose, works } from './cog-boards';
+import { loose, perches, works } from './cog-boards';
 import {
   answerOf,
+  type Belt,
   type Board,
   fits,
   leftOf,
@@ -22,6 +23,10 @@ export interface CogPlay {
   readonly put: Put;
   /** The cog that has been taken out. */
   readonly out: number | null;
+  /** The cog the hamster runs on. */
+  readonly from: number;
+  /** The belts as they lie now. */
+  readonly belts: readonly Belt[];
   /** The cog in the hand: the next tap on a peg puts it there. */
   readonly hold: Size | null;
   /** The hamster runs. After a try that went wrong it goes on running, so every change shows. */
@@ -40,6 +45,8 @@ export function startPlay(board: Board): CogPlay {
     board,
     put,
     out: null,
+    from: 0,
+    belts: board.belts,
     hold: nextHold(board, put, null),
     runs: board.live,
     misses: 0,
@@ -53,12 +60,14 @@ function nextHold(board: Board, put: Put, before: Size | null): Size | null {
   if (before && leftOf(board, put, before) > 0) return before;
   return SIZES.find((size) => leftOf(board, put, size) > 0) ?? null;
 }
-export const nowOf = ({ board, put, out }: CogPlay): Run =>
-  run(spotsOf(board, put, out), board.belts);
+export const nowOf = ({ board, put, out, belts, from }: CogPlay): Run =>
+  run(spotsOf(board, put, out), belts, from);
 
 /** One cog more, or one less, may be all that was missing. */
 const seen = (play: CogPlay): CogPlay =>
-  play.runs && works(play.board, play.put, play.out) ? { ...play, solved: true } : play;
+  play.runs && works({ ...play.board, belts: play.belts }, play.put, play.out, play.from)
+    ? { ...play, solved: true }
+    : play;
 
 export const holdCog = (play: CogPlay, size: Size): CogPlay =>
   play.solved || leftOf(play.board, play.put, size) < 1 ? play : { ...play, hold: size };
@@ -69,16 +78,36 @@ export function tapPeg(play: CogPlay, peg: number): CogPlay {
   const size = put[peg] ? null : hold;
   if (!put[peg] && (!size || !fits(board, put, peg, size))) return play;
   const now = put.map((one, n) => (n === peg ? size : one));
-  return seen({ ...play, put: now, hold: nextHold(board, now, put[peg] ?? hold), shown: 0 });
+  // Where rounds are counted, the hamster stops and counts anew.
+  const runs = play.runs && !board.rounds;
+  return seen({ ...play, runs, put: now, hold: nextHold(board, now, put[peg] ?? hold), shown: 0 });
 }
 /** Takes a cog out, or puts it back. Only one at a time is out. */
 export function takeOut(play: CogPlay, cog: number): CogPlay {
   if (play.solved || play.board.kind !== 'take' || !loose(play.board).includes(cog)) return play;
   return seen({ ...play, out: play.out === cog ? null : cog, shown: 0 });
 }
+/** The hamster hops onto another cog. */
+export function sendTo(play: CogPlay, cog: number): CogPlay {
+  const { solved, board, from } = play;
+  if (solved || board.kind !== 'seat' || cog === from || !perches(board).includes(cog)) return play;
+  return seen({ ...play, from: cog, shown: 0 });
+}
+/** Crosses a belt, or uncrosses it. */
+export function twistBelt(play: CogPlay, belt: number): CogPlay {
+  if (play.solved || play.board.kind !== 'twist' || !play.belts[belt]) return play;
+  const belts = play.belts.map((one, n) => (n === belt ? { ...one, crossed: !one.crossed } : one));
+  return seen({ ...play, belts, shown: 0 });
+}
+/** Something is different from how the machine stood there. */
+function changed({ board, put, out, from, belts }: CogPlay): boolean {
+  if (board.kind === 'set') return put.some(Boolean);
+  if (board.kind === 'take') return out !== null;
+  if (board.kind === 'seat') return from !== 0;
+  return board.kind === 'twist' && belts.some(({ crossed }, n) => crossed !== board.belts[n]!.crossed); // prettier-ignore
+}
 /** There is something to try out. */
-export const canRun = ({ board, put, out, runs, solved }: CogPlay): boolean =>
-  !runs && !solved && (board.kind === 'set' ? put.some(Boolean) : board.kind === 'take' && out !== null); // prettier-ignore
+export const canRun = (play: CogPlay): boolean => !play.runs && !play.solved && changed(play);
 export function sendHamster(play: CogPlay): CogPlay {
   if (!canRun(play)) return play;
   const now = seen({ ...play, runs: true, shown: 0 });
@@ -101,7 +130,7 @@ export function say(play: CogPlay, answer: number): CogPlay {
 export function whyNot(play: CogPlay): { readonly trouble: Trouble; readonly who: number } | null {
   const now = nowOf(play);
   for (const dancer of play.board.dancers) {
-    const trouble = troubleOf(dancer, now);
+    const trouble = troubleOf(dancer, now, play.board.rounds);
     if (trouble) return { trouble, who: dancer.who };
   }
   return null;
@@ -111,20 +140,25 @@ export function whyNot(play: CogPlay): { readonly trouble: Trouble; readonly who
  * The cogs that may tell their way, from the hamster on. When it is to be found out who turns the
  * right way, nobody's own cog does, and only the first ones: the rest is the child's to think.
  */
-export function tellers({ board, put, out }: CogPlay): readonly number[] {
-  const { steps } = run(spotsOf(board, put, out), board.belts);
+export function tellers(play: CogPlay): readonly number[] {
+  const { board } = play;
+  const { steps } = nowOf(play);
   const row = steps
     .flatMap((step, n) => (step ? [{ n, step }] : []))
     .sort((a, b) => a.step - b.step || a.n - b.n)
     .map(({ n }) => n);
-  if (board.kind !== 'pick' || board.ask !== 'way') return row;
+  if (board.kind !== 'pick' || !ABOUT_WAYS.includes(board.ask)) return row;
   return row.filter((n) => !board.dancers.some(({ at }) => at === n)).slice(0, 2);
 }
+/** What is asked can be followed from cog to cog. */
+const ABOUT_WAYS: readonly Board['ask'][] = ['way', 'still', 'moves'];
 /** It is only about how fast somebody turns: then teeth help, and arrows do not. */
 export const aboutSpeed = ({ kind, ask, dancers }: Board): boolean =>
   kind === 'count' ||
-  (kind === 'pick' && ask !== 'way') ||
-  (kind === 'set' && dancers.some(({ pace }) => pace) && !dancers.some(({ way }) => way));
+  (kind === 'pick' && !ABOUT_WAYS.includes(ask)) ||
+  ((kind === 'set' || kind === 'seat') &&
+    dancers.some(({ pace, times }) => pace || times) &&
+    !dancers.some(({ way }) => way));
 /** One more cog says which way it turns; where it is about speed they all show their teeth at once. */
 export const helpFor = (play: CogPlay): CogPlay =>
   play.solved
@@ -156,6 +190,10 @@ export const parseCogPace = (value: unknown): CogPace =>
 
 /** The seconds a machine needs at the normal pace: a look round, and then cog after cog. */
 const usual = ({ kind, cogs, pegs, belts, dancers }: Board): number =>
-  12 + cogs.length * 2 + belts.length * 3 + pegs.length * 3 + (kind === 'set' ? dancers.length * 5 : kind === 'pick' ? 0 : 6); // prettier-ignore
+  12 +
+  cogs.length * (cogs.some(({ floor }) => floor) ? 4 : 2) +
+  belts.length * (kind === 'twist' ? 7 : 3) +
+  pegs.length * 3 +
+  (kind === 'set' ? dancers.length * 5 : kind === 'pick' ? 0 : 6);
 export const toySeconds = (pace: CogPace, board: Board): number =>
   Math.round((COG_PACES.find(({ id }) => id === pace)!.share * usual(board)) / 5) * 5;

@@ -2070,6 +2070,18 @@ export const curriculumFr: CurriculumMessages = {
   cog13Help: 'Le bon sens et la bonne vitesse.',
   cog14: 'Maître de la boîte',
   cog14Help: 'Tout ce que tu sais déjà sur les roues dentées.',
+  cog15: 'Qui reste immobile ?',
+  cog15Help: 'Cherche le trou dans la rangée.',
+  cog16: 'Où court le hamster ?',
+  cog16Help: 'Une autre roue, et tous tournent dans l’autre sens.',
+  cog17: 'Croiser les courroies',
+  cog17Help: 'Chaque courroie peut être droite ou croisée.',
+  cog18: 'Juste ce qu’il faut',
+  cog18Help: 'Choisis la roue qui fait le bon nombre de tours.',
+  cog19: 'Deux étages',
+  cog19Help: 'Une petite roue sur une grande, et ça va plus vite.',
+  cog20: 'Vite, plus vite, encore plus vite',
+  cog20Help: 'Deux fois plus de tours, et encore deux fois plus.',
 
   // Le port de la baignoire : ce qui flotte, l’eau qui monte et l’équilibre d’un radeau
   tubChapter: 'Le port de la baignoire',

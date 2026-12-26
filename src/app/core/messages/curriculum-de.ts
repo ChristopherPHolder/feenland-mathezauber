@@ -2037,6 +2037,18 @@ export const curriculumDe: CurriculumMessages = {
   cog13Help: 'Richtig herum und richtig schnell.',
   cog14: 'Meister der Spieldose',
   cog14Help: 'Alles, was du über Zahnräder schon weißt.',
+  cog15: 'Wer bleibt stehen?',
+  cog15Help: 'Such die Lücke in der Reihe.',
+  cog16: 'Wo läuft der Hamster?',
+  cog16Help: 'Ein anderes Rad, und alle drehen sich anders herum.',
+  cog17: 'Riemen kreuzen',
+  cog17Help: 'Jeder Riemen kann gerade oder gekreuzt liegen.',
+  cog18: 'Genau so oft',
+  cog18Help: 'Such das Rad, das genau richtig herumkommt.',
+  cog19: 'Zwei Stockwerke',
+  cog19Help: 'Ein kleines Rad auf einem großen macht schneller.',
+  cog20: 'Schnell, schneller, am schnellsten',
+  cog20Help: 'Doppelt so oft, und dann noch einmal.',
 
   // Der Badewannenhafen: was schwimmt, wie Wasser steigt und wie ein Floß im Gleichgewicht bleibt
   tubChapter: 'Der Badewannenhafen',

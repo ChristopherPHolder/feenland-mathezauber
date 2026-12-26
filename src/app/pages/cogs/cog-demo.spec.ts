@@ -28,7 +28,7 @@ describe('the film of The Music Box', () => {
     board.cogs.forEach((cog, n) =>
       board.cogs.slice(0, n).forEach((other) => expect(overlaps(cog, other)).toBe(false)),
     );
-    if (board.kind === 'set' || board.kind === 'take')
+    if (['set', 'take', 'seat', 'twist'].includes(board.kind))
       expect(works(board, startPlay(board).put)).toBe(false);
   });
 

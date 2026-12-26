@@ -15,6 +15,8 @@ export interface Peg {
 }
 export interface Cog extends Peg {
   readonly size: Size;
+  /** It lies upstairs, over the others. Two cogs over each other sit on one axle. */
+  readonly floor?: 1;
 }
 /** Two cogs far apart turn together. With a crossed belt the second one goes the other way. */
 export interface Belt {
@@ -27,35 +29,38 @@ export type Spot = Cog | null;
 
 export const distance = (a: Peg, b: Peg): number => Math.hypot(a.x - b.x, a.y - b.y);
 const NEAR = 0.03;
+export const level = (a: Cog, b: Cog): boolean => a.floor === b.floor;
 export const touches = (a: Cog, b: Cog): boolean =>
-  Math.abs(distance(a, b) - a.size - b.size) < NEAR;
-export const overlaps = (a: Cog, b: Cog): boolean => distance(a, b) < a.size + b.size - NEAR;
+  level(a, b) && Math.abs(distance(a, b) - a.size - b.size) < NEAR;
+export const overlaps = (a: Cog, b: Cog): boolean =>
+  level(a, b) && distance(a, b) < a.size + b.size - NEAR;
+/** One over the other on the same axle: they go round together. */
+export const oneAxle = (a: Cog, b: Cog): boolean => !level(a, b) && distance(a, b) < NEAR;
 
 export interface Run {
-  /** Turns of every cog for one turn of the first: 1 is clockwise at its speed. Null: it stands still. */
+  /** Turns of every cog for one turn of the hamster's: 1 is clockwise at its speed. Null: it stands still. */
   readonly turns: readonly (number | null)[];
-  /** How many cogs are before it, from the first one. */
+  /** How many cogs are before it, from the hamster's on. */
   readonly steps: readonly (number | null)[];
   /** Two cogs that want to turn against each other: nothing moves at all. */
   readonly stuck: readonly [number, number] | null;
 }
 
-/** What turns when the first cog does. */
-export function run(spots: readonly Spot[], belts: readonly Belt[] = []): Run {
+/** What turns when the hamster runs on a cog, the first one if nothing else is said. */
+export function run(spots: readonly Spot[], belts: readonly Belt[] = [], from = 0): Run {
   const turns: (number | null)[] = spots.map(() => null);
   const steps: (number | null)[] = spots.map(() => null);
   let stuck: readonly [number, number] | null = null;
-  const first = spots[0];
-  if (!first) return { turns, steps, stuck };
-  turns[0] = 1;
-  steps[0] = 0;
-  const queue = [0];
+  if (!spots[from]) return { turns, steps, stuck };
+  turns[from] = 1;
+  steps[from] = 0;
+  const queue = [from];
   for (let n = queue.shift(); n !== undefined; n = queue.shift()) {
     const cog = spots[n]!;
-    const pass = (to: number, way: Way) => {
+    const pass = (to: number, way: Way, axle = false) => {
       const next = spots[to];
       if (!next || to === n) return;
-      const turn = (way * turns[n]! * cog.size) / next.size;
+      const turn = axle ? turns[n]! : (way * turns[n]! * cog.size) / next.size;
       const before = turns[to];
       if (before === null || before === undefined) {
         turns[to] = turn;
@@ -63,7 +68,11 @@ export function run(spots: readonly Spot[], belts: readonly Belt[] = []): Run {
         queue.push(to);
       } else if (Math.sign(before) !== Math.sign(turn)) stuck ??= [n!, to];
     };
-    spots.forEach((next, to) => next && to !== n && touches(cog, next) && pass(to, -1));
+    spots.forEach((next, to) => {
+      if (!next || to === n) return;
+      if (touches(cog, next)) pass(to, -1);
+      else if (oneAxle(cog, next)) pass(to, 1, true);
+    });
     for (const { a, b, crossed } of belts) {
       const way = crossed ? -1 : 1;
       if (a === n) pass(b, way);
@@ -85,6 +94,8 @@ export interface Dancer {
   /** The way round it wants to turn. Null: any will do. */
   readonly way: Way | null;
   readonly pace: Pace | null;
+  /** It wants to go round exactly so often while the hamster does its rounds. */
+  readonly times?: number;
 }
 export type Kind =
   /** Put cogs on the pegs. */
@@ -94,16 +105,20 @@ export type Kind =
   /** Take one cog out, so that it runs. */
   | 'take'
   /** Say how often somebody goes round. */
-  | 'count';
+  | 'count'
+  /** Find the cog the hamster has to run on. */
+  | 'seat'
+  /** Cross belts, or uncross them. */
+  | 'twist';
 /** What is asked about the dancers when picking one. */
-export type Ask = 'way' | 'fast' | 'slow' | 'same';
+export type Ask = 'way' | 'fast' | 'slow' | 'same' | 'still' | 'moves';
 
 export interface Board {
   readonly kind: Kind;
   readonly ask: Ask | null;
   readonly width: number;
   readonly height: number;
-  /** The hamster turns the first one. */
+  /** The hamster turns the first one, or starts there when it may move. */
   readonly cogs: readonly Cog[];
   readonly pegs: readonly Peg[];
   /** What lies ready for the pegs. */
@@ -134,18 +149,27 @@ export const usedOf = (put: Put, size: Size): number => put.filter((one) => one 
 export const leftOf = ({ tray }: Board, put: Put, size: Size): number =>
   tray.filter((one) => one === size).length - usedOf(put, size);
 
-export type Trouble = 'stuck' | 'still' | 'way' | 'pace';
+/** `more`, `less`: round too often, or not often enough. */
+export type Trouble = 'stuck' | 'still' | 'way' | 'pace' | 'more' | 'less';
 /** What keeps this dancer from dancing. */
-export function troubleOf({ at, way, pace }: Dancer, { turns, stuck }: Run): Trouble | null {
+export function troubleOf(
+  { at, way, pace, times }: Dancer,
+  { turns, stuck }: Run,
+  rounds = 0,
+): Trouble | null {
   if (stuck) return 'stuck';
   const turn = turns[at];
   if (!turn) return 'still';
   if (way && Math.sign(turn) !== way) return 'way';
   const speed = Math.abs(turn);
+  if (times) {
+    const off = speed * rounds - times;
+    return Math.abs(off) < 0.01 ? null : off > 0 ? 'more' : 'less';
+  }
   return (pace === 'hare' && speed < 1.01) || (pace === 'snail' && speed > 0.99) ? 'pace' : null;
 }
 export const dances = (board: Board, now: Run): boolean =>
-  board.dancers.every((dancer) => !troubleOf(dancer, now));
+  board.dancers.every((dancer) => !troubleOf(dancer, now, board.rounds));
 
 /** The dancer that is asked for. */
 export function answerOf({ cogs, belts, dancers, ask }: Board): number {
@@ -153,9 +177,11 @@ export function answerOf({ cogs, belts, dancers, ask }: Board): number {
   const speed = dancers.map(({ at }) => Math.abs(turns[at] ?? 0));
   if (ask === 'fast') return speed.indexOf(Math.max(...speed));
   if (ask === 'slow') return speed.indexOf(Math.min(...speed));
+  if (ask === 'still') return speed.indexOf(0);
+  if (ask === 'moves') return speed.findIndex((one) => one > 0);
   if (ask === 'same') return speed.findIndex((one) => Math.abs(one - 1) < 0.01);
   return dancers.findIndex(({ at, way }) => Math.sign(turns[at] ?? 0) === way);
 }
 /** How often the dancer goes round. */
-export const roundsOf = ({ cogs, dancers, rounds }: Board): number =>
-  Math.round((rounds * cogs[0]!.size) / cogs[dancers[0]!.at]!.size);
+export const roundsOf = ({ cogs, belts, dancers, rounds }: Board): number =>
+  Math.round(rounds * Math.abs(run(cogs, belts).turns[dancers[0]!.at] ?? 0));

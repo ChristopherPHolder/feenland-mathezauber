@@ -54,14 +54,16 @@ import {
   sendHamster,
   starsFor,
   startPlay,
+  sendTo,
   takeOut,
   tellers,
   tapPeg,
   TOY_POINTS,
   toySeconds,
+  twistBelt,
   whyNot,
 } from './cog-game';
-import { type Board, leftOf, type Size, SIZES } from './cog-gears';
+import { type Ask, type Board, leftOf, type Size, SIZES, type Trouble } from './cog-gears';
 import { IDLE_GUIDE } from './cog-guide';
 import { cogLayout, type Target, targetAt, targetsOf } from './cog-layout';
 import { TOTAL_STAGES } from './cog-levels';
@@ -115,6 +117,23 @@ const COG_SHAPES = SIZES.map((size) => ({
   ...COGS[size],
 }));
 
+const ASKS = {
+  way: 'askPickWay',
+  fast: 'askPickFast',
+  slow: 'askPickSlow',
+  same: 'askPickSame',
+  still: 'askPickStill',
+  moves: 'askPickMoves',
+} as const satisfies Record<Ask, CogMessageKey>;
+/** What is wrong with the machine. Too slow or too fast says what the dancer wants. */
+const WHYS = {
+  stuck: 'whyStuck',
+  still: 'whyStill',
+  way: 'whyWay',
+  more: 'whyMore',
+  less: 'whyLess',
+} as const satisfies Record<Exclude<Trouble, 'pace'>, CogMessageKey>;
+
 @Component({
   selector: 'app-cog',
   imports: [
@@ -154,15 +173,17 @@ export class MusicBox {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => cogStage(this.params()?.get('id')) ?? cogStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `cog-${this.position()}`);
-  protected readonly levelLinks = cogStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its thing go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => cogStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `cog-${this.number()}`);
+  protected readonly levelLinks = cogStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `cog-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `cog-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -281,12 +302,15 @@ export class MusicBox {
     if (play.runs && !live) return this.whyNot(play);
     if (this.opens()) return this.t('tryIt');
     const name = this.t(`who${dancers[0]!.who}` as CogMessageKey);
-    if (kind === 'pick') return this.t(ask === 'way' ? 'askPickWay' : ask === 'fast' ? 'askPickFast' : ask === 'slow' ? 'askPickSlow' : 'askPickSame'); // prettier-ignore
+    if (kind === 'pick') return this.t(ASKS[ask!]);
+    if (kind === 'seat') return this.t('askSeat');
+    if (kind === 'twist') return this.t('askTwist');
     if (kind === 'count') return this.t('askCount', { n: rounds, name });
     if (kind === 'take') return this.t(dancers.some(({ way }) => way) ? 'askTakeWay' : 'askTake');
     if (live) return this.t('askLive');
     if (dancers.length > 1) return this.t('askSetTwo');
-    const [{ way, pace }] = dancers as [Board['dancers'][number]];
+    const [{ way, pace, times }] = dancers as [Board['dancers'][number]];
+    if (times) return this.t('askTimes', { n: rounds, name, m: times });
     if (pace) return this.t(pace === 'hare' ? 'askFast' : 'askSlow', { name });
     return this.t(way ? 'askSetWay' : 'askSet', { name });
   });
@@ -300,7 +324,7 @@ export class MusicBox {
       const { pace } = play.board.dancers.find((dancer) => dancer.who === who)!;
       return this.t(pace === 'hare' ? 'whyFast' : 'whySlow', { name });
     }
-    return this.t(trouble === 'stuck' ? 'whyStuck' : trouble === 'way' ? 'whyWay' : 'whyStill', { name }); // prettier-ignore
+    return this.t(WHYS[trouble], { name });
   }
 
   // ---- For whoever plays with the keys ------------------------------------------------------------
@@ -321,7 +345,9 @@ export class MusicBox {
           ? this.t(`who${board.dancers[n]!.who}` as CogMessageKey)
           : kind === 'peg'
             ? this.t(put[n] ? 'pegFull' : 'pegEmpty', { n: n + 1 })
-            : this.t(out === n ? 'backCog' : 'takeCog', { n });
+            : kind === 'belt'
+              ? this.t('twistBelt', { n: n + 1 })
+              : this.t(board.kind === 'seat' ? 'goCog' : out === n ? 'backCog' : 'takeCog', { n: board.kind === 'seat' ? n + 1 : n }); // prettier-ignore
       return { key: `${kind} ${n}`, label, x: place.x, y: place.y, go: () => this.touch(target) };
     });
   });
@@ -457,12 +483,19 @@ export class MusicBox {
     this.armIdle();
     if (kind === 'dancer') return this.tell(n);
     const before = this.play();
-    const play = kind === 'cog' ? takeOut(before, n) : tapPeg(before, n);
+    const play =
+      kind === 'belt'
+        ? twistBelt(before, n)
+        : kind === 'peg'
+          ? tapPeg(before, n)
+          : before.board.kind === 'seat'
+            ? sendTo(before, n)
+            : takeOut(before, n);
     if (play === before) {
       this.sounds.play('nothing');
       return this.patch({ said: this.t(before.hold ? 'noRoom' : 'noCog') });
     }
-    const more = kind === 'cog' ? play.out === null : !!play.put[n];
+    const more = kind === 'peg' ? !!play.put[n] : play.out === null;
     this.sounds.play(more ? 'put' : 'take', play.put.filter(Boolean).length);
     this.patch({ play, said: null });
     if (play.solved) this.solved(play);
@@ -498,7 +531,7 @@ export class MusicBox {
     }
     this.sounds.play('wrong');
     const { kind, ask } = play.board;
-    this.patch({ play, said: this.t(kind === 'count' ? 'notSoOften' : ask === 'way' ? 'notThis' : 'notThisSpeed') }); // prettier-ignore
+    this.patch({ play, said: this.t(kind === 'count' ? 'notSoOften' : ask === 'way' ? 'notThis' : ask === 'still' || ask === 'moves' ? 'notThisStill' : 'notThisSpeed') }); // prettier-ignore
   }
 
   /** It plays. Everybody wants to see it for a moment. */
@@ -553,11 +586,13 @@ export class MusicBox {
     this.patch({ play, helped: true, said: this.t(this.helpText(play)) });
   }
   private helpText(play: CogPlay): CogMessageKey {
-    const { kind, belts } = play.board;
+    const { kind, ask, belts, dancers } = play.board;
     if (kind === 'count') return 'helpCount';
+    if (dancers.some(({ times }) => times)) return 'helpTeeth';
     if (aboutSpeed(play.board)) return kind === 'set' ? 'capSmall' : 'helpTeeth';
     if (kind === 'take') return 'helpStuck';
     if (tellers(play).length) return 'helpWay';
+    if (ask === 'still' || ask === 'moves') return 'capGap';
     // Everybody stands on a cog of their own: the rule has to do.
     return !belts.length ? 'capOther' : belts[0]!.crossed ? 'capCross' : 'capBelt';
   }
@@ -584,7 +619,7 @@ export class MusicBox {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new thing.
@@ -628,17 +663,17 @@ export class MusicBox {
   /** The thing of every level. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return cogStages.map(({ stage }) => {
-      const mine = found.includes(stage);
+    return cogStages.map(({ stage }, n) => {
+      const mine = found.includes(`cog-${stage}`);
       return {
         stage,
         mine,
         bits: thingBits(stage),
-        label: this.t(mine ? 'albumMine' : 'albumFree', { n: stage, name: this.name(stage) }),
+        label: this.t(mine ? 'albumMine' : 'albumFree', { n: n + 1, name: this.name(stage) }),
       };
     });
   });
-  protected readonly wonThing = computed(() => thingBits(this.position()));
+  protected readonly wonThing = computed(() => thingBits(this.number()));
   /** The thing that has just been tapped. */
   protected readonly openCard = linkedSignal<number | null>(() => {
     this.stage();

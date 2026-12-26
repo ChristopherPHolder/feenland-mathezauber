@@ -170,18 +170,32 @@ export class Drive {
       this.spins = [];
       this.strands = belts.map(() => 0);
     }
-    const key = spots.map((spot) => spot?.size ?? 0).join('');
+    // The hamster has moved, or a belt is crossed: from here on everything turns another way.
+    const drives = `${now.steps.indexOf(0)} ${belts.map(({ crossed }) => +crossed).join('')}`;
+    const key = `${drives} ${spots.map((spot) => spot?.size ?? 0).join('')}`;
     if (key === this.key) return;
+    const other = !!this.key && !this.key.startsWith(`${drives} `);
     this.key = key;
     this.run = now;
     this.spots = spots;
     this.belts = belts;
+    if (other) return this.rest();
     this.phases = phasesOf(spots, now);
     spots.forEach((_, n) => {
       this.spins[n] ??= 0;
       // What stands still stays as it is; what is reached fits its teeth in.
       if (now.steps[n] !== null || this.angles[n] === undefined) this.angles[n] = this.at(n);
     });
+  }
+  /** It goes on from how everything lies there now. */
+  private rest() {
+    this.phases = [...this.angles];
+    this.turned = 0;
+  }
+  /** The rounds are counted from the start. */
+  again() {
+    this.rest();
+    this.spins = this.spins.map(() => 0);
   }
   private at = (n: number) => (this.phases[n] ?? 0) + (this.run?.turns[n] ?? 0) * this.turned;
   /** The hamster's cog turns on by this much, unless everything is stuck. */

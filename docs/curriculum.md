@@ -966,30 +966,36 @@ A game about simple electric circuits (issue #869), after building games in whic
 
 With the optional clock the big candle beside the house burns down, and its light on the house gets smaller. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
 
-### The Music Box: 14 levels (`pages/cogs/cog-stages.ts`)
+### The Music Box: 20 levels (`pages/cogs/cog-stages.ts`)
 
-| Level | Topic            | What is new                                                           |
-| ----- | ---------------- | --------------------------------------------------------------------- |
-| 1     | Build with cogs  | The hamster runs already, and what is put up turns at once            |
-| 2     | Which way round? | Three to five cogs in a row: who will turn the way of the arrow?      |
-| 3     | Which way round? | Six or seven cogs, some that lead nowhere                             |
-| 4     | Build with cogs  | The dancer wants to go one way: one big cog or two small ones?        |
-| 5     | Build with cogs  | Two dancers share the cogs in the tray                                |
-| 6     | Fast and slow    | Who will be the fastest, or the slowest?                              |
-| 7     | Fast and slow    | Who will be just as fast as the hamster’s cog, whatever is in between |
-| 8     | Fast and slow    | The dancer’s own cog is missing, and it wants to be a hare or a snail |
-| 9     | Which way round? | Belts keep the way round, crossed ones change it                      |
-| 10    | Build with cogs  | Building behind a belt                                                |
-| 11    | Build with cogs  | Three or five cogs in a ring block each other: one has to go          |
-| 12    | Fast and slow    | The hamster’s cog goes round so often: and the dancer’s?              |
-| 13    | Build with cogs  | The right way round and the right speed at once                       |
-| 14    | Build with cogs  | A bit of everything                                                   |
+| Level | Id       | Topic            | What is new                                                                               |
+| ----- | -------- | ---------------- | ----------------------------------------------------------------------------------------- |
+| 1     | `cog-1`  | Build with cogs  | The hamster runs already, and what is put up turns at once                                |
+| 2     | `cog-15` | Which way round? | A gap in the row: who will stand still? And who is the only one to dance?                 |
+| 3     | `cog-2`  | Which way round? | Three to five cogs in a row: who will turn the way of the arrow?                          |
+| 4     | `cog-3`  | Which way round? | Six or seven cogs, some that lead nowhere                                                 |
+| 5     | `cog-4`  | Build with cogs  | The dancer wants to go one way: one big cog or two small ones?                            |
+| 6     | `cog-5`  | Build with cogs  | Two dancers share the cogs in the tray                                                    |
+| 7     | `cog-16` | Which way round? | Nothing is missing, but the hamster runs on the wrong cog: send it to another one         |
+| 8     | `cog-6`  | Fast and slow    | Who will be the fastest, or the slowest?                                                  |
+| 9     | `cog-7`  | Fast and slow    | Who will be just as fast as the hamster’s cog, whatever is in between                     |
+| 10    | `cog-8`  | Fast and slow    | The dancer’s own cog is missing, and it wants to be a hare or a snail                     |
+| 11    | `cog-9`  | Which way round? | Belts keep the way round, crossed ones change it                                          |
+| 12    | `cog-17` | Which way round? | Up to three belts that can be crossed and uncrossed until every arrow is right            |
+| 13    | `cog-10` | Build with cogs  | Building behind a belt                                                                    |
+| 14    | `cog-11` | Build with cogs  | Three or five cogs in a ring block each other: one has to go                              |
+| 15    | `cog-13` | Build with cogs  | The right way round and the right speed at once                                           |
+| 16    | `cog-12` | Fast and slow    | The hamster’s cog goes round so often: and the dancer’s?                                  |
+| 17    | `cog-18` | Fast and slow    | The other way about: “2×” is the wish, and the right cog and what leads to it are missing |
+| 18    | `cog-19` | Fast and slow    | Two floors: two cogs on one axle, so what is in between does matter now                   |
+| 19    | `cog-20` | Fast and slow    | Two floors, and how often? Up to nine times as fast, or a third                           |
+| 20    | `cog-14` | Build with cogs  | A bit of everything                                                                       |
 
 A game about cogs (issue #887), after building sets and gear puzzles that exist for children (such as [Crazy Gears](https://www.commonsensemedia.org/app-reviews/crazy-gears)). The box, the hamster, the dancers, the levels and all rules around them are our own. Cogs belong to primary science: North Rhine-Westphalia has [tasks about them](https://schulentwicklung.nrw.de/materialdatenbank/material/download/1597) for Sachunterricht, Austria has [lessons](https://digi.case.eeducation.at/startseite/getdcepdf/130543.dce.pdf), and building sets have [material for the third and fourth year](https://www.fischertechnik.de/-/media/fischertechnik/fite/service/elearning/lehren/class-set-gears/technika-didaktisches-mat-getriebe-m3-primar-lsungen.ashx).
 
-- **Way before speed.** [Reuter and Leuchter (2021)](https://zendy.io/title/10.1002/tea.21647) looked at what children of five and six know about cogs, and at how play with them helps. So way and speed have levels of their own first, and come together only in level 13.
+- **Way before speed.** [Reuter and Leuchter (2021)](https://zendy.io/title/10.1002/tea.21647) looked at what children of five and six know about cogs, and at how play with them helps. So way and speed have levels of their own first, and come together only in level 15.
 - **The cogs are real.** Eight, sixteen and twenty-four teeth that go into each other in the picture as they do in the rules (`cog-turn.spec.ts`); a cog’s colour says its size.
-- **Think first, then look.** Except in level 1 the hamster waits until the child sends it, or has said who it will be. The machine is the answer.
+- **Think first, then look.** Except in level 1 the hamster waits until the child sends it, or has said who it will be. The machine is the answer. Where rounds are counted, it stops after each try and counts anew.
 - **There is a real choice.** Where a way or a speed is asked for, the tray also makes a machine that runs and does not please (`buildBoard` tries out every way to fill the pegs).
 - **A miss is where learning begins.** The hamster goes on running, a sentence says who is not happy and why, and every change shows at once.
 - **No help shows the answer.** When it is asked who turns which way, only cogs without a dancer show theirs, and at most two of them (`cog-game.spec.ts`).

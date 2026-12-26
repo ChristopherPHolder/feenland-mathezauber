@@ -2025,6 +2025,18 @@ export const curriculumEs: CurriculumMessages = {
   cog13Help: 'El sentido correcto y la velocidad correcta.',
   cog14: 'Maestro de la caja',
   cog14Help: 'Todo lo que ya sabes de las ruedas dentadas.',
+  cog15: '¿Quién se queda quieto?',
+  cog15Help: 'Busca el hueco en la fila.',
+  cog16: '¿Dónde corre el hámster?',
+  cog16Help: 'Otra rueda, y todos giran al revés.',
+  cog17: 'Cruzar las correas',
+  cog17Help: 'Cada correa puede ir recta o cruzada.',
+  cog18: 'Justo tantas vueltas',
+  cog18Help: 'Elige la rueda que da las vueltas justas.',
+  cog19: 'Dos pisos',
+  cog19Help: 'Una rueda pequeña sobre una grande da más velocidad.',
+  cog20: 'Rápido, más rápido',
+  cog20Help: 'El doble de vueltas, y otra vez el doble.',
 
   // El puerto de la bañera: qué flota, cómo sube el agua y cómo se equilibra una balsa
   tubChapter: 'El puerto de la bañera',

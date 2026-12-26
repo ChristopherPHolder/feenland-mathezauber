@@ -1,10 +1,28 @@
-import { loose } from './cog-boards';
-import { type Board, distance, fits, type Peg, type Put, type Size } from './cog-gears';
+import { loose, perches } from './cog-boards';
+import {
+  type Belt,
+  type Board,
+  type Cog,
+  distance,
+  fits,
+  type Peg,
+  type Put,
+  type Size,
+} from './cog-gears';
 
 /** How steeply the picture looks down on the table. */
 export const PITCH = (56 * Math.PI) / 180;
 /** A place that is as deep as it is wide looks this much lower. */
 export const FLAT = Math.sin(PITCH);
+/** Upstairs is this high over the table, and looks this much further up. */
+export const FLOOR = 0.42;
+export const liftOf = (cog: Pick<Cog, 'floor'> | null | undefined): number =>
+  cog?.floor ? FLOOR * Math.cos(PITCH) : 0;
+/** The middle of a belt: there it is taken hold of. */
+export const middleOf = ({ a, b }: Belt, cogs: readonly Cog[]): Peg => ({
+  x: (cogs[a]!.x + cogs[b]!.x) / 2,
+  y: (cogs[a]!.y + cogs[b]!.y) / 2,
+});
 
 export interface Point {
   readonly x: number;
@@ -74,7 +92,7 @@ export function bubbleSide(at: CogLayout, { cogs, pegs }: Board, seat: number): 
 }
 
 export interface Target extends Peg {
-  readonly kind: 'peg' | 'cog' | 'dancer';
+  readonly kind: 'peg' | 'cog' | 'dancer' | 'belt';
   readonly n: number;
   /** How far round it a finger still means it. */
   readonly size: number;
@@ -84,17 +102,19 @@ export interface Target extends Peg {
 /** What a child can tap on this table. */
 export function targetsOf(
   board: Board,
-  { put, hold, wrong }: { readonly put: Put; readonly hold: Size | null; readonly wrong: readonly number[] }, // prettier-ignore
+  { put, hold, wrong, from = 0 }: { readonly put: Put; readonly hold: Size | null; readonly wrong: readonly number[]; readonly from?: number }, // prettier-ignore
 ): readonly Target[] {
   const { kind, cogs, pegs, dancers } = board;
   const spots: readonly (Peg & { readonly size?: number })[] = [...cogs, ...pegs];
   if (kind === 'pick')
     return dancers.flatMap(
       ({ at }, n) =>
-      wrong.includes(n) ? [] : [{ kind: 'dancer', n, x: spots[at]!.x, y: spots[at]!.y, size: 1.3, tall: 0.9 } as const], // prettier-ignore
+      wrong.includes(n) ? [] : [{ kind: 'dancer', n, x: spots[at]!.x, y: spots[at]!.y, size: 1.3, tall: 0.9 + liftOf(cogs[at]) } as const], // prettier-ignore
     );
-  if (kind === 'take')
-    return loose(board).map((n) => ({ kind: 'cog', n, x: cogs[n]!.x, y: cogs[n]!.y, size: cogs[n]!.size, tall: 0.2 })); // prettier-ignore
+  if (kind === 'twist')
+    return board.belts.map((belt, n) => ({ kind: 'belt', n, ...middleOf(belt, cogs), size: 1, tall: 0.3 })); // prettier-ignore
+  if (kind === 'take' || kind === 'seat')
+    return (kind === 'take' ? loose(board) : perches(board).filter((n) => n !== from)).map((n) => ({ kind: 'cog', n, x: cogs[n]!.x, y: cogs[n]!.y, size: cogs[n]!.size, tall: 0.2 })); // prettier-ignore
   if (kind === 'count') return [];
   // Only pegs with room for the cog in the hand can be meant, or cogs that can go again.
   const open = pegs.map((_, n) => put[n] ?? (hold && fits(board, put, n, hold) ? 0 : null));

@@ -2008,6 +2008,18 @@ export const curriculumEn = {
   cog13Help: 'The right way round, and the right speed.',
   cog14: 'Master of the music box',
   cog14Help: 'Everything you know about cogs by now.',
+  cog15: 'Who stands still?',
+  cog15Help: 'Look for the gap in the row.',
+  cog16: 'Where does the hamster run?',
+  cog16Help: 'Another cog, and all turn the other way.',
+  cog17: 'Cross the belts',
+  cog17Help: 'Each belt can lie straight or crossed.',
+  cog18: 'Exactly so often',
+  cog18Help: 'Choose the cog that goes round just right.',
+  cog19: 'Two floors',
+  cog19Help: 'A small cog on a big one makes it faster.',
+  cog20: 'Fast, faster, fastest',
+  cog20Help: 'Twice as often, and then once more.',
 
   // The Bathtub Harbour: what floats, how water rises, and how a raft keeps its balance
   tubChapter: 'The Bathtub Harbour',
