@@ -1727,6 +1727,18 @@ export const curriculumFr: CurriculumMessages = {
   nuts13Help: 'Chaque panier dit son nombre.',
   nuts14: 'La machine de maître',
   nuts14Help: 'Quatre rangées, huit noix, toutes les pièces.',
+  nuts15: 'Boing sur le champignon',
+  nuts15Help: 'Il renvoie la noix.',
+  nuts16: 'Sans réveiller les hiboux',
+  nuts16Help: 'Trouves-tu le chemin entre eux ?',
+  nuts17: 'Une planche à l’envers',
+  nuts17Help: 'Trouve-la et retourne-la.',
+  nuts18: 'Deux sur une corde',
+  nuts18Help: 'Si l’une bascule, l’autre bascule aussi.',
+  nuts19: 'Qui roule en premier ?',
+  nuts19Help: 'Mets les noix dans le bon ordre.',
+  nuts20: 'Combien de noix ?',
+  nuts20Help: 'Jusqu’à ce que le panier en ait assez.',
 
   // The Butterfly Ball: three that are all the same or all different in everything.
   ballChapter: 'Le bal des papillons',

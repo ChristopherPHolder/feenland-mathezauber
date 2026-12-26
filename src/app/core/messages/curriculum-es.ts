@@ -1685,6 +1685,18 @@ export const curriculumEs: CurriculumMessages = {
   nuts13Help: 'Cada cesta dice su número.',
   nuts14: 'La máquina maestra',
   nuts14Help: 'Cuatro filas, ocho nueces, todas las piezas.',
+  nuts15: 'Boing en la seta',
+  nuts15Help: 'Manda la nuez de vuelta.',
+  nuts16: 'Sin despertar a los búhos',
+  nuts16Help: '¿Encuentras el camino entre ellos?',
+  nuts17: 'Una tabla al revés',
+  nuts17Help: 'Búscala y gírala.',
+  nuts18: 'Dos con una cuerda',
+  nuts18Help: 'Si cambia uno, cambia también el otro.',
+  nuts19: '¿Quién va primero?',
+  nuts19Help: 'Pon las nueces en el orden correcto.',
+  nuts20: '¿Cuántas nueces?',
+  nuts20Help: 'Hasta que la cesta tenga bastantes.',
 
   // The Butterfly Ball: three that are all the same or all different in everything.
   ballChapter: 'El baile de las mariposas',

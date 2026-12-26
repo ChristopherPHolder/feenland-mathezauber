@@ -1668,6 +1668,18 @@ export const curriculumEn = {
   nuts13Help: 'Every basket names its number.',
   nuts14: 'The master machine',
   nuts14Help: 'Four rows, eight nuts, all the parts.',
+  nuts15: 'Boing on the mushroom',
+  nuts15Help: 'It sends the nut back again.',
+  nuts16: 'Past the owls',
+  nuts16Help: 'Who finds the way without waking them?',
+  nuts17: 'One board is wrong',
+  nuts17Help: 'Find it and turn it over.',
+  nuts18: 'Two on one rope',
+  nuts18Help: 'If one tips, the other tips too.',
+  nuts19: 'Who goes first?',
+  nuts19Help: 'Put the nuts in the right order.',
+  nuts20: 'How many nuts?',
+  nuts20Help: 'Until the basket has enough.',
 
   // The Butterfly Ball: three that are all the same or all different in everything.
   ballChapter: 'The Butterfly Ball',

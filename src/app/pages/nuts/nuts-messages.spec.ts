@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { TOTAL_STAGES } from './nuts-levels';
+import { TOTAL_STAGES } from './nuts-cards';
 import { type NutsMessageKey, nutsTranslations } from './nuts-messages';
 
 const LOCALES = Object.keys(nutsTranslations) as Locale[];

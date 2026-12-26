@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Bits } from '../../shared/bits/bits-art';
 import type { NutFrame } from './nuts-frame';
+import { leans } from './nuts-machine';
 import {
   DROP,
   groundOf,
@@ -36,6 +37,8 @@ import {
   oakBits,
   partBits,
   pegBits,
+  ropeBits,
+  slotBits,
   squirrelBits,
   standBits,
   WOODS,
@@ -67,6 +70,10 @@ import {
         <g [appBits]="crown()" />
         <g [appBits]="oak()" />
         <g [appBits]="branch()" />
+        <g [appBits]="rope()" />
+        @for (one of slots(); track $index) {
+          <g [attr.transform]="'translate(' + one.x + ' ' + one.y + ')'"><g [appBits]="slot" /></g>
+        }
         @for (one of places(); track one.place) {
           <g [attr.transform]="'translate(' + one.x + ' ' + one.y + ')'">
             @if (one.glow; as glow) {
@@ -192,6 +199,7 @@ export class NutsScene {
   protected readonly ink = INK;
   protected readonly woods = WOODS;
   protected readonly peg = pegBits;
+  protected readonly slot = slotBits;
   protected readonly back = basketBack;
   protected readonly front = basketFront;
   protected readonly label = labelBits;
@@ -211,7 +219,19 @@ export class NutsScene {
   protected readonly ground = computed(() => groundOf(this.frame().rows));
   protected readonly crown = computed(() => crownBits(this.frame().rows));
   protected readonly oak = computed(() => oakBits(this.frame().rows, DROP, this.ground()));
-  protected readonly branch = computed(() => branchBits(this.frame().nuts.length));
+  protected readonly branch = computed(() => branchBits(this.frame().slots));
+  protected readonly rope = computed(() => {
+    const [one, other] = this.frame().parts.flatMap((part, n) =>
+      part?.id === 'twin' ? [spotOf(n)] : [],
+    );
+    return one && other ? ropeBits([one.x, one.y], [other.x, other.y]) : [];
+  });
+  /** Where a nut can still go. */
+  protected readonly slots = computed(() => {
+    const { nuts, slots, run } = this.frame();
+    if (run) return [];
+    return Array.from({ length: slots - nuts.length }, (_, k) => waiting(nuts.length + k, slots));
+  });
 
   /** One and the same as long as the same nuts roll, whatever else changes in the picture. */
   private readonly runs = computed(() => this.frame().run, {
@@ -238,26 +258,30 @@ export class NutsScene {
   }
 
   protected readonly places = computed(() => {
-    const { parts, fixed, run, help, cursor, mood } = this.frame();
+    const { parts, fixed, run, help, cursor, mood, turned, awake } = this.frame();
     const now = run ? partsAt(parts, run.rolls.slice(0, run.until), this.time()) : parts;
     const lit = new Set(mood === 'play' && !run ? help?.places : []);
     return now.map((part, place) => ({
       place,
       part,
       ...spotOf(place),
-      bits: part ? partBits(part.id, fixed[place]) : [],
-      lean: part && part.id !== 'cross' ? `rotate(${part.way * LEAN})` : null,
-      glow: lit.has(place) ? LIGHT.help : cursor === place && !run ? LIGHT.cursor : null,
+      bits: part ? partBits(part.id, fixed[place], awake === place) : [],
+      lean: part && leans(part) ? `rotate(${part.way * LEAN})` : null,
+      glow: lit.has(place)
+        ? LIGHT.help
+        : (cursor === place && !run) || turned.includes(place)
+          ? LIGHT.cursor
+          : null,
       number: lit.has(place) ? help?.numbers[place] : undefined,
     }));
   });
   protected readonly nuts = computed(() => {
-    const { nuts, gold, run, rows } = this.frame();
+    const { nuts, gold, run, rows, slots } = this.frame();
     const t = this.time();
     return nuts.map((kind, k) => {
       const { x, y, turn } = run
-        ? { ...nutAt(rows, run.rolls, k, t, run.until) }
-        : { ...waiting(k, nuts.length), turn: 0 };
+        ? { ...nutAt(rows, run.rolls, k, t, run.until, slots) }
+        : { ...waiting(k, slots), turn: 0 };
       return {
         k,
         bits: nutBits(kind, k === gold),

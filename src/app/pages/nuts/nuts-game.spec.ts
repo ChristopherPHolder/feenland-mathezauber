@@ -24,6 +24,7 @@ const base: NutTask = {
   nuts: ['hazel'],
   gold: 0,
   want: 0,
+  turns: 0,
   baskets: [null, null, 'hazel'],
   shares: [],
   stays: false,

@@ -1695,6 +1695,18 @@ export const curriculumDe: CurriculumMessages = {
   nuts13Help: 'Jeder Korb nennt seine Zahl.',
   nuts14: 'Die Meistermaschine',
   nuts14Help: 'Vier Reihen, acht Nüsse, alle Teile.',
+  nuts15: 'Boing auf dem Pilz',
+  nuts15Help: 'Er schickt die Nuss wieder zurück.',
+  nuts16: 'An den Eulen vorbei',
+  nuts16Help: 'Findest du den Weg, ohne sie zu wecken?',
+  nuts17: 'Ein Brett steht falsch',
+  nuts17Help: 'Such es und dreh es um.',
+  nuts18: 'Zwei an einem Seil',
+  nuts18Help: 'Kippt eine Wippe, kippt die andere mit.',
+  nuts19: 'Wer rollt zuerst?',
+  nuts19Help: 'Leg die Nüsse in die richtige Reihenfolge.',
+  nuts20: 'Wie viele Nüsse?',
+  nuts20Help: 'Bis der Korb genug hat.',
 
   // The Butterfly Ball: three that are all the same or all different in everything.
   ballChapter: 'Der Schmetterlingsball',

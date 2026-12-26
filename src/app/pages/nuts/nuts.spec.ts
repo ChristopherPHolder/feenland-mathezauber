@@ -9,7 +9,7 @@ import type { NutFrame } from './nuts-frame';
 import type { NutPlay } from './nuts-game';
 import { nutsText, nutsTranslations } from './nuts-messages';
 import { answerOf, solved } from './nuts-solver';
-import { builds, nutStages, type NutTask } from './nuts-stages';
+import { lines, nutStages, type NutTask, watches } from './nuts-stages';
 
 const en = nutsTranslations.en;
 
@@ -80,7 +80,9 @@ function setup(id: string, pace = 'off') {
   /** Does what this task asks for, with the buttons on the screen. */
   const answer = () => {
     const good = solved(play());
-    if (!builds(play().task)) return spot(good.spot!);
+    if (watches(play().task)) return spot(good.spot!);
+    if (lines(play().task)) return good.nuts.forEach((nut) => click(`.key[data-nut="${nut}"]`));
+    if (play().task.kind === 'fix') return good.turned.forEach((one) => place(one));
     good.parts.forEach((part, n) => {
       if (!part || play().parts[n]) return;
       click(`.part[data-part="${part.id}"]`);
@@ -382,6 +384,96 @@ describe('The Nut Machine', () => {
     nuts.click('ui-coach-dialog .primary');
     await nuts.wait(8000);
     expect(nuts.game.round().complete).toBe(true);
+  });
+
+  it('17: turns a board over and back, and the oldest one back when there is no turn left', async () => {
+    const nuts = setup('nuts-17');
+    nuts.begin();
+    const { parts } = nuts.play();
+    const [one, other] = parts.flatMap((part, n) => (part?.id === 'board' ? [n] : []));
+    expect(nuts.text('.status')).toBe(en.askFix);
+    nuts.place(one!);
+    expect(nuts.play().parts[one!]).toMatchObject({ way: -parts[one!]!.way });
+    expect(nuts.game.frame().turned).toEqual([one]);
+    expect(nuts.text('.status')).toBe(en.fullFix);
+    nuts.place(other!);
+    expect(nuts.play().parts[one!]).toEqual(parts[one!]);
+    expect(nuts.game.frame().turned).toEqual([other]);
+    nuts.place(other!);
+    expect(nuts.play().parts).toEqual(parts);
+    // It may be tried out once as it is, and nothing is lost.
+    nuts.go();
+    await nuts.until('run');
+    await nuts.until('play');
+    await nuts.solve();
+    expect(nuts.game.round().clean).toEqual([true]);
+  });
+
+  it('16: an owl wakes up when a nut rolls onto it', async () => {
+    const nuts = setup('nuts-16');
+    nuts.begin();
+    const owl = nuts.play().parts.findIndex((part) => part?.id === 'owl');
+    nuts.place(owl);
+    expect(nuts.text('.status')).toBe(en.fixed);
+    // Straight up from the owl to the top, and down again.
+    let [row, n] = [Math.floor((Math.sqrt(8 * owl + 1) - 1) / 2), 0];
+    n = owl - (row * (row + 1)) / 2;
+    for (; row > 0; row--) {
+      const right = n > 0;
+      if (right) n--;
+      const above = ((row - 1) * row) / 2 + n;
+      nuts.place(above);
+      if (right) nuts.place(above);
+    }
+    nuts.go();
+    for (let k = 0; k < 60 && nuts.game.frame().mood !== 'sad'; k++) await nuts.wait(100);
+    expect(nuts.game.frame().awake).not.toBeNull();
+    expect(nuts.text('.status')).toBe(en.missOwl);
+  });
+
+  it('19: the nuts go on the branch one by one, and the last one comes back', async () => {
+    const nuts = setup('nuts-19');
+    nuts.begin();
+    expect(nuts.game.frame()).toMatchObject({ nuts: [], slots: 5 });
+    expect(nuts.all('.spot, .place')).toHaveLength(0);
+    nuts.go();
+    expect(nuts.game.round().phase).toBe('play');
+    expect(nuts.text('.status')).toBe(en.firstOrder);
+    nuts.key('1');
+    expect(nuts.game.frame().nuts).toHaveLength(1);
+    nuts.key('Backspace');
+    expect(nuts.game.frame().nuts).toHaveLength(0);
+    // One test run is free, and it says which nut went wrong.
+    const good = solved(nuts.play()).nuts;
+    const swap = good.findIndex((nut) => nut !== good[0]);
+    const wrong = good.map((nut, n) => (n === 0 ? good[swap]! : n === swap ? good[0]! : nut));
+    for (const nut of wrong) nuts.click(`.key[data-nut="${nut}"]`);
+    expect(nuts.text('.status')).toBe(en.fullOrder);
+    nuts.go();
+    for (let k = 0; k < 60 && nuts.game.frame().mood !== 'sad'; k++) await nuts.wait(100);
+    expect(nuts.text('.status')).toBe(nutsText('en', 'missOrder', { n: 1 }));
+    await nuts.until('play');
+    expect(nuts.game.frame().nuts).toEqual(wrong);
+    wrong.forEach(() => nuts.click('.back'));
+    await nuts.solve();
+    expect(nuts.game.round().clean).toEqual([true]);
+  });
+
+  it('20: says how many came into the basket, and the child corrects the number', async () => {
+    const nuts = setup('nuts-20');
+    nuts.begin();
+    nuts.click('.lantern');
+    expect(nuts.text('.status')).toBe(en.firstMany);
+    expect(nuts.game.round().asks).toBe(0);
+    nuts.click('.key[data-nut]');
+    expect(nuts.text('.count')).toBe('1');
+    nuts.go();
+    for (let k = 0; k < 60 && nuts.game.frame().mood !== 'sad'; k++) await nuts.wait(100);
+    expect(nuts.text('.status')).toMatch(/In the basket: [01]\./);
+    await nuts.until('play');
+    nuts.click('.back');
+    await nuts.solve();
+    expect(nuts.game.round().clean).toEqual([false]);
   });
 
   it('a nut of the store tells its story again', () => {

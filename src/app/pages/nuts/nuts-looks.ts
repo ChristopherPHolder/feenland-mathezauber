@@ -23,6 +23,10 @@ export const PART = {
   switchLight: '#63abe0',
   cross: '#3f8a57',
   crossLight: '#6dbb80',
+  twin: '#b8336a',
+  twinLight: '#e2699a',
+  rope: '#7d2147',
+  ropeLight: '#f0a9c4',
   peg: '#b48a54',
   screw: '#6a7480',
 } as const;
@@ -43,6 +47,20 @@ export const FUR = {
   belly: '#fbe6cc',
   nose: '#4a2a1c',
   scarf: '#2a8f8a',
+} as const;
+export const MUSHROOM = {
+  cap: '#d23b2f',
+  capLight: '#ef6a55',
+  dot: '#fff6ea',
+  gills: '#f2d9b8',
+  stem: '#fbeedb',
+} as const;
+export const OWL = {
+  coat: '#7b6a8c',
+  wing: '#5d4e6d',
+  belly: '#ddd0e6',
+  face: '#f3ebf6',
+  beak: '#f0a63a',
 } as const;
 export const LIGHT = {
   help: '#ffb300',

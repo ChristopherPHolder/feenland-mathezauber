@@ -1,12 +1,15 @@
 import { ball, type Bit, box, type Corner, line, shape } from '../../shared/bits/bits';
 import type { PartId } from './nuts-machine';
 import type { NutKind } from './nuts-stages';
-import { BASKET, FUR, INK, LEAVES, LIGHT, NUT, OAK, PART } from './nuts-looks';
+import { BASKET, FUR, INK, LEAVES, LIGHT, MUSHROOM, NUT, OAK, OWL, PART } from './nuts-looks';
 
 // Everything in the old oak as simple shapes, one unit a cell, for the 3D world and the flat scene.
 
-/** Lying flat; whoever draws it leans it to its side. The middle is the pin it turns on. */
-export function partBits(id: PartId, fixed = false): readonly Bit[] {
+/**
+ * Lying flat; whoever draws it leans it to its side. The middle is the pin it turns on. `awake` is
+ * for the owl.
+ */
+export function partBits(id: PartId, fixed = false, awake = false): readonly Bit[] {
   const screws = fixed
     ? [-0.27, 0.27].map((x) => ball(PART.screw, x, 0.01, 0.075, 0.075, { z: 0.36, deep: 0.03 }))
     : [];
@@ -28,6 +31,77 @@ export function partBits(id: PartId, fixed = false): readonly Bit[] {
         ball('#ffffff', 0, 0.01, 0.13, 0.13, { z: 0.36, deep: 0.05 }),
         ...screws,
       ];
+    case 'twin':
+      // Raspberry red with a flag, so that nobody takes it for the other switch.
+      return [
+        box(PART.twin, 0, 0.12, 0.09, 0.44, { r: 0.04, z: -0.02, deep: 0.1 }),
+        shape(
+          PART.twinLight,
+          [
+            [-0.05, 0.18],
+            [0.27, 0.3],
+            [-0.05, 0.42],
+          ],
+          { z: 0.02, deep: 0.08 },
+        ),
+        box(PART.twin, 0, 0, 0.82, 0.15, { r: 0.07, z: 0, deep: 0.36 }),
+        box(PART.twinLight, 0, -0.045, 0.74, 0.05, { r: 0.025, z: 0.03, deep: 0.35 }),
+        ball('#ffffff', 0, 0.01, 0.13, 0.13, { z: 0.36, deep: 0.05 }),
+        ...screws,
+      ];
+    case 'mushroom':
+      return [
+        box(MUSHROOM.stem, 0, 0.27, 0.24, 0.32, { r: 0.1, z: 0, deep: 0.24 }),
+        ball(MUSHROOM.gills, 0, 0.17, 0.7, 0.16, { z: 0.02, deep: 0.28 }),
+        ball(MUSHROOM.cap, 0, 0.08, 0.84, 0.32, { z: 0.04, deep: 0.32 }),
+        ball(MUSHROOM.capLight, -0.12, 0, 0.36, 0.1, { z: 0.24, deep: 0.1 }),
+        ...[
+          [-0.26, 0.1, 0.12],
+          [0, 0.13, 0.15],
+          [0.25, 0.07, 0.12],
+          [0.1, -0.01, 0.09],
+        ].map(([x, y, size]) =>
+          ball(MUSHROOM.dot, x!, y!, size!, size! * 0.8, { z: 0.3, deep: 0.07 }),
+        ),
+      ];
+    case 'owl':
+      return [
+        line(OAK.barkDark, [-0.42, 0.36], [0.42, 0.36], 0.1, { z: 0, deep: 0.2 }),
+        ball(OWL.coat, 0, 0.04, 0.64, 0.74, { z: 0, deep: 0.26 }),
+        ...[-1, 1].flatMap((side) => [
+          shape(
+            OWL.wing,
+            [
+              [side * 0.08, -0.27],
+              [side * 0.29, -0.43],
+              [side * 0.27, -0.12],
+            ],
+            { z: 0.02, deep: 0.1 },
+          ),
+          ball(OWL.wing, side * 0.28, 0.1, 0.18, 0.46, { z: 0.04, deep: 0.2, turn: side * -10 }),
+          ball(OWL.face, side * 0.14, -0.11, 0.27, 0.27, { z: 0.16, deep: 0.1 }),
+          ...(awake
+            ? [
+                ball(INK, side * 0.13, -0.11, 0.15, 0.17, { z: 0.24, deep: 0.06 }),
+                ball('#ffffff', side * 0.13 - 0.03, -0.15, 0.05, 0.05, { z: 0.29, deep: 0.03 }),
+              ]
+            : [
+                line(INK, [side * 0.05, -0.1], [side * 0.14, -0.07], 0.03, { z: 0.27, deep: 0.03 }),
+                line(INK, [side * 0.14, -0.07], [side * 0.23, -0.1], 0.03, { z: 0.27, deep: 0.03 }),
+              ]),
+        ]),
+        ball(OWL.belly, 0, 0.18, 0.34, 0.34, { z: 0.12, deep: 0.14 }),
+        shape(
+          OWL.beak,
+          [
+            [-0.05, -0.05],
+            [0.05, -0.05],
+            [0, 0.06],
+          ],
+          { z: 0.28, deep: 0.06 },
+        ),
+        ...(awake ? [ball('#a03a52', 0, 0.09, 0.09, 0.08, { z: 0.26, deep: 0.05 })] : []),
+      ];
     case 'cross':
       return [
         ...[-1, 1].flatMap((side) => [
@@ -44,6 +118,23 @@ export function partBits(id: PartId, fixed = false): readonly Bit[] {
       ];
   }
 }
+/** The rope from one twin to the other: what one of them does, the other does too. */
+export function ropeBits(from: Corner, to: Corner): readonly Bit[] {
+  const at = (k: number): Corner => {
+    const s = k / 8;
+    const sag = Math.sin(s * Math.PI) * 0.2;
+    return [from[0] + (to[0] - from[0]) * s, from[1] + (to[1] - from[1]) * s + 0.1 + sag];
+  };
+  return Array.from({ length: 8 }, (_, k) => [
+    line(PART.rope, at(k), at(k + 1), 0.12, { z: -0.16, deep: 0.08 }),
+    line(PART.ropeLight, at(k + 0.25), at(k + 0.7), 0.05, { z: -0.1, deep: 0.05 }),
+  ]).flat();
+}
+/** A place on the branch where a nut can still go. */
+export const slotBits: readonly Bit[] = [
+  ball('#fff8e8', 0, 0, 0.3, 0.3, { z: 0, deep: 0.03 }),
+  ball(OAK.insideEdge, 0, 0, 0.2, 0.2, { z: 0.03, deep: 0.03 }),
+];
 /** An empty place: a peg to put something on. */
 export const pegBits: readonly Bit[] = [
   ball(OAK.insideEdge, 0, 0, 0.34, 0.34, { z: -0.02, deep: 0.03 }),

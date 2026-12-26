@@ -35,18 +35,22 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
-import { FlapPicture, NutsTray, StoreNut } from './nuts-art';
+import { FlapPicture, NutsBag, NutsTray, NutsTurns, StoreNut } from './nuts-art';
 import { NutsDemo } from './nuts-demo';
-import { type FrameRun, LOOKS, NEXT, type NutFrame, PARTY, SHOW } from './nuts-frame';
+import { type FrameRun, LOOKS, NEXT, type NutFrame, PARTY, SHOW, wokenBy } from './nuts-frame';
 import {
+  basketsOf,
   CLEAN_POINTS,
   CLOCK_POINTS,
   clockSeconds,
   freeMisses,
   type Help,
   helpFor,
+  inBag,
   isFixed,
+  isReady,
   letGo,
+  lineUp,
   NUT_PACES,
   type NutPace,
   type NutPlay,
@@ -55,11 +59,12 @@ import {
   SOLVED_POINTS,
   starsFor,
   startPlay,
+  takeBack,
   touch,
 } from './nuts-game';
 import { GUIDE_KEY, GUIDED_TASKS, IDLE_GUIDE } from './nuts-guide';
 import { GAP, landingOf, nutLayout, passesAt, project, rollTime, spotOf } from './nuts-layout';
-import { TOTAL_STAGES } from './nuts-levels';
+import { TOTAL_STAGES } from './nuts-cards';
 import { columnOf, type Part, type PartId, placeAt, rowOf, sharesOf } from './nuts-machine';
 import { nutsText, type NutsMessageKey } from './nuts-messages';
 import { NUTS_MUSIC } from './nuts-music';
@@ -68,6 +73,9 @@ import { NutsScores } from './nuts-scores';
 import { NutsSounds } from './nuts-sounds';
 import {
   builds,
+  lines,
+  NUT_KINDS,
+  type NutKind,
   nutStage,
   nutStages,
   type NutTask,
@@ -75,6 +83,7 @@ import {
   openTask,
   type TaskKind,
   type Tray,
+  watches,
 } from './nuts-stages';
 import type { NutState } from './nuts-world';
 
@@ -140,7 +149,9 @@ const handOf = (tray: Tray, hand: PartId | null): PartId | null =>
     LevelWinnings,
     NutsDemo,
     NutsScene,
+    NutsBag,
     NutsTray,
+    NutsTurns,
     OutsideBook,
     PaceChooser,
     PlayBar,
@@ -172,15 +183,17 @@ export class NutMachine {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => nutStage(this.params()?.get('id')) ?? nutStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `nuts-${this.position()}`);
-  protected readonly levelLinks = nutStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its nut go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => nutStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `nuts-${this.number()}`);
+  protected readonly levelLinks = nutStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `nuts-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `nuts-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -207,6 +220,8 @@ export class NutMachine {
   protected readonly task = computed(() => this.round().tasks[this.round().at]!);
   protected readonly kind = computed(() => this.task().kind);
   protected readonly building = computed(() => builds(this.task()));
+  /** The child puts the nuts on the branch. */
+  protected readonly lining = computed(() => lines(this.task()));
   protected readonly locked = computed(() => this.round().phase !== 'play');
   protected readonly stars = computed(() => starsFor(this.round().clean));
 
@@ -262,8 +277,8 @@ export class NutMachine {
 
   protected readonly frame = computed<NutFrame>(() => {
     const { number, play, phase, run, mood, help, gusts, late } = this.round();
-    const { task, parts, spot } = play;
-    const { kind, rows, nuts, gold, baskets, shares } = task;
+    const { task, parts, nuts, turned, spot } = play;
+    const { kind, rows, gold } = task;
     const making = builds(task);
     return {
       game: number,
@@ -273,14 +288,12 @@ export class NutMachine {
       pegs: making,
       nuts,
       gold: kind === 'catch' ? gold : null,
-      baskets:
-        kind === 'share'
-          ? shares
-          : kind === 'lead' || kind === 'sort'
-            ? baskets
-            : Array.from({ length: rows + 1 }, () => null),
+      slots: task.nuts.length,
+      turned,
+      awake: mood === 'sad' && run ? wokenBy(run) : null,
+      baskets: basketsOf(task),
       squirrel: spot,
-      stands: !making,
+      stands: watches(task),
       cursor: phase !== 'play' || !making ? null : this.usesKeys() ? this.focused() : this.hover(),
       help: help ?? this.opening(),
       run,
@@ -325,16 +338,24 @@ export class NutMachine {
     const { play } = this.round();
     const part = play.parts[place] ?? null;
     const what = this.partName(part);
+    const about = !part
+      ? null
+      : play.turned.includes(place)
+        ? 'turned'
+        : this.building() && play.task.kind !== 'fix' && isFixed(play, place)
+          ? 'screwed'
+          : null;
     return this.t('place', {
       r: rowOf(place) + 1,
       n: columnOf(place) + 1,
-      what: part && this.building() && isFixed(play, place) ? this.t('screwed', { what }) : what,
+      what: about ? this.t(about, { what }) : what,
     });
   }
   private partName(part: Part | null): string {
     if (!part) return this.t(this.building() ? 'isPeg' : 'isAir');
-    if (part.id === 'cross') return this.t('is.cross');
-    return this.t(`is.${part.id}.${part.way < 0 ? 'left' : 'right'}`);
+    const { id, way } = part;
+    if (id === 'cross' || id === 'mushroom' || id === 'owl') return this.t(`is.${id}`);
+    return this.t(`is.${id}.${way < 0 ? 'left' : 'right'}`);
   }
   /** The places at the bottom, for the squirrel. */
   protected readonly spots = computed(() => {
@@ -349,18 +370,18 @@ export class NutMachine {
   });
   /** The whole machine in words. */
   protected readonly words = computed(() => {
-    const { task } = this.round().play;
-    const { nuts, gold, kind } = task;
+    const { task, nuts } = this.round().play;
+    const { gold, kind } = task;
     const lines: string[] = [];
     if (!this.building())
       lines.push(...this.rows().flatMap((row) => row.map(({ label }) => label)));
-    if (nuts.length > 1 || kind === 'lead') {
+    if (nuts.length > 1 || (nuts.length && kind !== 'catch')) {
       const list = nuts.map((one, k) =>
         this.t(kind === 'catch' && k === gold ? 'nut.gold' : `nut.${one}`),
       );
       lines.push(this.t('nuts', { list: list.join(', ') }));
     }
-    if (this.building()) {
+    if (!watches(task)) {
       const list = this.frame().baskets.map((what, n) =>
         this.t('oneBasket', {
           n: n + 1,
@@ -385,11 +406,25 @@ export class NutMachine {
       label: this.t('trayLeft', { part: this.t(`part.${id}`), n: play.tray[id] }),
     }));
   });
+  /** The nuts to choose from, and how many of them are on the branch where only that counts. */
+  protected readonly bag = computed(() => {
+    const { play } = this.round();
+    return NUT_KINDS.filter((id) => play.task.nuts.includes(id)).map((id) => {
+      const left = inBag(play, id);
+      return { id, left, label: this.t('trayLeft', { part: this.t(`nut.${id}`), n: left }) };
+    });
+  });
+  protected readonly onBranch = computed(() =>
+    this.kind() === 'many' ? this.round().play.nuts.length : null,
+  );
+  protected readonly turnsLeft = computed(() => {
+    const { task, turned } = this.round().play;
+    return task.turns - turned.length;
+  });
   /** Everything is in place: now the flap calls. */
   protected readonly ready = computed(() => {
     const { play, phase } = this.round();
-    if (phase !== 'play') return false;
-    return this.building() ? PART_IDS.every((id) => !play.tray[id]) : play.spot !== null;
+    return phase === 'play' && isReady(play);
   });
   /** Nothing has been built yet on the first machine: the pegs shine. */
   protected readonly opens = computed(() => {
@@ -535,16 +570,30 @@ export class NutMachine {
     const next = touch(play, place, hand);
     this.sounds.play(next.change === 'none' ? 'knock' : next.change);
     if (next.change === 'none')
-      return this.patch({ said: { key: play.parts[place] ? 'fixed' : 'empty' } });
-    const { tray, parts } = next.play;
-    const full = PART_IDS.every((id) => !tray[id]);
+      return this.patch({
+        said: { key: play.task.kind === 'fix' ? 'fixOnly' : play.parts[place] ? 'fixed' : 'empty' },
+      });
+    const { tray, parts, task } = next.play;
+    const full = isReady(next.play);
     const tip = parts[place]?.id === 'cross' ? 'putTake' : 'putTip';
+    const fix = task.kind === 'fix';
     this.patch({
       play: next.play,
       hand: handOf(tray, hand),
       help: null,
-      said: full ? { key: 'full' } : next.change === 'put' ? { key: tip } : null,
+      said: full ? { key: fix ? 'fullFix' : 'full' } : next.change === 'put' ? { key: tip } : null,
     });
+  }
+  /** One more nut on the branch, or the last one back into the bag. */
+  protected queue(kind: NutKind | null) {
+    if (this.locked()) return;
+    this.armIdle();
+    const { play } = this.round();
+    const next = kind ? lineUp(play, kind) : takeBack(play);
+    if (next.nuts.length === play.nuts.length) return this.sounds.play('knock');
+    this.sounds.play(kind ? 'put' : 'take');
+    const full = play.task.kind === 'order' && isReady(next);
+    this.patch({ play: next, help: null, said: full ? { key: 'fullOrder' } : null });
   }
   /** The place under a mouse: a finger only taps. */
   protected over(place: number | null, event?: PointerEvent) {
@@ -557,9 +606,13 @@ export class NutMachine {
   protected open(wind = false) {
     if (this.locked()) return;
     const round = this.round();
-    if (!wind && !this.building() && round.play.spot === null) {
+    // A machine may be tried out at any time; the others want an answer first.
+    if (!wind && !this.building() && !isReady(round.play)) {
+      const { kind } = this.task();
       this.sounds.play('knock');
-      return this.patch({ said: { key: 'first' } });
+      return this.patch({
+        said: { key: kind === 'order' ? 'firstOrder' : kind === 'many' ? 'firstMany' : 'first' },
+      });
     }
     clearTimeout(this.idleTimer);
     this.idle.set(false);
@@ -584,8 +637,9 @@ export class NutMachine {
       steps.forEach(({ place, way }, row) => {
         if (way === null) return;
         this.sounds.play('roll', row, passesAt(k, row));
-        if (this.round().play.parts[place]?.id === 'switch')
-          this.sounds.play('switch', 0, passesAt(k, row) + 0.2);
+        const id = this.round().play.parts[place]?.id;
+        if (id === 'switch' || id === 'twin') this.sounds.play('switch', 0, passesAt(k, row) + 0.2);
+        if (id === 'mushroom') this.sounds.play('hop', row, passesAt(k, row));
       });
       const at = passesAt(k, lands === null ? steps.length - 1 : rows) + 0.2;
       if (each[k]) this.sounds.play('land', good++, at);
@@ -604,7 +658,16 @@ export class NutMachine {
     if (kind === 'catch') return { key: 'missCatch' };
     if (kind === 'count')
       return { key: 'missCount', values: { n: spot === null ? 0 : sharesOf(rows, rolls)[spot]! } };
-    const { lands } = rolls[each.indexOf(false)]!;
+    if (kind === 'many') {
+      const at = shares.findIndex((n) => n !== null);
+      return { key: 'missMany', values: { n: sharesOf(rows, rolls)[at]! } };
+    }
+    const wrong = each.indexOf(false);
+    if (wrong < 0) return { key: 'firstOrder' };
+    if (kind === 'order') return { key: 'missOrder', values: { n: wrong + 1 } };
+    const { lands, steps } = rolls[wrong]!;
+    if (steps.at(-1)!.owl) return { key: 'missOwl' };
+    if (kind === 'fix') return { key: 'missFix' };
     if (lands === null) return { key: 'missGap' };
     if ((kind === 'share' ? shares : baskets)[lands] === null) return { key: 'missNone' };
     return { key: kind === 'share' ? 'missFull' : 'missBasket' };
@@ -614,7 +677,7 @@ export class NutMachine {
     const { after, tasks, at, play } = this.round();
     if (!after) return;
     const calm = { phase: 'play', run: null, after: null, mood: 'play' } as const;
-    if (this.building()) this.patch({ ...calm, play: after });
+    if (!watches(play.task)) this.patch({ ...calm, play: after });
     else if (this.stage().row > 1)
       this.patch({
         ...calm,
@@ -632,7 +695,7 @@ export class NutMachine {
       });
     }
     this.armIdle();
-    this.focus(this.building() ? '.go' : '.spot');
+    this.focus(watches(play.task) ? '.spot' : this.building() ? '.go' : '.key[data-nut]');
   }
 
   // ---- The lantern and the wind ----------------------------------------------------------------------------
@@ -642,8 +705,12 @@ export class NutMachine {
     if (this.locked()) return;
     const { play, help, asks } = this.round();
     const { kind } = play.task;
-    this.sounds.play('help');
     this.armIdle();
+    if (kind === 'many' && !play.nuts.length) {
+      this.sounds.play('knock');
+      return this.patch({ said: { key: 'firstMany' } });
+    }
+    this.sounds.play('help');
     const next = helpFor(play, !!help);
     const more = !!help;
     const said: NutsMessageKey =
@@ -651,16 +718,24 @@ export class NutMachine {
         ? more
           ? 'helpCatchMore'
           : 'helpCatch'
-        : kind === 'count'
+        : kind === 'count' || kind === 'many'
           ? 'helpCount'
           : !next.places.length
             ? 'helpGood'
-            : next.basket !== null
-              ? 'helpBuildMore'
-              : 'helpBuild';
+            : kind === 'order'
+              ? 'helpOrder'
+              : kind === 'fix'
+                ? 'helpFix'
+                : next.basket !== null
+                  ? 'helpBuildMore'
+                  : 'helpBuild';
     // Seeing the same thing once more costs nothing.
     const same = !!help && JSON.stringify(help) === JSON.stringify(next);
-    this.patch({ help: next, asks: asks + (same ? 0 : 1), said: { key: said } });
+    this.patch({
+      help: next,
+      asks: asks + (same ? 0 : 1),
+      said: { key: said, values: { n: (next.nut ?? 0) + 1 } },
+    });
   }
   private blow() {
     this.chain.add(false);
@@ -690,7 +765,7 @@ export class NutMachine {
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     const more = this.goesOn();
-    const making = builds(task);
+    const making = !watches(task);
     if (!more) {
       this.showBanner(making ? 'workBanner' : 'doneBanner');
       this.sounds.play('done', round.at, 0.1);
@@ -698,14 +773,15 @@ export class NutMachine {
     this.patch({
       phase: 'done',
       mood: 'glad',
-      said: making
-        ? { key: 'doneBuild' }
-        : kind === 'count'
+      said:
+        kind === 'count' || kind === 'many'
           ? { key: 'doneCount', values: { n: want } }
-          : { key: 'doneCatch' },
+          : kind === 'order'
+            ? { key: 'doneOrder' }
+            : { key: making ? 'doneBuild' : 'doneCatch' },
       clean: [...round.clean, clean],
       quick: round.quick + (inTime ? 1 : 0),
-      stored: round.stored + (kind === 'catch' ? 1 : kind === 'count' ? want : nuts.length),
+      stored: round.stored + (kind === 'catch' ? 1 : want || nuts.length),
       score:
         round.score +
         SOLVED_POINTS +
@@ -755,7 +831,7 @@ export class NutMachine {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newNut.set(result.first);
     // The winner's fanfare by stars, then the new best and the new nut.
@@ -791,6 +867,12 @@ export class NutMachine {
     if (key === 'Enter' && this.round().phase === 'party' && !target?.closest('button, a'))
       return this.finish();
     const digit = /^[1-9]$/.test(key) ? Number(key) - 1 : null;
+    if (this.lining()) {
+      const nut = digit === null ? null : this.bag()[digit];
+      if (nut) this.queue(nut.id);
+      else if (key === 'Backspace') this.queue(null);
+      return;
+    }
     if (digit === null || this.locked()) return;
     if (!this.building()) {
       if (digit <= this.task().rows) this.stand(digit);
@@ -823,13 +905,16 @@ export class NutMachine {
     const { phase, play, said } = this.round();
     if (phase === 'party') return this.t('statusParty');
     if (said) return this.t(said.key, said.values);
-    const { kind, want, nuts } = play.task;
+    const { kind, want, nuts, turns } = play.task;
     const ask = {
       catch: 'askCatch',
       count: 'askCount',
       lead: 'askLead',
       sort: 'askSort',
       share: 'askShare',
+      fix: turns > 1 ? 'askFixTwo' : 'askFix',
+      order: 'askOrder',
+      many: 'askMany',
     } as const satisfies Record<TaskKind, NutsMessageKey>;
     return this.t(ask[kind], { n: want, total: nuts.length });
   });
@@ -853,7 +938,7 @@ export class NutMachine {
         ? 'threeStars'
         : stars === 1
           ? 'oneStar'
-          : this.building()
+          : freeMisses(this.task())
             ? 'twoStarsBuild'
             : 'twoStars';
     return {
@@ -865,10 +950,15 @@ export class NutMachine {
   /** The nut of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return nutStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.storeName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return nutStages.map(({ stage }, n) => {
+      const mine = found.includes(`nuts-${stage}`);
+      const values = { n: n + 1, name: this.storeName(stage) };
+      return {
+        stage,
+        position: n + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
 
@@ -891,7 +981,9 @@ export class NutMachine {
     clearTimeout(this.idleTimer);
     this.clock.start(this.timed() ? clockSeconds(this.pace(), this.stage().seconds) : 0);
     this.armIdle();
-    this.focus(this.building() ? '.place[tabindex="0"]' : '.spot');
+    this.focus(
+      this.building() ? '.place[tabindex="0"]' : this.lining() ? '.key[data-nut]' : '.spot',
+    );
   }
   private patch(change: Partial<Round>) {
     this.round.update((round) => ({ ...round, ...change }));

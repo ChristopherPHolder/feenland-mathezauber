@@ -15,9 +15,20 @@ import { FilmCaption, FilmControls } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
-import { FlapPicture, PartPicture } from './nuts-art';
+import { FlapPicture, NutPicture, NutsTurns, PartPicture } from './nuts-art';
 import type { FrameRun, NutFrame } from './nuts-frame';
-import { type Help, helpFor, isFixed, letGo, type NutPlay, startPlay, touch } from './nuts-game';
+import {
+  basketsOf,
+  type Help,
+  helpFor,
+  inBag,
+  isFixed,
+  letGo,
+  lineUp,
+  type NutPlay,
+  startPlay,
+  touch,
+} from './nuts-game';
 import { landingOf, nutLayout, project, rollTime, spotOf } from './nuts-layout';
 import type { Part, PartId, Parts, Way } from './nuts-machine';
 import { nutsText, type NutsMessageKey } from './nuts-messages';
@@ -25,17 +36,22 @@ import { NutsScene } from './nuts-scene';
 import {
   builds,
   EMPTY_TRAY,
+  lines,
+  NUT_KINDS,
   type NutFilm,
   type NutKind,
   type NutTask,
   type TaskKind,
+  watches,
 } from './nuts-stages';
 
-/** Where the finger is: on a place, on a place at the bottom, on a part of the tray, on the flap. */
+/** Where the finger is: on a place, on a place at the bottom, on a part of the tray, on a nut of the bag, on
+    the flap. */
 type Finger =
   | { readonly place: number }
   | { readonly spot: number }
   | { readonly part: PartId }
+  | { readonly nut: NutKind }
   | 'go';
 /** One picture of a film. */
 export interface DemoStep {
@@ -55,6 +71,9 @@ const R = 1;
 const board = (way: Way): Part => ({ id: 'board', way });
 const tips = (way: Way): Part => ({ id: 'switch', way });
 const cross: Part = { id: 'cross', way: L };
+const mushroom: Part = { id: 'mushroom', way: L };
+const owl: Part = { id: 'owl', way: R };
+const twin: Part = { id: 'twin', way: L };
 const task = (
   kind: TaskKind,
   rows: number,
@@ -68,6 +87,7 @@ const task = (
   nuts: ['hazel'],
   gold: 0,
   want: 0,
+  turns: 0,
   baskets: [],
   shares: [],
   stays: false,
@@ -96,13 +116,34 @@ const TASKS: Readonly<Record<NutFilm, NutTask>> = {
     nuts: turns(4, 'acorn'),
     shares: [2, 1, 1],
   }),
+  mushroom: task('catch', 3, [board(R), board(L), mushroom, board(R), board(R), board(L)]),
+  owl: task('lead', 3, [null, owl, null, null, null, null], {
+    tray: { ...EMPTY_TRAY, board: 3 },
+    baskets: [null, 'acorn', null, null],
+    nuts: ['acorn'],
+  }),
+  fix: task('fix', 3, [board(L), board(L), board(R), board(L), board(L), board(L)], {
+    turns: 1,
+    baskets: [null, null, 'hazel', null],
+  }),
+  twins: task('catch', 3, [tips(L), twin, twin, board(L), board(L), board(R)]),
+  order: task('order', 2, [tips(L), board(L), board(R)], {
+    nuts: ['acorn', 'hazel', 'acorn'],
+    baskets: ['acorn', null, 'hazel'],
+  }),
+  many: task('many', 2, [tips(L), board(L), board(R)], {
+    nuts: turns(5, 'hazel'),
+    want: 2,
+    shares: [2, null, null],
+  }),
 };
 
 export function demoSteps(kind: NutFilm): readonly DemoStep[] {
   const steps: DemoStep[] = [];
   let play = startPlay(TASKS[kind]);
   let after: NutPlay = play;
-  let hand: PartId | null = kind === 'lead' ? 'board' : builds(play.task) ? 'switch' : null;
+  let hand: PartId | null =
+    play.task.kind === 'lead' ? 'board' : play.task.tray.switch ? 'switch' : null;
   let runs = 0;
   const show = (caption: NutsMessageKey, ms: number, more: Partial<DemoStep> = {}) =>
     steps.push({ caption, ms, play, help: null, run: null, mood: 'play', hand, ...more });
@@ -120,6 +161,13 @@ export function demoSteps(kind: NutFilm): readonly DemoStep[] {
     play = touch(play, place, hand).play;
     if (hand && !play.tray[hand]) hand = null;
     show(caption, ms, { finger });
+  };
+  /** One more nut on the branch. */
+  const add = (caption: NutsMessageKey, nut: NutKind) => {
+    const finger = { nut };
+    show(caption, 550, { finger });
+    play = lineUp(play, nut);
+    show(caption, 550, { finger });
   };
   const go = (rolling: NutsMessageKey, then: NutsMessageKey, ms = 1500) => {
     show('capGo', 700, { finger: 'go' });
@@ -184,6 +232,54 @@ export function demoSteps(kind: NutFilm): readonly DemoStep[] {
       tap('capHalf', 2);
       go('capGo', 'capWorks', 1700);
       break;
+    case 'mushroom':
+      show('capWhere', 1600);
+      show('capFollow', 1100, { help: { ...helpFor(play, true), places: [0] } });
+      show('capBounce', 2000, { help: helpFor(play, true) });
+      stand('capStand', 2);
+      go('capBounce', 'capCaught', 1800);
+      break;
+    case 'owl':
+      show('capGoal', 1500);
+      show('capOwl', 1700, { help: { ...helpFor(play, false), places: [1] } });
+      tap('capAround', 0);
+      tap('capAround', 0);
+      tap('capAround', 2);
+      tap('capAround', 4);
+      go('capGo', 'capWorks', 1800);
+      break;
+    case 'fix':
+      show('capGoal', 1600);
+      show('capWrong', 1100, { help: { ...helpFor(play, true), places: [0] } });
+      show('capWrong', 1700, { help: helpFor(play, true) });
+      tap('capTurn', 0, 1500);
+      go('capGo', 'capWorks', 1800);
+      break;
+    case 'twins':
+      show('capWhere', 1300);
+      stand('capStand', 0);
+      go('capRope', 'capRope', 1500);
+      play = startPlay({ ...play.task, stays: true }, after.parts);
+      show('capRopeTwo', 1900, { help: { ...helpFor(play, false), places: [1, 2] } });
+      stand('capStand', 3);
+      go('capGo', 'capCaught', 1700);
+      break;
+    case 'order':
+      show('capOrder', 1900);
+      show('capSwitch', 1300, { help: { ...helpFor(play, false), places: [0] } });
+      add('capRow', 'acorn');
+      add('capRow', 'hazel');
+      add('capRow', 'acorn');
+      go('capTurns', 'capWorks', 1700);
+      break;
+    case 'many':
+      show('capMany', 2100);
+      add('capAdd', 'hazel');
+      add('capAdd', 'hazel');
+      add('capAdd', 'hazel');
+      show('capHalfOnly', 1700, { help: helpFor(play, true) });
+      go('capGo', 'capWorks', 1700);
+      break;
   }
   return steps;
 }
@@ -194,20 +290,22 @@ export const STAGE = { width: 560, height: 420 } as const;
 export const SCENE_HIGH = 330;
 
 export function demoFrame({ play, help, run, mood }: DemoStep): NutFrame {
-  const { task: one, parts, spot } = play;
-  const { kind, rows, nuts, gold, baskets, shares } = one;
-  const making = builds(one);
+  const { task: one, parts, nuts, turned, spot } = play;
+  const { kind, rows, gold } = one;
   return {
     game: 1,
     rows,
     parts,
     fixed: parts.map((_, place) => isFixed(play, place)),
-    pegs: making,
+    pegs: builds(one),
     nuts,
+    slots: one.nuts.length,
+    turned,
+    awake: null,
     gold: kind === 'catch' ? gold : null,
-    baskets: kind === 'share' ? shares : making ? baskets : [],
+    baskets: basketsOf(one),
     squirrel: spot,
-    stands: !making,
+    stands: watches(one),
     cursor: null,
     help,
     run,
@@ -225,6 +323,12 @@ const SUMMARY: Readonly<Record<NutFilm, NutsMessageKey>> = {
   sort: 'summarySort',
   count: 'summaryCount',
   share: 'summaryShare',
+  mushroom: 'summaryMushroom',
+  owl: 'summaryOwl',
+  fix: 'summaryFix',
+  twins: 'summaryTwins',
+  order: 'summaryOrder',
+  many: 'summaryMany',
 };
 
 /**
@@ -235,7 +339,7 @@ const SUMMARY: Readonly<Record<NutFilm, NutsMessageKey>> = {
  */
 @Component({
   selector: 'app-nuts-demo',
-  imports: [FilmCaption, FilmControls, FlapPicture, NutsScene, PartPicture],
+  imports: [FilmCaption, FilmControls, FlapPicture, NutPicture, NutsScene, NutsTurns, PartPicture],
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
@@ -249,6 +353,16 @@ const SUMMARY: Readonly<Record<NutFilm, NutsMessageKey>> = {
                 >
               }
             </div>
+          } @else if (bag().length) {
+            <div class="tray">
+              @for (one of bag(); track one.id) {
+                <span class="part nut"
+                  ><app-nuts-kind [kind]="one.id" /><b>{{ one.badge }}</b></span
+                >
+              }
+            </div>
+          } @else if (kind() === 'fix') {
+            <app-nuts-turns class="part" [left]="1 - step().play.turned.length" />
           }
           <span class="go" [class.on]="!!step().run"><app-nuts-flap />{{ t('go') }}</span>
         </div>
@@ -317,15 +431,27 @@ export class NutsDemo {
     const { tray } = this.step().play;
     return PART_IDS.filter((id) => this.task().tray[id]).map((id) => ({ id, left: tray[id] }));
   });
+  protected readonly bag = computed(() => {
+    const { play } = this.step();
+    if (!lines(play.task)) return [];
+    return NUT_KINDS.filter((id) => play.task.nuts.includes(id)).map((id) => ({
+      id,
+      badge: play.task.kind === 'many' ? '+' : inBag(play, id),
+    }));
+  });
   private readonly layout = computed(() => nutLayout(STAGE.width, SCENE_HIGH, this.task().rows));
   protected readonly finger = computed(() => {
     const { finger } = this.step();
     const { rows, tray } = this.task();
     const place = (x: number, y: number) => `${x - 15}px ${y}px`;
     if (finger === undefined) return place(STAGE.width - 40, STAGE.height + 30);
-    const making = PART_IDS.some((id) => tray[id]);
+    const making = PART_IDS.some((id) => tray[id]) || !watches(this.task());
     if (finger === 'go') return place(making ? 390 : 300, SCENE_HIGH + 42);
     if ('part' in finger) return place(130, SCENE_HIGH + 42);
+    if ('nut' in finger) {
+      const n = this.bag().findIndex(({ id }) => id === finger.nut);
+      return place(this.bag().length > 1 ? 112 + n * 100 : 162, SCENE_HIGH + 42);
+    }
     const { x, y } = project(
       this.layout(),
       'place' in finger ? spotOf(finger.place) : landingOf(rows, finger.spot),

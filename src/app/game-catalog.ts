@@ -75,7 +75,7 @@ import { robotsLevels } from './pages/robots/robots-cards';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { digLevels } from './pages/dig/dig-cards';
 import { DigScores } from './pages/dig/dig-scores';
-import { nutsLevels } from './pages/nuts/nuts-levels';
+import { nutsLevels } from './pages/nuts/nuts-cards';
 import { NutsScores } from './pages/nuts/nuts-scores';
 import { ballLevels } from './pages/ball/ball-levels';
 import { BallScores } from './pages/ball/ball-scores';

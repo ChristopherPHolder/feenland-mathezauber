@@ -60,7 +60,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                               | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
 | Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                             | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
 | Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                      | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
-| The Nut Machine       | 4–8 nuts to catch, 4 ways to build, or 3 machines for 4 to 8 nuts                                    | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
+| The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                 | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
 | The Butterfly Ball    | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios                               | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
 | The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
@@ -1227,20 +1227,20 @@ A search game on a grid, after Battleships and treasure hunts (issue #838). Find
 
 The optional snowstorm fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
 
-### The Nut Machine: 14 levels (`pages/nuts/nuts-stages.ts`)
+### The Nut Machine: 20 levels (`pages/nuts/nuts-stages.ts`)
 
-| Topic             | Levels, easiest first                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Follow the nut    | three rows of boards · five rows with crossings                                                                    |
-| Build the way     | two boards in three rows · four rows · five rows with a crossing to put in                                         |
-| The switch        | one switch, three nuts in a row · two or three switches, four nuts · the golden nut is the third or fourth of five |
-| Two kinds of nuts | two kinds, one switch · three kinds, two switches · six nuts, two switches and a crossing                          |
-| Halves of halves  | where do exactly 4 of the 8 come out? · build it for numbers such as 2, 2 and 4 · the same with four rows          |
+| Topic             | Levels, easiest first                                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Follow the nut    | three rows of boards · five rows with crossings · four rows with mushrooms, which send a nut back to where it came from                                              |
+| Build the way     | two boards in three rows · four rows · past two or three sleeping owls · five rows with a crossing to put in · all is built, but one board or two lean the wrong way |
+| The switch        | one switch, three nuts in a row · two or three switches, four nuts · two switches on one rope tip together · the golden nut is the third or fourth of five           |
+| Two kinds of nuts | two kinds, one switch · three kinds, two switches · the machine is ready, put five nuts in the right order · six nuts, two switches and a crossing                   |
+| Halves of halves  | where do exactly 4 of the 8 come out? · build it for numbers such as 2, 2 and 4 · how many nuts have to roll until 3 are in the basket? · the same with four rows    |
 
 A machine for thinking ahead, after Turing Tumble (issue #840), whose [educator guide](https://upperstory.com/turingtumble/assets/ed-guide-full-eng.pdf) names the ideas in the same order: follow a ball, build a way, a part that changes with every ball ([overview](https://en.wikipedia.org/wiki/Turing_Tumble)). The levels, the oak and the parts are our own. It trains three things: following a rule step by step in the head, finding the one place where a plan goes wrong, and seeing that a switch halves what comes in.
 
 - **First think, then see.** The child decides, lets go, and the machine answers with every nut. After a wrong guess there is a fresh machine, so the answer is never read off; at the switches the next nut comes through the machine as the last one left it, because that is what the level is about.
-- **Every machine works out.** The generator lets the nuts roll through a whole machine and then takes parts out. `nuts-stages.spec.ts` solves every level with only what lies in the tray, and checks that answers vary, that few ways work and that a count belongs to one place only.
+- **Every machine works out.** The generator lets the nuts roll through a whole machine and then takes parts out. `nuts-stages.spec.ts` solves every level with only what lies in the tray, and checks that answers vary, that few ways work and that a count belongs to one place only. The owls leave one way or two, a broken machine cannot be mended with fewer turns than it says, only one order of the nuts works, and the number of nuts is never simply the number on the basket. Any other machine that works is right too.
 - **A mistake is information.** A machine that is not right yet stops at the first nut that goes wrong and stays as it was built. One try is free, because trying out is how machines are built.
 - **The lantern never names the answer.** It lights up the beginning of the way but not the last part, how many nuts come by but not where to stand, or the first place that is not right but not the part it needs.
 

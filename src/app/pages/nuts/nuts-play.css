@@ -273,7 +273,9 @@
   gap: 10px;
   min-height: 0;
 }
-.work app-nuts-tray {
+.work app-nuts-tray,
+.work app-nuts-bag,
+.work app-nuts-turns {
   flex: 1.7 1 0;
 }
 .go {
@@ -367,7 +369,9 @@
   .work.builds {
     flex-direction: column;
   }
-  .work app-nuts-tray {
+  .work app-nuts-tray,
+  .work app-nuts-bag,
+  .work app-nuts-turns {
     flex: 1.3 1 0;
   }
   .builds .go {
@@ -499,6 +503,21 @@
   }
   .lantern {
     height: 42px;
+  }
+}
+/* Four keys for the nuts, and each of them wide enough for a finger. */
+@media (orientation: portrait) and (max-width: 520px) {
+  .work.lines {
+    gap: 6px;
+  }
+  .work.lines app-nuts-bag {
+    flex-grow: 2.1;
+  }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  .lines .go {
+    padding-inline: 2px;
+    font-size: 17px;
   }
 }
 /* A tablet held upright has the room for a big desk. */

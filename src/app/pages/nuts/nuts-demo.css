@@ -54,6 +54,11 @@ app-nuts-scene {
   background: #fff6e2;
   box-shadow: inset 0 0 0 2px #b98a4e;
 }
+.nut app-nuts-kind {
+  height: 100%;
+  padding: 7px;
+  box-sizing: border-box;
+}
 .part.on {
   background: #ffe08a;
   box-shadow: inset 0 0 0 4px #a55a12;

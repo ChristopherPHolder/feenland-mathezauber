@@ -8,12 +8,12 @@ describe('what the Nut Machine keeps', () => {
   it('keeps the best round of every level, and its nut', () => {
     const scores = TestBed.inject(NutsScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('nuts-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('nuts-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('nuts-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('nuts-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'nuts-3': 140, 'nuts-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.found()).toEqual(['nuts-3', 'nuts-1']);
   });
 
   it('reads only what it can trust', () => {

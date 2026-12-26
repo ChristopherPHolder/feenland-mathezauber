@@ -41,7 +41,7 @@ import { TOTAL_STAGES as ROBOTS } from './pages/robots/robots-cards';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { TOTAL_STAGES as MOSAICS } from './pages/dig/dig-cards';
 import { DigScores } from './pages/dig/dig-scores';
-import { TOTAL_STAGES as NUTS } from './pages/nuts/nuts-levels';
+import { TOTAL_STAGES as NUTS } from './pages/nuts/nuts-cards';
 import { NutsScores } from './pages/nuts/nuts-scores';
 import { TOTAL_STAGES as BALL } from './pages/ball/ball-levels';
 import { BallScores } from './pages/ball/ball-scores';

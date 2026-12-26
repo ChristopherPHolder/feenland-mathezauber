@@ -1,34 +1,56 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { levelsFrom } from '../../core/level-cards';
 
-// The level list is in the start bundle, for the catalog. What happens in every level is in
-// `nuts-stages.ts`, which loads with the game.
-
-const CARDS: readonly (readonly [group: MessageKey, example: string])[] = [
-  ['nutsCatchTopic', '↙ ↘ ?'],
-  ['nutsCatchTopic', '↘ ✕ ↘'],
-  ['nutsLeadTopic', '↘ ↙'],
-  ['nutsLeadTopic', '↘ ↘ ↙'],
-  ['nutsLeadTopic', '↙ ✕ ↙'],
-  ['nutsSwitchTopic', '↙ → ↘'],
-  ['nutsSwitchTopic', '↙ ↘ ↙ ?'],
-  ['nutsSwitchTopic', '1 2 3 4 5'],
-  ['nutsSortTopic', '↙ | ↘'],
-  ['nutsSortTopic', '↙ | ↓ | ↘'],
-  ['nutsSortTopic', '6 → 3'],
-  ['nutsShareTopic', '8 = 4 + ?'],
-  ['nutsShareTopic', '4 | 2 | 2'],
-  ['nutsShareTopic', '1 | 4 | 3'],
-];
-export const TOTAL_STAGES = CARDS.length;
-
-/** The game's levels in the catalog. */
-export const nutsLevels: readonly Level[] = CARDS.map(([group, example], index) => ({
-  id: `nuts-${index + 1}`,
-  title: `nuts${index + 1}` as MessageKey,
-  description: `nuts${index + 1}Help` as MessageKey,
-  skills: ['machines'],
-  format: 'nut-machine',
-  group,
-  example,
-}));
+/** The levels of The Nut Machine in the catalog. What happens in them is in `nuts-stages.ts`. */
+export const nutsLevels = levelsFrom(
+  'nuts',
+  'nut-machine',
+  [
+    [
+      'nutsCatchTopic',
+      [
+        [1, '↙ ↘ ?'],
+        [2, '↘ ✕ ↘'],
+        [15, '↘ 🍄 ↙'],
+      ],
+    ],
+    [
+      'nutsLeadTopic',
+      [
+        [3, '↘ ↙'],
+        [4, '↘ ↘ ↙'],
+        [16, '↙ 🦉 ↘'],
+        [5, '↙ ✕ ↙'],
+        [17, '↙ ↻ ↘'],
+      ],
+    ],
+    [
+      'nutsSwitchTopic',
+      [
+        [6, '↙ → ↘'],
+        [7, '↙ ↘ ↙ ?'],
+        [18, '↙ ~ ↘'],
+        [8, '1 2 3 4 5'],
+      ],
+    ],
+    [
+      'nutsSortTopic',
+      [
+        [9, '↙ | ↘'],
+        [10, '↙ | ↓ | ↘'],
+        [19, '1. 2. 3.'],
+        [11, '6 → 3'],
+      ],
+    ],
+    [
+      'nutsShareTopic',
+      [
+        [12, '8 = 4 + ?'],
+        [13, '4 | 2 | 2'],
+        [20, '? → 2'],
+        [14, '1 | 4 | 3'],
+      ],
+    ],
+  ],
+  () => ['machines'],
+);
+export const TOTAL_STAGES = nutsLevels.length;
