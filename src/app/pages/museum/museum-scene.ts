@@ -1,18 +1,20 @@
 import { Component, computed, input } from '@angular/core';
 import { Bits } from '../../shared/bits/bits-art';
+import { fixtureOf } from './museum-fixtures';
 import type { MuseumFrame, Who } from './museum-frame';
-import type { MuseumLayout, Place } from './museum-layout';
+import {
+  carried,
+  type Carry,
+  giftPlace,
+  type MuseumLayout,
+  type Place,
+  rolls,
+} from './museum-layout';
 import { LOOK } from './museum-look';
 import { looksOf } from './museum-looks';
 import { guardBits, TROLLEY } from './museum-people';
 import { MuseumSkeleton } from './museum-skeleton';
 
-/** What a finger carries, and where it is. */
-export interface Carry {
-  readonly key: string;
-  readonly x: number;
-  readonly y: number;
-}
 /** A picture is four units high and stands on its place. */
 const move = ({ x, y, size }: Place) =>
   `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(size / 4).toFixed(3)})`;
@@ -71,6 +73,9 @@ const move = ({ x, y, size }: Place) =>
             [attr.fill]="look.cap"
           />
         }
+        @if (fixture(); as one) {
+          <g class="still" [style.transform]="one.at" [appBits]="one.bits"></g>
+        }
         <g class="still" [style.transform]="guard()" [appBits]="keeper()"></g>
         @if (rolls()) {
           <g class="still" [style.transform]="trolley()" [appBits]="cart"></g>
@@ -125,7 +130,7 @@ export class MuseumScene {
   readonly layout = input.required<MuseumLayout>();
   readonly frame = input.required<MuseumFrame>();
   readonly carry = input<Carry | null>(null);
-  readonly bones = input<readonly number[]>([]);
+  readonly bones = input<readonly string[]>([]);
   protected readonly look = LOOK;
   protected readonly cart = TROLLEY;
 
@@ -136,7 +141,7 @@ export class MuseumScene {
   );
   protected readonly guard = computed(() => move(this.layout().guard));
   protected readonly trolley = computed(() => move(this.layout().guest));
-  protected readonly rolls = computed(() => ['gap', 'whose', 'first'].includes(this.frame().kind));
+  protected readonly rolls = computed(() => rolls(this.frame().kind));
   protected readonly windows = computed(() => {
     const { width, floor } = this.layout();
     const size = Math.min(4.2, Math.max(1.6, (floor - 30) / 75));
@@ -147,11 +152,16 @@ export class MuseumScene {
     });
   });
   protected readonly plinths = computed(() => {
-    const { slots, shelved, plinth } = this.layout();
+    const { slots, shelved, plinth, broad, fields } = this.layout();
+    if (!broad) return [];
     return slots.map(({ x, y, size }, n) => {
-      const w = size * 0.96;
+      const w = size * 0.96 * broad + (fields.length ? size * 0.05 : 0);
       return { x: x - w / 2, y, w, h: shelved[n] ? 9 : plinth };
     });
+  });
+  protected readonly fixture = computed(() => {
+    const one = fixtureOf(this.layout());
+    return one && { at: move(one.place), bits: one.bits() };
   });
   protected readonly actors = computed(() => {
     const at = this.layout();
@@ -159,19 +169,17 @@ export class MuseumScene {
     const carry = this.carry();
     const one = (key: string, who: Who, place: Place, dim = false, wrapped = false) => {
       const held = carry?.key === key;
-      const goal = held ? { ...place, x: carry.x, y: carry.y + place.size * 0.5 } : place;
+      const goal = held ? carried(place, carry, 'chest' in who) : place;
       return { key, bits: looksOf(who, wrapped).bits, at: move(goal), held, dim };
     };
     const all = slots.flatMap((slot, n) => {
       const place = at.slots[n]!;
       const up = slot.picked ? place.size * 0.16 : 0;
       return [
-        one(slot.key, slot.who, { ...place, y: place.y - up }, slot.struck),
-        ...slot.gifts.map((thing, k) => {
-          const size = place.size * 0.42;
-          const x = place.x + (k - (slot.gifts.length - 1) / 2) * size * 0.92;
-          return one(`${number} ${thing}`, { thing }, { x, y: place.y + 2, size });
-        }),
+        ...('free' in slot.who ? [] : [one(slot.key, slot.who, { ...place, y: place.y - up }, slot.struck)]), // prettier-ignore
+        ...slot.gifts.map((thing, k) =>
+          one(`${number} ${thing}`, { thing }, giftPlace(at, n, k, slot.gifts.length)),
+        ),
       ];
     });
     return guest ? [...all, one(guest.key, guest.who, at.guest, false, guest.wrapped)] : all;

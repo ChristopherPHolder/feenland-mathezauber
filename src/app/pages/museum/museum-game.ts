@@ -1,5 +1,15 @@
 import type { MuseumTask } from './museum-stages';
-import { firstKid, inOrder, KID_YEARS, older, PEOPLE, type ThingId } from './museum-things';
+import {
+  firstKid,
+  inOrder,
+  jobOf,
+  KID_YEARS,
+  layerOf,
+  older,
+  PEOPLE,
+  pieceOf,
+  type ThingId,
+} from './museum-things';
 
 /**
  * The rules of The Time Museum, without a page: one hall, and one answer after the other in it.
@@ -8,13 +18,13 @@ export interface MuseumPlay {
   readonly task: MuseumTask;
   /** gap, sort: the row as it stands now, the earliest place first. */
   readonly row: readonly ThingId[];
-  /** gap, whose, first: which one of the queue is on the trolley. */
+  /** Which one of the queue is on the trolley, where there is one. */
   readonly at: number;
-  /** gap: it has just been put here. */
+  /** It has just been put here. */
   readonly put: number | null;
-  /** whose, first: what everybody has got already. */
+  /** What everybody has got already, or every layer and every piece of the rope. */
   readonly given: readonly (readonly ThingId[])[];
-  /** odd: what has been found. */
+  /** odd, parade, between: what has been found, in this order. */
   readonly found: readonly ThingId[];
   /** sort: the first one of two that are going to swap. */
   readonly picked: number | null;
@@ -29,26 +39,46 @@ export interface MuseumPlay {
 }
 const fresh = { put: null, picked: null, links: null, struck: [], misses: 0, helped: false, solved: false } as const; // prettier-ignore
 
+/** So many people, things or places take what is on the trolley. */
+function handsOf(task: MuseumTask): number {
+  switch (task.kind) {
+    case 'whose':
+      return task.people.length;
+    case 'first':
+    case 'chest':
+      return KID_YEARS.length;
+    case 'job':
+      return task.jobs.length;
+    case 'dig':
+      return task.layers.length;
+    case 'rope':
+      return task.rope.length - 1;
+    default:
+      return 0;
+  }
+}
 export function startPlay(task: MuseumTask): MuseumPlay {
-  const hands = task.kind === 'whose' ? task.people.length : task.kind === 'first' ? KID_YEARS.length : 0; // prettier-ignore
   return {
     ...fresh,
     task,
     row: task.kind === 'gap' || task.kind === 'sort' ? task.row : [],
     at: 0,
-    given: Array.from({ length: hands }, () => []),
+    given: Array.from({ length: handsOf(task) }, () => []),
     found: [],
   };
 }
-/** What is on the trolley. */
+/** What is on the trolley; of a chest, what is newest in it. */
 export const current = ({ task, at }: Pick<MuseumPlay, 'task' | 'at'>): ThingId | null =>
-  task.kind === 'odd' || task.kind === 'sort' ? null : (task.queue[at] ?? null);
+  'queue' in task ? (task.queue[at] ?? null) : null;
 /** The next one in the same hall, or null: the hall is done. */
 export function advance(play: MuseumPlay): MuseumPlay | null {
   const { task, at, found } = play;
-  if (task.kind === 'sort') return null;
   if (task.kind === 'odd')
     return found.length < task.odd.length ? { ...play, ...fresh, struck: play.struck } : null;
+  // The last one is left over: there is nothing to choose any more.
+  if (task.kind === 'parade')
+    return found.length < task.things.length - 1 ? { ...play, ...fresh } : null;
+  if (!('queue' in task)) return null;
   return at + 1 < task.queue.length ? { ...play, ...fresh, at: at + 1 } : null;
 }
 
@@ -64,7 +94,25 @@ export function answersOf(play: MuseumPlay): readonly number[] {
         ? [task.people.findIndex((who) => (PEOPLE[who].has as readonly ThingId[]).includes(thing))]
         : [];
     case 'first':
+    case 'chest':
       return thing ? [KID_YEARS.indexOf(firstKid(thing)!)] : [];
+    case 'job':
+      return thing ? [task.jobs.indexOf(jobOf(thing)!)] : [];
+    case 'dig':
+      return thing ? [task.layers.indexOf(layerOf(thing)!)] : [];
+    case 'rope':
+      return thing ? [pieceOf(task.rope, thing)] : [];
+    case 'parade': {
+      const left = task.things.filter((id) => !play.found.includes(id));
+      const next = left.reduce((best, id) =>
+        older(id, best) === (task.from === 'old') ? id : best,
+      );
+      return [task.things.indexOf(next)];
+    }
+    case 'between':
+      return task.things.flatMap((id, n) =>
+        older(task.after, id) && older(id, task.before) ? [n] : [],
+      );
     case 'odd':
       return task.things.flatMap((id, n) =>
         task.odd.includes(id) && !play.found.includes(id) ? [n] : [],
@@ -78,14 +126,14 @@ export const choices = ({ task, row }: MuseumPlay): number => {
   switch (task.kind) {
     case 'gap':
       return row.length + 1;
-    case 'whose':
-      return task.people.length;
-    case 'first':
-      return KID_YEARS.length;
-    case 'odd':
-      return task.things.length;
     case 'sort':
       return row.length;
+    case 'odd':
+    case 'parade':
+    case 'between':
+      return task.things.length;
+    default:
+      return handsOf(task);
   }
 };
 
@@ -104,13 +152,14 @@ export function choose(play: MuseumPlay, n: number): Outcome {
   const { task, row, given, found, struck, solved } = play;
   if (solved || task.kind === 'sort' || n < 0 || n >= choices(play) || struck.includes(n))
     return nothing(play);
-  if (task.kind === 'odd' && found.includes(task.things[n]!)) return nothing(play);
+  // Here a thing of the hall itself is chosen.
+  const chosen = 'things' in task ? task.things[n]! : null;
+  if (chosen && found.includes(chosen)) return nothing(play);
   if (!answersOf(play).includes(n))
     return { play: { ...play, struck: [...struck, n], misses: play.misses + 1 }, result: 'wrong' };
   const thing = current(play);
   const right = { ...play, solved: true };
-  if (task.kind === 'odd')
-    return { play: { ...right, found: [...found, task.things[n]!] }, result: 'right' };
+  if (chosen) return { play: { ...right, put: n, found: [...found, chosen] }, result: 'right' };
   if (task.kind === 'gap')
     return { play: { ...right, put: n, row: [...row.slice(0, n), thing!, ...row.slice(n)] }, result: 'right' }; // prettier-ignore
   return {
@@ -159,7 +208,7 @@ export function helpFor(play: MuseumPlay): MuseumPlay {
   if (task.kind === 'sort') return { ...helped, links: linksOf(play.row) };
   const right = answersOf(play);
   const open = Array.from({ length: choices(play) }, (_, n) => n).filter(
-    (n) => !struck.includes(n) && !(task.kind === 'odd' && play.found.includes(task.things[n]!)),
+    (n) => !struck.includes(n) && !('things' in task && play.found.includes(task.things[n]!)),
   );
   const wrong = open.filter((n) => !right.includes(n));
   // One wrong one always stays, or there is nothing left to think about. The one that goes is
@@ -198,9 +247,19 @@ function usual(play: MuseumPlay): number {
       return 20 + 3 * play.row.length;
     case 'whose':
       return 15;
+    case 'job':
+    case 'dig':
+      return 18;
+    case 'rope':
+      return 20;
     case 'first':
       return 25;
+    case 'chest':
+      return 30;
+    case 'between':
+      return 20 + 3 * play.task.things.length;
     case 'odd':
+    case 'parade':
       return 10 + 4 * play.task.things.length;
     case 'sort':
       return 15 + 8 * play.row.length;

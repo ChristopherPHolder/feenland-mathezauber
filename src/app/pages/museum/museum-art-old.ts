@@ -279,6 +279,41 @@ const wax: readonly Bit[] = [
   line(GOLD, [0.7, -1.1], [1.75, -3.4], 0.16, { z: 0.75, deep: 0.16 }),
 ];
 
+const lamp: readonly Bit[] = [
+  box(DARK_STONE, 0, -0.3, 2.6, 0.6, { r: 0.18, deep: 1 }),
+  // A flat pot with a handle at the back and a spout in front
+  line('#a9522a', [-1.35, -1.5], [-1.75, -1.9], 0.26, { z: 0.35, deep: 0.25 }),
+  line('#a9522a', [-1.75, -1.9], [-1.3, -2.15], 0.26, { z: 0.35, deep: 0.25 }),
+  shape('#cf7440', curve([[-1.45, -1.55], [-1.1, -2.1], [0.3, -2.1], [1.75, -2.15], [1.8, -1.8], [1, -1.2], [0.2, -0.65], [-0.8, -0.65]], 4), { z: 0.1, deep: 0.8 }), // prettier-ignore
+  ball('#a9522a', -0.35, -1.95, 1.4, 0.42, { z: 0.6, deep: 0.35 }),
+  ball(INK, -0.35, -1.95, 0.7, 0.2, { z: 0.8, deep: 0.2 }),
+  line('#e79a63', [-0.85, -1.2], [0.6, -1.2], 0.12, { z: 0.88, deep: 0.05 }),
+  // The wick and its flame
+  line(INK, [1.58, -2.05], [1.62, -2.4], 0.14, { z: 0.45, deep: 0.14 }),
+  shape('#ff9a2e', curve([[1.62, -3.85], [2, -3], [1.95, -2.5], [1.62, -2.3], [1.28, -2.5], [1.25, -3]], 4), { z: 0.35, deep: 0.3 }), // prettier-ignore
+  shape('#ffe27a', curve([[1.62, -3.3], [1.8, -2.85], [1.76, -2.55], [1.62, -2.42], [1.46, -2.55], [1.44, -2.85]], 4), { z: 0.66, deep: 0.05 }), // prettier-ignore
+];
+
+const codex: readonly Bit[] = [
+  box(DARK_WOOD, 0, -0.22, 3, 0.44, { r: 0.14, deep: 1 }),
+  // Two pages, open
+  box('#7a3b2a', 0, -2, 3.9, 3, { r: 0.12, z: 0.1, deep: 0.25 }),
+  ...both((side) => [box('#f6e7bf', side * 0.93, -2.02, 1.76, 2.72, { r: 0.08, z: 0.35, deep: 0.16 })]), // prettier-ignore
+  line('#d9c08a', [0, -0.7], [0, -3.34], 0.12, { z: 0.44, deep: 0.08 }),
+  // A big painted letter and leaves in gold on the left
+  box('#2f6fb0', -0.93, -2.45, 1.25, 1.4, { r: 0.08, z: 0.52, deep: 0.03 }),
+  box(GOLD, -0.93, -2.45, 1.02, 1.17, { r: 0.05, z: 0.55, deep: 0.03 }),
+  line('#c4482f', [-0.93, -2.9], [-1.25, -2.02], 0.17, { z: 0.6, deep: 0.05 }),
+  line('#c4482f', [-0.93, -2.9], [-0.61, -2.02], 0.17, { z: 0.6, deep: 0.05 }),
+  line('#c4482f', [-1.12, -2.35], [-0.74, -2.35], 0.14, { z: 0.6, deep: 0.05 }),
+  ...[-1.45, -1.18, -0.92].map((y) => line(INK, [-1.55, y], [-0.32, y], 0.07, { z: 0.52, deep: 0.03 })), // prettier-ignore
+  // Lines of writing on the right, and the feather over them
+  ...[-3.05, -2.74, -2.43, -2.12, -1.81, -1.5, -1.19, -0.92].map((y, n) => line(n % 4 ? INK : '#c4482f', [0.3, y], [1.58 - (n % 3) * 0.2, y], 0.07, { z: 0.52, deep: 0.03 })), // prettier-ignore
+  line(DARK_STEEL, [0.75, -1.05], [1.6, -3.1], 0.09, { z: 0.72, deep: 0.08 }),
+  shape(WHITE, curve([[1.02, -1.75], [1.15, -2.6], [1.75, -3.75], [2, -3.55], [1.75, -2.4]], 4), { z: 0.68, deep: 0.08 }), // prettier-ignore
+  line(DARK_STEEL, [1.1, -1.9], [1.8, -3.45], 0.06, { z: 0.76, deep: 0.04 }),
+];
+
 const viking: readonly Bit[] = [
   line(DARK_WOOD, [0, -1.1], [0, -3.85], 0.16, { z: 0.35, deep: 0.2 }),
   shape(WHITE, [[-1.2, -3.6], [1.2, -3.6], [1.35, -1.6], [-1.35, -1.6]], { z: 0.45, deep: 0.1 }), // prettier-ignore
@@ -410,6 +445,8 @@ export const OLD_ART = {
   legion,
   amphora,
   wax,
+  lamp,
+  codex,
   viking,
   castle,
   shield,

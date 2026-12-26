@@ -2518,6 +2518,7 @@ export const curriculumFr: CurriculumMessages = {
   museumWhoTopic: 'De quelle époque ?',
   museumOddTopic: 'Cherche l’intrus',
   museumSortTopic: 'Tout est mélangé',
+  museumClueTopic: 'Sur la piste du passé',
   museum1: 'Il y a très, très longtemps',
   museum1Help: 'Dinosaure, château, téléphone : qu’est-ce qui était là d’abord ?',
   museum2: 'Chevalier ou préhistoire ?',
@@ -2546,6 +2547,19 @@ export const curriculumFr: CurriculumMessages = {
   museum13Help: 'L’une se voit tout de suite, l’autre se cache bien.',
   museum14: 'Journée portes ouvertes',
   museum14Help: 'Tout ce que tu sais déjà faire.',
+  museum15: 'Le plus vieux d’abord !',
+  museum15Help: 'Appelle les objets l’un après l’autre, dans l’ordre.',
+  museum16: 'Avant et après',
+  museum16Help: 'Comment s’éclairait-on avant l’ampoule ?',
+  museum17: 'Les fouilles',
+  museum17Help: 'Plus un objet est profond, plus il est vieux.',
+  museum18: 'La corde du temps',
+  museum18Help: '5000 ans, 500 ans, 40 ans : où va l’objet ?',
+  museum19: 'Entre deux époques',
+  museum19Help:
+    'Plus récent que le château, plus vieux que le train : qu’est-ce que ça peut être ?',
+  museum20: 'Le coffre du grenier',
+  museum20Help: 'Il contient trois objets. Quel enfant a pu le remplir en premier ?',
 
   // Around the World: a globe to turn, and photos of what is really there.
   globeChapter: 'Le tour du monde',

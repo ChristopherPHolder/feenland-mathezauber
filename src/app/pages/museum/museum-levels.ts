@@ -1,34 +1,39 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { levelsFrom } from '../../core/level-cards';
 
-// The level list is in the start bundle, for the catalog. What there is to do in every level is in
+// The level list is in the start download, for the catalog. What there is to do in every level is in
 // `museum-stages.ts`, which loads with the game.
 
-const CARDS: readonly (readonly [group: MessageKey, example: string])[] = [
-  ['museumRowTopic', '🦖 🏰 📱'],
-  ['museumWhoTopic', '🛡️ → ?'],
-  ['museumOddTopic', '🏰 📺 ?'],
-  ['museumRowTopic', '⛵ 🚂 🚀'],
-  ['museumSortTopic', '🚂 ⇄ 🏰'],
-  ['museumWhoTopic', '🧸 📜 🛡️'],
-  ['museumRowTopic', '📻 ☎️ 💡'],
-  ['museumOddTopic', '🥔 🏰 ?'],
-  ['museumRowTopic', '🎁 1783'],
-  ['museumSortTopic', '⇄ ⇄'],
-  ['museumRowTopic', '🏺 🦖 ⛵'],
-  ['museumWhoTopic', '1930 · 1960'],
-  ['museumOddTopic', '🔍 🔍'],
-  ['museumSortTopic', '🏛️ 🎉'],
-];
-export const TOTAL_STAGES = CARDS.length;
-
-/** The game's levels in the catalog. */
-export const museumLevels: readonly Level[] = CARDS.map(([group, example], index) => ({
-  id: `museum-${index + 1}`,
-  title: `museum${index + 1}` as MessageKey,
-  description: `museum${index + 1}Help` as MessageKey,
-  skills: ['history'],
-  format: 'time-museum',
-  group,
-  example,
-}));
+/** The game's levels in the catalog, in the order they are played. */
+export const museumLevels = levelsFrom(
+  'museum',
+  'time-museum',
+  [
+    [
+      'museumRowTopic',
+      [
+        [1, '🦖 🏰 📱'],
+        [15, '🥇 🥈 🥉'],
+      ],
+    ],
+    ['museumWhoTopic', [[2, '🛡️ → ?']]],
+    ['museumOddTopic', [[3, '🏰 📺 ?']]],
+    ['museumRowTopic', [[4, '⛵ 🚂 🚀']]],
+    ['museumClueTopic', [[16, '📜 → 💻']]],
+    ['museumSortTopic', [[5, '🚂 ⇄ 🏰']]],
+    ['museumWhoTopic', [[6, '🧸 📜 🛡️']]],
+    ['museumClueTopic', [[17, '⛏️ 🏺 🦴']]],
+    ['museumRowTopic', [[7, '📻 ☎️ 💡']]],
+    ['museumOddTopic', [[8, '🥔 🏰 ?']]],
+    ['museumRowTopic', [[9, '🎁 1783']]],
+    ['museumClueTopic', [[18, '1700 🎈 1800']]],
+    ['museumSortTopic', [[10, '⇄ ⇄']]],
+    ['museumRowTopic', [[11, '🏺 🦖 ⛵']]],
+    ['museumWhoTopic', [[12, '1930 · 1960']]],
+    ['museumClueTopic', [[20, '🧳 📷 📻']]],
+    ['museumOddTopic', [[13, '🔍 🔍']]],
+    ['museumClueTopic', [[19, '🏰 < ? < 🚂']]],
+    ['museumSortTopic', [[14, '🏛️ 🎉']]],
+  ],
+  () => ['history'],
+);
+export const TOTAL_STAGES = museumLevels.length;

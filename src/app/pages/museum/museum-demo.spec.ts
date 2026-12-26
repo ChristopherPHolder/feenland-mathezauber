@@ -14,6 +14,12 @@ const LAST: Readonly<Record<FilmKind, MuseumMessageKey>> = {
   first: 'capRight',
   odd: 'capNotYet',
   sort: 'capOrder',
+  parade: 'capOrder',
+  job: 'capLight',
+  dig: 'capRight',
+  rope: 'capRight',
+  between: 'capRight',
+  chest: 'capRight',
 };
 const KINDS = Object.keys(LAST) as FilmKind[];
 const en = museumTranslations.en;

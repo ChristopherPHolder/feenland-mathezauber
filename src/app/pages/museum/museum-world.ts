@@ -17,8 +17,17 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { DARK_GOLD, GOLD } from './museum-art-old';
 import { BONES } from './museum-bones';
+import { fixtureOf } from './museum-fixtures';
 import type { MuseumFrame, Who } from './museum-frame';
-import { type MuseumLayout, museumLayout, type Place } from './museum-layout';
+import {
+  carried,
+  type Carry,
+  giftPlace,
+  type MuseumLayout,
+  museumLayout,
+  type Place,
+  rolls,
+} from './museum-layout';
 import { LOOK } from './museum-look';
 import { looksOf } from './museum-looks';
 import { guardBits, KID_ART, TROLLEY } from './museum-people';
@@ -31,9 +40,9 @@ export interface MuseumState {
   /** The night is over by so much: 0 is midnight, at 1 the sun is up. */
   readonly dawn: number;
   /** Where the finger is that carries something, and the key of what it carries. */
-  readonly drag: { readonly key: string; readonly x: number; readonly y: number } | null;
-  /** The bones that have been found, by number from 1. */
-  readonly bones: readonly number[];
+  readonly drag: Carry | null;
+  /** The bones that have been found, by the ids of their levels. */
+  readonly bones: readonly string[];
 }
 
 const CONFETTI = ['#ffc21a', '#e7609c', '#8b5cd6', '#5fc6e8', '#8fd05a'];
@@ -118,6 +127,8 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
   private readonly scenery = new Group();
   private readonly cast = new Group();
   private readonly plinths = new Group();
+  /** The ground behind glass, or the time rope. */
+  private readonly fixture = new Group();
   private readonly show = new Group();
   private readonly lamp = new HemisphereLight('#cfd8ff', '#6b5a58', 1.7);
   private readonly sky = new MeshBasicMaterial({ color: LOOK.night, toneMapped: false });
@@ -162,7 +173,7 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
     this.visitor.add(made(kit, 'kid 2020', () => KID_ART[2020]));
     this.visitor.visible = false;
     this.show.visible = false;
-    scene.add(this.lamp, this.scenery, this.plinths, this.cast, this.trolley, this.keeper, this.visitor, this.show, this.spray); // prettier-ignore
+    scene.add(this.lamp, this.scenery, this.plinths, this.fixture, this.cast, this.trolley, this.keeper, this.visitor, this.show, this.spray); // prettier-ignore
   }
 
   protected override layout() {
@@ -183,17 +194,17 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
     this.at = at;
     this.arrange(at);
     this.stand(at);
+    this.furnish(at);
 
     const goals = new Map<string, Goal>();
-    const turns = frame.kind !== 'whose' && frame.kind !== 'first';
+    const turns = !['whose', 'first', 'chest'].includes(frame.kind);
     frame.slots.forEach((slot, n) => {
       const place = at.slots[n]!;
       const up = slot.picked ? 0.16 : 0;
-      goals.set(slot.key, { ...place, near: 1, who: slot.who, wrapped: false, dim: slot.struck, up, glad: slot.glad, turns }); // prettier-ignore
+      if (!('free' in slot.who)) goals.set(slot.key, { ...place, near: 1, who: slot.who, wrapped: false, dim: slot.struck, up, glad: slot.glad, turns }); // prettier-ignore
       slot.gifts.forEach((thing, k) => {
-        const size = place.size * 0.42;
-        const by = (k - (slot.gifts.length - 1) / 2) * size * 0.92;
-        goals.set(`${frame.number} ${thing}`, { x: place.x + by, y: place.y + 2, size, near: 1.03, who: { thing }, wrapped: false }); // prettier-ignore
+        const there = giftPlace(at, n, k, slot.gifts.length);
+        goals.set(`${frame.number} ${thing}`, { ...there, near: 1.03, who: { thing }, wrapped: false, glad: slot.glad && at.fields.length > 0 && k === slot.gifts.length - 1 }); // prettier-ignore
       });
     });
     const { guest } = frame;
@@ -201,11 +212,11 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
       goals.set(guest.key, { ...at.guest, near: 2, who: guest.who, wrapped: guest.wrapped });
     const held = drag && goals.get(drag.key);
     if (held)
-      goals.set(drag.key, { ...held, x: drag.x, y: drag.y + held.size * 0.5, near: 2, held: true });
+      goals.set(drag.key, { ...carried(held, drag, 'chest' in held.who), near: 2, held: true });
     this.goals = goals;
     this.guard.worried.visible = state.frame.late && frame.mood === 'play';
     this.guard.glad.visible = !this.guard.worried.visible;
-    this.trolley.visible = ['gap', 'whose', 'first'].includes(frame.kind) && frame.mood !== 'party';
+    this.trolley.visible = rolls(frame.kind) && frame.mood !== 'party';
     this.parade(state);
   }
 
@@ -325,7 +336,9 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
       for (const side of [-1, 1]) {
         const column = made(kit, 'column', () => COLUMN);
         column.position.set(side * half * 0.97, floor, WALL + 0.8);
-        column.scale.setScalar(Math.max(1, (tall / 10) * 0.75));
+        // Wide and high, but never so deep that it stands in front of the plinths.
+        const big = Math.max(1, (tall / 10) * 0.75);
+        column.scale.set(big, big, 1);
         scenery.add(column);
       }
   }
@@ -343,10 +356,10 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
     }
     plinths.children.forEach((group, n) => {
       const place = at.slots[n];
-      group.visible = !!place;
-      if (!place) return;
+      group.visible = !!place && at.broad > 0;
+      if (!place || !at.broad) return;
       const shelf = at.shelved[n]!;
-      const wide = (place.size * (shelf ? 1.06 : 0.98)) / this.px;
+      const wide = (place.size * at.broad * (shelf ? 1.06 : 0.98)) / this.px;
       const high = (shelf ? 7 : at.plinth) / this.px;
       const [body, cap] = group.children as [Mesh, Mesh];
       const deep = 2.6;
@@ -363,6 +376,21 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
     });
   }
 
+  /** What belongs to the hall itself. It stands a little behind the things. */
+  private furnish(at: MuseumLayout) {
+    const { fixture, kit } = this;
+    const one = fixtureOf(at);
+    fixture.visible = !!one;
+    if (!one) return;
+    if (fixture.userData['key'] !== one.key) {
+      fixture.userData['key'] = one.key;
+      fixture.clear();
+      fixture.add(made(kit, one.key, one.bits));
+    }
+    this.put(fixture, one.place, 1, -0.7);
+    fixture.userData['x'] = fixture.position.x;
+  }
+
   /** In the morning the skeleton dances, with every bone that has been found. */
   private parade({ frame, bones }: MuseumState) {
     const { show, kit, at } = this;
@@ -374,7 +402,7 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
       show.clear();
       const body = new Group();
       BONES.forEach((bits, n) => {
-        const mine = bones.includes(n + 1);
+        const mine = bones.includes(`museum-${n + 1}`);
         const bone = made(kit, `bone ${n} ${mine}`, () => mine ? bits : bits.map((bit) => ({ ...bit, color: '#6f7f96' }))); // prettier-ignore
         body.add(bone);
       });
@@ -458,7 +486,9 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
       // One hall goes to the left, and the next one comes.
       this.cast.position.x -= dt * 60;
       this.plinths.position.x -= dt * 60;
+      this.fixture.position.x -= dt * 60;
     } else {
+      this.fixture.position.x = (this.fixture.userData['x'] as number | undefined) ?? 0;
       this.cast.position.x = this.plinths.position.x = 0;
     }
     for (const group of this.plinths.children) {
@@ -476,6 +506,7 @@ export class MuseumWorld extends Stage implements StateWorld<MuseumState> {
     const x = party ? Math.max(guard.size * 0.4, at.width * 0.12) : guard.x;
     const size = party ? Math.min(guard.size, at.width * 0.24) : guard.size;
     this.put(this.keeper, { x, y: guard.y - jump * size, size }, 2);
+    this.keeper.visible = size > 0;
     this.keeper.rotation.z = calm ? 0 : Math.sin(t * (glad ? 7 : 1.4)) * (glad ? 0.07 : 0.025);
     this.visitor.visible = (frame.late || party) && at.width - at.guest.x > size * 0.4;
     if (this.visitor.visible) {
