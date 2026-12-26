@@ -25,6 +25,7 @@
 .part {
   display: grid;
   line-height: 1.1;
+  white-space: nowrap;
 }
 small {
   font-size: 14px;

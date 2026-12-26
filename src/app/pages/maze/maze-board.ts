@@ -1,4 +1,4 @@
-import { type Random, randomInt } from '../../core/random';
+import { pick, type Random, randomInt } from '../../core/random';
 
 /**
  * The floor of the library: square pieces with ways on them, and shelves where there is no way.
@@ -37,6 +37,10 @@ export interface Maze {
   readonly cols: readonly number[];
   /** The pieces that people stand on, by their numbers. */
   readonly at: readonly number[];
+  /** The piece with the sleeping cat: nobody may push where she lies. */
+  readonly cat?: number;
+  /** Two pieces with a hatch: down through one, up through the other. */
+  readonly doors?: readonly [number, number];
 }
 
 /** A quarter turn to the right, so many times. */
@@ -70,6 +74,13 @@ export function lineOf({ size }: Pick<Maze, 'size'>, { lie, line, way }: Gate): 
   return way === 1 ? cells : cells.reverse();
 }
 
+/** The cat sleeps in this line. */
+export const catIn = (maze: Maze, gate: Gate): boolean =>
+  maze.cat !== undefined && lineOf(maze, gate).includes(cellOf(maze, maze.cat));
+/** Where one can push. The cat never moves, so this stays the same for a whole library. */
+export const freeGates = (maze: Maze): readonly Gate[] =>
+  maze.cat === undefined ? gatesOf(maze) : gatesOf(maze).filter((gate) => !catIn(maze, gate));
+
 /** Pushes a line one place on. The loose piece is turned to the right first, so many times. */
 export function push(maze: Maze, gate: Gate, turn = 0): Maze {
   const line = lineOf(maze, gate);
@@ -91,14 +102,20 @@ export const walkTo = (maze: Maze, who: number, cell: number): Maze => ({
 });
 
 /** The cells next to this one that a way leads to. */
-function nextTo({ size, tiles }: Maze, cell: number): readonly number[] {
+function nextTo(maze: Maze, cell: number): readonly number[] {
+  const { size, tiles, doors } = maze;
   const [row, col] = [Math.floor(cell / size), cell % size];
-  const { open } = tiles[cell]!;
+  const { id, open } = tiles[cell]!;
   const found: number[] = [];
   if (open & UP && row > 0 && tiles[cell - size]!.open & DOWN) found.push(cell - size);
   if (open & RIGHT && col < size - 1 && tiles[cell + 1]!.open & LEFT) found.push(cell + 1);
   if (open & DOWN && row < size - 1 && tiles[cell + size]!.open & UP) found.push(cell + size);
   if (open & LEFT && col > 0 && tiles[cell - 1]!.open & RIGHT) found.push(cell - 1);
+  if (doors?.includes(id)) {
+    // The other hatch may lie on the loose piece: then the passage leads nowhere for now.
+    const other = cellOf(maze, doors[id === doors[0] ? 1 : 0]);
+    if (other >= 0) found.push(other);
+  }
   return found;
 }
 /** Every cell that can be reached from here on foot, this one first. */
@@ -158,7 +175,7 @@ export function lookAhead(
       if (!found.has(id)) found.set(id, { pushes: steps.length, steps });
     }
   };
-  const gates = gatesOf(maze);
+  const gates = freeGates(maze);
   const seen = new Set<string>();
   const key = (now: Maze, cells: readonly number[]) =>
     `${now.tiles.map(({ id, open }) => `${id}.${open}`).join()}|${now.spare?.open}|${stays ? cells[0] : Math.min(...cells)}`;
@@ -213,31 +230,53 @@ export interface Plan {
   readonly cols: readonly number[];
   readonly spare: boolean;
   readonly mix?: Mix;
+  /** A cat sleeps where two lines cross, on a shelf at the back of its piece. */
+  readonly cat?: boolean;
+  /** A secret passage between two pieces that are not close together. */
+  readonly doors?: boolean;
 }
 export function openMaze(
-  { size, rows, cols, spare, mix = COMMON }: Plan,
+  { size, rows, cols, spare, mix = COMMON, cat, doors }: Plan,
   random: Random = Math.random,
 ): Maze {
   const piece = (id: number): Tile => {
-    const pick = random() * 10;
+    const kind = random() * 10;
     const open =
-      pick < mix.corners
+      kind < mix.corners
         ? CORNER
-        : pick < mix.corners + mix.forks
+        : kind < mix.corners + mix.forks
           ? FORK
-          : pick > 9.7
+          : kind > 9.7
             ? CROSS
             : STRAIGHT;
     return { id, open: turned(open, randomInt(random, 0, 3)) };
   };
-  return {
+  const tiles = Array.from({ length: size * size }, (_, id) => piece(id));
+  const maze: Maze = {
     size,
     rows,
     cols,
-    tiles: Array.from({ length: size * size }, (_, id) => piece(id)),
+    tiles,
     spare: spare ? piece(size * size) : null,
     at: [],
   };
+  if (cat) {
+    const cell = pick(random, rows) * size + pick(random, cols);
+    while (tiles[cell]!.open & UP) {
+      const { id, open } = tiles[cell]!;
+      tiles[cell] = { id, open: open === 15 ? 15 - UP : turned(open, 1) };
+    }
+    return { ...maze, cat: tiles[cell]!.id };
+  }
+  if (doors) {
+    const one = randomInt(random, 0, tiles.length - 1);
+    const far = tiles.filter((_, cell) => apart(size, one, cell) > size / 2);
+    return { ...maze, doors: [one, pick(random, far).id] };
+  }
+  return maze;
 }
+/** So many pieces lie between two cells, counted along the lines. */
+export const apart = (size: number, a: number, b: number): number =>
+  Math.abs(Math.floor(a / size) - Math.floor(b / size)) + Math.abs((a % size) - (b % size));
 export const sidesOf = (open: number): readonly number[] =>
   WAYS.flatMap((way, n) => (open & way ? [n] : []));

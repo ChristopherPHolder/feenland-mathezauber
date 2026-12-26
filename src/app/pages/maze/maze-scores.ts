@@ -1,6 +1,7 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './maze-levels';
+import { isLevelOf } from '../../core/level-cards';
+import { mazeLevels } from './maze-levels';
 
 const KEY = 'feenland.maze.v1';
 
@@ -9,7 +10,6 @@ export interface MazeRecord {
   /** Most points per level. A level that is in here has given its book. */
   readonly best: Readonly<Record<string, number>>;
 }
-const LEVEL_IDS = Array.from({ length: TOTAL_STAGES }, (_, n) => `maze-${n + 1}`);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -20,7 +20,7 @@ export function parseMaze(value: unknown): MazeRecord {
     best: Object.fromEntries(
       Object.entries(isRecord(best) ? best : {}).filter(
         (entry): entry is [string, number] =>
-          LEVEL_IDS.includes(entry[0]) &&
+          isLevelOf(mazeLevels, entry[0]) &&
           Number.isInteger(entry[1]) &&
           (entry[1] as number) >= 0 &&
           (entry[1] as number) < 1e6,
@@ -34,12 +34,11 @@ export function parseMaze(value: unknown): MazeRecord {
 export class MazeScores {
   private readonly state = saved(KEY, parseMaze);
   readonly best = computed(() => this.state().best);
-  /** The books brought home, by the number of their level. */
-  readonly found = computed(() => LEVEL_IDS.flatMap((id, n) => (id in this.best() ? [n + 1] : [])));
+  /** The books brought home, by the id of their level. */
+  readonly found = computed(() => mazeLevels.flatMap(({ id }) => (id in this.best() ? [id] : [])));
   readonly saveFailed = this.state.saveFailed;
 
-  finish(position: number, score: number): { best: boolean; first: boolean } {
-    const levelId = LEVEL_IDS[position - 1]!;
+  finish(levelId: string, score: number): { best: boolean; first: boolean } {
     const { best } = this.state();
     const first = !(levelId in best);
     const better = first || best[levelId]! < score;

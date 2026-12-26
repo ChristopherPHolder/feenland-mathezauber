@@ -1,9 +1,19 @@
 import { Component, computed, input } from '@angular/core';
 import { Bits } from '../../shared/bits/bits-art';
-import { LOOK, type Patch, PIECE, shelvesOf, SPINES, waysOf } from './maze-look';
+import {
+  HATCH,
+  HATCH_WIDE,
+  LOOK,
+  type Patch,
+  PIECE,
+  shelvesOf,
+  SPINES,
+  STEPS,
+  waysOf,
+} from './maze-look';
 import { bookBits } from './maze-pictures';
 
-/** One of the fourteen books, by the number of its level. */
+/** One of the twenty books, by the number of its level. */
 @Component({
   selector: 'app-maze-book',
   imports: [Bits],
@@ -43,6 +53,17 @@ const rect = ({ x, z, w, d }: Patch, grow = 0): string =>
       @for (shelf of shelves(); track $index) {
         <path [attr.d]="shelf.d" [attr.fill]="shelf.color" />
       }
+      @if (hatch()) {
+        <circle [attr.r]="wide" [attr.fill]="holes.hole" />
+        <path
+          [attr.d]="steps"
+          fill="none"
+          [attr.stroke]="holes.step"
+          stroke-width="0.034"
+          stroke-linecap="round"
+        />
+        <circle [attr.r]="wide" fill="none" [attr.stroke]="holes.rim" stroke-width="0.055" />
+      }
     </g>
   </svg>`,
   styles: `
@@ -65,6 +86,11 @@ export class MazePiece {
   readonly open = input.required<number>();
   /** Quarter turns to the right; it may go on and on. */
   readonly turn = input(0);
+  /** One end of the secret passage. */
+  readonly hatch = input(false);
+  protected readonly holes = HATCH;
+  protected readonly wide = HATCH_WIDE;
+  protected readonly steps = STEPS;
   protected readonly look = LOOK;
   protected readonly half = PIECE / 2;
   protected readonly ways = computed(() =>

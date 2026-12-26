@@ -14,6 +14,7 @@ import { seeded } from '../../core/random';
 import { made } from '../../shared/bits/bits-solid';
 import { aimFarCamera } from '../../shared/three/far-camera';
 import { approach, clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { Snores } from '../../shared/three/snores';
 import { LightPool } from '../../shared/three/light-pool';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import type { Spread } from '../../shared/three/spread';
@@ -21,7 +22,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { followGone, goneOf } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
-import { lineOf } from './maze-board';
+import { apart, lineOf } from './maze-board';
 import { type MazeFrame, PACE, SLIDE, walkSeconds } from './maze-frame';
 import {
   DISTANCE,
@@ -33,11 +34,12 @@ import {
   type Spot,
   spotOf,
 } from './maze-layout';
-import { LOOK, OWN, SPINES } from './maze-look';
-import { bookBits, hareBits, moleBits } from './maze-pictures';
+import { HIGH, LOOK, OWN, SPINES } from './maze-look';
+import { bookBits, catBits, hareBits, moleBits } from './maze-pictures';
 import {
   buildBookcase,
   buildFurniture,
+  buildHatch,
   buildPiece,
   buildPlanks,
   buildRim,
@@ -58,6 +60,7 @@ const COS = Math.cos(PITCH);
 /** Figures are drawn four units high; here a mole fits on a way. */
 const FOLK = 0.225;
 const BOOK = 0.15;
+const CAT = 0.2;
 /** They look up a little, so everybody can see their faces. */
 const LEAN = -0.62;
 const LOOKS = [0, 0, 1, 0, 2, 0, 3];
@@ -135,6 +138,8 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
   private readonly sleepers = new Sleepers(this.kit);
   private readonly pool = new LightPool({ dark: '#0d1030', warm: '#ffb84a', soft: 0.3 });
   private nextBits = 0;
+  private cat: Mesh | null = null;
+  private readonly purrs = new Snores(1, { color: '#ffffff', pitch: PITCH });
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { background: LOOK.hall, toneMapping: 'neutral', shadows: true, shadowSoftness: 3 }); // prettier-ignore
@@ -148,7 +153,16 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     this.line.rotation.x = -Math.PI / 2;
     this.line.position.y = 0.04;
     this.line.renderOrder = 3;
-    scene.add(this.lamp, this.hall, this.floor, this.line, this.fx, this.sleepers, this.pool);
+    scene.add(
+      this.lamp,
+      this.hall,
+      this.floor,
+      this.line,
+      this.fx,
+      this.sleepers,
+      this.pool,
+      this.purrs,
+    );
   }
 
   override spread(around: Spread) {
@@ -273,6 +287,8 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     this.people = [];
     for (const { group } of this.books) group.removeFromParent();
     this.books = [];
+    this.cat = null;
+    this.purrs.at(0, 0, 0, 0, 0);
   }
   private walls(id: number, open: number): Mesh {
     const { kit } = this;
@@ -321,6 +337,16 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
       const ways = this.ways(open, 0, this.plain);
       ways.position.y = 0.007;
       group.add(walls, seam, ways);
+      if (frame.doors?.includes(id)) group.add(this.kit.bake('hatch', () => buildHatch(this.kit)));
+      if (id === frame.cat) {
+        // She lies on the shelf at the back of her piece, and that never moves.
+        this.cat = made(this.kit, 'cat', catBits, true);
+        this.cat.scale.setScalar(CAT);
+        this.cat.position.set(0, HIGH + 0.03, -0.3);
+        this.cat.rotation.x = LEAN * 0.75;
+        group.add(this.cat);
+        this.purrs.at(0, spot.x + 0.02, HIGH + 0.36, spot.z - 0.42, 0.24);
+      }
       this.floor.add(group);
       const comes = !settled && gate;
       this.pieces.set(id, { group, walls, ways, open, from: comes ? outside(this.at, gate, 'in') : spot, to: spot, at: comes ? now : NEVER, path: 'slide', glow: 0 }); // prettier-ignore
@@ -371,7 +397,7 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
       group.removeFromParent();
       return false;
     });
-    books.forEach(({ kind, who }, n) => {
+    books.forEach(({ kind, who, shared }, n) => {
       const key = wanted[n]!;
       if (this.books.some((book) => book.key === key)) return;
       const group = new Group();
@@ -381,6 +407,11 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
       const ring = new Mesh(kit.shape('halo', () => new RingGeometry(0.15, 0.2, 36).rotateX(-Math.PI / 2)), kit.mat(OWN[who], { emissive: OWN[who], emissiveIntensity: 0.6 })); // prettier-ignore
       ring.position.y = 0.02;
       group.add(mesh, ring);
+      if (shared) {
+        const outer = new Mesh(kit.shape('outer', () => new RingGeometry(0.2, 0.25, 36).rotateX(-Math.PI / 2)), kit.mat(OWN[1], { emissive: OWN[1], emissiveIntensity: 0.6 })); // prettier-ignore
+        outer.position.y = 0.02;
+        group.add(outer);
+      }
       this.floor.add(group);
       this.books.push({ group, mesh, key, since: this.elapsed });
     });
@@ -393,6 +424,8 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     if (!state) return;
     const { frame } = state;
     this.movePieces(frame, dt, t);
+    this.cat?.scale.set(CAT, CAT * (1 + (calm ? 0 : Math.sin(t * 1.7) * 0.045)), CAT);
+    this.purrs.update(t, calm);
     this.people.forEach((one, who) => this.movePerson(one, who, frame, dt, t));
     this.moveBooks(frame, t);
 
@@ -463,14 +496,22 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     let up = piece?.group.position.y ?? 0;
     const walked = t - one.walkAt;
     let going = false;
+    /** How much of them is to be seen: nothing while they are in the secret passage. */
+    let seen = 1;
     if (walked < walkSeconds(one.cells.length)) {
       const n = Math.min(one.cells.length - 2, Math.floor(walked / PACE));
       const s = walked / PACE - n;
       const [a, b] = [spotOf(at, one.cells[n]!), spotOf(at, one.cells[n + 1]!)];
+      const far = apart(at.size, one.cells[n]!, one.cells[n + 1]!);
       x = a.x + (b.x - a.x) * s;
       z = a.z + (b.z - a.z) * s;
       if (b.x !== a.x) one.facing = Math.sign(b.x - a.x);
-      up = Math.abs(Math.sin(s * Math.PI)) * 0.13;
+      if (far > 1) seen = 0;
+      else if (!far) {
+        const down = n + 2 < one.cells.length && apart(at.size, one.cells[n + 1]!, one.cells[n + 2]!) > 1; // prettier-ignore
+        seen = down ? 1 - s : s;
+      }
+      up = far === 1 ? Math.abs(Math.sin(s * Math.PI)) * 0.13 : (seen - 1) * 0.4;
       going = true;
     } else if (one.from) {
       const s = clamp01((t - one.hopAt) / SLIDE);
@@ -487,7 +528,7 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     const no = who === 0 && t - this.noAt < 0.5 ? Math.sin((t - this.noAt) * 26) * 0.07 : 0;
     const hop = glad && !calm ? Math.abs(Math.sin(t * 6.5)) * 0.2 : 0;
     one.group.position.set(x + (shared ? (who ? 0.17 : -0.17) : 0) + no, up + hop, z);
-    one.group.scale.setScalar(Math.max(0.001, born));
+    one.group.scale.setScalar(Math.max(0.001, born * seen));
     const breathe = calm ? 0 : Math.sin(t * 2.2 + who) * 0.015;
     one.figure.scale.set(FOLK * (1 - breathe), FOLK * (1 + breathe), FOLK);
     one.figure.rotation.y = calm ? 0 : approach(one.figure.rotation.y, going ? one.facing * 0.5 : 0, 10, dt); // prettier-ignore
@@ -496,7 +537,7 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
 
   private moveBooks(frame: MazeFrame, t: number) {
     const { calm } = this;
-    frame.books.forEach(({ tile, who }, n) => {
+    frame.books.forEach(({ tile, who, shared }, n) => {
       const book = this.books.find(({ key }) => key === `${tile} ${frame.books[n]!.kind} ${who}`);
       if (!book) return;
       const piece = this.pieces.get(tile);
@@ -505,7 +546,7 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
       if (!piece) return;
       const { x, z } = this.placeOf(piece);
       const born = calm ? 1 : easeOutBack(clamp01((t - Math.max(book.since, this.bornAt + 0.45)) / 0.4)); // prettier-ignore
-      const mine = frame.mood === 'found' && frame.walk.who === who && frame.at[who] === tile;
+      const mine = frame.mood === 'found' && (shared || frame.walk.who === who) && frame.at[frame.walk.who] === tile; // prettier-ignore
       // Found: it is held up high, for everybody to see.
       const high = mine ? 0.86 : 0.1 + (calm ? 0 : Math.sin(t * 2.4 + n) * 0.035);
       group.position.set(x, piece.group.position.y, z - (mine ? 0.1 : 0));
@@ -581,6 +622,8 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     super.dispose();
     this.fx.dispose();
     this.sleepers.release();
+    this.purrs.geometry.dispose();
+    this.purrs.material.dispose();
     this.pool.geometry.dispose();
     this.pool.material.dispose();
     for (const material of [this.plain, this.near, this.far, this.bar, ...this.glows])

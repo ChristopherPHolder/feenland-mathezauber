@@ -18,10 +18,14 @@ export const LOOK = {
   cream: '#fff6e2',
   ink: '#2a2140',
 } as const;
+/** A hatch in the floor: its rim, the dark below, and the steps that lead down. */
+export const HATCH = { rim: '#8f5fd6', hole: '#241433', step: '#b48ff0' } as const;
+export const HATCH_WIDE = 0.18;
+export const STEPS = 'M-.09 -.075h.18M-.1 -.02h.2M-.08 .035h.16M-.045 .085h.09';
 /** Spines on a shelf: quiet colours, so the way stands out. */
 export const SPINES = ['#8e3b46', '#2f6f73', '#46518c', '#7a7a3a', '#b8813a', '#6b4a86'] as const;
 /** The rings under the books, and the scarves of those who look for them. */
-export const OWN = ['#ffc42e', '#4cc2ff'] as const;
+export const OWN = ['#ffc42e', '#2f86ea'] as const;
 
 /** How wide a way is, and how high the shelves are, in pieces of floor. */
 export const WAY = 0.42;

@@ -2,12 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
-import { cellOf, push, reach, standsAt } from './maze-board';
+import { catIn, cellOf, push, reach, standsAt } from './maze-board';
 import { type DemoKind, demoFrame, demoMaze, demoOf, demoSteps, MazeDemo } from './maze-demo';
 import { mazeTranslations } from './maze-messages';
 import { mazeStages } from './maze-stages';
 
-const KINDS: readonly DemoKind[] = ['round', 'loose', 'match'];
+const KINDS: readonly DemoKind[] = ['round', 'loose', 'match', 'two', 'cat', 'hatch', 'both', 'three', 'same']; // prettier-ignore
 const en = mazeTranslations.en;
 
 describe('the film of The Wandering Library', () => {
@@ -22,6 +22,7 @@ describe('the film of The Wandering Library', () => {
     steps.forEach((step, n) => {
       if (step.push && step.push.n > pushes) {
         pushes++;
+        expect(catIn(maze, step.push.gate)).toBe(false);
         maze = push(maze, step.push.gate, steps[n - 1]!.turn ?? 0);
       }
       expect(step.maze.tiles, `${kind} ${n}`).toEqual(maze.tiles);
@@ -40,10 +41,7 @@ describe('the film of The Wandering Library', () => {
 
   it('shows on every level how that level is played', () => {
     const kinds = mazeStages.map(demoOf);
-    expect(kinds[0]).toBe('round');
-    mazeStages.forEach(({ kind, plan }, n) =>
-      expect(kinds[n]).toBe(kind === 'match' ? 'match' : plan.spare ? 'loose' : 'round'),
-    );
+    expect(kinds).toEqual(['round', 'round', 'round', 'two', 'round', 'round', 'cat', 'loose', 'loose', 'hatch', 'loose', 'loose', 'loose', 'three', 'match', 'match', 'both', 'match', 'same', 'match']); // prettier-ignore
     expect(new Set(kinds)).toEqual(new Set(KINDS));
   });
 

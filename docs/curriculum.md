@@ -73,7 +73,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Sunbeam Palace    | 4–6 halls with 1–6 mirrors                                                                           | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
-| The Wandering Library | 4–5 books with 1–2 pushes each, or a match of 18–23 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
+| The Wandering Library | 4–9 books with 1–2 pushes each, or a match of 18–25 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
 | The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–11 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
 | Agent Chameleon       | 5 messages of 3–7 letters, or 4 where the key has to be found out                                    | 5 × 15–40 s or 4 × 30–70 s ≈ 1.5–4 min (rules checked by `agent-game.spec.ts`, seconds are an estimate)                       |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
@@ -1032,31 +1032,38 @@ A game about floating, displacement and balance (issue #891). Balancing animals 
 
 With the optional clock foam grows along the back of the bath, up to the shelves, and a wind-up shark circles in it, closer and closer. When the time is up it comes out with a hat of foam. It only watches, and only the bonus is gone. The glass, its lines and everything that can be tapped stay in front of the foam.
 
-### The Wandering Library: 14 levels (`pages/maze/maze-stages.ts`)
+### The Wandering Library: 20 levels (`pages/maze/maze-stages.ts`)
 
-| Level | Topic                   | What is new                                                             |
-| ----- | ----------------------- | ----------------------------------------------------------------------- |
-| 1     | Push the shelves        | A floor of 3 × 3, and only the row in the middle moves                  |
-| 2     | Push the shelves        | The column in the middle moves as well                                  |
-| 3     | Push the shelves        | 4 × 4, two rows and two columns side by side; the last book takes two   |
-| 4     | Push the shelves        | Two pushes that depend on each other                                    |
-| 5     | Push the shelves        | 5 × 5; first walk onto a line, then ride along with it                  |
-| 6     | The loose piece         | A piece goes in at one end, another one falls out at the other          |
-| 7     | The loose piece         | 5 × 5, and the piece has to be turned first                             |
-| 8     | The loose piece         | Two pushes: what falls out is the next piece                            |
-| 9     | One library, many books | Five books in the same library, each from where the mole stands         |
-| 10    | One library, many books | … and every other one takes two pushes                                  |
-| 11    | Against the hare        | Turn by turn: push once, then walk; three books, and an easy-going hare |
-| 12    | Against the hare        | A hare that gets nearer to its book when it cannot fetch it             |
-| 13    | Against the hare        | Four books and a watchful hare                                          |
-| 14    | Against the hare        | The whole library, 7 × 7                                                |
+| Level | Id        | Topic                   | What is new                                                                                                |
+| ----- | --------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1     | `maze-1`  | Push the shelves        | A floor of 3 × 3, and only the row in the middle moves                                                     |
+| 2     | `maze-2`  | Push the shelves        | The column in the middle moves as well                                                                     |
+| 3     | `maze-3`  | Push the shelves        | 4 × 4, two rows and two columns side by side; the last book takes two                                      |
+| 4     | `maze-15` | Push the shelves        | Two books at once, and one push that opens the way to both                                                 |
+| 5     | `maze-4`  | Push the shelves        | Two pushes that depend on each other                                                                       |
+| 6     | `maze-5`  | Push the shelves        | 5 × 5; first walk onto a line, then ride along with it                                                     |
+| 7     | `maze-16` | Push the shelves        | A cat sleeps on a shelf: her row and her column are shut, and twice she lies in the way of the quick push  |
+| 8     | `maze-6`  | The loose piece         | A piece goes in at one end, another one falls out at the other                                             |
+| 9     | `maze-7`  | The loose piece         | 5 × 5, and the piece has to be turned first                                                                |
+| 10    | `maze-17` | The loose piece         | A secret passage: down one hatch, up the other. No book of this level can be fetched so quickly without it |
+| 11    | `maze-8`  | The loose piece         | Two pushes: what falls out is the next piece                                                               |
+| 12    | `maze-9`  | One library, many books | Five books in the same library, each from where the mole stands                                            |
+| 13    | `maze-10` | One library, many books | … and every other one takes two pushes                                                                     |
+| 14    | `maze-19` | One library, many books | Three books wait at once, and the child chooses the order: two pushes will do, one never does              |
+| 15    | `maze-11` | The mole and the hare   | Turn by turn: push once, then walk; three books, and an easy-going hare                                    |
+| 16    | `maze-12` | The mole and the hare   | A hare that gets nearer to its book when it cannot fetch it                                                |
+| 17    | `maze-18` | The mole and the hare   | This time the hare helps: one push that opens a way for each of them                                       |
+| 18    | `maze-13` | The mole and the hare   | Four books and a watchful hare                                                                             |
+| 19    | `maze-20` | The mole and the hare   | Only one book at a time, and both of them want it                                                          |
+| 20    | `maze-14` | The mole and the hare   | The whole library, 7 × 7                                                                                   |
 
 A game about thinking ahead (issue #901). Labyrinths with ways that are pushed about are known from the board game [Das verrückte Labyrinth](https://www.lidl.de/p/ravensburger-das-verrueckte-labyrinth/p100383229) by Max J. Kobbert. The library, everybody in it, the levels, the boards and the rules round them are our own.
 
 - **First look, then push.** Every task asks the same question: where will everything be afterwards? Whoever sees it in the head needs one push. The goal leaves room for a try or two (`goalFor`), so guessing costs nothing but the third star.
 - **Books that need thinking.** `placeBook` puts a book where it takes exactly so many pushes, and with one push never where more than half of all pushes would do. `lookAhead` proves both.
-- **The mole runs by itself.** As soon as a way leads to the book, it goes. Walking by tap is only needed for riding along (level 5) and in a match.
-- **A fair hare.** It sees a winning push only with the chance the level gives it, and never what the child cannot see. `maze-game.spec.ts` plays hundreds of matches: a child that finds seven of ten such pushes wins 83, 75, 63 and 45 out of 100 on levels 11 to 14.
+- **The mole runs by itself.** As soon as a way leads to the book, it goes. Walking by tap is only needed for riding along (level 6) and in a match.
+- **A fair hare.** It sees a winning push only with the chance the level gives it, and never what the child cannot see. `maze-game.spec.ts` plays hundreds of matches: a child that finds seven of ten such pushes wins about 83, 67, 64, 62 and 48 out of 100 on levels 15, 16, 18, 19 and 20.
+- **Several books at once.** `placeBooks` lays them so that few pushes open every way (at most every fifth) and at least one opens only one of them. Whoever finds such a half push goes on from there. `solveBooks` proves the fewest pushes.
 - **No help shows the answer.** The first lamp lights all the ways of the mole and of its book. The second shows a line without saying from which end or how to turn the piece, and then the book no longer counts for the stars, unless the child starts it again.
 
 With the optional candle the library falls asleep: the books beside the floor droop, close and pull up little blankets, one after the other from the edge to the middle, and the light goes with them. When time is up everybody sleeps, and only the bonus is gone.

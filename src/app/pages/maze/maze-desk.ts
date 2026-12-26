@@ -9,6 +9,8 @@ export interface Loose {
   readonly turn: number;
   readonly ways: string;
   readonly book: number | null;
+  /** One end of the secret passage. */
+  readonly hatch: boolean;
 }
 
 /** The desk: the loose piece, how many pushes so far, and the lamp. */
@@ -22,11 +24,13 @@ export interface Loose {
         class="loose"
         [class.calls]="guide() === 'loose'"
         [disabled]="disabled() || walks()"
-        [attr.aria-label]="t('looseLabel', { ways: piece.ways })"
+        [attr.aria-label]="
+          t('looseLabel', { ways: piece.ways }) + (piece.hatch ? ' ' + t('hatchHere') : '')
+        "
         (click)="turned.emit()"
       >
         <span class="tray">
-          <app-maze-piece [open]="piece.open" [turn]="piece.turn" />
+          <app-maze-piece [open]="piece.open" [turn]="piece.turn" [hatch]="piece.hatch" />
           @if (piece.book; as book) {
             <app-maze-book class="on-it" [kind]="book" />
           }
