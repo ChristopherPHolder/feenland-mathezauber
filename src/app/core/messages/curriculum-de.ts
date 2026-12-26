@@ -478,6 +478,10 @@ export const curriculumDe: CurriculumMessages = {
   glass17Help: 'Zähle die Ecken, Kanten und Flächen von Würfel, Quader und Pyramide.',
   glass18: 'Wer bin ich?',
   glass18Help: 'Finde den versteckten Körper mit den Hinweisen.',
+  glass19: 'Das Fenster reparieren',
+  glass19Help: 'Ein paar Scheiben passen nicht zu ihrem Zwilling. Finde und richte sie.',
+  glass20: 'Den Kasten füllen',
+  glass20Help: 'Wie viele Würfel fehlen, bis der Kasten voll ist?',
   // Die Riesenwaage
   scalesChapter: 'Die Riesenwaage',
   scalesChapterHelp:

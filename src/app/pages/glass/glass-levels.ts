@@ -17,7 +17,7 @@ export interface GlassStage {
 }
 
 // ---- The levels, easiest first ------------------------------------------------------------------
-// Ids never change: glass-13 came later and sits at 11, and the solids (14 to 18) come before the
+// Ids never change: glass-13, -19 and -20 came later and sit among the older levels, and the solids (14 to 18) come before the
 // mixed master level, which stays last. What a level asks is in glass-tasks.ts, which loads with
 // the game: this file is part of the start download.
 
@@ -51,6 +51,14 @@ export const glassStages: readonly GlassStage[] = [
     topic: 'mirror',
     group: 'glassMirrorTopic',
     example: '◩ ⟋ ◪',
+    length: 6,
+    masteryStars: 2,
+  },
+  {
+    stage: 19,
+    topic: 'mirror',
+    group: 'glassMirrorTopic',
+    example: '◧ ≠ ◨',
     length: 6,
     masteryStars: 2,
   },
@@ -117,6 +125,14 @@ export const glassStages: readonly GlassStage[] = [
     topic: 'towers',
     group: 'glassTowerTopic',
     example: '⬚ ⊡ ▥',
+    length: 6,
+    masteryStars: 2,
+  },
+  {
+    stage: 20,
+    topic: 'towers',
+    group: 'glassTowerTopic',
+    example: '5 + ? = 8',
     length: 6,
     masteryStars: 2,
   },

@@ -34,8 +34,14 @@ interface Face {
       <path class="square" [class.own]="square.own" [attr.d]="square.d" />
     }
     <path class="front" [attr.d]="front()" />
+    @if (cage(); as cage) {
+      <path class="cage" [attr.d]="cage.back" />
+    }
     @for (face of faces(); track $index) {
       <path [class]="face.kind" [class.glow]="glow()" [class.own]="face.own" [attr.d]="face.d" />
+    }
+    @if (cage(); as cage) {
+      <path class="cage" [attr.d]="cage.front" />
     }
   </svg>`,
   styles: `
@@ -75,6 +81,13 @@ interface Face {
       stroke-width: 0.035;
       stroke-linejoin: round;
     }
+    .cage {
+      fill: none;
+      stroke: #ffc53d;
+      stroke-width: 0.075;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .top {
       fill: #d8f0ff;
     }
@@ -105,6 +118,8 @@ export class TowerSketch {
   readonly glow = input(false);
   /** Squares to show in gold, by their place in the tower before it turned. */
   readonly own = input<readonly number[]>([]);
+  /** A glass box stands round this tower; cubes added to it are gold. */
+  readonly boxed = input<Tower | null>(null);
 
   private readonly shown = computed(() => {
     return this.turned(this.tower());
@@ -114,6 +129,27 @@ export class TowerSketch {
     const { w, d, heights } = this.tower();
     const own = new Set(this.own());
     return this.turned({ w, d, heights: heights.map((_, index) => (own.has(index) ? 1 : 0)) });
+  });
+
+  private readonly before = computed(() => {
+    const boxed = this.boxed();
+    return boxed && this.turned(boxed);
+  });
+  /** The box's edges behind the cubes and in front of them. */
+  protected readonly cage = computed(() => {
+    const boxed = this.boxed();
+    if (!boxed) return null;
+    const { w, d } = this.shown();
+    const top = Math.max(...boxed.heights);
+    const line = (...points: [number, number, number][]) =>
+      this.path(points.map(([x, y, z]) => this.point(x, y, z))).slice(0, -1);
+    return {
+      back: line([0, 0, d], [0, 0, 0], [w, 0, 0]) + line([0, 0, 0], [0, top, 0]),
+      front:
+        line([0, 0, d], [w, 0, d], [w, 0, 0], [w, top, 0], [0, top, 0], [0, top, d], [0, 0, d]) +
+        line([0, top, d], [w, top, d], [w, top, 0]) +
+        line([w, top, d], [w, 0, d]),
+    };
   });
 
   private turned(tower: Tower) {
@@ -133,7 +169,7 @@ export class TowerSketch {
 
   protected readonly box = computed(() => {
     const { w, d, heights } = this.shown();
-    const top = Math.max(1, ...heights);
+    const top = Math.max(1, ...heights, ...(this.boxed()?.heights ?? []));
     const corners = [
       this.point(0, top, 0),
       this.point(w, 0, 0),
@@ -218,6 +254,7 @@ export class TowerSketch {
   protected readonly faces = computed(() => {
     const { w, d, heights } = this.shown();
     const gold = this.gold();
+    const before = this.before();
     const at = (x: number, z: number) => heights[z * w + x] ?? 0;
     const cubes: [number, number, number][] = [];
     for (let z = 0; z < d; z++)
@@ -226,7 +263,7 @@ export class TowerSketch {
     cubes.sort((a, b) => a[0] + a[2] - (b[0] + b[2]) || a[1] - b[1]);
     const faces: Face[] = [];
     for (const [x, y, z] of cubes) {
-      const own = gold.heights[z * w + x] > 0;
+      const own = gold.heights[z * w + x] > 0 || y >= (before?.heights[z * w + x] ?? Infinity);
       const p = (dx: number, dy: number, dz: number) => this.point(x + dx, y + dy, z + dz);
       faces.push({
         kind: 'left',

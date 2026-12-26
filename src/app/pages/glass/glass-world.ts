@@ -57,6 +57,8 @@ const KILN_SIZE = 0.62;
 /** The light of a warm room, and of one whose fire has gone out. */
 const WARM = new Color('#fff4e0');
 const COLD = new Color('#8fb4ff');
+/** How thick the bars of the box round a tower are. */
+const CAGE = 0.05;
 const CUBE = 0.96;
 const ROOM_FOV = 30;
 /** The solids' own corner of the workshop, far above the room, so neither gets in the way. */
@@ -117,6 +119,9 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly leaving = new Group();
   /** Faint squares on the plate, one per square of the plan. */
   private readonly footprints = new Group();
+  /** The golden edges of the glass box a tower wants to fill. */
+  private readonly cage = new Group();
+  private cageKey = '';
   private footprintKey = '';
   private readonly footprint = new MeshBasicMaterial({ color: '#f3ecdc' });
   private readonly footprintGeometry = new PlaneGeometry(0.84, 0.84);
@@ -267,7 +272,9 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.cubes.position.y = 0.14;
     this.leaving.position.y = 0.14;
     this.footprints.position.y = 0.142;
+    this.cage.position.y = 0.14;
     this.turntable.add(this.plate, this.footprints, this.frontGem, this.cubes, this.leaving);
+    this.turntable.add(this.cage);
     const glowTexture = new CanvasTexture(prismCanvas());
     glowTexture.colorSpace = SRGBColorSpace;
     this.tableGlowMaterial = new MeshBasicMaterial({
@@ -307,7 +314,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     if (frame.mode === 'window') this.sizeWindow(frame);
     if (frame.tower) {
       this.buildTower(frame.tower, frame.task);
-      this.showOwn(frame.tower, frame.own);
+      this.showOwn(frame.tower, frame.own, frame.boxed);
+      this.buildCage(frame.boxed);
     }
     if (previous?.task !== frame.task) {
       this.sunlight = 0;
@@ -502,19 +510,47 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   }
 
   /** Turns the child's own squares gold, cubes and footprint alike, and back again. */
-  private showOwn(tower: Tower, own: readonly number[]) {
-    const key = `${this.cubeTask}:${this.cubeKey}:${own.join()}`;
+  private showOwn(tower: Tower, own: readonly number[], boxed: Tower | null) {
+    const key = `${this.cubeTask}:${this.cubeKey}:${own.join()}:${boxed?.heights.join() ?? ''}`;
     if (key === this.ownKey) return;
     this.ownKey = key;
     for (const cube of this.cubes.children as Mesh[]) {
-      const [x, , z] = cube.name.split(',').map(Number);
-      cube.material = own.includes(z * tower.w + x) ? this.goldCrystal : this.crystal;
+      const [x, y, z] = cube.name.split(',').map(Number);
+      const square = z * tower.w + x;
+      const added = y >= (boxed?.heights[square] ?? Infinity);
+      cube.material = own.includes(square) || added ? this.goldCrystal : this.crystal;
     }
     this.footprints.children.forEach((square, index) => {
       const gold = own.includes(index);
       (square as Mesh).material = gold ? this.goldFootprint : this.footprint;
       square.scale.setScalar(gold ? 1.17 : 1);
     });
+  }
+
+  /** Twelve golden bars round the space the tower wants to fill, as tall as its tallest stack. */
+  private buildCage(boxed: Tower | null) {
+    const top = boxed ? Math.max(...boxed.heights) : 0;
+    const key = boxed ? `${boxed.w}x${boxed.d}x${top}` : '';
+    if (key === this.cageKey) return;
+    this.cageKey = key;
+    for (const bar of [...this.cage.children] as Mesh[]) {
+      this.cage.remove(bar);
+      bar.geometry.dispose();
+    }
+    if (!boxed) return;
+    const [w, d] = [boxed.w + 0.06, boxed.d + 0.06];
+    const add = (size: [number, number, number], at: [number, number, number]) => {
+      const bar = new Mesh(new BoxGeometry(...size), this.goldFootprint);
+      bar.position.set(...at);
+      this.cage.add(bar);
+    };
+    for (const y of [0.02, top + 0.02])
+      for (const side of [-0.5, 0.5]) {
+        add([w, CAGE, CAGE], [0, y, side * d]);
+        add([CAGE, CAGE, d], [side * w, y, 0]);
+      }
+    for (const x of [-0.5, 0.5])
+      for (const z of [-0.5, 0.5]) add([CAGE, top, CAGE], [x * w, top / 2, z * d]);
   }
 
   private placeFootprints(tower: Tower) {

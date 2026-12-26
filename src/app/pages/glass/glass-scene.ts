@@ -40,6 +40,7 @@ import { TowerSketch } from './tower-sketch';
         [tower]="tower"
         [turn]="turn()"
         [own]="own()"
+        [boxed]="boxed()"
         [glow]="fired()"
       />
     }`,
@@ -136,6 +137,8 @@ export class GlassScene {
   readonly turn = input(0);
   /** Squares of a right tower that are the child's own idea, in gold. */
   readonly own = input<readonly number[]>([]);
+  /** The tower a glass box stands round, as it was before the box is full. */
+  readonly boxed = input<Tower | null>(null);
   readonly fired = input(false);
   /** Share of the kiln's heat left, or null with no timer. */
   readonly kiln = input<number | null>(null);

@@ -19,6 +19,7 @@ import {
 } from './glass-tasks';
 import {
   FACE_TOWERS,
+  FILL_TOWERS,
   FIRST_OUTLINES,
   FLIP_OUTLINES,
   outlineSolution,
@@ -28,6 +29,9 @@ import {
 import {
   cubeCount,
   isSymmetric,
+  mirrorMistakes,
+  missingCubes,
+  paintCells,
   parseTower,
   pictureKey,
   shapeOf,
@@ -45,11 +49,9 @@ function seeded(seed: number) {
 }
 
 describe('glass levels', () => {
-  it('has eighteen levels with stable ids in five topics, the master last', () => {
+  it('has twenty levels with stable ids in five topics, the master last', () => {
     expect(glassLevels.map((level) => level.id)).toEqual([
-      ...Array.from({ length: 10 }, (_, i) => `glass-${i + 1}`),
-      'glass-13',
-      'glass-11',
+      ...[1, 2, 3, 4, 19, 5, 6, 7, 8, 9, 10, 13, 11, 20].map((n) => `glass-${n}`),
       'glass-14',
       'glass-15',
       'glass-16',
@@ -59,10 +61,36 @@ describe('glass levels', () => {
     ]);
     expect(new Set(glassStages.map((stage) => stage.group)).size).toBe(5);
     expect(glassStage('glass-12')?.masteryStars).toBe(3);
-    expect(glassPosition(glassStage('glass-13')!)).toBe(11);
-    expect(glassPosition(glassStage('glass-14')!)).toBe(13);
-    expect(glassStage('glass-19')).toBeUndefined();
+    expect(glassPosition(glassStage('glass-13')!)).toBe(12);
+    expect(glassPosition(glassStage('glass-14')!)).toBe(15);
+    expect(glassStage('glass-21')).toBeUndefined();
     expect(glassStage('bakery-1')).toBeUndefined();
+  });
+
+  it('breaks as many panes as it says, all on the side a child can glaze', () => {
+    for (let seed = 1; seed < 40; seed++)
+      for (const task of createCommission(glassStage('glass-19')!, seeded(seed))) {
+        if (task.kind !== 'mirror' || !task.mend) throw new Error('nothing to mend');
+        const { window, mend } = task;
+        expect(mirrorMistakes(window, mend.cells)).toBe(mend.wrong);
+        const changed = mend.cells.flatMap((cell, i) => (cell === window.cells[i] ? [] : [i]));
+        expect(changed.every((i) => paintCells(window).includes(i))).toBe(true);
+        expect(changed).toHaveLength(mend.wrong);
+      }
+  });
+
+  it('asks for two to twelve missing cubes, never the ones that are there', () => {
+    const missing = FILL_TOWERS.map(missingCubes);
+    expect(missing).toEqual([...missing].sort((a, b) => a - b));
+    expect(missing[0]).toBeGreaterThanOrEqual(2);
+    expect(missing.at(-1)).toBeLessThanOrEqual(12);
+    for (let seed = 1; seed < 30; seed++)
+      for (const task of createCommission(glassStage('glass-20')!, seeded(seed))) {
+        if (task.kind !== 'count') throw new Error('not a box');
+        expect(task.fill).toBe(true);
+        expect(task.choices).toContain(missingCubes(task.tower));
+        expect(new Set(task.choices).size).toBe(4);
+      }
   });
 
   it('plans a full commission for every level, whatever the dice say', () => {

@@ -30,6 +30,35 @@ const STACKS = [
   [2, 1, 1, 1],
 ];
 
+/** Mending: one pane too many and one missing in the full window, and the finger's taps. */
+const MEND_START = [3, 0, 3, 3, 0, 3, 0, 0, 0, 3, 3, 0];
+const MEND_TAPS = [6, 2] as const;
+/** The box fills up, the missing cubes one by one. */
+const FILLS = [
+  [2, 1, 1, 1],
+  [2, 2, 1, 1],
+  [2, 2, 2, 1],
+  [2, 2, 2, 2],
+];
+
+export function mendSteps(): readonly Step[] {
+  return [
+    { caption: 'demoMend', ms: 1600 },
+    ...MEND_TAPS.map(() => ({ caption: 'demoMendTap' as const, ms: 1300 })),
+    { caption: 'demoFire', ms: 1100 },
+    { caption: 'demoSun', ms: 2000 },
+  ];
+}
+export function fillSteps(): readonly Step[] {
+  return [
+    { caption: 'demoBox', ms: 1800 },
+    { caption: 'demoMissing', ms: 900 },
+    { caption: 'demoMissing', ms: 900 },
+    { caption: 'demoMissing', ms: 1200 },
+    { caption: 'demoFull', ms: 2200 },
+  ];
+}
+
 export function demoSteps(topic: GlassTopic, flip: boolean): readonly Step[] {
   if (topic === 'pieces')
     return [
@@ -77,12 +106,15 @@ export function demoSteps(topic: GlassTopic, flip: boolean): readonly Step[] {
         }
         @case ('towers') {
           <div class="towers">
-            <app-tower-picture class="demo-plan" [plan]="tower" />
+            @if (!fill()) {
+              <app-tower-picture class="demo-plan" [plan]="tower" />
+            }
             <app-tower-sketch
               class="demo-tower"
               [tower]="stacked()"
               [turn]="looked() ? 1 : 0"
               [glow]="false"
+              [boxed]="fill() ? tower : null"
             />
           </div>
         }
@@ -151,11 +183,17 @@ export class GlassDemo {
     return topic === 'master' ? 'mirror' : topic;
   });
   private readonly flip = computed(() => this.stage() === 7);
+  private readonly mend = computed(() => this.stage() === 19);
+  protected readonly fill = computed(() => this.stage() === 20);
   protected readonly solidFilm = computed<SolidFilm>(() => FILMS[this.stage()] ?? 'sort');
   protected readonly steps = computed(() =>
     this.film() === 'solids'
       ? (SOLID_SHOTS[this.solidFilm()] as readonly Step[])
-      : demoSteps(this.film(), this.flip()),
+      : this.mend()
+        ? mendSteps()
+        : this.fill()
+          ? fillSteps()
+          : demoSteps(this.film(), this.flip()),
   );
   private readonly player = demoFilm(() => this.steps().map((s) => s.ms));
   /** Every caption, so the box can hold the tallest one and the page never moves. */
@@ -169,23 +207,26 @@ export class GlassDemo {
   );
   protected readonly summary = computed(() => {
     const film = this.film();
+    if (this.mend()) return 'demoSummary_mend';
+    if (this.fill()) return 'demoSummary_fill';
     return `demoSummary_${film === 'solids' ? this.solidFilm() : film}` as GlassMessageKey;
   });
   private readonly name = computed(() => this.steps()[this.step()].caption);
   protected readonly sunny = computed(() => this.name() === 'demoSun');
 
-  // Mirror film: the finger taps each twin in turn, then the kiln.
+  // Mirror film: the finger taps each twin in turn (or each wrong pane), then the kiln.
+  private readonly taps = computed<readonly number[]>(() => (this.mend() ? MEND_TAPS : DEMO_TAPS));
   protected readonly cells = computed(() => {
     const taps = Math.max(0, this.step());
-    if (taps > DEMO_TAPS.length) return DEMO_FULL;
-    const cells = [...DEMO_HALF];
-    for (const index of DEMO_TAPS.slice(0, taps)) cells[index] = 3;
+    if (taps > this.taps().length) return DEMO_FULL;
+    const cells = [...(this.mend() ? MEND_START : DEMO_HALF)];
+    for (const index of this.taps().slice(0, taps)) cells[index] = DEMO_FULL[index];
     return cells;
   });
   protected readonly finger = computed(() => {
     const step = this.step();
-    if (step < 1 || step > DEMO_TAPS.length) return null;
-    const index = DEMO_TAPS[step - 1];
+    if (step < 1 || step > this.taps().length) return null;
+    const index = this.taps()[step - 1];
     return { x: (index % 4) * 10 + 3, y: Math.floor(index / 4) * 10 + 4 };
   });
 
@@ -215,7 +256,7 @@ export class GlassDemo {
   // Towers film: the plan, cubes stacking square by square, then a turn to look.
   protected readonly stacked = computed(() => {
     const step = Math.min(this.step(), STACKS.length - 1);
-    return { ...DEMO_TOWER, heights: STACKS[step] };
+    return { ...DEMO_TOWER, heights: (this.fill() ? FILLS : STACKS)[step] };
   });
   protected readonly looked = computed(() => this.name() === 'demoLook');
 

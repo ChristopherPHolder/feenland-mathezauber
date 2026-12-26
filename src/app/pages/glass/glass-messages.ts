@@ -240,6 +240,20 @@ const en = {
   demoPlan: 'Read the plan',
   demoStack: 'Stack the cubes',
   demoLook: 'Turn it to look',
+  tip19: 'Go pane by pane: does its twin on the other side of the line look the same?',
+  tip20: 'Look floor by floor: how many cubes are missing on each one?',
+  askMend: '{n} panes are wrong. Find them and make both sides match.',
+  askFill: 'How many cubes are missing until the golden box is full?',
+  hintFill: 'Go floor by floor. How many squares are still empty on each one? Turn the tower too.',
+  demoSummary_mend:
+    'A short film: a window is glazed, but two panes do not match their twins; a finger puts them right, fires the window and the sun shines through.',
+  demoSummary_fill:
+    'A short film: a small tower stands in a golden box; the missing cubes drop in one by one until the box is full.',
+  demoMend: 'Something is wrong here',
+  demoMendTap: 'Make it match its twin',
+  demoBox: 'The box is not full yet',
+  demoMissing: 'Which cubes are missing?',
+  demoFull: 'Three were missing!',
 };
 
 type Messages = typeof en;
@@ -485,6 +499,21 @@ const de: Messages = {
   demoPlan: 'Lies den Bauplan',
   demoStack: 'Stapel die Würfel',
   demoLook: 'Dreh ihn zum Schauen',
+  tip19: 'Geh Scheibe für Scheibe: Sieht ihr Zwilling auf der anderen Seite der Linie gleich aus?',
+  tip20: 'Schau Stockwerk für Stockwerk: Wie viele Würfel fehlen in jedem?',
+  askMend: '{n} Scheiben sind falsch. Finde sie und mach beide Seiten gleich.',
+  askFill: 'Wie viele Würfel fehlen, bis der goldene Kasten voll ist?',
+  hintFill:
+    'Geh Stockwerk für Stockwerk. Wie viele Felder sind in jedem noch leer? Dreh den Turm auch.',
+  demoSummary_mend:
+    'Ein kurzer Film: Ein Fenster ist verglast, aber zwei Scheiben passen nicht zu ihrem Zwilling; ein Finger bringt sie in Ordnung, brennt das Fenster, und die Sonne scheint durch.',
+  demoSummary_fill:
+    'Ein kurzer Film: Ein kleiner Turm steht in einem goldenen Kasten; die fehlenden Würfel fallen einer nach dem anderen hinein, bis der Kasten voll ist.',
+  demoMend: 'Hier stimmt etwas nicht',
+  demoMendTap: 'Mach sie wie ihren Zwilling',
+  demoBox: 'Der Kasten ist noch nicht voll',
+  demoMissing: 'Welche Würfel fehlen?',
+  demoFull: 'Drei haben gefehlt!',
 };
 
 const es: Messages = {
@@ -725,6 +754,20 @@ const es: Messages = {
   demoPlan: 'Lee el plano',
   demoStack: 'Apila los cubos',
   demoLook: 'Gírala para mirar',
+  tip19: 'Ve cristal por cristal: ¿su gemelo al otro lado de la línea es igual?',
+  tip20: 'Mira piso por piso: ¿cuántos cubos faltan en cada uno?',
+  askMend: 'Hay {n} cristales mal. Encuéntralos y haz que los dos lados sean iguales.',
+  askFill: '¿Cuántos cubos faltan para llenar la caja dorada?',
+  hintFill: 'Ve piso por piso. ¿Cuántas casillas siguen vacías en cada uno? Gira también la torre.',
+  demoSummary_mend:
+    'Una película corta: una ventana ya tiene cristales, pero dos no son como su gemelo; un dedo los arregla, cuece la ventana y el sol brilla a través.',
+  demoSummary_fill:
+    'Una película corta: una torre pequeña está en una caja dorada; los cubos que faltan caen uno a uno hasta llenar la caja.',
+  demoMend: 'Aquí algo está mal',
+  demoMendTap: 'Hazlo como su gemelo',
+  demoBox: 'La caja aún no está llena',
+  demoMissing: '¿Qué cubos faltan?',
+  demoFull: '¡Faltaban tres!',
 };
 
 const fr: Messages = {
@@ -971,6 +1014,21 @@ const fr: Messages = {
   demoPlan: 'Lis le plan',
   demoStack: 'Empile les cubes',
   demoLook: 'Tourne-la pour voir',
+  tip19: 'Va vitre par vitre : sa jumelle de l’autre côté de la ligne est-elle pareille ?',
+  tip20: 'Regarde étage par étage : combien de cubes manquent à chacun ?',
+  askMend: '{n} vitres sont fausses. Trouve-les et rends les deux côtés pareils.',
+  askFill: 'Combien de cubes manquent pour remplir la boîte dorée ?',
+  hintFill:
+    'Va étage par étage. Combien de cases sont encore vides à chacun ? Tourne aussi la tour.',
+  demoSummary_mend:
+    'Un petit film : un vitrail est fini, mais deux vitres ne sont pas comme leur jumelle ; un doigt les corrige, cuit le vitrail et le soleil brille à travers.',
+  demoSummary_fill:
+    'Un petit film : une petite tour est dans une boîte dorée ; les cubes qui manquent tombent un à un jusqu’à ce que la boîte soit pleine.',
+  demoMend: 'Quelque chose cloche ici',
+  demoMendTap: 'Fais-la comme sa jumelle',
+  demoBox: 'La boîte n’est pas encore pleine',
+  demoMissing: 'Quels cubes manquent ?',
+  demoFull: 'Il en manquait trois !',
 };
 
 export const glassTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };

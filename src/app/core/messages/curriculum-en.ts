@@ -475,6 +475,10 @@ export const curriculumEn = {
   glass17Help: 'Count the corners, edges and faces of the cube, the cuboid and the pyramid.',
   glass18: 'Who am I?',
   glass18Help: 'Find the hidden solid from its clues.',
+  glass19: 'Mend the window',
+  glass19Help: 'Some panes do not match their twins. Find them and put them right.',
+  glass20: 'Fill the box',
+  glass20Help: 'How many cubes are missing until the box is full?',
   // The Giant's Scales
   scalesChapter: 'The Giant’s Scales',
   scalesChapterHelp:

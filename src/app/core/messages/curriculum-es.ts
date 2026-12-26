@@ -478,6 +478,10 @@ export const curriculumEs: CurriculumMessages = {
   glass17Help: 'Cuenta los vértices, aristas y caras del cubo, el prisma y la pirámide.',
   glass18: '¿Quién soy?',
   glass18Help: 'Encuentra el cuerpo escondido con las pistas.',
+  glass19: 'Arregla la ventana',
+  glass19Help: 'Algunos cristales no son como su gemelo. Encuéntralos y arréglalos.',
+  glass20: 'Llena la caja',
+  glass20Help: '¿Cuántos cubos faltan para llenar la caja?',
   // La balanza del gigante
   scalesChapter: 'La balanza del gigante',
   scalesChapterHelp:

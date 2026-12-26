@@ -244,6 +244,7 @@
               [tower]="tower()"
               [turn]="turn()"
               [own]="own()"
+              [boxed]="boxed()"
               [fired]="phase() === 'fired'"
               [kiln]="frame().kiln"
             />
@@ -639,7 +640,7 @@
             </div>
           } @else if (countTask(); as ct) {
             <ng-container *ngTemplateOutlet="turner" />
-            <div class="number-row" role="group" [attr.aria-label]="t('askCount')">
+            <div class="number-row" role="group" [attr.aria-label]="taskPrompt()">
               @for (n of ct.choices; track n) {
                 <button type="button" class="choice number-choice" (click)="chooseCount(n)">
                   {{ n }}

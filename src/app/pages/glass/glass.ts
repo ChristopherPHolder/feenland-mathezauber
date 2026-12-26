@@ -74,10 +74,12 @@ import { GlassSounds } from './glass-sounds';
 import {
   coverOf,
   cubeCount,
+  fullBox,
   fits,
   fitsSomewhere,
   flipPose,
   halfWindow,
+  missingCubes,
   isGiven,
   mirrorMistakes,
   MirrorLine,
@@ -485,7 +487,14 @@ export class Glass {
   protected readonly tower = computed(() => {
     const task = this.task();
     if (task.kind === 'build') return { ...task.tower, heights: this.work().heights };
+    // The missing cubes drop into the box once the child knows how many.
+    if (task.kind === 'count' && task.fill && this.phase() === 'fired') return fullBox(task.tower);
     return task.kind === 'count' || task.kind === 'view' ? task.tower : null;
+  });
+  /** The tower that stands in a glass box, before the box is full. */
+  protected readonly boxed = computed(() => {
+    const task = this.task();
+    return task.kind === 'count' && task.fill ? task.tower : null;
   });
   protected readonly padCells = computed(() => {
     const task = this.task();
@@ -542,7 +551,7 @@ export class Glass {
       return { kind: 'grid', grid: task.windows[task.answer], line: task.line };
     if (task.kind === 'line') return { kind: 'grid', grid: task.window };
     if (isSolidTask(task)) return { kind: 'solid', solid: keepsake(task) };
-    const tower = this.tower();
+    const tower = this.boxed() ?? this.tower();
     return tower ? { kind: 'tower', tower } : null;
   });
 
@@ -575,6 +584,7 @@ export class Glass {
       tower: this.tower(),
       reach: this.reach(),
       own: this.own(),
+      boxed: this.boxed(),
       turn: this.turn(),
       timed: this.timed(),
       kiln: round.phase === 'fired' ? null : round.cooled ? 0 : timer,
@@ -617,8 +627,15 @@ export class Glass {
 
   private readonly glazed = computed(() => {
     const task = this.task();
+    if (task.kind !== 'mirror') return false;
+    const { painted } = this.work();
+    // Mending: as many panes changed as are wrong. Whether they are the right ones stays open.
+    if (task.mend) {
+      const { cells, wrong } = task.mend;
+      return painted.filter((colour, index) => colour !== cells[index]).length >= wrong;
+    }
     const panes = (cells: readonly number[]) => cells.filter((colour) => colour > 0).length;
-    return task.kind === 'mirror' && panes(this.work().painted) >= panes(task.window.cells);
+    return panes(painted) >= panes(task.window.cells);
   });
   /** Which controls hop to say "use one of these": always while learning, else after a wait. */
   protected readonly nextTap = computed(() => {
@@ -825,8 +842,8 @@ export class Glass {
   protected chooseCount(n: number) {
     const task = this.task();
     if (task.kind !== 'count' || this.phase() !== 'work') return;
-    if (n === cubeCount(task.tower)) return this.fire();
-    this.slip({ key: 'hintCount' }, 'view');
+    if (n === (task.fill ? missingCubes : cubeCount)(task.tower)) return this.fire();
+    this.slip({ key: task.fill ? 'hintFill' : 'hintCount' }, 'view');
   }
 
   protected chooseView(slot: number) {
@@ -1464,6 +1481,7 @@ export class Glass {
     const task = this.task();
     switch (task.kind) {
       case 'mirror':
+        if (task.mend) return this.t('askMend', { n: task.mend.wrong });
         return this.t(`ask_${task.window.line}` as GlassMessageKey);
       case 'spot':
         return this.t('askSpot');
@@ -1474,7 +1492,7 @@ export class Glass {
           name: this.t(`outline_${task.outline.name}` as GlassMessageKey),
         });
       case 'count':
-        return this.t('askCount');
+        return this.t(task.fill ? 'askFill' : 'askCount');
       case 'build':
         return this.t(task.from === 'views' ? 'askBuildViews' : 'askBuild');
       case 'view':
@@ -1657,7 +1675,7 @@ export class Glass {
           }))
         : [];
     return {
-      painted: task.kind === 'mirror' ? halfWindow(task.window) : [],
+      painted: task.kind === 'mirror' ? [...(task.mend?.cells ?? halfWindow(task.window))] : [],
       colour: task.kind === 'mirror' ? (windowColours(task.window)[0] ?? 1) : 1,
       pieces,
       held: null,

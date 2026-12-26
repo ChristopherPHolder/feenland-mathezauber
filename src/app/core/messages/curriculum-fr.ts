@@ -486,6 +486,10 @@ export const curriculumFr: CurriculumMessages = {
     'Compte les sommets, les arêtes et les faces du cube, du pavé droit et de la pyramide.',
   glass18: 'Qui suis-je ?',
   glass18Help: 'Trouve le solide caché grâce aux indices.',
+  glass19: 'Répare le vitrail',
+  glass19Help: 'Des vitres ne sont pas comme leur jumelle. Trouve-les et corrige-les.',
+  glass20: 'Remplis la boîte',
+  glass20Help: 'Combien de cubes manquent pour remplir la boîte ?',
   // La balance du géant
   scalesChapter: 'La balance du géant',
   scalesChapterHelp:
