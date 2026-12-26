@@ -26,6 +26,7 @@ import { Kit } from '../../shared/three/toy-kit';
 import { buildEnvelope, type DragonPose, PostDragon } from './post-dragon';
 import { HOUSE_LOOKS } from './post-art';
 import type { Flying, PostFrame } from './post-frame';
+import { buildRainbow, CompassSigns, onRainbow, StopBadges } from './post-marks';
 import { buildHouse, type HouseModel } from './post-houses';
 import {
   buildChevron,
@@ -53,6 +54,7 @@ import {
   type Field,
   type Heading,
   houseAt,
+  isMove,
   next,
   same,
   SIZE,
@@ -83,6 +85,14 @@ const FRAME_POINTS: readonly Vector3[] = [
   new Vector3(HALF + 0.5, 0, HALF + 0.75),
   new Vector3(-HALF - 0.5, 2.45, -HALF),
   new Vector3(HALF + 0.5, 2.45, -HALF),
+];
+
+/** The signs for north, east, south and west stand further out. */
+const COMPASS_POINTS: readonly Vector3[] = [
+  new Vector3(-HALF - 1.05, 0, 0),
+  new Vector3(HALF + 1.05, 0, 0),
+  new Vector3(0, 0, HALF + 1.1),
+  new Vector3(0, 2.7, -HALF - 0.5),
 ];
 
 /** A house in the village, with its door and whoever lives there. */
@@ -143,6 +153,8 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   private readonly hero: HeroModel;
   private readonly town = new Group();
   private readonly signs = new Group();
+  private readonly compass = new CompassSigns(this.kit);
+  private readonly badges = new StopBadges(this.kit);
   private readonly chevron: Mesh;
   private readonly wanted = new Group();
   private readonly wantedLetter: { plain: Mesh; express: Mesh };
@@ -227,7 +239,16 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     scene.environmentIntensity = 0.5;
     studio.dispose();
 
-    scene.add(buildGround(kit), this.town, this.signs, this.fx, this.rain.root, this.storm.root);
+    scene.add(
+      buildGround(kit),
+      this.town,
+      this.signs,
+      this.compass.root,
+      this.badges.root,
+      this.fx,
+      this.rain.root,
+      this.storm.root,
+    );
     this.buildSigns();
     this.buildSky();
 
@@ -384,6 +405,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       });
       return { wheel, marks, to, at };
     });
+    if (village.rainbow) town.add(buildRainbow(kit, village.rainbow));
     // Gardens on every field where nothing stands.
     const taken = [
       ...village.houses.map(({ at }) => at),
@@ -413,7 +435,8 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   setState(frame: PostFrame) {
     const before = this.frame;
     this.frame = frame;
-    if (!!frame.timed !== !!before?.timed && this.height) this.layout(this.width / this.height);
+    const reframed = !!frame.timed !== !!before?.timed || !!frame.compass !== !!before?.compass;
+    if (reframed && this.height) this.layout(this.width / this.height);
     if (!before || before.village.seed !== frame.village.seed) this.build(frame.village);
     const newLetter = !before || before.letter !== frame.letter;
     if (newLetter) {
@@ -430,6 +453,10 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     if (newLetter || before.beat !== frame.beat) this.begin(frame, !before);
     if (before?.trail !== frame.trail) this.dotTrail(frame);
     this.signs.visible = frame.names;
+    this.compass.show(frame.compass);
+    const served = this.badges.show(frame, this.houseSpot, this.t);
+    if (served && !this.calm && frame.landing !== 'home')
+      this.confetti(served.x, served.z + 0.5, 16, 0.7);
     const cheered = this.cheers.take(frame.cheers);
     if (cheered) this.cheer(frame);
     if (this.slips.take(frame.slips)) this.slipAt = this.t;
@@ -437,6 +464,11 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   }
 
   private t = 0;
+  private readonly houseSpot = (who: Villager) => {
+    const { model } = this.homes.find((home) => home.who === who)!;
+    const { x, z } = model.root.position;
+    return { x, z, roof: model.top * TOWN };
+  };
 
   /** Where the dragon stands on a field: in the middle, or to the front where a door is. */
   private spot(field: Field, out: Vector3, resting: boolean): Vector3 {
@@ -488,10 +520,12 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   /** Dots along the way flown so far; the last stretch appears as the dragon flies it. */
   private dotTrail({ trail, ms, flying }: PostFrame) {
     this.trail = [];
-    const live = flying === 'ahead' || flying === 'blown';
+    const live = isMove(flying);
     for (let leg = 1; leg < trail.length; leg++) {
       const from = trail[leg - 1]!;
       const to = trail[leg]!;
+      // Over the rainbow there is nothing to walk along.
+      if (Math.abs(to.x - from.x) + Math.abs(to.y - from.y) > 1) continue;
       const last = live && leg === trail.length - 1;
       for (let dot = 0; dot < 3; dot++) {
         const share = (dot + 0.5) / 3;
@@ -535,7 +569,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
     const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
-    for (const point of FRAME_POINTS) {
+    for (const point of this.frame?.compass ? [...FRAME_POINTS, ...COMPASS_POINTS] : FRAME_POINTS) {
       const { x, y } = this.probe.copy(point).project(camera);
       box.left = Math.min(box.left, ((x + 1) / 2) * this.width);
       box.right = Math.max(box.right, ((x + 1) / 2) * this.width);
@@ -591,7 +625,8 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     let roll = 0;
     let pitch = 0;
     let hop = 0;
-    at.lerpVectors(from, to, go);
+    const slide = kind === 'slid' ? onRainbow(k) : null;
+    at.lerpVectors(from, to, slide ? slide.along : go);
 
     if (kind === 'cat' || kind === 'edge') {
       // Out to the edge of the field, a fright, and back.
@@ -610,6 +645,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       roll = 0.35 * Math.sin(k * Math.PI * 3) * (1 - k * 0.5);
       lift = 0.25 * Math.sin(k * Math.PI);
     }
+    if (slide && !calm) roll = Math.sin(k * Math.PI * 4) * 0.16;
     if (kind === 'back') lift = 0.5 * Math.sin(k * Math.PI);
     if (kind === 'glide') lift = 0.8 * Math.sin(k * Math.PI);
 
@@ -626,7 +662,9 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
           ? 0.07
           : 0;
     const target = inAir ? this.airway(at.x, at.z) : ground;
-    this.alt = approach(this.alt, target, inAir ? 9 : 8, dt);
+    // It sits on the rainbow, whatever stands below.
+    if (slide) this.alt = Math.max(CRUISE * (1 - k), slide.up + 0.12);
+    else this.alt = approach(this.alt, target, inAir ? 9 : 8, dt);
 
     let head: Head = {
       nod: 0,
@@ -711,6 +749,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     this.chevron.visible = !landing;
     if (inAir && !calm && frame.tailwind && Math.random() < dt * 26)
       this.sparkle(at.x, this.alt + 0.4, at.z);
+    if (slide && !calm && Math.random() < dt * 30) this.sparkle(at.x, this.alt + 0.2, at.z);
     if (kind === 'blown' && !calm && Math.random() < dt * 40)
       this.puff(at.x, this.alt + 0.3, at.z, '#ffffff', 0.18);
   }
@@ -811,10 +850,12 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   }
 
   private moveHomes(dt: number, t: number, frame: PostFrame, calm: boolean) {
-    const { door, landing, rain } = frame;
+    const { door, landing, rain, stops = [] } = frame;
     for (const home of this.homes) {
       // In the rain everybody comes out to look, under an umbrella.
-      const goal = rain || home.who === door ? 1 : 0;
+      // Whoever has got a letter on the way stays at the door and waves.
+      const served = stops.some(({ who, done }) => done && who === home.who);
+      const goal = rain || served || home.who === door ? 1 : 0;
       home.open = calm ? goal : approach(home.open, goal, goal ? 6 : 9, dt);
       const { model, open } = home;
       model.door.rotation.y = -1.9 * smooth(open * 1.4);
@@ -824,7 +865,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       const [ix, , iz] = model.inside;
       const [ox, , oz] = model.outside;
       const called = home.who === door;
-      const happy = called && landing === 'home';
+      const happy = served || (called && landing === 'home');
       const beat = calm ? 0 : t;
       const { umbrella } = home;
       openUmbrella(umbrella, this.storm.wet * step, t + ox * 9, calm);
@@ -868,7 +909,9 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     // The field the letter goes to lights up, and an arrow with the letter points at the house.
     const home =
       frame.to && frame.landing !== 'home' ? this.homes.find(({ who }) => who === frame.to) : null;
-    wanted.visible = goal.visible = pointer.visible = !!home;
+    // A mail round has its numbers instead.
+    this.badges.animate(t, calm, this.houseSpot);
+    wanted.visible = goal.visible = pointer.visible = !!home && !frame.stops?.length;
     if (home) {
       const { x, z } = home.model.root.position;
       const bob = calm ? 0 : Math.abs(Math.sin(t * 3)) * 0.22;

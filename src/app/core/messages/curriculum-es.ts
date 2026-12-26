@@ -1190,6 +1190,18 @@ export const curriculumEs: CurriculumMessages = {
   post13Help: 'Una tarjeta repite lo que lleva dentro. Encuentra lo que vuelve una y otra vez.',
   post14: 'El gran reparto',
   post14Help: 'Todo tipo de cartas, una tras otra. Tres estrellas para dominarlo.',
+  post15: 'La ronda del cartero',
+  post15Help: 'Dos cartas en un vuelo, casa tras casa.',
+  post16: 'Volar con la brújula',
+  post16Help: 'Norte, este, sur, oeste. ¡Mira dónde está la N!',
+  post17: 'Solo hacia un lado',
+  post17Help: 'Falta una tarjeta de girar. Dobla la esquina igual.',
+  post18: 'Por el arcoíris',
+  post18Help: 'Un tobogán por el aire hace el camino más corto.',
+  post19: 'Tres en una',
+  post19Help: 'Una tarjeta ancha vuela tres tarjetas a la vez.',
+  post20: '¿Cuántas veces?',
+  post20Help: 'El bucle está puesto. Solo falta el número.',
   // The Riddle Express: clue puzzles and puzzle squares.
   expressChapter: 'El Expreso de los Acertijos',
   expressChapterHelp:

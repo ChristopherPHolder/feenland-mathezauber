@@ -1230,6 +1230,18 @@ export const curriculumFr: CurriculumMessages = {
   post13Help: 'Une carte répète ce qu’elle contient. Trouve ce qui revient toujours.',
   post14: 'La grande tournée',
   post14Help: 'Toutes les sortes de lettres, l’une après l’autre. Trois étoiles pour la maîtriser.',
+  post15: 'La ronde du facteur',
+  post15Help: 'Deux lettres en un vol, maison après maison.',
+  post16: 'Voler à la boussole',
+  post16Help: 'Nord, est, sud, ouest. Regarde où est le N !',
+  post17: 'Un seul sens',
+  post17Help: 'Il manque une carte pour tourner. Passe le coin quand même.',
+  post18: 'Par l’arc-en-ciel',
+  post18Help: 'Un toboggan dans les airs raccourcit le chemin.',
+  post19: 'Trois en une',
+  post19Help: 'Une carte large vole trois cartes d’un coup.',
+  post20: 'Combien de fois ?',
+  post20Help: 'La boucle est posée. Il ne manque que le nombre.',
   // The Riddle Express: clue puzzles and puzzle squares.
   expressChapter: 'L’Express des énigmes',
   expressChapterHelp:

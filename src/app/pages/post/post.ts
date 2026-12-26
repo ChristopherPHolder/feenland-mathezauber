@@ -35,7 +35,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
-import { PostCard } from './post-card';
+import { type CardFace, PostCard } from './post-card';
 import { PostDemo } from './post-demo';
 import {
   add,
@@ -83,18 +83,22 @@ import { PostSounds } from './post-sounds';
 import { PostStamp } from './post-stamp';
 import { PostStrip } from './post-strip';
 import {
-  type Card,
   cardsIn,
+  type Closing,
   type Field,
   fieldName,
   type Flight,
   fly,
   houseAt,
   houseOf,
-  LOOP_TIMES,
+  isClosing,
+  isMove,
   onPlan,
+  POINTS,
   type Pose,
   type Step,
+  type StepKind,
+  timesOf,
   type Token,
   type Villager,
   waySoFar,
@@ -103,6 +107,8 @@ import { POST_MUSIC } from './post-music';
 
 /** The child thinks, the dragon flies, the village makes something of a miss, the letter is there. */
 type Phase = 'lay' | 'fly' | 'miss' | 'home';
+/** What can be tapped in the pile: a card, or a number for the loop. */
+type PileItem = PileCard | Exclude<Closing, 'close'>;
 type RewardKind = 'fit' | 'first' | 'tailwind' | 'express';
 
 interface Round extends Sack {
@@ -114,7 +120,7 @@ interface Round extends Sack {
   readonly showing: boolean;
   /** The way on the desk; with gaps it is the given one and `fills` has the turns. */
   readonly desk: Desk;
-  readonly fills: Readonly<Record<number, Card>>;
+  readonly fills: Readonly<Record<number, Token>>;
   readonly tried: readonly Villager[];
   readonly flight: Flight | null;
   /** The step being flown, or the last one; -1 before the first. */
@@ -156,6 +162,8 @@ const GLIDE_TIME = 1300;
 /** A whole flight takes about this long, whatever its length; one card never too short or long. */
 const FLIGHT_TIME = 7200;
 const CARD_TIME = { least: 420, most: 720 };
+/** A turn is a little shorter than a card, the slide over the rainbow longer. */
+const PACE_OF: Partial<Record<StepKind, number>> = { left: 0.85, right: 0.85, slid: 1.7 };
 const HURRY_SECONDS = 6;
 /** A short way has nothing to shorten; from here on the shortest one earns a little extra. */
 const WORTH_SHORTENING = 5;
@@ -168,8 +176,21 @@ const NAMES: Readonly<Record<Token | 'gap', PostMessageKey>> = {
   right: 'cardRight',
   open: 'cardLoop',
   close: 'cardLoopEnd',
+  north: 'cardNorth',
+  east: 'cardEast',
+  south: 'cardSouth',
+  west: 'cardWest',
+  pack: 'cardPack',
+  x2: 'cardTimes',
+  x3: 'cardTimes',
+  x4: 'cardTimes',
+  x5: 'cardTimes',
   gap: 'cardGap',
 };
+const LETTERS = ['pointNorth', 'pointEast', 'pointSouth', 'pointWest'] as const;
+/** A number for a loop that is laid already; `close` belongs to the card that has its 3. */
+const isNumber = (one: string): one is Exclude<Closing, 'close'> =>
+  one !== 'close' && isClosing(one);
 const WAYS = ['way0', 'way1', 'way2', 'way3'] as const;
 
 @Component({
@@ -226,13 +247,16 @@ export class Post {
     () => postStage(this.params()?.get('id')) ?? postStage('post-1')!,
   );
   protected readonly levelId = computed(() => `post-${this.stage().stage}`);
-  protected readonly info = computed(() => POST_CARDS[this.stage().stage - 1]!);
-  protected readonly levelLinks = postStages.map(({ stage }) => ({
+  /** Its place in the game; the number in its id says only when it was made. */
+  protected readonly place = computed(() => postStages.indexOf(this.stage()) + 1);
+  protected readonly info = computed(() => POST_CARDS[this.place() - 1]!);
+  protected readonly levelLinks = postStages.map(({ stage }, index) => ({
     stage,
+    place: index + 1,
     route: ['/adventure', `post-${stage}`],
   }));
   protected readonly nextLink = computed(() => {
-    const next = postStages[this.stage().stage];
+    const next = postStages[this.place()];
     return next ? ['/adventure', `post-${next.stage}`] : null;
   });
 
@@ -306,9 +330,20 @@ export class Post {
   });
   protected readonly tokenNames = computed(() =>
     this.tokens().map((token, index) =>
-      this.t('cardPlace', { card: this.t(NAMES[token]), n: index + 1 }),
+      this.t('cardPlace', { card: this.nameOf(token), n: index + 1 }),
     ),
   );
+  /** The child says how often a loop goes round that is laid already. */
+  protected readonly asksTimes = computed(() => this.letter().pile.some(isNumber));
+  /** What is printed on the cards of this letter. */
+  protected readonly face = computed<CardFace>(() => {
+    const closing = this.tokens().find((one): one is Closing => one !== 'gap' && isClosing(one));
+    return {
+      letters: LETTERS.map((key) => this.t(key)),
+      pack: this.letter().rules.pack ?? [],
+      count: closing ? `${timesOf(closing)}` : this.asksTimes() ? '?' : '3',
+    };
+  });
   protected readonly mark = computed(() => {
     if (this.busy()) return null;
     if (this.mode() !== 'gaps') return this.round().desk.mark;
@@ -327,19 +362,16 @@ export class Post {
   protected readonly lit = computed(() => this.flown()?.token ?? null);
   protected readonly loopRound = computed(() => {
     const round = this.flown()?.round;
-    return round ? `${round}/${LOOP_TIMES}` : '';
+    const closing = this.way()?.find(isClosing);
+    return round && closing ? `${round}/${timesOf(closing)}` : '';
   });
   protected readonly cards = computed(() => cardsIn(this.round().desk.route));
-  protected readonly pile = computed<readonly { card: PileCard; token: Token; name: string }[]>(
-    () => {
-      const one = (card: PileCard) => {
-        const token: Token = card === 'loop' ? 'open' : card;
-        return { card, token, name: this.t(NAMES[token]) };
-      };
-      if (this.mode() === 'gaps') return [one('left'), one('right')];
-      const base = (['left', 'ahead', 'right'] as const).map(one);
-      return this.letter().loop ? [...base, one('loop')] : base;
-    },
+  protected readonly pile = computed(() =>
+    this.letter().pile.map((token) => ({
+      card: (token === 'open' ? 'loop' : token) as PileItem,
+      token,
+      name: this.nameOf(token),
+    })),
   );
   protected readonly canFly = computed(() => {
     if (this.busy() || !this.laying()) return false;
@@ -347,7 +379,7 @@ export class Post {
     return !!way && cardsIn(way) > 0;
   });
   /** Does the desk say how many cards there is room for? */
-  protected readonly tight = computed(() => this.letter().loop);
+  protected readonly tight = computed(() => this.letter().loop || !!this.letter().rules.pack);
   protected readonly tools = computed(() => {
     const { desk } = this.round();
     const some = desk.route.length > 0;
@@ -376,7 +408,7 @@ export class Post {
   protected readonly question = computed((): PostMessageKey => {
     switch (this.mode()) {
       case 'gaps':
-        return 'askGaps';
+        return this.asksTimes() ? 'askTimes' : 'askGaps';
       case 'mend':
         return 'askMend';
       case 'where':
@@ -385,8 +417,15 @@ export class Post {
         return 'askPlan';
       case 'spot':
         return 'askSpot';
-      default:
-        switch (this.letter().pickups.length) {
+      default: {
+        const { rules, stops, pile, pickups } = this.letter();
+        if (stops.length) return 'askStops';
+        if (rules.north !== undefined) return 'askCompass';
+        if (rules.pack) return 'askPack';
+        if (!pile.includes('right')) return 'askNoRight';
+        if (!pile.includes('left')) return 'askNoLeft';
+        if (this.round().village.rainbow) return 'askRainbow';
+        switch (pickups.length) {
           case 0:
             return 'askLay';
           case 1:
@@ -394,15 +433,27 @@ export class Post {
           default:
             return 'askLoose';
         }
+      }
     }
   });
   /** What the letter says: whose house it is, or only the name of its field. */
   protected readonly address = computed(() => {
     const { named, to } = this.letter();
     if (this.asksWho() && !this.ended()) return null;
+    if (this.calls().length)
+      return this.t('inOrder', {
+        names: this.calls()
+          .map((who) => this.t(who))
+          .join(', '),
+      });
     return named && !this.ended()
       ? this.t('addressField', { field: fieldName(this.home().at) })
       : this.t('address', { name: this.t(to) });
+  });
+  /** The houses of a mail round, in the order they are to be called at. */
+  protected readonly calls = computed<readonly Villager[]>(() => {
+    const { stops, to } = this.letter();
+    return stops.length && !this.ended() ? [...stops, to] : [];
   });
   protected readonly homeField = computed(() => fieldName(this.home().at));
   /** The child is asked whose house it is, so nothing on the screen may say it. */
@@ -417,9 +468,9 @@ export class Post {
    */
   private readonly ghost = computed(() => {
     const { village, phase, showing, slips, desk } = this.round();
-    const { steps, start } = this.letter();
+    const { steps, start, rules } = this.letter();
     if (this.mode() !== 'lay' || phase !== 'lay' || showing) return null;
-    return steps || slips >= STUCK ? waySoFar(village, start, desk.route) : null;
+    return steps || slips >= STUCK ? waySoFar(village, start, desk.route, rules) : null;
   });
 
   protected readonly frame = computed<PostFrame>(() => {
@@ -443,7 +494,19 @@ export class Post {
       flying: round.flying,
       beat: round.beat,
       ms: round.ms,
-      loose: letter.pickups.map((at, index) => ({ at, taken: picked.has(index) })),
+      loose: letter.stops.length
+        ? []
+        : letter.pickups.map((at, index) => ({ at, taken: picked.has(index) })),
+      stops: letter.stops.length
+        ? [
+            ...letter.stops.map((who, index) => ({ who, nr: index + 1, done: picked.has(index) })),
+            { who: letter.to, nr: letter.stops.length + 1, done: phase === 'home' },
+          ]
+        : [],
+      compass:
+        letter.rules.north === undefined
+          ? null
+          : { north: letter.rules.north, letters: this.face().letters },
       to: this.ended() || (!this.asksWho() && !letter.named) ? letter.to : null,
       trail: ghost?.fields ?? round.trail,
       ghost,
@@ -470,7 +533,8 @@ export class Post {
   /** The village in words, field by field. */
   protected readonly boardWords = computed(() => {
     const { village } = this.round();
-    const { start, pickups } = this.letter();
+    const { start, pickups, stops, rules } = this.letter();
+    const { rainbow } = village;
     const say = (key: PostMessageKey, values: Record<string, string>) => this.t(key, values);
     return [
       say('boardSay', { at: fieldName(start), way: this.t(WAYS[start.heading]) }),
@@ -483,7 +547,11 @@ export class Post {
       ...village.winds.map(({ at, to }) =>
         say('boardWind', { at: fieldName(at), way: this.t(WAYS[to]) }),
       ),
-      ...pickups.map((at) => say('boardLoose', { at: fieldName(at) })),
+      ...(rainbow
+        ? [say('boardRainbow', { at: fieldName(rainbow[0]), field: fieldName(rainbow[1]) })]
+        : []),
+      ...(rules.north === undefined ? [] : [say('boardNorth', { way: this.t(WAYS[rules.north]) })]),
+      ...(stops.length ? [] : pickups.map((at) => say('boardLoose', { at: fieldName(at) }))),
     ].join(' ');
   });
 
@@ -652,6 +720,15 @@ export class Post {
   protected t(key: PostMessageKey, values: Record<string, string | number> = {}) {
     return postText(this.i.locale(), key, values);
   }
+  private nameOf(token: Token | 'gap'): string {
+    if (token === 'pack') {
+      const { pack = [] } = this.letter().rules;
+      return this.t('cardPack', { cards: pack.map((one) => this.t(NAMES[one])).join(', ') });
+    }
+    if (token === 'gap') return this.t(this.asksTimes() ? 'cardGapTimes' : 'cardGap');
+    if (token === 'open' && this.asksTimes()) return this.t('cardRepeat');
+    return this.t(NAMES[token], isNumber(token) ? { n: timesOf(token) } : {});
+  }
   protected levelKey(stage: number) {
     return `post${stage}` as MessageKey;
   }
@@ -720,17 +797,18 @@ export class Post {
   }
 
   /** A card from the pile: it goes in where the child works, or into the gap, or swaps a card. */
-  protected put(card: PileCard, at?: number) {
+  protected put(card: PileItem, at?: number) {
     if (!this.laying() || !this.ready()) return;
     const { desk, fills } = this.round();
     if (this.mode() === 'gaps') {
-      if (card === 'loop' || card === 'ahead') return;
+      if (card === 'loop' || !this.letter().pile.includes(card)) return;
       const gap = this.mark();
       if (gap === null) return;
       this.patch({ fills: { ...fills, [gap]: card }, desk: emptyDesk });
       this.tell(card, gap);
       return;
     }
+    if (isNumber(card)) return;
     if (this.mode() === 'mend') {
       if (card === 'loop' || desk.mark === null) {
         this.nudge();
@@ -754,10 +832,10 @@ export class Post {
     this.said.set(this.t('askMend'));
   }
 
-  private tell(card: PileCard, at: number) {
+  private tell(card: PileItem, at: number) {
     const token: Token = card === 'loop' ? 'open' : card;
     this.sounds.play('card', at);
-    const laid = this.t('cardPlace', { card: this.t(NAMES[token]), n: at + 1 });
+    const laid = this.t('cardPlace', { card: this.nameOf(token), n: at + 1 });
     const pose = this.ghost()?.pose;
     this.said.set(
       pose
@@ -767,7 +845,7 @@ export class Post {
   }
 
   /** A card dragged from the pile was let go: over the strip it goes in just there. */
-  protected dropNew(card: PileCard, point: DropPoint, strip: PostStrip) {
+  protected dropNew(card: PileItem, point: DropPoint, strip: PostStrip) {
     const at = strip.landing(point);
     if (at === null) return;
     if (this.mode() === 'lay') this.put(card, at);
@@ -845,8 +923,8 @@ export class Post {
 
   private takeOff(route: readonly Token[], showing: boolean) {
     const { village } = this.round();
-    const { start, pickups } = this.letter();
-    const flight = fly(village, start, route, this.home().at, pickups);
+    const { start, pickups, rules } = this.letter();
+    const flight = fly(village, start, route, this.home().at, pickups, rules);
     this.clouds.hold('flight');
     this.patch({
       phase: 'fly',
@@ -876,7 +954,7 @@ export class Post {
     }
     const long = FLIGHT_TIME / flight.steps.length;
     const card = Math.max(CARD_TIME.least, Math.min(CARD_TIME.most, long));
-    const ms = Math.round(next.kind === 'left' || next.kind === 'right' ? card * 0.85 : card);
+    const ms = Math.round(card * (PACE_OF[next.kind] ?? 1));
     this.patch({
       step: at,
       pose: next.pose,
@@ -884,7 +962,7 @@ export class Post {
       flying: next.kind,
       beat: beat + 1,
       ms,
-      trail: next.kind === 'ahead' || next.kind === 'blown' ? [...trail, next.pose] : trail,
+      trail: isMove(next.kind) ? [...trail, next.pose] : trail,
     });
     this.sounds.play(next.kind, at);
     if (next.picked.length) this.sounds.play('pick', next.picked[0], ms / 1000 - 0.1);
@@ -1104,19 +1182,28 @@ export class Post {
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
+  /** The card a key lays: an arrow, a compass letter, or a number for the loop. */
+  private keyed(key: string): PileItem | undefined {
+    const cards: Readonly<Record<string, PileCard>> = {
+      ArrowUp: 'ahead',
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+    };
+    if (cards[key]) return cards[key];
+    const { rules } = this.letter();
+    if (this.asksTimes()) return this.letter().pile.find((one) => one === `x${key}`) as PileItem;
+    if (rules.north !== undefined)
+      return POINTS[this.face().letters.indexOf(key.toLocaleUpperCase())];
+    return key !== '3' ? undefined : rules.pack ? 'pack' : 'loop';
+  }
+
   /** Arrows lay cards, Backspace takes one out, Enter flies or goes on. */
   protected onKey(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (!this.started() || this.coachOpen() || this.round().complete) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('input, textarea, select')) return;
-    const cards: Readonly<Record<string, PileCard>> = {
-      ArrowUp: 'ahead',
-      ArrowLeft: 'left',
-      ArrowRight: 'right',
-      '3': 'loop',
-    };
-    const card = cards[event.key];
+    const card = this.keyed(event.key);
     if (card && this.laying() && !this.busy()) {
       event.preventDefault();
       if (this.pile().some((one) => one.card === card)) this.put(card);

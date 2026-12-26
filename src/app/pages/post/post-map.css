@@ -59,6 +59,47 @@ svg {
   stroke: #5a4632;
   stroke-width: 2.5;
 }
+/* North, east, south and west around the village. */
+.post {
+  fill: #fff6e0;
+  stroke: #b98a5a;
+  stroke-width: 5;
+}
+.post.north {
+  fill: #c9213a;
+  stroke: #fff;
+}
+.point {
+  fill: #26315c;
+  font: 700 34px var(--font-sans);
+  text-anchor: middle;
+}
+.point.north {
+  fill: #fff;
+}
+.band {
+  fill: none;
+  stroke-width: 7.5;
+  stroke-linecap: butt;
+}
+.cloud-end {
+  fill: #fff;
+  stroke: #b7cfe0;
+  stroke-width: 3;
+}
+.stop circle {
+  fill: #c9213a;
+  stroke: #fff;
+  stroke-width: 4;
+}
+.stop.done circle {
+  fill: #1f7a35;
+}
+.stop text {
+  fill: #fff;
+  font: 700 30px var(--font-sans);
+  text-anchor: middle;
+}
 /* The field the letter goes to lights up as a whole. */
 .wanted {
   fill: #ffe14d;

@@ -146,3 +146,19 @@
     clip-path: inset(50%);
   }
 }
+/* Beside a hint the houses of a mail round stand one under the other, so the text has its room. */
+@media (max-width: 520px), (orientation: landscape) {
+  .ask:has(.hint) .round {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ask:has(.hint) .round .picture {
+    width: 46px;
+    margin-inline-start: 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .ask:has(.hint) .round .picture {
+    width: 34px;
+  }
+}

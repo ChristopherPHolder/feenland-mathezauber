@@ -1,8 +1,8 @@
 import { Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
 import { DragToZone, type DropPoint } from '../../shared/drag-to-zone';
-import { PostCard } from './post-card';
+import { type CardFace, PLAIN_FACE, PostCard } from './post-card';
 import { inLoop } from './post-desk';
-import type { Token } from './post-village';
+import { isClosing, timesOf, type Token } from './post-village';
 
 /** What the strip needs to know about each of its places. */
 interface Place {
@@ -10,6 +10,9 @@ interface Place {
   readonly token: Token | 'gap';
   readonly name: string;
   readonly inside: boolean;
+  /** The far end of the loop: how often it goes round, or nothing for any other card. */
+  readonly end: string;
+  readonly closes: boolean;
 }
 
 /**
@@ -25,7 +28,7 @@ interface Place {
       <li
         [class.in-loop]="place.inside"
         [class.opens]="place.token === 'open'"
-        [class.closes]="place.token === 'close'"
+        [class.closes]="place.closes"
         [class.drop-before]="dropAt() === place.index"
         [class.drop-after]="dropAt() === tokens().length && $last"
       >
@@ -46,10 +49,10 @@ interface Place {
           (dropped)="drop.emit({ from: place.index, to: landing($event) })"
           (click)="tap.emit(place.index)"
         >
-          @if (place.token === 'close') {
-            <span class="end" aria-hidden="true">{{ round() || '×3' }}</span>
+          @if (place.end) {
+            <span class="end" aria-hidden="true">{{ round() || place.end }}</span>
           } @else {
-            <app-post-card [card]="place.token" />
+            <app-post-card [card]="place.token" [face]="face()" />
           }
         </button>
       </li>
@@ -77,6 +80,7 @@ export class PostStrip {
   /** The name of each place, already translated, in the order of the tokens. */
   readonly names = input.required<readonly string[]>();
   readonly label = input.required<string>();
+  readonly face = input<CardFace>(PLAIN_FACE);
   readonly endLabel = input('');
   /** What the empty strip is for. */
   readonly hint = input('');
@@ -101,13 +105,20 @@ export class PostStrip {
 
   protected readonly places = computed<Place[]>(() => {
     const tokens = this.tokens();
-    const route = tokens.map((one) => (one === 'gap' ? 'ahead' : one));
-    return tokens.map((token, index) => ({
-      index,
-      token,
-      name: this.names()[index] ?? '',
-      inside: token === 'open' || token === 'close' || inLoop(route, index),
-    }));
+    // A loop that has no number yet ends at its gap.
+    const loose = tokens.includes('open') && !tokens.some((one) => one !== 'gap' && isClosing(one));
+    const route = tokens.map((one): Token => (one !== 'gap' ? one : loose ? 'close' : 'ahead'));
+    return tokens.map((token, index) => {
+      const closes = isClosing(route[index]!);
+      return {
+        index,
+        token,
+        name: this.names()[index] ?? '',
+        inside: token === 'open' || closes || inLoop(route, index),
+        closes,
+        end: token !== 'gap' && isClosing(token) ? `×${timesOf(token)}` : '',
+      };
+    });
   });
 
   /** Shows where a dragged card would go in. */

@@ -2,10 +2,18 @@ import { describe, expect, it } from 'vite-plus/test';
 import { Locale } from '../../core/messages';
 import { seeded } from '../../core/random';
 import { choiceHint, flightHint } from './post-hints';
-import { createSack, misreadings, postStages } from './post-letters';
+import { createSack, fillings, misreadings, postStages } from './post-letters';
 import { postText } from './post-messages';
 import { solve } from './post-solver';
-import { fly, houseOf, type Pose, type Token, type Village } from './post-village';
+import {
+  type Card,
+  fly,
+  houseOf,
+  type Pose,
+  type Rules,
+  type Token,
+  type Village,
+} from './post-village';
 
 const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr'];
 const village: Village = {
@@ -80,9 +88,15 @@ describe('help after a flight', () => {
             : (solve(sack.village, letter.start, to, letter.pickups, {
                 loop: letter.loop,
                 most: letter.most,
+                rules: letter.rules,
+                cards: letter.pile.filter((one): one is Card => one !== 'open'),
               })?.route ?? []);
-          for (const route of misreadings(letter.start, right)) {
-            const flight = fly(sack.village, letter.start, route, to, letter.pickups);
+          for (const route of [
+            ...misreadings(letter.start, right),
+            ...(stage.stage === 20 ? fillings(right, letter.gaps, letter.pile) : []),
+            ...(right.length > 1 ? [right.slice(0, -1), right.slice(1)] : []),
+          ]) {
+            const flight = fly(sack.village, letter.start, route, to, letter.pickups, letter.rules);
             const keys = flightHint(sack.village, letter, route, to, flight);
             if (flight.landing === 'home') {
               expect(keys).toEqual([]);
@@ -96,6 +110,57 @@ describe('help after a flight', () => {
         }
       }
     expect(seen).toBeGreaterThan(2000);
+  });
+});
+
+describe('help with the rules of their own', () => {
+  const told = (
+    route: readonly Token[],
+    more: { rules?: Rules; stops?: ['fox']; pile?: readonly Token[]; village?: Village },
+  ) => {
+    const place = more.village ?? village;
+    const to = place.houses[1]!.at;
+    const pickups = more.stops ? [place.houses[0]!.at] : [];
+    const letter = { start: post, pickups, ...more };
+    return flightHint(place, letter, route, to, fly(place, post, route, to, pickups, more.rules));
+  };
+
+  it('tells a mail round that stopped too early from one in the wrong order', () => {
+    const round = { stops: ['fox'] as ['fox'], rules: { inOrder: true } };
+    expect(told(['ahead', 'ahead', 'ahead'], round)).toEqual(['sawFirstOnly', 'lookStop']);
+    expect(told(['ahead', 'ahead', 'right', 'ahead', 'ahead'], round)).toEqual([
+      'sawForgotStop',
+      'lookStop',
+    ]);
+  });
+
+  it('sends a child to the sign with the N, or lets it count again', () => {
+    const pile: Token[] = ['north', 'east', 'south', 'west'];
+    const more = { rules: { north: 1 } as const, pile };
+    // North is on the right here; the child took it for the back.
+    expect(told(['north', 'north', 'east', 'east'], more)[1]).toBe('lookCompass');
+    expect(told(['west', 'west', 'north'], more)[1]).toBe('lookCount');
+  });
+
+  it('knows the missing turn, the rainbow, the wide card and the number', () => {
+    expect(told(['ahead', 'ahead', 'left', 'ahead', 'ahead'], { pile: ['left', 'ahead'] })[1]).toBe(
+      'lookAround',
+    );
+    const bow: Village = {
+      ...village,
+      cats: [],
+      rainbow: [
+        { x: 2, y: 3 },
+        { x: 0, y: 0 },
+      ],
+    };
+    expect(told(['ahead', 'right', 'ahead', 'right', 'ahead'], { village: bow })[1]).toBe(
+      'lookRainbow',
+    );
+    expect(told(['pack', 'ahead'], { rules: { pack: ['ahead', 'ahead', 'left'] } })[1]).toBe(
+      'lookPack',
+    );
+    expect(told(['open', 'ahead', 'x2'], { pile: ['x2', 'x3', 'x4', 'x5'] })[1]).toBe('lookTimes');
   });
 });
 

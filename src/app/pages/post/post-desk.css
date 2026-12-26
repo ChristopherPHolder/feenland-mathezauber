@@ -138,6 +138,21 @@
 .pile-card[data-card='open'] {
   background: #f1e6ff;
 }
+/* The ready-made card: three pictures wide. */
+.pile-card[data-card='pack'] {
+  background: #fff0bf;
+}
+.pile:has([data-card='pack']) .pile-card.pile-card {
+  width: var(--slim, 46px);
+}
+.pile:has([data-card='pack']) .pile-card.pile-card[data-card='pack'] {
+  flex-grow: 2.4;
+  width: var(--wide, 100px);
+  max-width: none;
+}
+.pile-card.pile-card[data-card='pack'] app-post-card {
+  max-width: 190px;
+}
 .pile-card:active:not([aria-disabled='true']) {
   translate: 0 3px;
 }
@@ -260,6 +275,10 @@
   [data-mode='where'] .way {
     min-block-size: 90px;
   }
+  .pile {
+    --slim: 72px;
+    --wide: 164px;
+  }
   .tools {
     justify-content: flex-start;
   }
@@ -341,7 +360,7 @@
   }
   .pile {
     flex: 1 1 100%;
-    justify-content: space-between;
+    justify-content: space-evenly;
   }
   .pile-card,
   .pile:has(> :nth-child(4)) .pile-card {

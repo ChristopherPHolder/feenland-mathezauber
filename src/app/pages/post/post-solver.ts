@@ -1,16 +1,21 @@
 import {
+  type Basic,
   type Card,
   type Field,
+  type Heading,
   inside,
   LOOP_TIMES,
+  POINTS,
   type Pose,
+  type Rules,
   SIZE,
   type Token,
   type Village,
 } from './post-village';
 
 const CELLS = SIZE * SIZE;
-const CARDS: readonly Card[] = ['ahead', 'left', 'right'];
+/** The three cards that are in the pile unless a letter says something else. */
+export const PILE: readonly Basic[] = ['ahead', 'left', 'right'];
 
 /** What the loop card may hold when the solver tries it: no turn there and straight back. */
 const BODIES: readonly (readonly Card[])[] = (() => {
@@ -18,7 +23,7 @@ const BODIES: readonly (readonly Card[])[] = (() => {
   const grow = (body: Card[]) => {
     if (body.includes('ahead')) bodies.push(body);
     if (body.length === 4) return;
-    for (const card of CARDS) {
+    for (const card of PILE) {
       const last = body.at(-1);
       if ((last === 'left' && card === 'right') || (last === 'right' && card === 'left')) continue;
       grow([...body, card]);
@@ -39,6 +44,9 @@ interface Options {
   readonly loop?: boolean;
   /** Longest route worth looking at, in cards. */
   readonly most?: number;
+  /** What is in the pile. */
+  readonly cards?: readonly Card[];
+  readonly rules?: Rules;
 }
 
 /**
@@ -51,13 +59,19 @@ export function solve(
   start: Pose,
   to: Field,
   pickups: readonly Field[] = [],
-  { loop = false, most = 16 }: Options = {},
+  { loop = false, most = 16, cards = PILE, rules = {} }: Options = {},
 ): Solution | null {
   const index = ({ x, y }: Field) => y * SIZE + x;
   const cat = new Uint8Array(CELLS);
   for (const at of village.cats) cat[index(at)] = 1;
   const wind = new Int8Array(CELLS).fill(-1);
   for (const { at, to: way } of village.winds) wind[index(at)] = way;
+  const arc = new Int8Array(CELLS).fill(-1);
+  if (village.rainbow) {
+    const [one, other] = village.rainbow.map(index);
+    arc[one!] = other!;
+    arc[other!] = one!;
+  }
   const lying = new Uint8Array(CELLS);
   pickups.forEach((at, bit) => (lying[index(at)]! |= 1 << bit));
   const all = (1 << pickups.length) - 1;
@@ -68,11 +82,27 @@ export function solve(
     const y = Math.floor(cell / SIZE) + (way === 2 ? 1 : way === 0 ? -1 : 0);
     return inside({ x, y }) && !cat[y * SIZE + x] ? y * SIZE + x : -1;
   };
+  /** What is picked up after a visit to this field. */
+  const scoop = (bag: number, at: number) => {
+    if (!rules.inOrder) return bag | lying[at]!;
+    // The bag fills from its lowest bit: only the next one in the row counts.
+    const wanted = bag + 1;
+    return bag < all && lying[at]! & wanted ? bag | wanted : bag;
+  };
   // A state packed into one number: the cell, the heading, what is picked up, the loop used.
   const pack = (cell: number, heading: number, bag: number, used: number) =>
     ((used * (all + 1) + bag) * 4 + heading) * CELLS + cell;
   /** One card from a state, or -1 where the flight would end early. */
   const play = (state: number, card: Card): number => {
+    if (card === 'pack')
+      return (rules.pack ?? []).reduce((now, one) => (now < 0 ? now : basic(now, one)), state);
+    const way = POINTS.indexOf(card as (typeof POINTS)[number]);
+    if (way < 0) return basic(state, card as Basic);
+    const rest = Math.floor(state / CELLS);
+    const heading = (((rules.north ?? 0) + way) % 4) as Heading;
+    return basic((rest - (rest % 4) + heading) * CELLS + (state % CELLS), 'ahead');
+  };
+  const basic = (state: number, card: Basic): number => {
     const cell = state % CELLS;
     const rest = Math.floor(state / CELLS);
     const heading = rest % 4;
@@ -81,11 +111,15 @@ export function solve(
       return pack(cell, (heading + (card === 'left' ? 3 : 1)) % 4, 0, 0) + high * 4 * CELLS;
     let at = step(cell, heading);
     if (at < 0) return -1;
-    let bag = (high % (all + 1)) | lying[at]!;
+    let bag = scoop(high % (all + 1), at);
     if (wind[at]! >= 0) {
       at = step(at, wind[at]!);
       if (at < 0) return -1;
-      bag |= lying[at]!;
+      bag = scoop(bag, at);
+    }
+    if (arc[at]! >= 0) {
+      at = arc[at]!;
+      bag = scoop(bag, at);
     }
     return pack(at, heading, bag, high > all ? 1 : 0);
   };
@@ -113,9 +147,9 @@ export function solve(
       const high = Math.floor(now / (4 * CELLS));
       if (now % CELLS === goal && high % (all + 1) === all)
         return { route: trace(now, from, how, byLoop), cards: price };
-      for (const card of CARDS) {
+      for (const card of cards) {
         const then = play(now, card);
-        if (then >= 0) reach(then, now, price + 1, SINGLE[card], 0);
+        if (then >= 0) reach(then, now, price + 1, [card], 0);
       }
       if (!loop || high > all) continue;
       for (const body of BODIES) {
@@ -128,12 +162,6 @@ export function solve(
   }
   return null;
 }
-
-const SINGLE: Readonly<Record<Card, readonly Card[]>> = {
-  ahead: ['ahead'],
-  left: ['left'],
-  right: ['right'],
-};
 
 function trace(
   end: number,

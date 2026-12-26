@@ -1200,6 +1200,18 @@ export const curriculumDe: CurriculumMessages = {
   post13Help: 'Eine Karte wiederholt, was in ihr liegt. Finde, was immer wieder kommt.',
   post14: 'Die große Postrunde',
   post14Help: 'Alle Arten von Briefen im Wechsel. Drei Sterne zum Meistern.',
+  post15: 'Die Postrunde',
+  post15Help: 'Zwei Briefe in einem Flug, Haus für Haus.',
+  post16: 'Fliegen nach Kompass',
+  post16Help: 'Norden, Osten, Süden, Westen. Schau, wo das N steht!',
+  post17: 'Nur in eine Richtung',
+  post17Help: 'Eine Karte zum Drehen fehlt. Komm trotzdem um die Ecke.',
+  post18: 'Über den Regenbogen',
+  post18Help: 'Eine Rutsche durch die Luft macht den Weg kürzer.',
+  post19: 'Drei in einer',
+  post19Help: 'Eine breite Karte fliegt drei Karten auf einmal.',
+  post20: 'Wie oft?',
+  post20Help: 'Die Schleife liegt schon. Nur die Zahl fehlt.',
   // The Riddle Express: clue puzzles and puzzle squares.
   expressChapter: 'Der Rätsel-Express',
   expressChapterHelp:

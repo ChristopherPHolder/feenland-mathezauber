@@ -1175,6 +1175,18 @@ export const curriculumEn = {
   post13Help: 'One card repeats what is inside it. Find what comes again and again.',
   post14: 'The grand delivery',
   post14Help: 'Every kind of letter, one after the other. Three stars to master it.',
+  post15: 'The mail round',
+  post15Help: 'Two letters in one flight, house after house.',
+  post16: 'Fly by compass',
+  post16Help: 'North, east, south, west. Look where the N is!',
+  post17: 'Only one way round',
+  post17Help: 'One turning card is missing. Get round the corner anyway.',
+  post18: 'Over the rainbow',
+  post18Help: 'A slide through the air makes the way shorter.',
+  post19: 'Three in one',
+  post19Help: 'One wide card flies three cards at once.',
+  post20: 'How many times?',
+  post20Help: 'The loop is laid. Only the number is missing.',
   // The Riddle Express: clue puzzles and puzzle squares.
   expressChapter: 'The Riddle Express',
   expressChapterHelp:

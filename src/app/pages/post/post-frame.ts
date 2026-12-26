@@ -1,4 +1,13 @@
-import type { Field, Landing, Pose, StepKind, Village, Villager, WaySoFar } from './post-village';
+import type {
+  Field,
+  Heading,
+  Landing,
+  Pose,
+  StepKind,
+  Village,
+  Villager,
+  WaySoFar,
+} from './post-village';
 
 /**
  * What the dragon does: it waits, flies one card (`StepKind`), glides to a house by itself once
@@ -21,6 +30,14 @@ export interface PostFrame {
   readonly ms: number;
   /** Letters lying about, and whether the dragon has scooped them up. */
   readonly loose: readonly { readonly at: Field; readonly taken: boolean }[];
+  /** The houses of a mail round with their numbers, and whether each has its letter. */
+  readonly stops?: readonly {
+    readonly who: Villager;
+    readonly nr: number;
+    readonly done: boolean;
+  }[];
+  /** Signs around the village: where north is, and the letters for north, east, south, west. */
+  readonly compass?: { readonly north: Heading; readonly letters: readonly string[] } | null;
   /** The house the letter is for, where the child may see it. */
   readonly to: Villager | null;
   /** Fields the last flight went over: the dots stay for the child to look at. */

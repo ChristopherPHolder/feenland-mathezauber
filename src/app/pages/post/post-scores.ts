@@ -3,7 +3,7 @@ import { saved } from '../../core/saved';
 import { type Villager, VILLAGERS } from './post-village';
 
 const KEY = 'feenland.post.v1';
-const LEVEL_ID = /^post-([1-9]|1[0-4])$/;
+const LEVEL_ID = /^post-([1-9]|1\d|20)$/;
 
 /** Each villager's series has so many stamps. */
 export const SERIES = 5;

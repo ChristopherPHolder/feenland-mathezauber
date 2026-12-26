@@ -14,13 +14,14 @@ import { FilmCaption, FilmControls } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
-import { PostCard } from './post-card';
+import { type CardFace, PostCard } from './post-card';
 import { type PostDemoKey, postDemoText } from './post-demo-text';
 import { filmFrame, filmOf } from './post-films';
 import { PostHouse } from './post-house-icon';
 import type { DemoKind } from './post-levels';
 import { PostMap } from './post-map';
-import { fieldName, houseOf, type Villager } from './post-village';
+import { postText } from './post-messages';
+import { fieldName, houseOf, isClosing, timesOf, type Token, type Villager } from './post-village';
 
 /**
  * A short film of the game: a finger lays a made-up way, the dragon flies it on the flat village
@@ -38,13 +39,21 @@ import { fieldName, houseOf, type Villager } from './post-village';
           @case ('pile') {
             @if (film().named) {
               <span class="letter field">{{ field() }}</span>
+            } @else if (film().stops.length) {
+              <span class="round">
+                @for (who of [...film().stops, film().to]; track who) {
+                  <span class="letter"
+                    ><app-post-house [who]="who" /><b class="nr">{{ $index + 1 }}</b></span
+                  >
+                }
+              </span>
             } @else {
               <span class="letter"><app-post-house [who]="film().to" /></span>
             }
             <span class="pile">
               @for (card of film().pile; track card) {
                 <span class="card" [attr.data-card]="card" [class.tapped]="shot().finger === card">
-                  <app-post-card [card]="card" />
+                  <app-post-card [card]="card" [face]="face()" />
                   @if (shot().finger === card) {
                     <svg class="finger" viewBox="0 0 28 37"><path [attr.d]="hand" /></svg>
                   }
@@ -99,10 +108,10 @@ import { fieldName, houseOf, type Villager } from './post-village';
               [class.marked]="shot().marked === $index"
               [class.in-loop]="loops($index)"
             >
-              @if (token === 'close') {
-                <b>×3</b>
+              @if (ending(token); as end) {
+                <b>{{ end }}</b>
               } @else {
-                <app-post-card [card]="token" />
+                <app-post-card [card]="token" [face]="face()" />
               }
               @if (shot().finger === 'way' && $index === 1) {
                 <svg class="finger" viewBox="0 0 28 37"><path [attr.d]="hand" /></svg>
@@ -165,6 +174,18 @@ export class PostDemo {
         return 'summaryWhere';
       case 'plan':
         return 'summaryPlan';
+      case 'stops':
+        return 'summaryStops';
+      case 'compass':
+        return 'summaryCompass';
+      case 'without':
+        return 'summaryAround';
+      case 'rainbow':
+        return 'summaryRainbow';
+      case 'pack':
+        return 'summaryPack';
+      case 'times':
+        return 'summaryTimes';
       default:
         return 'summary';
     }
@@ -181,7 +202,17 @@ export class PostDemo {
     const at = this.calm() ? this.still() : this.player.step();
     return this.shots()[Math.min(at, this.shots().length - 1)]!;
   });
-  protected readonly frame = computed(() => filmFrame(this.film(), this.shot()));
+  protected readonly frame = computed(() => filmFrame(this.film(), this.shot(), this.letters()));
+  private readonly letters = computed(() =>
+    (['pointNorth', 'pointEast', 'pointSouth', 'pointWest'] as const).map((key) =>
+      postText(this.i.locale(), key),
+    ),
+  );
+  protected readonly face = computed<CardFace>(() => ({
+    letters: this.letters(),
+    pack: this.film().rules.pack ?? [],
+    count: this.kind() !== 'times' ? '3' : this.shot().tokens.includes('gap') ? '?' : '3',
+  }));
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -238,8 +269,11 @@ export class PostDemo {
   protected loops(index: number) {
     const tokens = this.shot().tokens;
     const open = tokens.indexOf('open');
-    return open >= 0 && index >= open && index <= tokens.indexOf('close');
+    const close = tokens.findIndex((one) => one === 'gap' || isClosing(one));
+    return open >= 0 && index >= open && index <= close;
   }
+  protected ending = (token: Token | 'gap') =>
+    token !== 'gap' && isClosing(token) ? `×${timesOf(token)}` : '';
   protected t(key: PostDemoKey) {
     return postDemoText(this.i.locale(), key);
   }

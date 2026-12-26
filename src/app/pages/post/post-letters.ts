@@ -1,7 +1,9 @@
 import { pick, type Random, randomInt, shuffle } from '../../core/random';
 import {
+  type Basic,
   type Card,
   cardsIn,
+  type Closing,
   type Field,
   fieldName,
   fly,
@@ -11,7 +13,9 @@ import {
   inside,
   next,
   onPlan,
+  POINTS,
   type Pose,
+  type Rules,
   same,
   SIZE,
   type Token,
@@ -21,7 +25,8 @@ import {
   VILLAGERS,
   type Wind,
 } from './post-village';
-import { solve, turnsIn } from './post-solver';
+import { POST_CARDS } from './post-levels';
+import { PILE, solve, turnsIn } from './post-solver';
 
 /**
  * What the child does with a letter: lay the whole route, choose the turns that are missing,
@@ -36,13 +41,18 @@ export interface Letter {
   readonly mode: Mode;
   readonly start: Pose;
   readonly to: Villager;
-  /** Letters that lie about and have to be picked up on the way. */
+  /** Letters that lie about and have to be picked up on the way, or the houses of `stops`. */
   readonly pickups: readonly Field[];
+  /** The houses to call at before the last one, in this order. */
+  readonly stops: readonly Villager[];
+  /** The cards in the pile, as they lie there. */
+  readonly pile: readonly Token[];
+  readonly rules: Rules;
   /** The fewest cards that bring it home; 0 where nothing is laid. */
   readonly best: number;
   /** The route that is there before the child starts; empty when they lay it all. */
   readonly given: readonly Token[];
-  /** The places in `given` where a turn is missing. */
+  /** The places in `given` where a turn is missing, or how often the loop goes round. */
   readonly gaps: readonly number[];
   /** The houses to choose from (`where` and `spot`), in the order they are shown. */
   readonly options: readonly Villager[];
@@ -81,6 +91,18 @@ export interface Order {
   readonly loop?: 'short' | 'any';
   readonly shows?: boolean;
   readonly steps?: boolean;
+  /** So many houses to call at on the way to the last one. */
+  readonly stops?: number;
+  /** There is no card for this turn. */
+  readonly without?: 'left' | 'right';
+  /** Compass cards, and where north may be. */
+  readonly norths?: readonly Heading[];
+  /** Sliding along the rainbow makes the way shorter. */
+  readonly rainbow?: boolean;
+  /** A ready-made card is in the pile, and there is no room without it. */
+  readonly pack?: boolean;
+  /** The loop is laid, and the child says how often it goes round. */
+  readonly times?: readonly Closing[];
 }
 
 export interface PostStage {
@@ -89,10 +111,10 @@ export interface PostStage {
   readonly houses: number;
   readonly cats: number;
   readonly winds: number;
+  readonly rainbow: boolean;
   readonly masteryStars: number;
 }
 
-const PILE: readonly Card[] = ['ahead', 'left', 'right'];
 /** The most cards on a desk that has no other limit. */
 export const DESK = 12;
 
@@ -118,6 +140,7 @@ const level = (
   houses: 6,
   cats: 0,
   winds: 0,
+  rainbow: false,
   masteryStars: 2,
   ...more,
 });
@@ -126,7 +149,7 @@ const level = (
  * Every level's letters; the last one of a round is its big one. Where a level brings something
  * new, its first letters show on the map what each card does (`steps`).
  */
-export const postStages: readonly PostStage[] = [
+const STAGES: readonly PostStage[] = [
   level(1, [
     ...times(2, lay(AWAY, { cards: [2, 3], turns: [0, 0], steps: true })),
     ...times(3, lay(AWAY, { cards: [3, 4], turns: [1, 1], steps: true })),
@@ -233,8 +256,67 @@ export const postStages: readonly PostStage[] = [
     ],
     { houses: 6, cats: 1, winds: 2, masteryStars: 3 },
   ),
+  // Two houses in one flight, and at the end three.
+  level(
+    15,
+    [
+      ...times(2, lay(SIDEWAYS, { cards: [3, 6], stops: 1, steps: true })),
+      ...times(3, lay(SIDEWAYS, { cards: [4, 8], stops: 1 })),
+      lay(SIDEWAYS, { cards: [6, 11], stops: 2 }),
+    ],
+    { cats: 1 },
+  ),
+  // North is at the back at first, and later on another side every time.
+  level(
+    16,
+    [
+      ...times(2, lay(ANY, { cards: [3, 5], norths: [0], steps: true })),
+      lay(ANY, { cards: [3, 6], norths: [0] }),
+      ...times(2, lay(ANY, { cards: [3, 6], norths: [1, 3] })),
+      lay(ANY, { cards: [5, 8], norths: [1, 2, 3] }),
+    ],
+    { cats: 2 },
+  ),
+  // Three turns to one side are one to the other.
+  level(17, [
+    ...times(2, lay(AWAY, { cards: [5, 7], without: 'right', steps: true })),
+    lay(SIDEWAYS, { cards: [5, 8], without: 'right' }),
+    ...times(2, lay(SIDEWAYS, { cards: [5, 8], without: 'left' })),
+    lay(ANY, { cards: [6, 10], without: 'right' }),
+  ]),
+  level(
+    18,
+    [
+      ...times(2, lay(SIDEWAYS, { cards: [2, 5], rainbow: true, shows: true, steps: true })),
+      ...times(3, lay(ANY, { cards: [3, 7], rainbow: true, shows: true })),
+      lay(ANY, { cards: [5, 9], rainbow: true, shows: true }),
+    ],
+    { cats: 1, rainbow: true },
+  ),
+  level(
+    19,
+    [
+      ...times(2, lay(SIDEWAYS, { cards: [2, 4], pack: true, steps: true })),
+      ...times(3, lay(ANY, { cards: [3, 5], pack: true })),
+      lay(ANY, { cards: [4, 6], pack: true, pickups: 1 }),
+    ],
+    { houses: 7 },
+  ),
+  level(
+    20,
+    [
+      ...times(3, { mode: 'gaps', heads: SIDEWAYS, times: ['x2', 'x3', 'x4'], cards: [2, 3] }),
+      ...times(3, { mode: 'gaps', heads: ANY, times: ['x2', 'x3', 'x4', 'x5'], cards: [3, 5] }),
+      { mode: 'gaps', heads: ANY, times: ['x2', 'x3'], cards: [5, 7] },
+    ],
+    { houses: 8 },
+  ),
 ];
 
+/** The levels in the order they are played, as the catalog has them. */
+export const postStages: readonly PostStage[] = POST_CARDS.map((card) =>
+  STAGES.find(({ stage }) => stage === card.stage)!,
+);
 export const postStage = (id: string | null | undefined): PostStage | undefined =>
   postStages.find(({ stage }) => `post-${stage}` === id);
 
@@ -247,7 +329,7 @@ const FIELDS: readonly Field[] = Array.from({ length: SIZE * SIZE }, (_, index) 
 const apart = (a: Field, b: Field) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 /** A village for a round: the post office at the edge, a pond, houses, and what is in the way. */
-export function makeVillage(random: Random, { houses, cats, winds }: PostStage): Village {
+export function makeVillage(random: Random, { houses, cats, winds, rainbow }: PostStage): Village {
   for (;;) {
     const taken: Field[] = [];
     const free = (fine: (at: Field) => boolean = () => true) =>
@@ -300,6 +382,14 @@ export function makeVillage(random: Random, { houses, cats, winds }: PostStage):
       if (!at) break;
       wind.push({ at, to });
     }
+    const arc: Field[] = [];
+    if (rainbow) {
+      const one = take(free());
+      const other = one && take(free((at) => apart(at, one) > 3 && at.x !== one.x));
+      if (!one || !other) continue;
+      // From left to right.
+      arc.push(...(one.x < other.x ? [one, other] : [other, one]));
+    }
     if (homes.length < houses || cat.length < cats || wind.length < winds) continue;
     const who = shuffle(random, VILLAGERS);
     return {
@@ -309,6 +399,7 @@ export function makeVillage(random: Random, { houses, cats, winds }: PostStage):
       ponds,
       cats: cat,
       winds: wind,
+      ...(rainbow ? { rainbow: [arc[0]!, arc[1]!] as const } : {}),
     };
   }
 }
@@ -362,10 +453,14 @@ export function mendings(route: readonly Token[]): Token[][] {
   );
 }
 
-/** Every way to fill the gaps with turns. */
-export function fillings(route: readonly Token[], gaps: readonly number[]): Token[][] {
+/** Every way to fill the gaps with cards of the pile. */
+export function fillings(
+  route: readonly Token[],
+  gaps: readonly number[],
+  pile: readonly Token[] = ['left', 'right'],
+): Token[][] {
   return gaps.reduce<Token[][]>(
-    (routes, gap) => routes.flatMap((one) => [swapAt(one, gap, 'left'), swapAt(one, gap, 'right')]),
+    (routes, gap) => routes.flatMap((one) => pile.map((card) => swapAt(one, gap, card))),
     [[...route]],
   );
 }
@@ -377,9 +472,36 @@ const within = (value: number, range: readonly [number, number] | undefined) =>
 const isFree = (village: Village, at: Field) =>
   !houseAt(village, at) &&
   !same(at, village.office) &&
-  ![...village.ponds, ...village.cats, ...village.winds.map((wind) => wind.at)].some((one) =>
-    same(one, at),
-  );
+  ![
+    ...village.ponds,
+    ...village.cats,
+    ...village.winds.map((wind) => wind.at),
+    ...(village.rainbow ?? []),
+  ].some((one) => same(one, at));
+
+/** What a ready-made card may do: always three cards, and one of them a turn. */
+const PACKS: readonly (readonly Basic[])[] = [
+  ['ahead', 'right', 'ahead'],
+  ['ahead', 'left', 'ahead'],
+  ['ahead', 'ahead', 'right'],
+  ['ahead', 'ahead', 'left'],
+  ['right', 'ahead', 'ahead'],
+  ['left', 'ahead', 'ahead'],
+];
+/** What goes round in a loop that is laid already: a stretch, stairs, and round corners. */
+const ROUNDS: readonly (readonly Basic[])[] = [
+  ['ahead'],
+  ['ahead'],
+  ['ahead', 'ahead'],
+  ['ahead', 'left'],
+  ['ahead', 'right'],
+  ['ahead', 'ahead', 'left'],
+  ['ahead', 'ahead', 'right'],
+  ['ahead', 'left', 'ahead', 'right'],
+  ['ahead', 'right', 'ahead', 'left'],
+];
+/** The numbers a loop can have, as they lie in the pile. */
+const NUMBERS: readonly Closing[] = ['x2', 'x3', 'x4', 'x5'];
 
 const LOOPS: Readonly<Record<'short' | 'any', readonly (readonly Card[])[]>> = {
   short: [
@@ -454,6 +576,9 @@ function draft(
     mode: order.mode,
     start,
     pickups: [] as readonly Field[],
+    stops: [] as readonly Villager[],
+    pile: ['left', 'ahead', 'right'] as readonly Token[],
+    rules: {} as Rules,
     best: 0,
     given: [] as readonly Token[],
     gaps: [] as readonly number[],
@@ -467,14 +592,15 @@ function draft(
     slot,
   };
   const sign = (letter: Omit<Letter, 'key'>): Letter => {
-    const { mode, to, turn, pickups, given } = letter;
+    const { mode, to, turn, pickups, given, rules, pile } = letter;
     const key =
       mode === 'plan' || mode === 'spot'
         ? `${mode}|${to}|${turn}`
-        : [mode, start.x, start.y, start.heading, to, pickups.map(fieldName), given].join('|');
+        : [mode, start.x, start.y, start.heading, to, pickups.map(fieldName), given, rules.north, rules.pack, pile.length].join('|'); // prettier-ignore
     return { ...letter, key };
   };
   if (order.loop) return looped(random, village, order, start, base, sign);
+  if (order.times) return counted(random, village, order, start, base, sign);
 
   const { who: to, at: home } = pick(random, village.houses);
   if (same(home, start)) return null;
@@ -506,7 +632,19 @@ function draft(
     );
     pickups.push(pick(random, spots));
   }
-  const best = solve(village, start, home, pickups);
+  const stops = !order.stops
+    ? []
+    : shuffle(random, village.houses)
+        .filter(({ who, at }) => who !== to && !same(at, start))
+        .slice(0, order.stops);
+  pickups.push(...stops.map(({ at }) => at));
+  const rules: Rules = {
+    ...(order.norths ? { north: pick(random, order.norths) } : {}),
+    ...(order.pack ? { pack: pick(random, PACKS) } : {}),
+    ...(order.stops ? { inOrder: true } : {}),
+  };
+  const pile = pileOf(order);
+  const best = solve(village, start, home, pickups, { cards: pile as readonly Card[], rules });
   if (!best || !within(best.cards, order.cards) || !within(turnsIn(best.route), order.turns))
     return null;
   if (order.detour && solve(village, start, home)!.cards === best.cards) return null;
@@ -514,6 +652,19 @@ function draft(
     const calm = solve({ ...village, winds: [] }, start, home, pickups);
     if (calm && calm.cards <= best.cards) return null;
   }
+  if (order.rainbow) {
+    const walked = solve({ ...village, rainbow: undefined }, start, home, pickups);
+    if (walked && walked.cards <= best.cards) return null;
+  }
+  // The missing card would have been handy.
+  if (order.without && solve(village, start, home)!.cards >= best.cards) return null;
+  if (order.stops) {
+    // Neither do the other houses lie on the way, nor does any order do.
+    if (solve(village, start, home)!.cards === best.cards) return null;
+    if (order.stops > 1 && solve(village, start, home, pickups)!.cards === best.cards) return null;
+  }
+  // Without the ready-made card there is no room.
+  if (order.pack && solve(village, start, home, pickups, { most: best.cards + 1 })) return null;
   // The house one field before or behind is there for whoever counts the field at the start.
   if (order.turns?.[1] === 0 && fussy) {
     const [near, far] = [best.cards - 1, best.cards + 1].map((count) => {
@@ -528,7 +679,16 @@ function draft(
     const swap = { x: SIZE - 1 - home.y, y: SIZE - 1 - home.x };
     if (same(swap, home) || !houseAt(village, swap)) return null;
   }
-  const letter = { ...base, to, pickups, best: best.cards };
+  const letter = {
+    ...base,
+    to,
+    pickups,
+    stops: stops.map(({ who }) => who),
+    pile,
+    rules,
+    best: best.cards,
+    most: order.pack ? best.cards + 1 : DESK,
+  };
   switch (order.mode) {
     case 'lay':
       return sign(letter);
@@ -538,7 +698,9 @@ function draft(
       const arrive = fillings(best.route, gaps).filter(
         (route) => fly(village, start, route, home).landing === 'home',
       );
-      return arrive.length === 1 ? sign({ ...letter, given: best.route, gaps }) : null;
+      return arrive.length === 1
+        ? sign({ ...letter, pile: ['left', 'right'], given: best.route, gaps })
+        : null;
     }
     case 'mend': {
       const given = spoilt(random, village, letter, best.route, home);
@@ -551,6 +713,44 @@ function draft(
       return sign({ ...letter, given: best.route, options });
     }
   }
+}
+
+/** The pile of a letter that is laid from nothing. */
+function pileOf({ norths, without, pack }: Order): readonly Token[] {
+  if (norths) return POINTS;
+  const turns = (['left', 'ahead', 'right'] as const).filter((card) => card !== without);
+  return pack ? [...turns, 'pack'] : turns;
+}
+
+/** A loop that is laid already; only one number brings the letter home. */
+function counted(
+  random: Random,
+  village: Village,
+  order: Order,
+  start: Pose,
+  base: Omit<Letter, 'key' | 'to'>,
+  sign: (letter: Omit<Letter, 'key'>) => Letter,
+): Letter | null {
+  const number = pick(random, order.times!);
+  const given: Token[] = [
+    ...pick(random, BEFORE),
+    'open',
+    ...pick(random, ROUNDS),
+    number,
+    ...pick(random, AFTER),
+  ];
+  const best = cardsIn(given);
+  if (!within(best, order.cards)) return null;
+  const { end, landing } = fly(village, start, given, start);
+  if (landing !== 'door') return null;
+  const gap = given.indexOf(number);
+  // Every other number ends somewhere else.
+  const arrive = NUMBERS.filter(
+    (one) => fly(village, start, swapAt(given, gap, one), end).landing === 'home',
+  );
+  if (arrive.length !== 1) return null;
+  const to = houseAt(village, end)!.who;
+  return sign({ ...base, to, pile: NUMBERS, given, gaps: [gap], best });
 }
 
 /** The right house among three others: the ones a slip leads to first. */
@@ -627,7 +827,8 @@ function looped(
   // Without the loop card there is no room for the way.
   if (solve(village, start, end, pickups, { most })) return null;
   const to = houseAt(village, end)!.who;
-  return sign({ ...base, to, pickups, best: best.cards, most, loop: true });
+  const pile: readonly Token[] = [...base.pile, 'open'];
+  return sign({ ...base, to, pickups, pile, best: best.cards, most, loop: true });
 }
 
 // ---- A sack of letters --------------------------------------------------------------------------------

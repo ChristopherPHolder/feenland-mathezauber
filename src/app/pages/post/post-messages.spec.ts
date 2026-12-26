@@ -5,7 +5,20 @@ import { fieldName, SIZE, VILLAGERS } from './post-village';
 
 const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr'];
 const keys = Object.keys(postTranslations.en) as PostMessageKey[];
-const CARDS = ['cardAhead', 'cardLeft', 'cardRight', 'cardLoop', 'cardLoopEnd', 'cardGap'] as const;
+const CARDS = [
+  'cardAhead',
+  'cardLeft',
+  'cardRight',
+  'cardLoop',
+  'cardLoopEnd',
+  'cardGap',
+  'cardNorth',
+  'cardEast',
+  'cardSouth',
+  'cardWest',
+  'cardRepeat',
+  'cardGapTimes',
+] as const;
 const WAYS = ['way0', 'way1', 'way2', 'way3'] as const;
 const FIELDS = Array.from({ length: SIZE * SIZE }, (_, at) =>
   fieldName({ x: at % SIZE, y: Math.floor(at / SIZE) }),
@@ -21,6 +34,11 @@ function fillings(locale: Locale): Readonly<Record<string, readonly string[]>> {
     field: FIELDS,
     way: WAYS.map((key) => postText(locale, key)),
     card: CARDS.map((key) => postText(locale, key)),
+    names: [names.slice(0, 2).join(', '), names.slice(4, 7).join(', ')],
+    cards: [
+      ['cardAhead', 'cardLeft', 'cardAhead'] as const,
+      ['cardRight', 'cardAhead', 'cardAhead'] as const,
+    ].map((three) => three.map((key) => postText(locale, key)).join(', ')),
     n: ['1', '2', '5', '14'],
     total: ['7', '14', '40'],
   };

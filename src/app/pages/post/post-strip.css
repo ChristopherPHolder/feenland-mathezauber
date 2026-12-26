@@ -50,6 +50,10 @@ li {
 .tile[data-card='close'] {
   background: #f1e6ff;
 }
+.tile[data-card='pack'] {
+  width: calc(var(--tile, 48px) * 2.1);
+  background: #fff0bf;
+}
 .tile[data-card='gap'] {
   background: #fffbe6;
   box-shadow: inset 0 0 0 2px #a77d26;

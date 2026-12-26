@@ -7,7 +7,7 @@ import { PostDemo } from './post-demo';
 import { type PostDemoKey, postDemoText, postDemoTranslations } from './post-demo-text';
 import { FILM_VILLAGE, filmFrame, filmOf } from './post-films';
 import { type DemoKind, POST_CARDS } from './post-levels';
-import { fly, houseOf, type Token } from './post-village';
+import { fly, houseOf, isClosing, type Token } from './post-village';
 
 const KINDS: readonly DemoKind[] = [
   'first',
@@ -19,6 +19,12 @@ const KINDS: readonly DemoKind[] = [
   'plan',
   'names',
   'loop',
+  'stops',
+  'compass',
+  'without',
+  'rainbow',
+  'pack',
+  'times',
 ];
 const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr'];
 
@@ -31,15 +37,17 @@ describe('the films of the post', () => {
     const film = filmOf(kind);
     const last = film.shots.at(-1)!;
     expect(last).toMatchObject({ caption: 'capHome', landing: 'home' });
-    expect(last.pose).toMatchObject(houseOf(FILM_VILLAGE, film.to).at);
+    expect(last.pose).toMatchObject(houseOf(film.village, film.to).at);
     expect(film.shots.reduce((ms, shot) => ms + shot.ms, 0)).toBeLessThan(26_000);
     for (const shot of film.shots) expect(shot.ms).toBeGreaterThanOrEqual(300);
     if (kind === 'plan') return;
     // What lies there at the end is the way that was flown.
     const route = last.tokens as readonly Token[];
-    expect(fly(FILM_VILLAGE, film.start, route, houseOf(FILM_VILLAGE, film.to).at).landing).toBe(
-      'home',
-    );
+    const home = houseOf(film.village, film.to).at;
+    const pickups = film.stops.map((who) => houseOf(film.village, who).at);
+    expect(fly(film.village, film.start, route, home, pickups, film.rules).landing).toBe('home');
+    if (film.stops.length)
+      expect(filmFrame(film, last).stops!.every(({ done }) => done)).toBe(true);
   });
 
   it.each(KINDS)('%s: lights a card for every move, never two cards on', (kind) => {
@@ -59,12 +67,15 @@ describe('the films of the post', () => {
       const { pile, shots } = filmOf(kind);
       for (const { tokens, finger } of shots) {
         for (const one of tokens)
-          if (kind !== 'where' && one !== 'gap' && one !== 'close') expect(pile).toContain(one);
+          if (kind !== 'where' && one !== 'gap' && one !== 'close' && kind !== 'times')
+            expect(pile).toContain(one);
         if (finger && !['fly', 'house', 'plan', 'way'].includes(finger))
           expect(pile).toContain(finger);
       }
     }
     expect(filmOf('loop').pile).toContain('open');
+    expect(filmOf('times').pile.every(isClosing)).toBe(true);
+    expect(filmOf('without').pile).not.toContain('right');
   });
 
   it('shows no answer before the finger taps it', () => {
@@ -135,7 +146,7 @@ describe('a film on the page', () => {
     expect(film.caption()).toBe(en.capHome);
     expect(film.button().getAttribute('aria-label')).toBe(en.demoReplay);
     expect(film.root.querySelector('.film')!.getAttribute('aria-hidden')).toBe('true');
-    expect(film.root.querySelector('.sr-only')!.textContent).toMatch(/dragon|plan/i);
+    expect(film.root.querySelector('.sr-only')!.textContent).toMatch(/dragon|plan|house/i);
   });
 
   it('is a row of stills under calm motion', () => {

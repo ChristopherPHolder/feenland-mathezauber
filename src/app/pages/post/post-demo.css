@@ -85,6 +85,36 @@
 .card[data-card='open'] {
   background: #e6d6fb;
 }
+/* The ready-made card is three pictures wide, and its pile a little smaller for it. */
+.card[data-card='pack'] {
+  width: 24cqi;
+  background: #fff0bf;
+}
+.pile:has([data-card='pack']) .card {
+  width: 5.9cqi;
+}
+.pile .card.card[data-card='pack'] {
+  width: 12.4cqi;
+}
+.round {
+  display: flex;
+  gap: 2cqi;
+}
+.round .letter {
+  width: 13cqi;
+}
+.nr {
+  position: absolute;
+  left: -1cqi;
+  top: -1cqi;
+  width: 5.2cqi;
+  border-radius: 50%;
+  background: #c9213a;
+  color: #fff;
+  font-size: 3.8cqi;
+  line-height: 5.2cqi;
+  text-align: center;
+}
 .card.in-loop {
   background: #e6d6fb;
 }
@@ -119,6 +149,9 @@
 .way .card {
   width: 10.4cqi;
   height: 10.4cqi;
+}
+.way .card[data-card='pack'] {
+  width: 24cqi;
 }
 .way .card.lit {
   background: #ffe27a;

@@ -2,11 +2,12 @@ import type { PostDemoKey } from './post-demo-text';
 import type { PostFrame } from './post-frame';
 import type { DemoKind } from './post-levels';
 import {
-  type Card,
+  type Basic,
   fly,
   houseOf,
   type Landing,
   type Pose,
+  type Rules,
   type Token,
   type Village,
   type Villager,
@@ -29,7 +30,7 @@ export const FILM_VILLAGE: Village = {
 };
 
 /** Where the film's finger is: over a card of the pile, over Fly, and so on. */
-export type Finger = Card | 'open' | 'fly' | 'house' | 'plan' | 'way' | null;
+export type Finger = Token | 'fly' | 'house' | 'plan' | 'way' | null;
 
 /** One picture of a film. */
 export interface Shot {
@@ -44,6 +45,8 @@ export interface Shot {
   readonly finger: Finger;
   readonly landing: Landing | null;
   readonly chosen: boolean;
+  /** How many houses of a mail round have their letter. */
+  readonly served: number;
 }
 export interface Film {
   readonly to: Villager;
@@ -51,7 +54,11 @@ export interface Film {
   /** What lies beside the village: the pile, two houses to choose from, or the plan. */
   readonly side: 'pile' | 'houses' | 'plan';
   /** The cards the level has, as they lie on its pile. */
-  readonly pile: readonly (Card | 'open')[];
+  readonly pile: readonly Token[];
+  readonly village: Village;
+  readonly rules: Rules;
+  /** The houses to call at first. */
+  readonly stops: readonly Villager[];
   readonly named: boolean;
   /** Every card shows on the map as it is laid. */
   readonly steps: boolean;
@@ -62,7 +69,13 @@ interface Script {
   readonly to: Villager;
   readonly start: Pose;
   readonly route: readonly Token[];
+  readonly pile?: readonly Token[];
+  readonly rules?: Rules;
+  readonly stops?: readonly Villager[];
+  readonly village?: Village;
 }
+const TURNS: readonly Token[] = ['left', 'ahead', 'right'];
+const PACK: readonly Basic[] = ['ahead', 'ahead', 'right'];
 const AWAY: Script = {
   to: 'bear',
   start: { x: 1, y: 3, heading: 0 },
@@ -101,15 +114,79 @@ const SCRIPTS: Readonly<Record<DemoKind, Script>> = {
     to: 'bear',
     start: { x: 0, y: 4, heading: 0 },
     route: ['open', 'ahead', 'right', 'ahead', 'left', 'close'],
+    pile: [...TURNS, 'open'],
+  },
+  stops: {
+    to: 'fox',
+    start: { x: 0, y: 4, heading: 0 },
+    route: ['ahead', 'ahead', 'right', 'ahead', 'left', 'ahead'],
+    rules: { inOrder: true },
+    stops: ['hedgehog'],
+  },
+  compass: {
+    to: 'bear',
+    start: { x: 2, y: 3, heading: 2 },
+    route: ['north', 'north', 'east'],
+    pile: ['north', 'east', 'south', 'west'],
+    rules: { north: 0 },
+  },
+  without: {
+    to: 'frog',
+    start: { x: 1, y: 3, heading: 0 },
+    route: ['left', 'left', 'left', 'ahead', 'ahead', 'ahead'],
+    pile: ['left', 'ahead'],
+  },
+  rainbow: {
+    to: 'bear',
+    start: { x: 0, y: 4, heading: 0 },
+    route: ['ahead', 'ahead'],
+    village: {
+      ...FILM_VILLAGE,
+      rainbow: [
+        { x: 0, y: 3 },
+        { x: 3, y: 2 },
+      ],
+    },
+  },
+  pack: {
+    to: 'bear',
+    start: { x: 1, y: 3, heading: 0 },
+    route: ['pack', 'ahead', 'ahead'],
+    pile: [...TURNS, 'pack'],
+    rules: { pack: PACK },
+  },
+  times: {
+    to: 'bear',
+    start: { x: 0, y: 1, heading: 1 },
+    route: ['open', 'ahead', 'x3'],
+    pile: ['x2', 'x3', 'x4', 'x5'],
   },
 };
 
 const CARD_MS = 640;
+/** What is said while the way is laid, where a film has something new to show. */
+const TOLD: Partial<Record<DemoKind, PostDemoKey>> = {
+  first: 'capShow',
+  loop: 'capLoop',
+  compass: 'capCompass',
+  without: 'capAround',
+  rainbow: 'capRainbow',
+  pack: 'capPack',
+};
 
 /** The pictures of a film, one after the other; it rests on the last one, the open door. */
 export function filmOf(kind: DemoKind): Film {
-  const { to, start, route } = SCRIPTS[kind];
-  const home = houseOf(FILM_VILLAGE, to).at;
+  const {
+    to,
+    start,
+    route,
+    pile = TURNS,
+    rules = {},
+    stops = [],
+    village = FILM_VILLAGE,
+  } = SCRIPTS[kind];
+  const home = houseOf(village, to).at;
+  const pickups = stops.map((who) => houseOf(village, who).at);
   const shots: Shot[] = [];
   let tokens: readonly (Token | 'gap')[] = [];
   const shot = (caption: PostDemoKey, ms: number, more: Partial<Shot> = {}) =>
@@ -124,17 +201,20 @@ export function filmOf(kind: DemoKind): Film {
       finger: null,
       landing: null,
       chosen: false,
+      served: 0,
       ...more,
     });
   const flight = (way: readonly Token[], chosen = false) => {
-    const { steps, landing } = fly(FILM_VILLAGE, start, way, home);
+    const { steps, landing } = fly(village, start, way, home, pickups, rules);
     let { heading: spin }: { heading: number } = start;
-    for (const { kind: step, token, pose } of steps) {
+    let served = 0;
+    for (const { kind: step, token, pose, picked } of steps) {
+      served += picked.length;
       spin += step === 'left' ? -1 : step === 'right' ? 1 : 0;
-      shot('capFly', CARD_MS, { pose, spin, lit: token, chosen });
+      shot('capFly', step === 'slid' ? 1100 : CARD_MS, { pose, spin, lit: token, chosen, served });
     }
     const end = shots.at(-1)!;
-    return { landing, pose: end.pose, spin };
+    return { landing, pose: end.pose, spin, served };
   };
   const lay = (caption: PostDemoKey) => {
     for (const [index, card] of route.entries()) {
@@ -154,7 +234,13 @@ export function filmOf(kind: DemoKind): Film {
   };
   const deliver = (chosen = false) => {
     const end = flight(tokens as readonly Token[], chosen);
-    shot('capHome', 2200, { pose: end.pose, spin: end.spin, landing: 'home', chosen });
+    shot('capHome', 2200, {
+      pose: end.pose,
+      spin: end.spin,
+      landing: 'home',
+      chosen,
+      served: stops.length ? end.served + 1 : 0,
+    });
   };
 
   switch (kind) {
@@ -192,6 +278,16 @@ export function filmOf(kind: DemoKind): Film {
       deliver();
       break;
     }
+    case 'times':
+      tokens = route.map((one, index) => (index === route.length - 1 ? 'gap' : one));
+      shot('capLetter', 1700);
+      shot('capTimes', 1900);
+      shot('capTimes', 800, { finger: 'x3' });
+      tokens = route;
+      shot('capTimes', 900, { finger: 'x3' });
+      shot('capFly', 700, { finger: 'fly' });
+      deliver();
+      break;
     case 'gaps':
       tokens = route.map((one) => (one === 'ahead' ? one : 'gap'));
       shot('capTowards', 1900);
@@ -202,9 +298,10 @@ export function filmOf(kind: DemoKind): Film {
       deliver();
       break;
     default:
-      shot(kind === 'names' ? 'capField' : 'capLetter', 1700);
+      shot(kind === 'names' ? 'capField' : kind === 'stops' ? 'capStops' : 'capLetter', 1700);
       if (kind === 'towards') shot('capTowards', 1900);
-      lay(kind === 'loop' ? 'capLoop' : kind === 'first' ? 'capShow' : 'capLay');
+      if (TOLD[kind]) shot(TOLD[kind], 1500);
+      lay(TOLD[kind] ?? 'capLay');
       shot('capFly', 700, { finger: 'fly' });
       deliver();
   }
@@ -212,7 +309,10 @@ export function filmOf(kind: DemoKind): Film {
     to,
     start,
     side: kind === 'where' ? 'houses' : kind === 'plan' ? 'plan' : 'pile',
-    pile: ['left', 'ahead', 'right', ...(kind === 'loop' ? (['open'] as const) : [])],
+    pile,
+    village,
+    rules,
+    stops,
     named: kind === 'names',
     steps: kind === 'first',
     shots,
@@ -220,12 +320,19 @@ export function filmOf(kind: DemoKind): Film {
 }
 
 /** What the film's village shows in one picture. */
-export function filmFrame(film: Film, shot: Shot): PostFrame {
+export function filmFrame(
+  film: Film,
+  shot: Shot,
+  letters: readonly string[] = ['N', 'E', 'S', 'W'],
+): PostFrame {
+  const { village, rules, stops } = film;
   const home = shot.landing === 'home';
   const laying = film.steps && shot.lit === null && !shot.landing;
-  const ghost = laying ? waySoFar(FILM_VILLAGE, film.start, shot.tokens as readonly Token[]) : null;
+  const ghost = laying
+    ? waySoFar(village, film.start, shot.tokens as readonly Token[], rules)
+    : null;
   return {
-    village: FILM_VILLAGE,
+    village,
     letter: 0,
     pose: shot.pose,
     spin: shot.spin,
@@ -233,6 +340,14 @@ export function filmFrame(film: Film, shot: Shot): PostFrame {
     beat: 0,
     ms: 560,
     loose: [],
+    stops: stops.length
+      ? [...stops, film.to].map((who, index) => ({
+          who,
+          nr: index + 1,
+          done: index < shot.served,
+        }))
+      : [],
+    compass: rules.north === undefined ? null : { north: rules.north, letters },
     to: home || (film.side !== 'houses' && !film.named) ? film.to : null,
     trail: ghost?.fields ?? [],
     ghost,

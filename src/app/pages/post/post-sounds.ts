@@ -17,6 +17,8 @@ export type PostSound =
   | 'left'
   | 'right'
   | 'blown'
+  /** Down the rainbow: a run on the celesta. */
+  | 'slid'
   /** A letter scooped up on the way. */
   | 'pick'
   /** Where a flight ends that was meant to end somewhere else. */
@@ -109,6 +111,12 @@ const VOICES: Record<PostSound, Voice> = {
   blown: ({ synth, out }, at) => {
     synth.whoosh(out, at, 0.5, 300, 1900, 0.16);
     synth.slide(out, at + 0.05, 0.4, 700, 1250, 0.03, 'sine');
+  },
+  slid: (s, at, key) => {
+    s.synth.whoosh(s.out, at, 0.7, 900, 320, 0.08);
+    [0, 1, 2, 3, 4, 5, 4, 3].forEach((n, step) =>
+      s.synth.note('celesta', s.out, at + 0.04 + step * 0.09, key + degree(s, n), 0.2, 0.5),
+    );
   },
   pick: (s, at, key, level) => {
     const n = Math.min(Math.max(0, Math.round(level)), 5);
