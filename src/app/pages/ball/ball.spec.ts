@@ -8,7 +8,7 @@ import { ButterflyBall } from './ball';
 import type { BallFrame } from './ball-frame';
 import { type BallPlay, countOf, judge, touch } from './ball-game';
 import { ballTranslations } from './ball-messages';
-import { ballStages, type BallTask } from './ball-stages';
+import { ballStages, answersIn, ballStage, type BallTask } from './ball-stages';
 import { triosIn } from './ball-wings';
 
 const en = ballTranslations.en;
@@ -76,12 +76,18 @@ function setup(id: string, pace = 'off') {
   };
   /** The places that fit with what is asked, or null when nobody does. */
   const right = (): readonly number[] | null => {
-    if (!play().task.pair) return triosIn(play().field)[0] ?? null;
-    return [play().field.findIndex((_, n) => judge(touch(play(), n))?.good)];
+    const { task, field } = play();
+    const [answer] = answersIn(task, field);
+    if (!answer || task.kind !== 'swap') return answer ?? null;
+    return [
+      task.wrong.find((n) => !answer.includes(n))!,
+      answer.find((n) => !task.wrong.includes(n))!,
+    ];
   };
   /** Some that do not fit. */
   const wrong = (): readonly number[] => {
-    if (play().task.pair) return [play().field.findIndex((_, n) => !judge(touch(play(), n))?.good)];
+    if (play().task.kind === 'third')
+      return [play().field.findIndex((_, n) => !judge(touch(play(), n))?.good)];
     for (const c of play().field.keys())
       if (c > 1 && !judge([0, 1, c].reduce(touch, play()))!.good) return [0, 1, c];
     throw new Error('Every one fits');
@@ -138,7 +144,7 @@ describe('The Butterfly Ball', () => {
     async (stage) => {
       const rounds = recordedRounds();
       const ball = setup(`ball-${stage}`);
-      const rival = ballStages[stage - 1]!.kind === 'rival';
+      const rival = ballStage(`ball-${stage}`)!.kind === 'rival';
       expect(ball.all('.album button')).toHaveLength(0);
       ball.begin();
       for (let n = 0; n < 40 && ball.phase() !== 'party'; n++) await ball.solve();
@@ -147,8 +153,11 @@ describe('The Butterfly Ball', () => {
       const mine = rival
         ? countOf(ball.play(), 'me')
         : tasks.reduce((sum, { want }) => sum + Math.max(1, want), 0);
-      expect(clean).toEqual(Array.from({ length: mine }, () => true));
-      expect(score).toBe(mine * 30);
+      // A golden trio lights two lanterns.
+      if (stage === 19) expect(clean.length).toBeLessThanOrEqual(mine);
+      else expect(clean).toHaveLength(mine);
+      expect(clean).not.toContain(false);
+      expect(score).toBe(clean.length * 30);
       expect(ball.all('.play-bar .done, .done')).not.toHaveLength(0);
       await ball.wait(4000);
       expect(ball.game.round().complete).toBe(true);
@@ -158,12 +167,72 @@ describe('The Butterfly Ball', () => {
       expect(ball.all('.won-picture')).toHaveLength(1);
       expect(ball.text('.won-tells')).toBe(en[`tells${stage}` as 'tells1']);
       expect(rounds()).toEqual([
-        { levelId: `ball-${stage}`, stars: ball.game.stars(), correct: mine, mistakes: 0 },
+        { levelId: `ball-${stage}`, stars: ball.game.stars(), correct: clean.length, mistakes: 0 },
       ]);
-      // Who finds a trio in every turn is never behind Nox.
-      expect(ball.game.stars()).toBe(3);
+      // Who finds a trio in every turn is never behind Nox, except when Nox takes the golden ones.
+      if (stage !== 19) expect(ball.game.stars()).toBe(3);
     },
   );
+
+  describe('the levels with a rule of their own', () => {
+    it('of three who dance one goes, and another one comes', async () => {
+      const ball = setup('ball-16');
+      ball.begin();
+      expect(ball.text('.status')).toBe(en.askSwap);
+      // The card shows from the beginning what is wrong.
+      expect(ball.all('app-ball-card [data-match="bad"]').length).toBeGreaterThan(0);
+      const { wrong } = ball.play().task;
+      const waits = ball.play().field.findIndex((_, n) => !wrong.includes(n));
+      ball.tap(waits);
+      expect(ball.play().picked).toEqual(wrong);
+      ball.tap(wrong[0]!);
+      expect(ball.text('.status')).toBe(en.oneMore);
+      ball.key('Escape');
+      expect(ball.play().picked).toEqual(wrong);
+      expect(ball.phase()).toBe('play');
+      await ball.solve();
+      expect(ball.game.round().clean).toEqual([true]);
+    });
+    it('a trio that fits is not enough when the moon has a wish', async () => {
+      const ball = setup('ball-17');
+      ball.begin();
+      expect(ball.text('.status')).toMatch(/^The moon wishes: /);
+      expect(ball.all('app-ball-card .row.wish')).toHaveLength(1);
+      const { task, field } = ball.play();
+      const right = answersIn(task, field)[0]!.join();
+      triosIn(field)
+        .find((trio) => trio.join() !== right)!
+        .forEach(ball.tap);
+      await ball.until('miss');
+      expect(ball.text('.status')).toMatch(/^They fit, but the moon wishes: /);
+      expect(ball.all('app-ball-card [data-match="bad"]')).toHaveLength(1);
+    });
+    it('a trio that leaves somebody over does not dance', async () => {
+      const ball = setup('ball-18');
+      ball.begin();
+      const { task, field } = ball.play();
+      const good = answersIn(task, field).map((trio) => trio.join());
+      triosIn(field)
+        .find((trio) => !good.includes(trio.join()))!
+        .forEach(ball.tap);
+      await ball.until('miss');
+      expect(ball.text('.status')).toBe(en.missLeft);
+      await ball.until('play');
+      expect(ball.play().field).toEqual(field);
+    });
+    it('different in everything lights two lanterns', async () => {
+      const ball = setup('ball-19');
+      ball.begin();
+      const best = triosIn(ball.play().field).find(
+        (trio) => judge(trio.reduce(touch, ball.play()))!.lights === 2,
+      )!;
+      best.forEach(ball.tap);
+      await ball.until('dance');
+      expect(ball.text('.status')).toBe(en.fitsGold);
+      await ball.until('nox');
+      expect(ball.play().found).toEqual(['me', 'me']);
+    });
+  });
 
   it('says what did not fit, and the garden stays as it was', async () => {
     const ball = setup('ball-1');

@@ -5,18 +5,30 @@ import type { Locale } from '../../core/messages';
 import { MotionPreference } from '../../core/motion';
 import { demoSteps, PickyDemo } from './picky-demo';
 import { FLY } from './picky-frame';
-import { clear, feed, name, type PickyPlay, possible, startPlay } from './picky-game';
+import { clear, feed, name, type PickyPlay, possible, startPlay, whoEats } from './picky-game';
 import { pickyTranslations } from './picky-messages';
 import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
-import { type PickyFilm, pickyStages } from './picky-stages';
+import { ideasFor, type PickyFilm, pickyStages } from './picky-stages';
 import { likes } from './picky-things';
 
-const KINDS: readonly PickyFilm[] = ['taste', 'bites', 'two', 'double', 'letter'];
+const KINDS: readonly PickyFilm[] = [
+  'taste',
+  'not',
+  'last',
+  'bites',
+  'share',
+  'two',
+  'three',
+  'double',
+  'either',
+  'letter',
+  'long',
+];
 const LOCALES = Object.keys(NAMES) as Locale[];
 const en = pickyTranslations.en;
 const movesFrom = (play: PickyPlay): PickyPlay[] => [
   ...play.table.flatMap((_, n) =>
-    ([0, 1, 2, 3] as const).flatMap((to) => feed(play, n, to)?.play ?? []),
+    ([0, 1, 2, 3, 4] as const).flatMap((to) => feed(play, n, to)?.play ?? []),
   ),
   clear(play),
   ...(play.task.cards[play.named] ?? []).map((rule) => name(play, rule).play),
@@ -26,7 +38,9 @@ describe('the film of The Picky Monsters', () => {
   for (const locale of LOCALES)
     it.each(KINDS)(`${locale} %s: follows the rules of the game`, (kind) => {
       const steps = demoSteps(kind, NAMES[locale]);
-      expect(steps.reduce((ms, { ms: more }) => ms + more, 0)).toBeLessThan(28_000);
+      expect(steps.reduce((ms, { ms: more }) => ms + more, 0)).toBeLessThan(
+        kind === 'three' ? 34_000 : 28_000,
+      );
       expect(steps[0]!.play).toEqual(startPlay(steps[0]!.play.task));
       // Nothing in it can be argued about.
       const { task } = steps[0]!.play;
@@ -45,7 +59,15 @@ describe('the film of The Picky Monsters', () => {
       expect(last).toMatchObject({ right: true, caption: 'capRight' });
       expect(last.play).toMatchObject({ named: task.rules.length, wrong: 0 });
       // It was found by thinking: nothing else was left.
-      task.rules.forEach((_, monster) => expect(possible(last.play, monster)).toHaveLength(1));
+      if (task.kind !== 'last')
+        return task.rules.forEach((_, monster) =>
+          expect(possible(last.play, monster)).toHaveLength(1),
+        );
+      const right = task.things.filter((id) => whoEats(last.play, id));
+      expect(right).toHaveLength(1);
+      for (const rule of ideasFor(task.shown, task.names))
+        for (const id of task.things)
+          if (id !== right[0]) expect(likes(rule, id, task.names)).toBe(false);
     });
 
   it('shows on every level how that level is played', () => {
@@ -70,7 +92,7 @@ describe('the film of The Picky Monsters', () => {
       const caption = () => root.querySelector('.caption')?.textContent?.trim();
       const steps = demoSteps(kind, NAMES.en);
       expect(caption()).toBe(en[steps[0]!.caption]);
-      for (let t = 0; t < 32_000; t += 500) {
+      for (let t = 0; t < 36_000; t += 500) {
         vi.advanceTimersByTime(500);
         fixture.detectChanges();
       }

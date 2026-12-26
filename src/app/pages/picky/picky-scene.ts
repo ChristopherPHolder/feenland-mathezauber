@@ -18,6 +18,7 @@ import { needsOf, type PickyFrame, turnOf } from './picky-frame';
 import { mouthOf, pickyLayout } from './picky-layout';
 import { CLOTH, HUNGER, hungerTop, LIGHT, LOOKS, WALL } from './picky-looks';
 import { SHEET_COLUMNS, SHEET_ROWS, SHEET_URL, sheetPlace } from '../../shared/toys/toy-list';
+import { eats } from './picky-stages';
 import { type ThingId } from './picky-things';
 
 const crop = (id: ThingId) => {
@@ -327,23 +328,23 @@ export class PickyScene {
     const { guests, mood, meal, asked, game } = this.frame();
     return this.layout().guests.map((spot, n) => {
       const look = LOOKS[guests[n]!]!;
-      const [tastes, likes] = [!!((meal?.to ?? 0) & (n + 1)), !!((meal?.who ?? 0) & (n + 1))];
+      const [tastes, likes] = [eats(meal?.to ?? 0, n), eats(meal?.who ?? 0, n)];
       const glad = mood === 'party' || (mood === 'glad' && (asked === null || asked === n));
-      const [eats, bah] = [!glad && likes, !glad && tastes && !likes];
+      const [good, bah] = [!glad && likes, !glad && tastes && !likes];
       return {
         ...spot,
         size: spot.size * turnOf(this.frame(), n),
         // Fresh for every bite, so that its little movements play again.
         key: `${game} ${n} ${tastes || likes ? meal?.n : ''} ${glad}`,
         glad,
-        eats,
+        eats: good,
         bah,
         hands: handBits(look),
         bits: [
           bodyBits(look),
-          eyeBits(look, glad || eats ? 'glad' : bah ? 'shut' : 'open'),
-          glad || eats || bah ? [] : pupilBits(look),
-          mouthBits(glad || eats ? 'chew' : bah ? 'bah' : 'smile'),
+          eyeBits(look, glad || good ? 'glad' : bah ? 'shut' : 'open'),
+          glad || good || bah ? [] : pupilBits(look),
+          mouthBits(glad || good ? 'chew' : bah ? 'bah' : 'smile'),
         ],
       };
     });
@@ -389,14 +390,14 @@ export class PickyScene {
     const from = meal && at.places[meal.place];
     if (!meal || !from) return [];
     return at.guests.flatMap((_, n) => {
-      if (!((meal.to | meal.who) & (n + 1))) return [];
+      if (!eats(meal.to, n) && !eats(meal.who, n)) return [];
       const mouth = mouthOf(at, n);
       const side = n ? 1 : -1;
       return [
         {
           key: `${meal.n} ${n}`,
           crop: crop(meal.id),
-          out: !(meal.who & (n + 1)),
+          out: !eats(meal.who, n),
           from,
           mouth,
           away: { x: mouth.x + side * 1.6, y: from.y + 1 },

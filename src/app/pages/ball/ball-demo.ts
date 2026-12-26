@@ -33,7 +33,7 @@ import {
 import { ballLayout, project } from './ball-layout';
 import { ballText, type BallMessageKey } from './ball-messages';
 import { BallScene } from './ball-scene';
-import type { BallFilm, BallTask } from './ball-stages';
+import { answersIn, type BallFilm, type BallTask } from './ball-stages';
 import { FEATURES, type Feature, matchOf, type Trio, triosIn, type Wing } from './ball-wings';
 
 /** One picture of a film. */
@@ -59,14 +59,18 @@ const wing = (color: 0 | 1 | 2, wings: 0 | 1 | 2, dots: 0 | 1 | 2 = 0): Wing => 
 const task = (
   kind: BallTask['kind'],
   field: readonly Wing[],
-  more: Partial<Pick<BallTask, 'pair' | 'want'>> = {},
+  more: Partial<Omit<BallTask, 'kind' | 'field'>> = {},
 ): BallTask => ({
   kind,
   features: FEATURES.slice(0, 2),
   field,
-  pair: null,
+  there: [],
+  wrong: [],
+  wish: null,
   want: 1,
   refills: false,
+  gold: false,
+  seconds: 0,
   ...more,
 });
 const NINE: readonly Wing[] = [
@@ -80,9 +84,32 @@ const NINE: readonly Wing[] = [
   wing(1, 1),
   wing(2, 2),
 ];
+/** Three trios for nine. Whoever takes the first one that fits leaves somebody over. */
+const PLAN: readonly Wing[] = [
+  wing(1, 0, 0),
+  wing(1, 0, 1),
+  wing(1, 2, 2),
+  wing(1, 1, 1),
+  wing(2, 0, 0),
+  wing(0, 0, 2),
+  wing(0, 0, 1),
+  wing(2, 1, 2),
+  wing(1, 2, 0),
+];
 /** The small gardens of the films. Each film plays the game itself in one of them. */
 const TASKS: Readonly<Record<BallFilm, BallTask>> = {
-  third: task('third', [wing(2, 0), wing(2, 1), wing(1, 2)], { pair: [wing(0, 1), wing(1, 1)] }),
+  third: task('third', [wing(2, 0), wing(2, 1), wing(1, 2)], { there: [wing(0, 1), wing(1, 1)] }),
+  partner: task('partner', [wing(0, 0), wing(1, 0), wing(1, 1), wing(2, 2)], {
+    there: [wing(0, 1)],
+  }),
+  swap: task('swap', [wing(0, 1), wing(2, 1), wing(1, 1), wing(0, 0), wing(1, 2), wing(2, 2)], {
+    wrong: [0, 2, 4],
+  }),
+  wish: task('wish', [wing(0, 0), wing(1, 1), wing(2, 0), wing(2, 2), wing(1, 0), wing(0, 1)], {
+    wish: { wings: 'same' },
+  }),
+  plan: task('plan', PLAN, { want: 3, features: FEATURES.slice(0, 3) }),
+  gold: task('rival', NINE, { want: 3, gold: true }),
   find: task('find', [wing(0, 0), wing(2, 0), wing(1, 1), wing(2, 2), wing(0, 1)]),
   clear: task('clear', NINE, { want: 3 }),
   rival: task('rival', NINE, { want: 3 }),
@@ -92,7 +119,7 @@ const TASKS: Readonly<Record<BallFilm, BallTask>> = {
 export function demoSteps(kind: BallFilm): readonly DemoStep[] {
   const steps: DemoStep[] = [];
   let play = startPlay(TASKS[kind]);
-  let nox: NoxMood | null = kind === 'rival' ? 'watches' : null;
+  let nox: NoxMood | null = kind === 'rival' || kind === 'gold' ? 'watches' : null;
   let dances = 0;
   const show = (caption: BallMessageKey, ms: number, more: Partial<DemoStep> = {}) =>
     steps.push({
@@ -120,17 +147,17 @@ export function demoSteps(kind: BallFilm): readonly DemoStep[] {
       verdict,
       dance: ++dances,
       mood: last ? 'party' : 'glad',
-      ...(last ? { play: { ...play, found: [...play.found, who] } } : {}),
+      ...(last ? { play: { ...play, found: leave(play, who, Math.random).found } } : {}),
     });
     if (!last) play = leave(play, who, Math.random);
   };
   /** The next trio of the garden, one after the other. */
-  const trio = () => triosIn(play.field)[0]!;
+  const trio = () => answersIn(play.task, play.field)[0]!;
   /** Who fits by one feature, as the lantern shows it. */
   const by = (feature: Feature): Help => ({
     feature,
     places: play.field.flatMap((one, n) =>
-      one && matchOf([...play.task.pair!, one] as unknown as Trio, feature) !== 'odd' ? [n] : [],
+      one && matchOf([...play.task.there, one] as unknown as Trio, feature) !== 'odd' ? [n] : [],
     ),
   });
   switch (kind) {
@@ -143,8 +170,69 @@ export function demoSteps(kind: BallFilm): readonly DemoStep[] {
       tap('capTap', fitting(play), 800);
       dance();
       break;
+    case 'partner': {
+      const [a, b] = trio() as readonly [number, number];
+      show('capAlone', 1700);
+      tap('capFirst', a, 900);
+      show('capNeeds', 2200);
+      tap('capTap', b, 800);
+      dance();
+      break;
+    }
+    case 'swap': {
+      const good = trio();
+      const odd = { verdict: judge(play), mood: 'sad' } as const;
+      show('capWrong', 1800, odd);
+      show('capCross', 2000, odd);
+      tap(
+        'capGoes',
+        play.picked.find((n) => !good.includes(n))!,
+        900,
+      );
+      tap(
+        'capComes',
+        good.find((n) => !play.picked.includes(n))!,
+        800,
+      );
+      dance();
+      break;
+    }
+    case 'wish':
+      show('capWish', 1800);
+      show('capWishSame', 2200);
+      for (const place of trio()) tap('capWishFind', place, 550);
+      dance();
+      break;
+    case 'plan': {
+      const bad = triosIn(play.field).find((places) => !judge(places.reduce(touch, play))!.good)!;
+      for (const place of bad) tap('capFits', place, 350);
+      show('capLeft', 2400, { verdict: judge(play), mood: 'sad' });
+      play = goBack(play);
+      for (const place of trio()) tap('capBetter', place, 250);
+      dance('me', 'capBetter');
+      for (const caption of ['capNew', 'capAll'] as const) {
+        for (const place of trio()) tap(caption, place, 100);
+        dance('me', caption);
+      }
+      break;
+    }
+    case 'gold': {
+      const all = triosIn(play.field);
+      const best = all.find((places) => judge(places.reduce(touch, play))!.lights === 2)!;
+      for (const place of best) tap('capGold', place, 500);
+      dance('me', 'capTwoLamps');
+      nox = 'looks';
+      show('capNox', 1500);
+      nox = 'calls';
+      for (const place of trio()) {
+        play = touch(play, place);
+        show('capNox', 600);
+      }
+      dance('nox', 'capMore');
+      break;
+    }
     case 'find': {
-      const [a, b, c] = trio();
+      const [a, b, c] = trio() as readonly [number, number, number];
       tap('capAny', a);
       tap('capAny', b);
       show('capCard', 1700);
@@ -203,7 +291,7 @@ export function demoFrame({ play, help, dance, mood, nox }: DemoStep): BallFrame
   const { task: one, field, picked, found } = play;
   return {
     game: 1,
-    pair: one.pair ?? [],
+    there: one.there,
     field,
     picked,
     dance,
@@ -220,6 +308,11 @@ export function demoFrame({ play, help, dance, mood, nox }: DemoStep): BallFrame
 
 const SUMMARY: Readonly<Record<BallFilm, BallMessageKey>> = {
   third: 'summaryThird',
+  partner: 'summaryPartner',
+  swap: 'summarySwap',
+  wish: 'summaryWish',
+  plan: 'summaryPlan',
+  gold: 'summaryGold',
   find: 'summaryFind',
   clear: 'summaryClear',
   rival: 'summaryRival',
@@ -242,7 +335,8 @@ const SUMMARY: Readonly<Record<BallFilm, BallMessageKey>> = {
         <div class="desk">
           <app-ball-card
             [flat]="true"
-            [features]="features"
+            [features]="task().features"
+            [wish]="task().wish"
             [wings]="floor()"
             [matches]="step().verdict?.matches ?? null"
             [odd]="step().verdict?.odd ?? null"
@@ -289,7 +383,7 @@ export class BallDemo {
 
   protected readonly stage = STAGE;
   protected readonly sceneHigh = SCENE_HIGH;
-  protected readonly features = FEATURES.slice(0, 2);
+  protected readonly task = computed(() => TASKS[this.kind()]);
   protected readonly steps = computed(() => demoSteps(this.kind()));
   protected readonly summary = computed(() => SUMMARY[this.kind()]);
   protected readonly captions = computed(() => [
@@ -317,11 +411,11 @@ export class BallDemo {
   private readonly film = viewChild.required<ElementRef<HTMLElement>>('film');
 
   private readonly layout = computed(() => {
-    const { field, want } = TASKS[this.kind()];
+    const { field, want } = this.task();
     return ballLayout(STAGE.width, SCENE_HIGH, {
       places: field.length,
       want: want || 1,
-      rival: this.kind() === 'rival',
+      rival: this.task().kind === 'rival',
       timed: false,
     });
   });
@@ -330,7 +424,10 @@ export class BallDemo {
     const place = (x: number, y: number) => `${x - 15}px ${y}px`;
     if (finger === undefined) return place(STAGE.width - 40, STAGE.height + 30);
     if (finger === 'answer') return place(STAGE.width - 90, SCENE_HIGH + 52);
-    const { x, y } = project(this.layout(), this.layout().places[finger]!);
+    const { floor, places } = this.layout();
+    // Who dances from the beginning is tapped on the floor.
+    const k = this.task().wrong.indexOf(finger);
+    const { x, y } = project(this.layout(), k < 0 ? places[finger]! : floor[k]!);
     return place(x, y + 4);
   });
 

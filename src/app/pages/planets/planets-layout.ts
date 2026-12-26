@@ -87,6 +87,12 @@ export function skyLayout(
   return { width, height, upright, sun, paths, angles, spots, unit };
 }
 
+/** Where the pump of a planet stands: at its lower left, so that a tap on it is a tap on the planet. */
+export function pumpSpot(at: Spot, planet: Planet, unit: number): Point & { readonly r: number } {
+  const out = Math.min(MAP_SIZE[planet] * 1.1, 1.05) * unit;
+  return { x: at.x - out, y: at.y + unit * 0.48, r: unit * 0.52 };
+}
+
 /** All of it from far away: the Sun in the middle and every path as a whole ring. */
 export function wideLayout(near: SkyLayout, top = 0): SkyLayout {
   const { width, height, paths } = near;

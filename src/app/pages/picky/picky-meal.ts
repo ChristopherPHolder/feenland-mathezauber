@@ -1,4 +1,5 @@
 import { FLY, type Meal, TASTES } from './picky-frame';
+import { eats } from './picky-stages';
 import { flight, mouthOf, type PickyLayout, type Spot } from './picky-layout';
 import type { Gaze, Mouth } from './picky-bits';
 
@@ -9,7 +10,6 @@ import type { Gaze, Mouth } from './picky-bits';
 export const CHEWS = 1.1;
 /** Somebody who was left out gets it after all. */
 const AGAIN = FLY + TASTES * 0.7;
-const has = (who: number, n: number) => !!(who & (n + 1));
 
 export interface Bite extends Spot {
   readonly size: number;
@@ -21,7 +21,7 @@ export function biteAt(meal: Meal, at: PickyLayout, guest: number, t: number): B
   const from = at.places[place];
   if (!from || t < 0) return null;
   const mouth = mouthOf(at, guest);
-  const [tastes, likes] = [has(to, guest), has(who, guest)];
+  const [tastes, likes] = [eats(to, guest), eats(who, guest)];
   if (!tastes && !likes) return null;
   const start = tastes ? 0 : AGAIN;
   const share = (t - start) / FLY;
@@ -58,7 +58,7 @@ export interface Face {
 /** What the face of this monster does at that time. Null: nothing special. */
 export function faceAt(meal: Meal, guest: number, t: number): Face | null {
   const { to, who } = meal;
-  const [tastes, likes] = [has(to, guest), has(who, guest)];
+  const [tastes, likes] = [eats(to, guest), eats(who, guest)];
   if (!tastes && !likes) return null;
   const since = t - (tastes ? 0 : AGAIN);
   if (since < 0 || since > FLY + CHEWS) return null;

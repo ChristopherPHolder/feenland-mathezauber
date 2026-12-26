@@ -1,6 +1,6 @@
 import type { Random } from '../../core/random';
 import { shuffle } from '../../core/random';
-import { type Eaters, eatersOf, type PickyTask, type Served } from './picky-stages';
+import { type Eaters, eatersOf, eats, type PickyTask, type Served } from './picky-stages';
 import { likes, type Rule, ruleKey, type ThingId } from './picky-things';
 
 export interface PickyPlay {
@@ -30,6 +30,8 @@ export const startPlay = (task: PickyTask): PickyPlay => ({
 /** Who really eats this. */
 export const whoEats = ({ task }: PickyPlay, id: ThingId): Eaters =>
   eatersOf(task.rules, id, task.names);
+/** Everybody at the table: with only a few bites all of them taste each one. */
+export const everybody = ({ task }: PickyPlay): Eaters => ((1 << task.rules.length) - 1) as Eaters;
 export const triedNow = ({ task, served }: PickyPlay): number => served.length - task.shown.length;
 export const bitesLeft = (play: PickyPlay): number => Math.max(0, play.task.bites - triedNow(play));
 
@@ -37,12 +39,14 @@ export const bitesLeft = (play: PickyPlay): number => Math.max(0, play.task.bite
 export function isFed(play: PickyPlay): boolean {
   const { task, table } = play;
   if (task.kind === 'bites') return !bitesLeft(play);
+  // The one right thing says it all.
+  if (task.kind === 'last') return isSolved(play);
   if (task.kind === 'two') return table.every((id) => id === null);
   return table.every((id) => id === null || !whoEats(play, id));
 }
 /** Whether an answer can be given now: with only a few bites always, or else after the meal. */
 export const canName = (play: PickyPlay): boolean =>
-  play.named < play.task.rules.length && (play.task.kind === 'bites' || isFed(play));
+  !isSolved(play) && (play.task.kind === 'bites' || isFed(play));
 export const isSolved = ({ task, named }: PickyPlay): boolean => named >= task.rules.length;
 
 /** The child gives it to somebody (`to`), and it goes to whoever really eats it. */
@@ -55,7 +59,8 @@ export function feed(
   if (!id || isFed(play)) return null;
   const served: Served = { id, who: whoEats(play, id) };
   // With only a few bites to take, a bite is a question and never wrong.
-  const right = play.task.kind === 'bites' || served.who === to;
+  const { kind } = play.task;
+  const right = kind === 'bites' || served.who === to;
   return {
     served,
     right,
@@ -64,19 +69,20 @@ export function feed(
       table: play.table.map((one, n) => (n === place ? null : one)),
       served: [...play.served, served],
       misses: play.misses + (right ? 0 : 1),
+      named: kind === 'last' && right ? 1 : play.named,
     },
   };
 }
 /** What nobody wanted is seen to go to nobody, when the table is cleared. */
 export function clear(play: PickyPlay): PickyPlay {
-  if (play.task.kind === 'bites') return play;
+  if (play.task.kind === 'bites' || play.task.kind === 'last') return play;
   const left = play.table.flatMap((id): Served[] => (id ? [{ id, who: whoEats(play, id) }] : []));
   return { ...play, table: play.table.map(() => null), served: [...play.served, ...left] };
 }
 
 /** Whether what was tried goes with this answer, for this monster. */
 const agrees = (play: PickyPlay, monster: number, rule: Rule): boolean =>
-  play.served.every(({ id, who }) => likes(rule, id, play.task.names) === !!(who & (monster + 1)));
+  play.served.every(({ id, who }) => likes(rule, id, play.task.names) === eats(who, monster));
 /** Answers that it can still be. */
 export const possible = (play: PickyPlay, monster = play.named): readonly Rule[] =>
   (play.task.cards[monster] ?? []).filter((rule) => agrees(play, monster, rule));
@@ -92,7 +98,7 @@ export function proofFor(play: PickyPlay, rule: Rule, monster = play.named): Pro
   const { task, served, table } = play;
   const shows = (id: ThingId) =>
     likes(rule, id, task.names) !== likes(task.rules[monster]!, id, task.names);
-  const liked = (who: Eaters) => !!(who & (monster + 1));
+  const liked = (who: Eaters) => eats(who, monster);
   const old = [...served].reverse().find(({ id }) => shows(id));
   if (old) return { ...old, liked: liked(old.who), fresh: false };
   const id = table.find((one): one is ThingId => !!one && shows(one));
@@ -161,7 +167,7 @@ export function helpFor(
 ): { readonly help: Help; readonly play: PickyPlay } {
   const { task, table, served, named } = play;
   const { names } = task;
-  const eaten = served.filter(({ who }) => who & (Math.min(named, task.rules.length - 1) + 1));
+  const eaten = served.filter(({ who }) => eats(who, Math.min(named, task.rules.length - 1)));
   // It may have eaten nothing at all so far: then what it did not want is worth a look.
   const same = eaten.length
     ? help('same', { look: eaten.slice(0, 2).map(({ id }) => id) })
@@ -177,18 +183,19 @@ export function helpFor(
   }
   if (task.kind === 'bites' && bitesLeft(play)) {
     // The one that tells most of them apart.
-    const left = possible(play);
-    const halves = (id: ThingId) => {
-      const yes = left.filter((rule) => likes(rule, id, names)).length;
-      return Math.min(yes, left.length - yes);
-    };
+    const groups = task.rules.map((_, n) => (n < named ? [] : possible(play, n)));
+    const halves = (id: ThingId) =>
+      groups.reduce((sum, left) => {
+        const yes = left.filter((rule) => likes(rule, id, names)).length;
+        return sum + Math.min(yes, left.length - yes);
+      }, 0);
     const best = table
       .flatMap((id, place) => (id ? [{ place, score: halves(id) }] : []))
       .sort((one, other) => other.score - one.score)[0];
     if (best?.score) return { help: help('test', { places: [best.place] }), play };
   }
   if (task.kind === 'two' && !isFed(play)) return { help: help('plates'), play };
-  if (task.kind === 'taste' && !isFed(play) && more) {
+  if ((task.kind === 'taste' || task.kind === 'last') && !isFed(play) && more) {
     const nobody = table.flatMap((id, place) => (id && !whoEats(play, id) ? [place] : []));
     if (nobody.length > 1) return { help: help('not', { places: [nobody[0]!] }), play };
   }
@@ -200,8 +207,12 @@ export function helpFor(
 export const SOLVED_POINTS = 15;
 export const CLEAN_POINTS = 15;
 export const CLOCK_POINTS = 10;
-/** So many things may be tried in vain: at first nobody can know what a monster likes. */
-export const freeMisses = ({ kind }: Pick<PickyTask, 'kind'>): number => (kind === 'bites' ? 0 : 2);
+/**
+ * So many things may be tried in vain: at first nobody can know what a monster likes. Where enough was
+ * tried before, everybody can.
+ */
+export const freeMisses = ({ kind }: Pick<PickyTask, 'kind'>): number =>
+  kind === 'bites' || kind === 'last' ? 0 : 2;
 
 export function starsFor(clean: readonly boolean[]): 1 | 2 | 3 {
   const good = clean.filter(Boolean).length;

@@ -229,7 +229,7 @@ export class BallScene {
     const { cx, cy, cell } = this.layout();
     return `translate(${cx} ${cy}) scale(${cell})`;
   });
-  protected readonly taken = computed(() => this.frame().pair.length + this.frame().picked.length);
+  protected readonly taken = computed(() => this.frame().there.length + this.frame().picked.length);
   /** The same sky every time. */
   protected readonly stars = computed(() => {
     const { cx, cy, cell, width } = this.layout();
@@ -279,7 +279,7 @@ export class BallScene {
   );
 
   protected readonly butterflies = computed(() => {
-    const { pair, field, picked, dance, game } = this.frame();
+    const { there, field, picked, dance, game } = this.frame();
     const { floor, places } = this.layout();
     const one = (key: string, wing: Wing, { x, y }: Spot, size: number, k: number) => ({
       key,
@@ -293,9 +293,9 @@ export class BallScene {
       at: `translate(${x}px, ${y}px) scale(${size})`,
       dances: dance !== null && k >= 0,
     });
-    const first = pair.length;
+    const first = there.length;
     return [
-      ...pair.map((wing, n) => one(`${game} pair ${n}`, wing, floor[n]!, DANCING, n)),
+      ...there.map((wing, n) => one(`${game} there ${n}`, wing, floor[n]!, DANCING, n)),
       ...field.flatMap((wing, n) => {
         if (!wing) return [];
         const k = picked.indexOf(n);

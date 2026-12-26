@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 1,102 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 1,120 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -55,14 +55,14 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Caterpillar Jam       | 3–4 leaves, each solved in 1–13 moves                                                                | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                        |
 | Washing Day           | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang                                  | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                    |
 | Who Is Still Awake?   | 2–3 searches, each 4–7 questions and up to 19 lights to put out                                      | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                    |
-| The Runaway Planets   | 2–3 skies, rows of rings or trips, each 2–8 moves                                                    | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                                |
+| The Runaway Planets   | 2–4 skies, rows of rings or trips, each 1–8 moves                                                    | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                                |
 | The Sleepy Robots     | 2–3 robots, each 2–7 parts to turn, flip and fit                                                     | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                 |
 | The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                               | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
 | Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                             | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
 | Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                      | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
 | The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                 | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
-| The Butterfly Ball    | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios                               | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
-| The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
+| The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                         | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
+| The Picky Monsters    | 4–6 monsters with 6–9 things each, 4–6 with 2–3 test bites, or 3 tables with 2–3 guests              | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
 | The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
 | The Little Wilderness | 4–5 places: who has to live here, a change, a food chain or its gap, a lost kind, or the winter      | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
@@ -788,22 +788,26 @@ A questioning game after games like Guess Who (issue #818), with a story, pictur
 
 The optional sunrise only takes its bonus with it.
 
-### The Runaway Planets: 14 levels (`pages/planets/planets-stages.ts`)
+### The Runaway Planets: 20 levels (`pages/planets/planets-stages.ts`)
 
-| Topic               | Levels, easiest first                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| Around the Sun      | the first four planets · six, with Jupiter and Saturn · all eight, some of them still in place           |
-| All eight planets   | 4 to 6 fly off · all eight, after a look first · all eight without a look                                |
-| Big and small       | three or four of very different size · nearly alike, and the Sun beside Jupiter and Earth · all eight    |
-| Off with the rocket | "the biggest planet", names on the map · without names · "the fifth planet", "between Earth and Jupiter" |
-| The great tour      | two or three stops with little fuel · up to four, some of them riddles, not a drop to spare              |
+| Topic               | Levels, easiest first                                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Around the Sun      | the first four planets · six, with Jupiter and Saturn · all eight, some of them still in place                                                                                                                                        |
+| All eight planets   | 4 to 6 fly off · all eight, after a look first · nobody is away, but two to five of them are on the wrong path and trade places · all eight without a look · those in the box are wrapped in clouds and only a sign says who they are |
+| Big and small       | three or four of very different size · nearly alike, and the Sun beside Jupiter and Earth · all eight · two planets more than rings                                                                                                   |
+| Off with the rocket | "the biggest planet", names on the map · without names · "the fifth planet", "between Earth and Jupiter" · two clues that only one planet fits                                                                                        |
+| The great tour      | two or three stops with little fuel · up to four with a small tank and pumps on the way · up to four, some of them riddles, not a drop to spare · the test: trade places, clouds, spare planets, then a flight with clues and pumps   |
 
 The first game about the world instead of numbers or shapes (issue #823). What it teaches, and in which order, follows what primary schools do: the ESA teaching unit for ages 4 to 10 goes from the names to the order, then to the sizes, then to what each planet is like, and notes that school books rarely show the true sizes side by side ([ESERO, Unsere Planeten](https://ars.electronica.art/esero/files/2017/04/ESERO_A4_Unsere-Planeten_Lehrerteil_002.pdf)). Sizes get a topic of their own because they stay wrong for years: in a Norwegian study nearly half of the middle-school pupils thought planets were bigger than stars, and lessons hardly changed it ([Physics 11, 93](https://physics.aps.org/articles/v11/93)). That is why the Sun once stands beside Jupiter. A sentence for the order is what German schools use too ([DLR](https://www.dlr.de/de/next/schule-und-ausbildung/scienceathome/das-sonnensystem-fur-zu-hause)); ours are our own, one for each language.
 
 - **Learning by putting back, not by a quiz.** Zip the comet sweeps the planets off their paths and the child puts them back. A wrong place answers with what is true there ("Phew, too hot!", or too wide for the ring) and the planet hops back into the box.
 - **Only facts that last.** `planets-sky.ts` asks nothing that may change while a child grows up: never how many moons a planet has, and nothing about dwarf planets. Sizes and distances are those of the [NASA fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html).
 - **True where it says so.** In the size rows planets are drawn to scale, against each other and against the Sun. In the sky with the paths the planets are not to scale, or most of them would be too small to see and to tap.
-- **The tour is a route puzzle.** One path costs one drop of fuel. From level 13 the list is in an order for which the fuel does not last, so the child has to sort the stops first. `shortestTrip` makes sure that it always works out. A rocket that is stuck is filled up by a tanker, and only that trip loses its star.
+- **The tour is a route puzzle.** One path costs one drop of fuel. On the great tour the list is in an order for which the fuel does not last, so the child has to sort the stops first. `shortestTrip` makes sure that it always works out. A rocket that is stuck is filled up by a tanker, and only that trip loses its star.
+- **Mixed up is not the same as away.** On "All mixed up" the planets are all there, so the child has to check every path instead of filling gaps. A tap on two of them makes them trade places. It counts as right when at least one of the two is home, and the lamps say how many are still wrong, never which.
+- **Clouds turn the facts round.** Everywhere else the child sees the planet and looks for its place. Here a sign ("the hottest of all") has to become a planet first, and then its path.
+- **Two clues, one planet.** `cluesFor` only takes pairs that exactly one planet fits, and where each clue alone would leave several. It compares sizes and distances from the Sun, both true for good, and never two planets that are nearly the same size.
+- **Pumps.** With the small tank no order of stops works out without them. `fewestFlights` proves in the specs that every trip works with the pumps and not without any of them.
 - **The star map may be read.** It shows the sentence for the order, how many Earths wide a planet is, or the names. Looking costs only a small bonus.
 
 The optional comet is there from the start, a small light far off at the edge of the sky. It flies towards the Sun, comes nearer all the time and its tail grows; the tail always points away from the Sun, as with a real comet. When time is up it races right through and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
@@ -1339,35 +1343,39 @@ A machine for thinking ahead, after Turing Tumble (issue #840), whose [educator 
 
 The optional autumn wind plucks the leaves off the oak while the time runs: the crown gets barer, the heap on the ground grows, and when the time is up the last gust lets the nuts go. That costs the bonus and not the star. Every level adds a nut or seed to the store.
 
-### The Butterfly Ball: 14 levels (`pages/ball/ball-stages.ts`)
+### The Butterfly Ball: 20 levels (`pages/ball/ball-cards.ts`, rules in `ball-stages.ts`)
 
-| Topic           | Levels, easiest first                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| Who may dance?  | two are dancing, who fits? colour and wings, 3 to choose from · 4 to choose from · with dots |
-| Find the trio   | one trio among 5 · among 6, with dots · among 8                                              |
-| Trio after trio | nine butterflies, three trios · the same with dots · six trios, new ones come                |
-| Against Nox     | turn by turn, seven trios · nine trios, and Nox is wide awake                                |
-| The great ball  | the first task with hats too · is there a trio at all? · twelve butterflies, four features   |
+| Topic           | Levels, easiest first                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who may dance?  | two are dancing, who fits? colour and wings, 3 to choose from · 4 to choose from · with dots · one dances alone, which two fit? · three dance and one is wrong: swap it |
+| Find the trio   | one trio among 5 · among 6, with dots · among 8 · several trios, and the moon wishes one of them                                                                        |
+| Trio after trio | nine butterflies, three trios · the same with dots · six trios, new ones come · nobody may be left over                                                                 |
+| Against Nox     | turn by turn, seven trios · nine trios, and Nox is wide awake · different in everything lights two lanterns                                                             |
+| The great ball  | the first task with hats too · is there a trio at all? · twelve butterflies, four features · every garden asks something else                                           |
 
 A game of looking after the card game Set (issue #842): three belong together when each feature is the same on all three or different on all three. The [rules of the children's edition](https://rulespal.com/set-junior/rulebook) begin with two features and a card to complete, and so do our levels; the butterflies, the ball and the levels are our own. Because every two butterflies have exactly one third ([Wikipedia](<https://en.wikipedia.com/wiki/Set_(game)>)), a child can work out what is missing instead of guessing. Researchers use the game to study [looking and thinking together](https://research.ucc.ie/en/publications/set-as-an-instance-of-a-real-world-visual-cognitive-task/), and schools for sorting and [reasoning about features](https://www.oise.utoronto.ca/robertson/lesson-plans/set). We found no study with children of this age, and sellers name ages from three to six, so the order of the levels is our own judgement.
 
 - **One feature at a time.** The dance card has a row for each feature: = or ≠ as soon as two are there, a tick or a cross with the third. After a miss it says which one is odd ("orange twice, blue once").
 - **From completing to finding.** First two are given, then one trio is hidden in a small garden, then a whole garden is to be emptied. Trios that share something come before trios that differ in everything, because likeness is seen first.
 - **Every garden works out.** `ball-stages.spec.ts` checks that a level to complete has one answer, a garden to search one trio, and that a garden to be emptied never gets stuck, whichever trio leaves first.
-- **"Nobody" is an answer.** In level 13 the child has to look systematically before saying that nobody fits. There the lantern tells what the third would need, and never whether it is there.
+- **"Nobody" is an answer.** In "Is there one at all?" the child has to look systematically before saying that nobody fits. There the lantern tells what the third would need, and never whether it is there.
+- **From one given to none.** Between "two are dancing" and a whole garden there is a level with one dancer: the child tries somebody out and works out who is still missing.
+- **A mistake to mend.** In "One does not belong" three already dance, and the card shows from the start which feature is wrong. Exactly one swap mends it (checked over many seeds).
+- **The wish of the moon.** One or two rows of the card are moon-yellow and say = or ≠ before anybody is called. Several trios fit, and exactly one is as wished.
+- **Looking ahead.** In "Nobody stays sitting" some trios fit and would still leave others over. They fly back, and the line below says so; whichever good trio is taken, the rest always works out.
 - **Nox can be beaten.** An owl moth sees a trio in every second turn, later in most of them; the child begins, and an odd number of trios means there is always a winner.
 
 The optional cloud moves over the moon from the first second and covers the same piece of it every second, so half a moon is half of the time. The stars fade and the glow-worms along the hedge go out one by one. When the moon is gone the time is up: everybody changes places, and the wind blows the cloud away. That costs the bonus and not the star. Every level adds a real butterfly to the book.
 
-### The Picky Monsters: 14 levels (`pages/picky/picky-stages.ts`)
+### The Picky Monsters: 20 levels (`pages/picky/picky-stages.ts`)
 
-| Topic              | Levels, easiest first                                                                                      |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- |
-| What does it like? | a colour, 3 answers · a kind of thing (wheels, wings, food …) · both together, 4 answers                   |
-| Look closely       | much of it goes with a wrong answer too · harder kinds: round, cold, bright, with legs, fruit              |
-| Only a few bites   | 3 answers, 2 bites · 4 answers, 2 bites · 6 answers, 3 bites                                               |
-| Two at one table   | who eats it: one, the other, both or nobody? 6 things · 8 things · 9 things and 4 answers                  |
-| The feast          | two wishes at once ("red, and you can eat it") · the first letter of the word · one of everything together |
+| Topic              | Levels, easiest first                                                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What does it like? | a colour, 3 answers · a kind of thing (wheels, wings, food …) · both together, 4 answers · everything but one kind (15)                                                     |
+| Look closely       | much of it goes with a wrong answer too · harder kinds: round, cold, bright, with legs, fruit · six things were tried, and only one on the table is right (16)              |
+| Only a few bites   | 3 answers, 2 bites · 4 answers, 2 bites · 6 answers, 3 bites · two monsters taste every bite, 4 answers each, 3 bites (17)                                                  |
+| Several at a table | who eats it: one, the other, both or nobody? 6 things · 8 things · three guests who never share (18) · 9 things and 4 answers                                               |
+| The feast          | two wishes at once ("red, and you can eat it") · one or the other is enough (19) · the first letter of the word · how many letters it has (20) · one of everything together |
 
 A game of finding a rule from examples (issue #845), after _Things in Rings_ (things go into rings, and nobody knows the rule of a ring) and _Zendo_ (one knows the rule, the others test their ideas). The monsters, the pictures and the levels are our own. Finding what things have in common and where they differ is what psychologists call inductive reasoning, and it can be practised: Klauer and Phye's work with [school beginners](https://www.gwern.net/doc/dual-n-back/2002-klauer.pdf) trains exactly these comparisons, and there is a [collection of picture problems](https://researchportalplus.anu.edu.au/en/publications/categories-of-illustrated-problems-for-training-children-in-induc/) for it. Their programmes are taught by an adult; that a game does the same is our hope and not a finding.
 
@@ -1375,7 +1383,9 @@ A game of finding a rule from examples (issue #845), after _Things in Rings_ (th
 - **Nothing to argue about.** Every thing has a clear yes or no for every taste, or it is left out: a tomato is never asked about as a fruit. `picky-stages.spec.ts` checks that exactly one answer fits what was eaten and what was not.
 - **A no tells as much as a yes.** With only a few bites the child picks the test that halves the answers. The bites are always enough when each is chosen well, and one fewer never is; a right answer that is not proven yet counts as a lucky guess.
 - **Two rules at once.** Four plates ask who eats a thing: one, the other, both or nobody. That is a Venn diagram with dinner on it.
-- **Letters are different in every language.** The word eater uses the words of the language the child plays in, and the words stand under the things.
+- **Not, and, or.** A red line through a sign means everything but that; two signs with a plus mean both at once, two signs with "or" mean that one is enough. The opposite of "not red" and each half of an "or" are always among the answers, so the difference has to be seen.
+- **The last bite has one answer.** On level 16 the child names nothing: it finds the one thing. `picky-stages.spec.ts` tries every idea a child could have (one kind, everything but one kind, two kinds at once): whatever goes with the six things on the plates, no other thing on the table goes with it.
+- **Letters are different in every language.** The word eater uses the words of the language the child plays in, and the words stand under the things. Only single words without a hyphen are counted, and never one with œ.
 
 With the optional dinner bell the monsters get hungrier while the time runs out: waves of heat rise from the tummy up to the ears, and the tummy rumbles more and more. When the time is up they growl once, the table shakes, and the things on it change places. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
 

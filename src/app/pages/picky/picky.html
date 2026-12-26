@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.stage === number() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-picky-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -95,7 +95,7 @@
                   <app-picky-animal [animal]="one.stage" />
                 </button>
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.position }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -119,11 +119,11 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <app-picky-animal class="won-picture" [animal]="position()" />
+        <app-picky-animal class="won-picture" [animal]="number()" />
         <p class="won-name">
-          {{ newOne() ? t('newOne', { name: bookName(position()) }) : bookName(position()) }}
+          {{ newOne() ? t('newOne', { name: bookName(number()) }) : bookName(number()) }}
         </p>
-        <p class="won-tells">{{ tells(position()) }}</p>
+        <p class="won-tells">{{ tells(number()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -263,7 +263,10 @@
                   class="answer"
                   [class.out]="one.out"
                   [class.right]="one.right"
-                  [class.long]="one.words.length > 16"
+                  [class.long]="one.words.length > 13"
+                  [class.both]="one.join"
+                  [class.tight]="one.w < 112"
+                  [class.tall]="one.h >= 90"
                   [attr.data-n]="one.n"
                   [attr.aria-disabled]="one.out || locked()"
                   [attr.aria-label]="one.label"
@@ -275,7 +278,10 @@
                   (click)="answer(one.rule)"
                 >
                   <span class="signs">
-                    @for (taste of one.rule; track taste) {
+                    @for (taste of one.signs; track taste; let first = $first) {
+                      @if (!first) {
+                        <span class="join">{{ one.join === 'or' ? t('joinOr') : '+' }}</span>
+                      }
                       <app-picky-sign [taste]="taste" />
                     }
                   </span>
@@ -327,6 +333,7 @@
           <p
             class="status"
             [class.long]="statusText().length > 52"
+            [class.longest]="statusText().length > 84"
             role="status"
             aria-live="polite"
             aria-atomic="true"
@@ -363,7 +370,7 @@
         } @else {
           <div class="cards plates" [class.four]="plates().length > 2">
             @for (one of plates(); track one.kind) {
-              @if (plates().length > 2) {
+              @if (task().kind === 'two') {
                 <button
                   type="button"
                   class="plate"

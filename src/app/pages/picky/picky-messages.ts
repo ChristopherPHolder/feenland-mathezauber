@@ -26,6 +26,12 @@ const en = {
   tip12: 'Now two things have to be true at once. One of them is not enough.',
   tip13: 'Say the words quietly to yourself. How do they begin?',
   tip14: 'All you can do: look, compare, and rule out what cannot be.',
+  tip15: 'It eats nearly everything. So think: what does it always leave?',
+  tip16: 'Look at both plates. What it ate has two things in common, but only one of them counts.',
+  tip17: 'Both of them taste every bite. Think about each of them on its own.',
+  tip18: 'Now everybody has a plate of their own. What nobody wants goes to nobody.',
+  tip19: 'Two kinds can be right, and one of them is enough.',
+  tip20: 'Count the letters. The first one does not matter here.',
   start: 'Dinner is ready!',
   paceTitle: 'With rumbling tummies?',
   paceHelp:
@@ -74,11 +80,27 @@ const en = {
   'taste.cold': 'is cold',
   'taste.legs': 'has four legs',
   'taste.letter': 'begins with {l}',
+  'taste.not:red': 'is not red',
+  'taste.not:yellow': 'is not yellow',
+  'taste.not:green': 'is not green',
+  'taste.not:blue': 'is not blue',
+  'taste.not:wheels': 'has no wheels',
+  'taste.not:flies': 'cannot fly',
+  'taste.not:animal': 'is not an animal',
+  'taste.not:food': 'cannot be eaten',
+  'taste.not:music': 'makes no music',
+  'taste.not:wear': 'cannot be worn',
+  'taste.either': '{one} or {other}',
+  'taste.long': 'has {n} letters',
+  joinOr: 'or',
   askTaste: 'What does {name} like? Let it try something!',
   askMore: 'Find everything that {name} likes!',
   askBites: '{name} takes only {n} more bites. Choose well!',
   askBite: '{name} takes only one more bite. Choose well!',
   askLast: 'No more bites! What does {name} like?',
+  askSingle: 'Only one of these is for {name}. Which one?',
+  askShare: 'Both of them taste every bite. {n} bites left!',
+  askShareBite: 'Both of them taste one last bite. Choose well!',
   askName: 'What does {name} like?',
   askTwo: 'Who gets this: {thing}?',
   yum: 'Yum! {thing}: {name} likes that.',
@@ -86,6 +108,7 @@ const en = {
   gets1: '{thing}: only {name} eats that.',
   gets3: '{thing}: both of them eat that.',
   gets0: '{thing}: neither of them eats that.',
+  getsNone: '{thing}: nobody here eats that.',
   right: 'Exactly: {rule}!',
   luck: '{rule}: that is right! But it was a lucky guess.',
   notLikes: '{thing}: {name} likes that too, and it does not go with “{rule}”.',
@@ -145,6 +168,18 @@ const en = {
   capAtOnce: 'So it has to be two things at once',
   capWords: 'Now look at the words',
   capLetter: 'How do they all begin?',
+  capNotEats: 'It eats nearly everything …',
+  capNotBut: '… but not this one!',
+  capSingle: 'It takes only one more bite',
+  capSingleBut: 'It can fly too. But: bah!',
+  capSingleSo: 'So which one is right?',
+  capShare: 'Both of them taste every bite',
+  capThree: 'Three at one table',
+  capThreePlates: 'Everybody has a plate, and so has nobody',
+  capEitherOne: 'This one has wheels …',
+  capEitherOther: '… and this one can be eaten!',
+  capEitherSo: 'One of the two is enough',
+  capCount: 'How many letters do they have?',
   summaryTaste:
     'Tap a thing, and the monster tries it. It eats only one kind of thing. When it has eaten everything it likes, tap what that is.',
   summaryBites:
@@ -155,6 +190,18 @@ const en = {
     'This monster wants two things at once, like red and to eat. Let it try, and then tap what it is.',
   summaryLetter:
     'Here the words count: the monster may like everything that begins with the same letter.',
+  summaryNot:
+    'This monster eats everything, except for one kind of thing. Let it try, and then tap what it never eats: the sign has a red line.',
+  summarySingle:
+    'The monster has tried enough. Look at what it ate and what it did not want, and tap the one thing on the table that it likes.',
+  summaryShare:
+    'Two monsters taste every bite together, and each of them likes something else. After a few bites tap what the first one likes, and then what the other one likes.',
+  summaryThree:
+    'Three monsters eat together, and each of them likes something else. Give each thing to the one who likes it, or to nobody. Then say what each of them likes.',
+  summaryEither:
+    'This monster likes two kinds of things, and one of them is enough, like wheels or food. Let it try, and then tap what it is.',
+  summaryLong:
+    'Here the length of the words counts: the monster may like everything that has five letters.',
   book1: 'Koala',
   book2: 'Giant panda',
   book3: 'Monarch caterpillar',
@@ -169,6 +216,12 @@ const en = {
   book12: 'Black-footed ferret',
   book13: 'Leatherback turtle',
   book14: 'Osprey',
+  book15: 'Walrus',
+  book16: 'Bee-eater',
+  book17: 'Blue whale',
+  book18: 'Ladybird',
+  book19: 'Dung beetle',
+  book20: 'Hyacinth macaw',
   tells1: 'It eats almost only eucalyptus leaves, and sleeps up to 20 hours a day.',
   tells2: 'It eats bamboo, bamboo and more bamboo, about twelve hours a day.',
   tells3: 'It eats only milkweed. That makes it poisonous, and birds leave it alone.',
@@ -183,6 +236,14 @@ const en = {
   tells12: 'It eats almost only prairie dogs, and sleeps in their burrows too.',
   tells13: 'It lives on jellyfish. Spikes in its throat hold on to the slippery food.',
   tells14: 'It dives for fish feet first, and carries them home with the head in front.',
+  tells15:
+    'With its whiskers it feels for mussels on the dark sea floor, and sucks them out of their shells.',
+  tells16: 'It catches bees in the air, and rubs them on a branch until the sting is gone.',
+  tells17:
+    'The biggest animal of all eats almost only krill, and krill are smaller than your finger.',
+  tells18: 'It eats aphids, up to fifty of them a day. Gardeners are glad to see it.',
+  tells19: 'It lives on dung. It rolls a ball of it, and pushes it away backwards.',
+  tells20: 'It lives mostly on the nuts of palm trees. Its beak cracks even the hardest shells.',
 };
 export type PickyMessageKey = keyof typeof en;
 type Messages = Readonly<Record<PickyMessageKey, string>>;
@@ -211,6 +272,13 @@ const de: Messages = {
   tip12: 'Jetzt müssen zwei Dinge auf einmal stimmen. Eins allein reicht nicht.',
   tip13: 'Sag die Wörter leise vor dich hin. Wie fangen sie an?',
   tip14: 'Alles, was du kannst: schauen, vergleichen und ausschließen, was nicht sein kann.',
+  tip15: 'Es frisst fast alles. Überleg dir: Was lässt es immer liegen?',
+  tip16:
+    'Schau auf beide Teller. Was es gegessen hat, hat zweierlei gemeinsam, aber nur eins davon zählt.',
+  tip17: 'Beide probieren jeden Bissen. Überleg bei jedem für sich.',
+  tip18: 'Jetzt hat jedes einen eigenen Teller. Was niemand will, bekommt niemand.',
+  tip19: 'Zwei Sorten können richtig sein, und eine davon reicht.',
+  tip20: 'Zähl die Buchstaben. Der erste ist hier egal.',
   start: 'Essen ist fertig!',
   paceTitle: 'Mit Magenknurren?',
   paceHelp:
@@ -259,11 +327,27 @@ const de: Messages = {
   'taste.cold': 'ist kalt',
   'taste.legs': 'hat vier Beine',
   'taste.letter': 'fängt mit {l} an',
+  'taste.not:red': 'ist nicht rot',
+  'taste.not:yellow': 'ist nicht gelb',
+  'taste.not:green': 'ist nicht grün',
+  'taste.not:blue': 'ist nicht blau',
+  'taste.not:wheels': 'hat keine Räder',
+  'taste.not:flies': 'kann nicht fliegen',
+  'taste.not:animal': 'ist kein Tier',
+  'taste.not:food': 'kann man nicht essen',
+  'taste.not:music': 'macht keine Musik',
+  'taste.not:wear': 'zieht man nicht an',
+  'taste.either': '{one} oder {other}',
+  'taste.long': 'hat {n} Buchstaben',
+  joinOr: 'oder',
   askTaste: 'Was mag {name}? Lass es etwas probieren!',
   askMore: 'Finde alles, was {name} mag!',
   askBites: '{name} nimmt nur noch {n} Bissen. Wähl gut aus!',
   askBite: '{name} nimmt nur noch einen Bissen. Wähl gut aus!',
   askLast: 'Kein Bissen mehr! Was mag {name}?',
+  askSingle: 'Nur eins davon ist für {name}. Welches?',
+  askShare: 'Beide probieren jeden Bissen. Noch {n} Bissen!',
+  askShareBite: 'Beide probieren noch einen Bissen. Wähl gut aus!',
   askName: 'Was mag {name}?',
   askTwo: 'Wer bekommt das: {thing}?',
   yum: 'Mmh! {thing}: Das mag {name}.',
@@ -271,6 +355,7 @@ const de: Messages = {
   gets1: '{thing}: Das isst nur {name}.',
   gets3: '{thing}: Das essen alle beide.',
   gets0: '{thing}: Das isst keins von beiden.',
+  getsNone: '{thing}: Das isst hier niemand.',
   right: 'Genau: {rule}!',
   luck: '{rule}: Das stimmt! Aber es war gut geraten.',
   notLikes: '{thing}: Das mag {name} auch, und es passt nicht zu „{rule}“.',
@@ -330,6 +415,18 @@ const de: Messages = {
   capAtOnce: 'Also muss zweierlei auf einmal stimmen',
   capWords: 'Schau jetzt auf die Wörter',
   capLetter: 'Wie fangen sie alle an?',
+  capNotEats: 'Es isst fast alles …',
+  capNotBut: '… aber das hier nicht!',
+  capSingle: 'Es nimmt nur noch einen Bissen',
+  capSingleBut: 'Das fliegt auch. Aber: bäh!',
+  capSingleSo: 'Welches ist also richtig?',
+  capShare: 'Beide probieren jeden Bissen',
+  capThree: 'Drei an einem Tisch',
+  capThreePlates: 'Jedes hat einen Teller, und niemand auch',
+  capEitherOne: 'Das hier hat Räder …',
+  capEitherOther: '… und das hier kann man essen!',
+  capEitherSo: 'Eins von beiden reicht',
+  capCount: 'Wie viele Buchstaben haben sie?',
   summaryTaste:
     'Tippe auf ein Ding, dann probiert das Monster es. Es isst nur eine Sorte Dinge. Hat es alles gegessen, was es mag, tippe an, was das ist.',
   summaryBites:
@@ -340,6 +437,18 @@ const de: Messages = {
     'Dieses Monster will zweierlei auf einmal, zum Beispiel rot und zum Essen. Lass es probieren und tippe dann an, was es ist.',
   summaryLetter:
     'Hier zählen die Wörter: Das Monster mag vielleicht alles, was mit demselben Buchstaben anfängt.',
+  summaryNot:
+    'Dieses Monster isst alles, nur eine Sorte Dinge nicht. Lass es probieren und tippe dann an, was es nie isst: Das Zeichen hat einen roten Strich.',
+  summarySingle:
+    'Das Monster hat genug probiert. Schau, was es gegessen hat und was es nicht wollte, und tippe auf das eine Ding auf dem Tisch, das es mag.',
+  summaryShare:
+    'Zwei Monster probieren jeden Bissen zusammen, und jedes mag etwas anderes. Tippe nach ein paar Bissen an, was das erste mag, und dann, was das andere mag.',
+  summaryThree:
+    'Drei Monster essen zusammen, und jedes mag etwas anderes. Gib jedes Ding dem, das es mag, oder niemandem. Sag dann, was jedes von ihnen mag.',
+  summaryEither:
+    'Dieses Monster mag zwei Sorten Dinge, und eine davon reicht, zum Beispiel Räder oder Essen. Lass es probieren und tippe dann an, was es ist.',
+  summaryLong:
+    'Hier zählt, wie lang die Wörter sind: Das Monster mag vielleicht alles, was fünf Buchstaben hat.',
   book1: 'Koala',
   book2: 'Großer Panda',
   book3: 'Monarchfalter-Raupe',
@@ -354,6 +463,12 @@ const de: Messages = {
   book12: 'Schwarzfußiltis',
   book13: 'Lederschildkröte',
   book14: 'Fischadler',
+  book15: 'Walross',
+  book16: 'Bienenfresser',
+  book17: 'Blauwal',
+  book18: 'Marienkäfer',
+  book19: 'Mistkäfer',
+  book20: 'Hyazinth-Ara',
   tells1: 'Er frisst fast nur Eukalyptusblätter und schläft bis zu 20 Stunden am Tag.',
   tells2: 'Er frisst Bambus, Bambus und noch mehr Bambus, etwa zwölf Stunden am Tag.',
   tells3: 'Sie frisst nur Seidenpflanzen. Davon wird sie giftig, und die Vögel lassen sie in Ruhe.',
@@ -369,6 +484,15 @@ const de: Messages = {
   tells12: 'Er frisst fast nur Präriehunde und schläft auch in ihren Höhlen.',
   tells13: 'Sie lebt von Quallen. Stacheln in ihrem Hals halten das glitschige Essen fest.',
   tells14: 'Er taucht mit den Füßen voran nach Fischen und trägt sie mit dem Kopf nach vorn heim.',
+  tells15:
+    'Mit seinen Barthaaren tastet es am dunklen Meeresboden nach Muscheln und saugt sie aus der Schale.',
+  tells16: 'Er fängt Bienen in der Luft und reibt sie an einem Ast, bis der Stachel weg ist.',
+  tells17:
+    'Das größte Tier von allen frisst fast nur Krill, und Krill ist kleiner als dein Finger.',
+  tells18: 'Er frisst Blattläuse, bis zu fünfzig am Tag. Im Garten freuen sich alle über ihn.',
+  tells19: 'Er lebt von Mist. Er rollt eine Kugel daraus und schiebt sie rückwärts davon.',
+  tells20:
+    'Er lebt vor allem von den Nüssen der Palmen. Sein Schnabel knackt die härtesten Schalen.',
 };
 
 const es: Messages = {
@@ -395,6 +519,12 @@ const es: Messages = {
   tip12: 'Ahora tienen que cumplirse dos cosas a la vez. Una sola no basta.',
   tip13: 'Di las palabras en voz baja. ¿Cómo empiezan?',
   tip14: 'Todo lo que sabes hacer: mirar, comparar y descartar lo que no puede ser.',
+  tip15: 'Come casi de todo. Piensa: ¿qué deja siempre en la mesa?',
+  tip16: 'Mira los dos platos. Lo que ha comido tiene dos cosas en común, pero solo una cuenta.',
+  tip17: 'Los dos prueban cada bocado. Piensa en cada uno por separado.',
+  tip18: 'Ahora cada uno tiene su plato. Lo que no quiere nadie va al plato de nadie.',
+  tip19: 'Hay dos clases que valen, y con una basta.',
+  tip20: 'Cuenta las letras. Aquí la primera da igual.',
   start: '¡A cenar!',
   paceTitle: '¿Con tripas que rugen?',
   paceHelp:
@@ -443,11 +573,27 @@ const es: Messages = {
   'taste.cold': 'es frío',
   'taste.legs': 'tiene cuatro patas',
   'taste.letter': 'empieza por {l}',
+  'taste.not:red': 'no es rojo',
+  'taste.not:yellow': 'no es amarillo',
+  'taste.not:green': 'no es verde',
+  'taste.not:blue': 'no es azul',
+  'taste.not:wheels': 'no tiene ruedas',
+  'taste.not:flies': 'no puede volar',
+  'taste.not:animal': 'no es un animal',
+  'taste.not:food': 'no se come',
+  'taste.not:music': 'no hace música',
+  'taste.not:wear': 'no se lleva puesto',
+  'taste.either': '{one} o {other}',
+  'taste.long': 'tiene {n} letras',
+  joinOr: 'o',
   askTaste: '¿Qué le gusta a {name}? ¡Dale algo a probar!',
   askMore: '¡Encuentra todo lo que le gusta a {name}!',
   askBites: '{name} solo da {n} bocados más. ¡Elige bien!',
   askBite: '{name} solo da un bocado más. ¡Elige bien!',
   askLast: '¡No hay más bocados! ¿Qué le gusta a {name}?',
+  askSingle: 'Solo una cosa es para {name}. ¿Cuál?',
+  askShare: 'Los dos prueban cada bocado. ¡Quedan {n}!',
+  askShareBite: 'Los dos prueban un último bocado. ¡Elige bien!',
   askName: '¿Qué le gusta a {name}?',
   askTwo: '¿Para quién es esto: {thing}?',
   yum: '¡Ñam! {thing}: a {name} le gusta.',
@@ -455,6 +601,7 @@ const es: Messages = {
   gets1: '{thing}: solo se lo come {name}.',
   gets3: '{thing}: se lo comen los dos.',
   gets0: '{thing}: no se lo come ninguno.',
+  getsNone: '{thing}: aquí no se lo come nadie.',
   right: '¡Exacto: {rule}!',
   luck: '{rule}: ¡es verdad! Pero ha sido suerte.',
   notLikes: '{thing}: a {name} también le gusta, y no encaja con «{rule}».',
@@ -514,6 +661,18 @@ const es: Messages = {
   capAtOnce: 'Entonces son dos cosas a la vez',
   capWords: 'Mira ahora las palabras',
   capLetter: '¿Cómo empiezan todas?',
+  capNotEats: 'Come casi de todo…',
+  capNotBut: '… ¡pero esto no!',
+  capSingle: 'Solo da un bocado más',
+  capSingleBut: 'También vuela. Pero: ¡puaj!',
+  capSingleSo: 'Entonces, ¿cuál es?',
+  capShare: 'Los dos prueban cada bocado',
+  capThree: 'Tres en una mesa',
+  capThreePlates: 'Cada uno tiene su plato, y nadie también',
+  capEitherOne: 'Esto tiene ruedas…',
+  capEitherOther: '… ¡y esto se come!',
+  capEitherSo: 'Con una de las dos basta',
+  capCount: '¿Cuántas letras tienen?',
   summaryTaste:
     'Toca una cosa y el monstruo la prueba. Solo come un tipo de cosas. Cuando haya comido todo lo que le gusta, toca qué es.',
   summaryBites:
@@ -524,6 +683,18 @@ const es: Messages = {
     'Este monstruo quiere dos cosas a la vez, por ejemplo rojo y de comer. Deja que pruebe y toca qué es.',
   summaryLetter:
     'Aquí cuentan las palabras: quizá al monstruo le gusta todo lo que empieza por la misma letra.',
+  summaryNot:
+    'Este monstruo come de todo, menos un tipo de cosas. Deja que pruebe y toca después lo que nunca come: la señal tiene una raya roja.',
+  summarySingle:
+    'El monstruo ya ha probado bastante. Mira lo que ha comido y lo que no quería, y toca la única cosa de la mesa que le gusta.',
+  summaryShare:
+    'Dos monstruos prueban juntos cada bocado, y a cada uno le gusta algo distinto. Después de unos bocados toca lo que le gusta al primero y luego lo que le gusta al otro.',
+  summaryThree:
+    'Tres monstruos comen juntos, y a cada uno le gusta algo distinto. Da cada cosa a quien le guste, o a nadie. Después di qué le gusta a cada uno.',
+  summaryEither:
+    'A este monstruo le gustan dos tipos de cosas, y con uno basta, por ejemplo ruedas o comida. Deja que pruebe y toca después qué es.',
+  summaryLong:
+    'Aquí cuenta lo largas que son las palabras: quizá al monstruo le guste todo lo que tiene cinco letras.',
   book1: 'Koala',
   book2: 'Panda gigante',
   book3: 'Oruga de la mariposa monarca',
@@ -538,6 +709,12 @@ const es: Messages = {
   book12: 'Hurón de patas negras',
   book13: 'Tortuga laúd',
   book14: 'Águila pescadora',
+  book15: 'Morsa',
+  book16: 'Abejaruco',
+  book17: 'Ballena azul',
+  book18: 'Mariquita',
+  book19: 'Escarabajo pelotero',
+  book20: 'Guacamayo jacinto',
   tells1: 'Come casi solo hojas de eucalipto y duerme hasta 20 horas al día.',
   tells2: 'Come bambú, bambú y más bambú, unas doce horas al día.',
   tells3: 'Solo come algodoncillo. Eso la hace venenosa, y los pájaros la dejan en paz.',
@@ -553,6 +730,14 @@ const es: Messages = {
   tells13: 'Vive de medusas. Unas púas en la garganta sujetan esa comida tan resbaladiza.',
   tells14:
     'Se lanza a por los peces con las patas por delante y los lleva a casa con la cabeza al frente.',
+  tells15: 'Con sus bigotes busca almejas en el fondo oscuro del mar y las chupa de la concha.',
+  tells16: 'Caza abejas en el aire y las frota contra una rama hasta que se va el aguijón.',
+  tells17:
+    'El animal más grande de todos come casi solo kril, y el kril es más pequeño que tu dedo.',
+  tells18: 'Come pulgones, hasta cincuenta al día. En el jardín todos se alegran de verla.',
+  tells19: 'Vive del estiércol. Hace una bola y se la lleva empujando hacia atrás.',
+  tells20:
+    'Vive sobre todo de las nueces de las palmeras. Su pico rompe hasta las cáscaras más duras.',
 };
 
 const fr: Messages = {
@@ -579,6 +764,12 @@ const fr: Messages = {
   tip12: 'Maintenant, deux choses doivent être vraies à la fois. Une seule ne suffit pas.',
   tip13: 'Dis les mots tout bas. Comment commencent-ils ?',
   tip14: 'Tout ce que tu sais faire : regarder, comparer et éliminer ce qui est impossible.',
+  tip15: 'Il mange presque tout. Réfléchis : qu’est-ce qu’il laisse toujours ?',
+  tip16: 'Regarde les deux assiettes. Ce qu’il a mangé a deux points communs, mais un seul compte.',
+  tip17: 'Tous les deux goûtent chaque bouchée. Pense à chacun séparément.',
+  tip18: 'Maintenant, chacun a son assiette. Ce que personne ne veut va à personne.',
+  tip19: 'Deux sortes conviennent, et une seule suffit.',
+  tip20: 'Compte les lettres. Ici, la première n’a pas d’importance.',
   start: 'À table !',
   paceTitle: 'Avec des ventres qui grondent ?',
   paceHelp:
@@ -627,11 +818,27 @@ const fr: Messages = {
   'taste.cold': 'est froid',
   'taste.legs': 'a quatre pattes',
   'taste.letter': 'commence par {l}',
+  'taste.not:red': 'n’est pas rouge',
+  'taste.not:yellow': 'n’est pas jaune',
+  'taste.not:green': 'n’est pas vert',
+  'taste.not:blue': 'n’est pas bleu',
+  'taste.not:wheels': 'n’a pas de roues',
+  'taste.not:flies': 'ne vole pas',
+  'taste.not:animal': 'n’est pas un animal',
+  'taste.not:food': 'ne se mange pas',
+  'taste.not:music': 'ne fait pas de musique',
+  'taste.not:wear': 'ne se porte pas',
+  'taste.either': '{one} ou {other}',
+  'taste.long': 'a {n} lettres',
+  joinOr: 'ou',
   askTaste: 'Qu’est-ce que {name} aime ? Fais-lui goûter quelque chose !',
   askMore: 'Trouve tout ce que {name} aime !',
   askBites: '{name} ne prend plus que {n} bouchées. Choisis bien !',
   askBite: '{name} ne prend plus qu’une bouchée. Choisis bien !',
   askLast: 'Plus de bouchée ! Qu’est-ce que {name} aime ?',
+  askSingle: 'Une seule chose est pour {name}. Laquelle ?',
+  askShare: 'Tous les deux goûtent chaque bouchée. Encore {n} !',
+  askShareBite: 'Tous les deux goûtent une dernière bouchée. Choisis bien !',
   askName: 'Qu’est-ce que {name} aime ?',
   askTwo: 'C’est pour qui : {thing} ?',
   yum: 'Miam ! {thing} : {name} aime ça.',
@@ -639,6 +846,7 @@ const fr: Messages = {
   gets1: '{thing} : seul {name} en mange.',
   gets3: '{thing} : tous les deux en mangent.',
   gets0: '{thing} : aucun des deux n’en mange.',
+  getsNone: '{thing} : ici, personne n’en mange.',
   right: 'Exactement : {rule} !',
   luck: '{rule} : c’est juste ! Mais c’était de la chance.',
   notLikes: '{thing} : {name} aime ça aussi, et ça ne va pas avec « {rule} ».',
@@ -698,6 +906,18 @@ const fr: Messages = {
   capAtOnce: 'Il faut donc deux choses à la fois',
   capWords: 'Regarde maintenant les mots',
   capLetter: 'Comment commencent-ils tous ?',
+  capNotEats: 'Il mange presque tout…',
+  capNotBut: '… mais pas ça !',
+  capSingle: 'Il ne prend plus qu’une bouchée',
+  capSingleBut: 'Ça vole aussi. Mais : beurk !',
+  capSingleSo: 'Alors, lequel est le bon ?',
+  capShare: 'Tous les deux goûtent chaque bouchée',
+  capThree: 'Trois à la même table',
+  capThreePlates: 'Chacun a son assiette, et personne aussi',
+  capEitherOne: 'Ça, ça a des roues…',
+  capEitherOther: '… et ça, ça se mange !',
+  capEitherSo: 'Un des deux suffit',
+  capCount: 'Combien de lettres ont-ils ?',
   summaryTaste:
     'Touche une chose, et le monstre la goûte. Il ne mange qu’une sorte de choses. Quand il a mangé tout ce qu’il aime, touche ce que c’est.',
   summaryBites:
@@ -708,6 +928,18 @@ const fr: Messages = {
     'Ce monstre veut deux choses à la fois, par exemple rouge et à manger. Fais-le goûter, puis touche ce que c’est.',
   summaryLetter:
     'Ici, ce sont les mots qui comptent : le monstre aime peut-être tout ce qui commence par la même lettre.',
+  summaryNot:
+    'Ce monstre mange tout, sauf une sorte de choses. Fais-le goûter, puis touche ce qu’il ne mange jamais : le signe a un trait rouge.',
+  summarySingle:
+    'Le monstre a assez goûté. Regarde ce qu’il a mangé et ce dont il ne voulait pas, puis touche la seule chose sur la table qu’il aime.',
+  summaryShare:
+    'Deux monstres goûtent ensemble chaque bouchée, et chacun aime autre chose. Après quelques bouchées, touche ce que le premier aime, puis ce que l’autre aime.',
+  summaryThree:
+    'Trois monstres mangent ensemble, et chacun aime autre chose. Donne chaque chose à celui qui l’aime, ou à personne. Dis ensuite ce que chacun aime.',
+  summaryEither:
+    'Ce monstre aime deux sortes de choses, et une seule suffit, par exemple des roues ou à manger. Fais-le goûter, puis touche ce que c’est.',
+  summaryLong:
+    'Ici, c’est la longueur des mots qui compte : le monstre aime peut-être tout ce qui a cinq lettres.',
   book1: 'Koala',
   book2: 'Panda géant',
   book3: 'Chenille du monarque',
@@ -722,6 +954,12 @@ const fr: Messages = {
   book12: 'Putois à pieds noirs',
   book13: 'Tortue luth',
   book14: 'Balbuzard pêcheur',
+  book15: 'Morse',
+  book16: 'Guêpier',
+  book17: 'Baleine bleue',
+  book18: 'Coccinelle',
+  book19: 'Bousier',
+  book20: 'Ara hyacinthe',
   tells1:
     'Il mange presque seulement des feuilles d’eucalyptus et dort jusqu’à 20 heures par jour.',
   tells2: 'Il mange du bambou, du bambou et encore du bambou, environ douze heures par jour.',
@@ -739,6 +977,16 @@ const fr: Messages = {
   tells12: 'Il mange presque seulement des chiens de prairie et dort aussi dans leurs terriers.',
   tells13: 'Elle vit de méduses. Des piquants dans sa gorge retiennent cette nourriture glissante.',
   tells14: 'Il plonge sur les poissons les pattes en avant et les rapporte la tête devant.',
+  tells15:
+    'Avec ses moustaches, il cherche des coquillages au fond de la mer sombre et les aspire hors de leur coquille.',
+  tells16:
+    'Il attrape des abeilles en vol et les frotte contre une branche jusqu’à ce que le dard s’en aille.',
+  tells17:
+    'Le plus grand animal du monde mange presque uniquement du krill, et le krill est plus petit que ton doigt.',
+  tells18:
+    'Elle mange des pucerons, jusqu’à cinquante par jour. Au jardin, tout le monde est content de la voir.',
+  tells19: 'Il vit de crottin. Il en fait une boule et la pousse en marchant à reculons.',
+  tells20: 'Il vit surtout de noix de palmier. Son bec casse même les coques les plus dures.',
 };
 
 export const pickyTranslations: Readonly<Record<Locale, Messages>> = {

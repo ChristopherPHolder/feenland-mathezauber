@@ -18,12 +18,12 @@ import { seeded } from '../../core/random';
 import { demoFilm } from '../../shared/demo-film';
 import { PickySign } from './picky-art';
 import { FLY, type Meal, needsOfTask, type PickyFrame, SERVES } from './picky-frame';
-import { clear, feed, name, type PickyPlay, startPlay, whoEats } from './picky-game';
+import { clear, everybody, feed, name, type PickyPlay, startPlay, whoEats } from './picky-game';
 import { pickyLayout, project } from './picky-layout';
 import { LOOKS } from './picky-looks';
 import { pickyText, type PickyMessageKey } from './picky-messages';
 import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
-import { PickyPlate, type PlateKind } from './picky-plate';
+import { PickyPlate, platesFor } from './picky-plate';
 import { PickyScene } from './picky-scene';
 import {
   type Eaters,
@@ -34,7 +34,7 @@ import {
   pickyStages,
 } from './picky-stages';
 import { type Names, type Rule, ruleKey, type ThingId } from './picky-things';
-import { ruleWords } from './picky-words';
+import { ruleWords, signsOf } from './picky-words';
 
 /** One picture of a film. */
 export interface DemoStep {
@@ -92,6 +92,59 @@ export function demoTask(kind: PickyFilm, names: Names): PickyTask {
         ['tractor', 'ladybird', 'trumpet', 'dog', 'lemon'],
         2,
       );
+    case 'not':
+      return table(
+        names,
+        'taste',
+        [['not:red']],
+        [[['red'], ['not:red'], ['not:wheels']]],
+        ['bus', 'frog', 'firetruck'],
+        ['strawberry', 'jeans', 'banana', 'scarf'],
+      );
+    case 'last':
+      return table(
+        names,
+        'last',
+        [['animal']],
+        [[]],
+        ['ladybird', 'canary', 'parrot', 'plane', 'lemon', 'bike'],
+        ['kite', 'guitar', 'dog', 'apple'],
+      );
+    case 'share':
+      return table(
+        names,
+        'bites',
+        [['red'], ['food']],
+        [
+          [['wear'], ['red'], ['wheels']],
+          [['food'], ['yellow'], ['blue']],
+        ],
+        [],
+        ['jeans', 'bus', 'strawberry', 'candle', 'lemon'],
+        2,
+      );
+    case 'three':
+      return table(
+        names,
+        'two',
+        [['blue'], ['wheels'], ['food']],
+        [
+          [['music'], ['blue'], ['red']],
+          [['wheels'], ['green'], ['flies']],
+          [['yellow'], ['wear'], ['food']],
+        ],
+        ['jeans', 'tractor', 'banana', 'candle'],
+        ['pear', 'socks', 'table', 'bus'],
+      );
+    case 'either':
+      return table(
+        names,
+        'taste',
+        [['either:wheels/food']],
+        [[['wheels'], ['either:wheels/food'], ['food']]],
+        ['bike', 'banana', 'candle'],
+        ['tractor', 'guitar', 'cherries', 'socks'],
+      );
     case 'two':
       return table(
         names,
@@ -113,9 +166,10 @@ export function demoTask(kind: PickyFilm, names: Names): PickyTask {
         ['strawberry', 'cherries', 'firetruck'],
         ['lemon', 'apple', 'scarf', 'tomato'],
       );
-    case 'letter': {
+    case 'letter':
+    case 'long': {
       // Every language has its own words, so this table is made like those of the level.
-      const [part] = pickyStages.find(({ film }) => film === 'letter')!.parts;
+      const [part] = pickyStages.find(({ film }) => film === kind)!.parts;
       return openTask({ ...part!, things: 5, cards: 3 }, names, seeded(7));
     }
   }
@@ -128,7 +182,7 @@ export function demoSteps(kind: PickyFilm, names: Names): readonly DemoStep[] {
   let seen = play.served.length;
   let meals = 0;
   let chosen: number | null = null;
-  let answers = kind === 'bites';
+  let answers = task.kind === 'bites';
   const show = (caption: PickyMessageKey, ms: number, more: Partial<DemoStep> = {}) =>
     steps.push({
       caption,
@@ -155,14 +209,14 @@ export function demoSteps(kind: PickyFilm, names: Names): readonly DemoStep[] {
   };
   const tries = (caption: PickyMessageKey, place: number) => {
     show(caption, 650, { finger: { on: 'thing', n: place } });
-    eats(caption, place, 1);
+    eats(caption, place, everybody(play));
   };
-  const PLATES: readonly Eaters[] = [1, 3, 2, 0];
+  const plates = platesFor(task).map(({ who }) => who);
   const gives = (caption: PickyMessageKey, id: ThingId) => {
     chosen = at(id);
     show(caption, 500, { finger: { on: 'thing', n: at(id) } });
     const to = whoEats(play, id);
-    show(caption, 550, { finger: { on: 'plate', n: PLATES.indexOf(to) } });
+    show(caption, 550, { finger: { on: 'plate', n: plates.indexOf(to) } });
     eats(caption, at(id), to);
   };
   const clears = (caption: PickyMessageKey) => {
@@ -205,10 +259,50 @@ export function demoSteps(kind: PickyFilm, names: Names): readonly DemoStep[] {
       break;
     case 'two':
       show('capTwo', 1600);
-      PLATES.forEach((_, n) => show('capPlates', 750, { finger: { on: 'plate', n } }));
+      plates.forEach((_, n) => show('capPlates', 750, { finger: { on: 'plate', n } }));
       for (const id of ['strawberry', 'lemon', 'firetruck', 'jeans'] as const) gives('capWho', id);
       says('capEach', false);
       says('capEach');
+      break;
+    case 'three':
+      show('capThree', 1600);
+      plates.forEach((_, n) => show('capThreePlates', 750, { finger: { on: 'plate', n } }));
+      for (const id of ['socks', 'bus', 'pear', 'table'] as const) gives('capWho', id);
+      for (const last of [false, false, true]) says('capEach', last);
+      break;
+    case 'share':
+      show('capShare', 1900);
+      tries('capHalf', at('jeans'));
+      show('capOut', 1700, { look: ['jeans'], finger: { on: 'answer', n: 0 } });
+      tries('capHalf', at('strawberry'));
+      says('capEach', false);
+      says('capEach');
+      break;
+    case 'not':
+      show('capNotEats', 2000, { look: yum });
+      show('capNotBut', 2000, { look: bah });
+      tries('capTry', at('banana'));
+      tries('capTry', at('scarf'));
+      tries('capTry', at('jeans'));
+      clears('capAll');
+      says('capName');
+      break;
+    case 'last':
+      show('capSingle', 1900);
+      show('capSame', 2200, { look: yum });
+      show('capSingleBut', 2400, { look: ['plane'] });
+      show('capSingleSo', 1800);
+      show('capSingleSo', 700, { finger: { on: 'thing', n: at('dog') } });
+      eats('capSingleSo', at('dog'), 1);
+      show('capRight', 2200, { right: true });
+      break;
+    case 'either':
+      show('capEitherOne', 2000, { look: ['bike'] });
+      show('capEitherOther', 2000, { look: ['banana'] });
+      show('capEitherSo', 2000, { look: yum });
+      for (const id of ['cherries', 'tractor'] as const) tries('capTry', at(id));
+      clears('capAll');
+      says('capName');
       break;
     case 'double':
       show('capDouble', 2000, { look: yum });
@@ -219,8 +313,9 @@ export function demoSteps(kind: PickyFilm, names: Names): readonly DemoStep[] {
       says('capName');
       break;
     case 'letter':
+    case 'long':
       show('capWords', 1900);
-      show('capLetter', 2400, { look: yum });
+      show(kind === 'long' ? 'capCount' : 'capLetter', 2400, { look: yum });
       while (some(true).length) tries('capTry', some(true)[0]!);
       clears('capAll');
       says('capName');
@@ -233,7 +328,7 @@ export function demoSteps(kind: PickyFilm, names: Names): readonly DemoStep[] {
 export const STAGE = { width: 560, height: 420 } as const;
 /** The table takes the upper part, the plates the lower one. */
 export const SCENE_HIGH = 304;
-const GUESTS = [0, 1];
+const GUESTS = [0, 1, 2];
 
 export function demoFrame({ play, meal, chosen, right }: DemoStep): PickyFrame {
   const { task } = play;
@@ -247,7 +342,7 @@ export function demoFrame({ play, meal, chosen, right }: DemoStep): PickyFrame {
     chosen,
     cursor: null,
     help: null,
-    asked: right ? play.named - 1 : null,
+    asked: right ? play.named - 1 : task.kind === 'bites' && task.rules.length > 1 ? 0 : null,
     bells: 0,
     near: null,
     mood: right ? 'glad' : 'play',
@@ -257,6 +352,12 @@ export function demoFrame({ play, meal, chosen, right }: DemoStep): PickyFrame {
 
 const SUMMARY: Readonly<Record<PickyFilm, PickyMessageKey>> = {
   taste: 'summaryTaste',
+  not: 'summaryNot',
+  last: 'summarySingle',
+  share: 'summaryShare',
+  three: 'summaryThree',
+  either: 'summaryEither',
+  long: 'summaryLong',
   bites: 'summaryBites',
   two: 'summaryTwo',
   double: 'summaryDouble',
@@ -292,7 +393,7 @@ const SUMMARY: Readonly<Record<PickyFilm, PickyMessageKey>> = {
               [style.height.px]="one.h"
             >
               <span class="signs">
-                @for (taste of one.rule; track taste) {
+                @for (taste of one.signs; track taste) {
                   <app-picky-sign [taste]="taste" />
                 }
               </span>
@@ -374,7 +475,7 @@ export class PickyDemo {
     const { play, right } = this.step();
     const monster = Math.min(play.named - (right ? 1 : 0), play.task.rules.length - 1);
     return play.task.cards[monster]!.map((rule, n) => ({
-      rule,
+      signs: signsOf(rule),
       words: ruleWords(this.i.locale(), rule),
       right: right && ruleKey(rule) === ruleKey(play.task.rules[monster]!),
       ...this.layout().cards[n]!,
@@ -387,22 +488,9 @@ export class PickyDemo {
   );
   protected readonly plates = computed(() => {
     const { play, seen } = this.step();
-    const [one, other] = GUESTS.map((look) => LOOKS[look]!.name);
-    const kinds: readonly (readonly [PlateKind, Eaters, string])[] =
-      play.task.kind === 'two'
-        ? [
-            ['one', 1, one!],
-            ['both', 3, this.t('bothPlate')],
-            ['other', 2, other!],
-            ['nobody', 0, this.t('nobodyPlate')],
-          ]
-        : [
-            ['yum', 1, this.t('yumPlate')],
-            ['bah', 0, this.t('bahPlate')],
-          ];
-    return kinds.map(([kind, who, name]) => ({
+    return platesFor(play.task).map(({ kind, who, guest, words }) => ({
       kind,
-      name,
+      name: guest === undefined ? this.t(words!) : LOOKS[GUESTS[guest]!]!.name,
       things: play.served
         .slice(0, seen)
         .filter((served) => served.who === who)

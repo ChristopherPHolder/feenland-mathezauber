@@ -20,8 +20,32 @@ export const TASTES = [
   'legs',
 ] as const;
 export type PlainTaste = (typeof TASTES)[number];
-/** What somebody may like: a kind of thing, or a word that begins with a letter. */
-export type Taste = PlainTaste | `letter:${string}`;
+/** What somebody can also not want at all, and then everything else is good. */
+export const NOTS = [
+  'red',
+  'yellow',
+  'green',
+  'blue',
+  'wheels',
+  'flies',
+  'animal',
+  'food',
+  'music',
+  'wear',
+] as const satisfies readonly PlainTaste[];
+/**
+ * What somebody may like: a kind of thing, everything but one kind, one of two kinds, a word that
+ * begins with a letter, or a word with so many letters.
+ */
+export type Taste =
+  | PlainTaste
+  | `not:${PlainTaste}`
+  | `either:${PlainTaste}/${PlainTaste}`
+  | `letter:${string}`
+  | `long:${number}`;
+/** The two kinds of a taste that is one or the other. */
+export const halvesOf = (taste: Taste): readonly PlainTaste[] =>
+  taste.startsWith('either:') ? (taste.slice(7).split('/') as PlainTaste[]) : [];
 
 interface Facts {
   readonly yes: readonly PlainTaste[];
@@ -101,22 +125,50 @@ export const THINGS: readonly ThingId[] = TOYS;
 export const firstLetter = (name: string): string =>
   name.normalize('NFD').charAt(0).toLocaleUpperCase('en');
 export type Names = ToyNames;
+/** How many letters a word has. Null: it is two words, or somebody could count it in another way. */
+export const lettersIn = (name: string): number | null => {
+  const word = name.normalize('NFC');
+  return /^\p{L}+$/u.test(word) && !/[œæ]/i.test(word) ? word.length : null;
+};
+
+function fact(id: ThingId, taste: PlainTaste): boolean | null {
+  const { yes, maybe = [] }: Facts = FACTS[id];
+  if (yes.includes(taste)) return true;
+  // Some people eat some animals.
+  if (taste === 'food' && yes.includes('animal')) return null;
+  return maybe.includes(taste) ? null : false;
+}
+/** Every fact, looked up thousands of times until a table is a good one. */
+const KNOWN: ReadonlyMap<Taste, ReadonlyMap<ThingId, boolean | null>> = new Map(
+  TASTES.map((taste) => [taste, new Map(THINGS.map((id) => [id, fact(id, taste)]))]),
+);
 
 /** Whether this is true of a thing. Null: nobody could say for sure. */
 export function isIt(id: ThingId, taste: Taste, names: Names): boolean | null {
+  const plain = KNOWN.get(taste)?.get(id);
+  if (plain !== undefined) return plain;
   if (taste.startsWith('letter:')) return firstLetter(names[id]) === taste.slice(7);
-  const { yes, maybe = [] }: Facts = FACTS[id];
-  const plain = taste as PlainTaste;
-  if (yes.includes(plain)) return true;
-  // Some people eat some animals.
-  if (plain === 'food' && yes.includes('animal')) return null;
-  return maybe.includes(plain) ? null : false;
+  if (taste.startsWith('long:')) {
+    const count = lettersIn(names[id]);
+    return count === null ? null : count === Number(taste.slice(5));
+  }
+  if (taste.startsWith('not:')) {
+    const is = isIt(id, taste.slice(4) as PlainTaste, names);
+    return is === null ? null : !is;
+  }
+  const halves = halvesOf(taste).map((half) => isIt(id, half, names));
+  return halves.includes(true) ? true : halves.includes(null) ? null : false;
 }
 
 /** What a monster likes: a thing has to be all of it. */
 export type Rule = readonly Taste[];
 export const ruleKey = (rule: Rule): string => [...rule].sort().join('+');
 export function likes(rule: Rule, id: ThingId, names: Names): boolean | null {
-  const all = rule.map((taste) => isIt(id, taste, names));
-  return all.includes(false) ? false : all.includes(null) ? null : true;
+  let liked: boolean | null = true;
+  for (const taste of rule) {
+    const is = isIt(id, taste, names);
+    if (is === false) return false;
+    if (is === null) liked = null;
+  }
+  return liked;
 }

@@ -239,6 +239,69 @@ export class RocketArt {
 })
 export class ZipArt {}
 
+/** Somebody wrapped in a cloud. What stands on the cloud says who it is. */
+@Component({
+  selector: 'app-veil',
+  template: `
+    <svg viewBox="-50 -50 100 100" aria-hidden="true">
+      <path
+        d="M-28 34a17 17 0 0 1-9-32 16 16 0 0 1 13-25 20 20 0 0 1 36-8 17 17 0 0 1 24 20 17 17 0 0 1 2 32 15 15 0 0 1-22 13q-12 8-24 1-9 6-20-1z"
+        fill="#aaa2dd"
+        stroke="#5d54a8"
+        stroke-width="3"
+        stroke-linejoin="round"
+      />
+      <ellipse cx="0" cy="2" rx="29" ry="27" fill="#fff" />
+    </svg>
+    <span><ng-content /></span>
+  `,
+  styles: `
+    :host {
+      position: relative;
+      display: block;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+    span {
+      position: absolute;
+      inset: 28% 28% 24%;
+      display: grid;
+      place-items: center;
+    }
+  `,
+})
+export class VeilArt {}
+
+/** A pump: whoever lands beside it fills up the tank. */
+@Component({
+  selector: 'app-pump',
+  template: `<svg viewBox="0 0 40 44" aria-hidden="true">
+    <path
+      d="M27 16h5q4 0 4 5v11q0 4-3 4t-3-4v-6h-4"
+      fill="none"
+      stroke="#46407a"
+      stroke-width="3"
+      stroke-linejoin="round"
+    />
+    <path d="M32 9v8" stroke="#46407a" stroke-width="4" stroke-linecap="round" />
+    <path d="M6 7q0-5 5-5h11q5 0 5 5v32H6z" fill="#2f9e6b" stroke="#14532f" stroke-width="2" />
+    <path d="M3 38h27v5H3z" fill="#46407a" />
+    <circle cx="16.500" cy="18" r="9" fill="#fff" />
+    <path d="M16.500 10q5 6.500 5 9.500a5 5 0 0 1-10 0q0-3 5-9.500z" fill="#f39a1c" />
+  </svg>`,
+  styles: `
+    :host,
+    svg {
+      display: block;
+      width: 100%;
+    }
+  `,
+})
+export class PumpArt {}
+
 /** A card of the space album: the Sun, the planets, and what else there is. */
 @Component({
   selector: 'app-space-card',
@@ -313,6 +376,91 @@ export class ZipArt {}
               <circle cx="-38" cy="32" r="1.600" />
             </g>
             <circle cx="26" cy="10" r="3" fill="#ffc531" />
+          }
+          @case (15) {
+            <circle r="42" fill="#fff3c4" opacity=".16" />
+            <g fill="#fff3c4" opacity=".75">
+              <path
+                d="M0-47L7-24-7-24zM0 47L7 24-7 24zM-47 0L-24-7-24 7zM47 0L24-7 24 7zM-33-33L-14-22-22-14zM33 33L14 22 22 14zM33-33L22-14 14-22zM-33 33L-22 14-14 22z"
+              />
+            </g>
+            <circle r="29" fill="#ffe08a" />
+            <circle r="26" fill="#120f2c" />
+            <circle cx="21" cy="-17" r="5" fill="#fff" />
+          }
+          @case (16) {
+            <path d="M42-40Q0-22-28 14L-14 28Q14-6 42-40z" fill="#7fb8ff" opacity=".6" />
+            <path d="M42-40Q6-14-24 16L-16 24Q14-8 42-40z" fill="#fff3c4" />
+            <circle cx="-22" cy="22" r="9" fill="#fff" />
+            <path d="M-44 50q8-16 18-8 6-12 18-2 8-9 18 0 10-8 18 2 10-5 16 8z" fill="#2f2870" />
+            <g fill="#fff">
+              <circle cx="-30" cy="-30" r="2" />
+              <circle cx="-6" cy="-38" r="1.600" />
+              <circle cx="32" cy="8" r="2" />
+              <circle cx="16" cy="22" r="1.600" />
+            </g>
+          }
+          @case (17) {
+            <circle r="38" fill="#f2b45c" opacity=".35" />
+            <circle r="33" fill="#e59a3c" />
+            <g fill="#a85f1e">
+              <path d="M-22-12q10-8 18-2 4 6-6 8-10 2-12-6zM4 10q12-6 18 2-2 9-12 8-8-3-6-10z" />
+              <path d="M-14 14q6-3 9 2-2 6-7 4-4-3-2-6z" />
+            </g>
+            <path d="M-29-15A33 33 0 0 1 10-31Q-14-28-29-15z" fill="#ffd894" />
+          }
+          @case (18) {
+            <circle cy="6" r="32" fill="#f0dc6a" />
+            <g fill="#e08a34">
+              <circle cx="-16" cy="-2" r="6" />
+              <circle cx="10" cy="22" r="7" />
+              <circle cx="20" cy="4" r="4" />
+              <circle cx="-8" cy="22" r="3" />
+            </g>
+            <g fill="#5b3b22">
+              <circle cx="-16" cy="-2" r="2.600" />
+              <circle cx="10" cy="22" r="3" />
+              <circle cx="20" cy="4" r="1.800" />
+            </g>
+            <path d="M-8-24l8-6 8 6z" fill="#7d4f2b" />
+            <path d="M-3-29Q-8-44-22-44q8 6 12 17zM3-29Q8-44 22-44q-8 6-12 17z" fill="#ffb14a" />
+            <path d="M-2-29Q-4-46 0-48 4-46 2-29z" fill="#ff7a3a" />
+          }
+          @case (19) {
+            <g stroke="#cdd3e4" stroke-width="3" stroke-linecap="round">
+              <path d="M6 10L42 34M-2 12l-34 24M6-2L30-34" />
+            </g>
+            <path d="M-12 2h24l4 12h-32z" fill="#e0a83a" stroke="#7d5a12" stroke-width="2" />
+            <ellipse cy="-8" rx="30" ry="12" fill="#f4f6ff" stroke="#8a92b8" stroke-width="2" />
+            <path d="M-14-9L0-28 14-9" fill="none" stroke="#8a92b8" stroke-width="2.500" />
+            <circle cy="-28" r="3.500" fill="#ec3f6c" />
+            <path d="M36 28l9 6-5 7-9-6z" fill="#8a92b8" />
+            <g fill="#fff">
+              <circle cx="-36" cy="-34" r="2" />
+              <circle cx="38" cy="-14" r="1.600" />
+              <circle cx="4" cy="38" r="2" />
+            </g>
+          }
+          @case (20) {
+            <g transform="rotate(-28)">
+              <ellipse rx="45" ry="17" fill="#7a86e8" opacity=".5" />
+              <ellipse rx="35" ry="11" fill="#b9c2ff" opacity=".75" />
+              <path
+                d="M-40 2Q-20 14 8 11M40-2Q20-14-8-11"
+                fill="none"
+                stroke="#3b3a86"
+                stroke-width="2.500"
+                stroke-linecap="round"
+              />
+              <ellipse rx="13" ry="7" fill="#fff3c4" />
+            </g>
+            <g fill="#fff">
+              <circle cx="-34" cy="-30" r="2.200" />
+              <circle cx="-12" cy="-38" r="1.600" />
+              <circle cx="34" cy="32" r="2.200" />
+              <circle cx="8" cy="36" r="1.600" />
+              <circle cx="40" cy="6" r="1.600" />
+            </g>
           }
         }
       </svg>

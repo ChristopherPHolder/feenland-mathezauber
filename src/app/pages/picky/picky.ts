@@ -56,6 +56,7 @@ import {
   clear,
   CLOCK_POINTS,
   clockSeconds,
+  everybody,
   feed,
   freeMisses,
   type Help,
@@ -77,18 +78,18 @@ import {
 } from './picky-game';
 import { GUIDE_KEY, GUIDED_MONSTERS, IDLE_GUIDE } from './picky-guide';
 import { pickyLayout, project } from './picky-layout';
-import { TOTAL_STAGES } from './picky-levels';
+import { TOTAL_STAGES } from './picky-cards';
 import { LOOKS } from './picky-looks';
 import { pickyText, type PickyMessageKey } from './picky-messages';
 import { PICKY_MUSIC } from './picky-music';
 import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
-import { PickyPlate, type PlateKind } from './picky-plate';
+import { getsKey, PickyPlate, platesFor } from './picky-plate';
 import { PickyScene } from './picky-scene';
 import { PickyScores } from './picky-scores';
 import { PickySounds } from './picky-sounds';
 import { type Eaters, openRound, pickyStage, pickyStages, type PickyTask } from './picky-stages';
 import { type Rule, ruleKey } from './picky-things';
-import { ruleWords } from './picky-words';
+import { joinOf, ruleWords, signsOf } from './picky-words';
 import type { PickyState } from './picky-world';
 
 interface Said {
@@ -183,7 +184,7 @@ const TABLE = {
   ],
   providers: [PickySounds, GameMusic],
   templateUrl: './picky.html',
-  styleUrls: ['./picky.css', './picky-play.css', './picky-motion.css'],
+  styleUrls: ['./picky.css', './picky-play.css', './picky-answers.css', './picky-motion.css'],
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class PickyMonsters {
@@ -202,15 +203,17 @@ export class PickyMonsters {
   protected readonly stage = computed(
     () => pickyStage(this.params()?.get('id')) ?? pickyStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `picky-${this.position()}`);
-  protected readonly levelLinks = pickyStages.map(({ stage }) => ({
+  /** The number of the level: its id, its name and its animal go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Its place in the row of levels, from 1. */
+  protected readonly position = computed(() => pickyStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `picky-${this.number()}`);
+  protected readonly levelLinks = pickyStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `picky-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `picky-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -278,6 +281,8 @@ export class PickyMonsters {
   /** The answers lie on the table: with only a few bites always, or else after the meal. */
   protected readonly answering = computed(() => {
     const { play, phase } = this.round();
+    // Here there is nothing to say: the one right thing is the answer.
+    if (play.task.kind === 'last') return false;
     if (phase === 'party' || phase === 'eat' || phase === 'clear')
       return play.task.kind === 'bites' && phase !== 'party';
     return play.task.kind === 'bites' || isFed(play);
@@ -294,10 +299,11 @@ export class PickyMonsters {
   protected readonly frame = computed<PickyFrame>(() => {
     const { number, play, phase, meal, chosen, help, bells, seats } = this.round();
     const { task, table } = play;
-    // With two it is to be seen whose turn it is.
+    // With more than one it is to be seen whose turn it is, as soon as there are answers.
     const turn = phase === 'guessed' ? play.named - 1 : null;
-    const asked =
-      turn ?? (task.kind === 'two' && isFed(play) && !isSolved(play) ? play.named : null);
+    const answers =
+      task.kind === 'bites' ? task.rules.length > 1 : task.kind === 'two' && isFed(play);
+    const asked = turn ?? (answers && !isSolved(play) ? play.named : null);
     const party = phase === 'party';
     return {
       game: number,
@@ -359,6 +365,8 @@ export class PickyMonsters {
       return {
         n,
         rule,
+        signs: signsOf(rule),
+        join: joinOf(rule),
         words,
         out,
         right: guessed && !out,
@@ -370,22 +378,10 @@ export class PickyMonsters {
   /** The plates in the desk with everything that was tried. */
   protected readonly plates = computed(() => {
     const { play, seen, proof, help, phase } = this.round();
-    const two = play.task.kind === 'two';
     const served = play.served.slice(0, seen);
-    const [one, other] = this.guests().map((look) => LOOKS[look]!.name);
-    const kinds: readonly (readonly [PlateKind, Eaters, string])[] = two
-      ? [
-          ['one', 1, one!],
-          ['both', 3, this.t('bothPlate')],
-          ['other', 2, other!],
-          ['nobody', 0, this.t('nobodyPlate')],
-        ]
-      : [
-          ['yum', 1, this.t('yumPlate')],
-          ['bah', 0, this.t('bahPlate')],
-        ];
     const lit = proof ? [proof.id] : phase === 'play' ? (help?.look ?? []) : [];
-    return kinds.map(([kind, who, name]) => {
+    return platesFor(play.task).map(({ kind, who, guest, words }) => {
+      const name = guest === undefined ? this.t(words!) : this.nameOf(guest);
       const things = served
         .filter((one) => one.who === who)
         .map(({ id }) => ({ id, name: this.names()[id] }));
@@ -525,7 +521,7 @@ export class PickyMonsters {
       this.sounds.play('take');
       return this.patch({ chosen: place, said: null });
     }
-    this.serve(place, 1);
+    this.serve(place, everybody(play));
   }
   /** Onto this plate with it. */
   protected give(to: Eaters) {
@@ -547,7 +543,9 @@ export class PickyMonsters {
     if (!fed) return;
     this.rest();
     const { who } = fed.served;
-    const two = play.task.kind === 'two';
+    const { kind, rules } = play.task;
+    // Whatever was wrong can be looked at for a moment.
+    const wrong = kind !== 'taste' && !fed.right;
     this.sounds.play('fly');
     this.patch({
       phase: 'eat',
@@ -560,18 +558,33 @@ export class PickyMonsters {
     });
     // First it is on its way; then everybody sees how it was.
     this.later(FLY, () => {
-      const good = two ? fed.right : !!who;
+      const good = kind === 'two' ? fed.right : !!who;
       this.sounds.play(good ? 'yum' : 'bah', this.round().seen);
       this.patch({
         seen: fed.play.served.length,
         said: {
-          key: two ? (`gets${who === 2 ? 1 : who}` as PickyMessageKey) : who ? 'yum' : 'bah',
-          values: { thing: this.names()[id], name: this.nameOf(who === 2 ? 1 : 0) },
+          key: rules.length < 2 ? (who ? 'yum' : 'bah') : getsKey(who, rules.length),
+          // The one who ate it, when it was only one.
+          values: { thing: this.names()[id], name: this.nameOf(who === 4 ? 2 : who === 2 ? 1 : 0) },
         },
-        ...(two && !fed.right ? { phase: 'look' } : {}),
+        ...(wrong ? { phase: 'look' } : {}),
       });
-      this.later(two && !fed.right ? WRONG_PLATE : SERVES - FLY, () => this.goOn());
+      this.later(wrong ? WRONG_PLATE : SERVES - FLY, () =>
+        isSolved(fed.play) ? this.found() : this.goOn(),
+      );
     });
+  }
+  /** The one right thing is eaten: now it is said what it was about. */
+  private found() {
+    const { play, lucky } = this.round();
+    this.sounds.play('right');
+    this.patch({
+      phase: 'guessed',
+      meal: null,
+      said: { key: 'right', values: { rule: ruleWords(this.i.locale(), play.task.rules[0]!) } },
+    });
+    this.solved(lucky);
+    this.later(GUESSED + 0.8, () => this.nextTask());
   }
   private nameOf(monster: number): string {
     return LOOKS[this.guests()[monster] ?? this.guests()[0]!]!.name;
@@ -582,7 +595,11 @@ export class PickyMonsters {
     clearTimeout(this.stepTimer);
     const { play, said, phase } = this.round();
     const { task } = play;
-    if (isFed(play) && task.kind !== 'bites' && play.table.some((id) => id !== null)) {
+    if (
+      isFed(play) &&
+      (task.kind === 'taste' || task.kind === 'two') &&
+      play.table.some((id) => id !== null)
+    ) {
       // Nobody wanted the rest.
       const done = clear(play);
       this.sounds.play('clear');
@@ -625,7 +642,7 @@ export class PickyMonsters {
         seen: play.served.length,
         // Nobody has tried it yet: it is tried now.
         meal: proof?.fresh
-          ? { n: ++meals, id: proof.id, place: fresh, to: 1, who: proof.who }
+          ? { n: ++meals, id: proof.id, place: fresh, to: everybody(play), who: proof.who }
           : null,
         said: proof && {
           key: proof.liked ? 'notLikes' : 'notWants',
@@ -748,7 +765,7 @@ export class PickyMonsters {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new animal.
@@ -802,8 +819,11 @@ export class PickyMonsters {
     if (phase === 'party') return this.t('statusParty');
     if (said) return this.t(said.key, said.values);
     const name = this.nameOf(play.named);
+    if (play.task.kind === 'last') return this.t('askSingle', { name });
     if (play.task.kind === 'bites') {
       const n = bitesLeft(play);
+      if (play.task.rules.length > 1 && n && !play.named)
+        return this.t(n > 1 ? 'askShare' : 'askShareBite', { n });
       return this.t(n > 1 ? 'askBites' : n ? 'askBite' : 'askLast', { n, name });
     }
     if (isFed(play)) return this.t('askName', { name });
@@ -830,10 +850,15 @@ export class PickyMonsters {
   /** The animal of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return pickyStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.bookName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return pickyStages.map(({ stage }, position) => {
+      const mine = found.includes(`picky-${stage}`);
+      const values = { n: position + 1, name: this.bookName(stage) };
+      return {
+        stage,
+        position: position + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
 

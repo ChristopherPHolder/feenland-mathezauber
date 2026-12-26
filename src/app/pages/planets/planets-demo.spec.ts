@@ -3,17 +3,38 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { type DemoKind, demoOf, demoSteps, PlanetsDemo } from './planets-demo';
-import { flyTo, isDone, isFlight, type Play, putInto, startOf } from './planets-game';
+import {
+  flyTo,
+  isDone,
+  isFlight,
+  isSwap,
+  type Play,
+  putInto,
+  startOf,
+  swapTwo,
+} from './planets-game';
 import { planetsTranslations } from './planets-messages';
 import { PLANETS } from './planets-sky';
 import { planetsStages } from './planets-stages';
 
-const KINDS: readonly DemoKind[] = ['path', 'size', 'fly', 'tour'];
+const KINDS: readonly DemoKind[] = [
+  'path',
+  'veil',
+  'swap',
+  'size',
+  'spare',
+  'fly',
+  'clues',
+  'tour',
+  'pumps',
+];
 const en = planetsTranslations.en;
 const movesFrom = (play: Play): Play[] =>
   isFlight(play)
     ? PLANETS.map((to) => flyTo(play, to))
-    : play.box.flatMap((body) => play.places.map((_, place) => putInto(play, body, place)));
+    : isSwap(play)
+      ? play.places.flatMap((_, a) => play.places.map((_, b) => swapTwo(play, a, b)))
+      : play.box.flatMap((body) => play.places.map((_, place) => putInto(play, body, place)));
 
 describe('the film of The Runaway Planets', () => {
   it.each(KINDS)('%s: follows the rules of the game', (kind) => {
@@ -29,7 +50,7 @@ describe('the film of The Runaway Planets', () => {
   });
 
   it('never needs the tanker', () => {
-    for (const kind of ['fly', 'tour'] as const) {
+    for (const kind of ['fly', 'clues', 'tour', 'pumps'] as const) {
       const { play } = demoSteps(kind).at(-1)!;
       expect(play.misses).toBe(0);
       expect(isFlight(play) && play.refuels).toBe(0);
@@ -37,11 +58,10 @@ describe('the film of The Runaway Planets', () => {
   });
 
   it('shows on every level how that level is played', () => {
-    const kinds = planetsStages.map(demoOf);
-    expect(kinds[0]).toBe('path');
-    expect(kinds[6]).toBe('size');
-    expect(kinds[9]).toBe('fly');
-    expect(kinds[12]).toBe('tour');
+    const kinds = planetsStages.map(({ tasks }) => demoOf(tasks[0]!));
+    const of = (id: number) => kinds[planetsStages.findIndex(({ stage }) => stage === id)];
+    expect([1, 7, 10, 13].map(of)).toEqual(['path', 'size', 'fly', 'tour']);
+    expect([15, 16, 17, 18, 19].map(of)).toEqual(['veil', 'swap', 'spare', 'clues', 'pumps']);
     expect(new Set(kinds)).toEqual(new Set(KINDS));
   });
 

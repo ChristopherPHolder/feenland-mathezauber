@@ -73,6 +73,16 @@ describe('where everything is', () => {
       expect(cell * 0.98, `level ${stage}`).toBeGreaterThanOrEqual(40);
     }
   });
+  it('keeps the things big and the words of the answers readable at the same time', () => {
+    const six = tables.find(([stage]) => stage === 8)!;
+    for (const [name, width, height] of BOXES) {
+      const { cards, cell } = pickyLayout(width, height, needsOfTask(six[1], false));
+      expect(cards[0]!.w, name).toBeGreaterThanOrEqual(cell < 60 ? 86 : 120);
+    }
+    // The smallest phone on its side.
+    const { cell } = pickyLayout(316, 226, needsOfTask(six[1], false));
+    expect(cell).toBeGreaterThan(33);
+  });
   it('leaves room for horns and ears in a film', () => {
     const [[, task]] = tables as [(typeof tables)[number]];
     const layout = pickyLayout(560, 304, needsOfTask(task, false, true));

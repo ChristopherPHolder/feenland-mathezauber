@@ -16,9 +16,10 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
-import { flightTime, type PlanetsFrame, SWEEP, TRIES } from './planets-frame';
+import { flightTime, type PlanetsFrame, SWEEP, TRADES, TRIES } from './planets-frame';
 import {
   MAP_SIZE,
+  pumpSpot,
   sizeLayout,
   type SizeLayout,
   type SkyLayout,
@@ -31,9 +32,11 @@ import {
   BodyModel,
   dashedRing,
   makeBelt,
+  makePump,
   makeRocket,
   makeShine,
   makeStars,
+  makeVeil,
   PathLine,
   PlanetParts,
 } from './planets-models';
@@ -65,6 +68,8 @@ interface Actor {
   /** When it came into its place, and when the comet took it away. */
   putAt: number;
   sweptAt: number;
+  /** When it set off to the path of another one. */
+  movedAt: number;
   /** Where it was when that happened. */
   readonly from: Vector3;
   turn: number;
@@ -103,6 +108,8 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
   private readonly belt = makeBelt(this.kit, ROCKS);
   private readonly moon: Mesh;
   private readonly rocket = makeRocket(this.kit);
+  private readonly pumps = PLANETS.map(() => makePump(this.kit));
+  private readonly veil = makeVeil(this.kit);
   private readonly comet = new CometFlight(this.scene, this.kit, this.parts.glow, this.fx);
   private readonly hemisphere = new HemisphereLight('#f2ecff', '#7d74c8', 1.5);
   private readonly sky = new Group();
@@ -144,6 +151,7 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
         seat: null,
         putAt: NEVER,
         sweptAt: NEVER,
+        movedAt: NEVER,
         from: new Vector3(),
         turn: body.length,
       });
@@ -154,7 +162,8 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
     this.sky.add(this.shine, this.star.root, this.belt, this.moon, ...this.lines);
     this.star.root.visible = true;
     scene.add(this.hemisphere, ...this.stars, this.sky, ...this.marks, ...this.rings);
-    scene.add(this.rocket.root, this.fx);
+    scene.add(this.rocket.root, this.fx, this.veil, ...this.pumps);
+    this.veil.visible = false;
   }
 
   protected override layout() {
@@ -225,13 +234,17 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
       const seat = frame.seats.findIndex((one) => one.body === body);
       const next = seat < 0 ? null : seat;
       if (next === actor.seat && !fresh) continue;
-      if (fresh) actor.sweptAt = NEVER;
+      if (fresh) actor.sweptAt = actor.movedAt = NEVER;
       else if (next === null) {
         // Off with the comet.
         actor.from.copy(actor.model.root.position);
         actor.sweptAt = now;
       }
-      if (next !== null) {
+      if (next !== null && actor.seat !== null && !fresh) {
+        // It trades places with another one.
+        actor.from.copy(actor.model.root.position);
+        actor.movedAt = now;
+      } else if (next !== null) {
         actor.putAt = fresh ? NEVER : now;
         if (!fresh && !this.calm) this.sparkle(this.place(next, this.v), body);
       }
@@ -294,7 +307,9 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
     const { frame } = state;
     this.night(t);
     this.system(frame, t);
+    this.veil.visible = false;
     for (const actor of this.actors.values()) this.act(actor, frame, dt, t);
+    this.fillsUp(frame, t);
     this.empty(frame, t);
     this.fly(frame, dt, t);
     this.comet.update(frame, t - this.sweepAt, this.box, dt, t, this.calm);
@@ -389,6 +404,7 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
     // A try in the wrong place: it comes, does not like it, and is gone again.
     const tries = t - this.missAt;
     if (seat === null && miss?.body === body && tries < TRIES && mood === 'play') {
+      if (miss.veiled) return this.tryVeiled(miss.place, size, tries);
       root.visible = true;
       root.rotation.z = 0;
       this.place(miss.place, root.position);
@@ -435,6 +451,24 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
       big = from + (size - from) * easeOutBack(clamp01(since / GROWS));
     }
     root.position.z = 0;
+    let feels: 'fine' | 'hot' | 'cold' = 'fine';
+    if (miss?.from !== undefined && tries < TRIES && mood === 'play') {
+      const to = seat === miss.from ? miss.place : seat === miss.place ? miss.from : null;
+      if (to !== null) {
+        // Two try each other's path. Nobody is at home there, and both go back.
+        const k = calm ? 1 : smooth(tries / 0.35) * (1 - smooth((tries - TRIES + 0.35) / 0.35));
+        this.crosses(root.position, this.place(to, this.w), k, size);
+        if (k > 0.6) feels = to < pathOf(body as Planet) ? 'hot' : 'cold';
+        if (k > 0.98 && !calm) root.position.x += Math.sin(tries * 46) * 0.05;
+      }
+    }
+    const moves = (t - actor.movedAt) / TRADES;
+    if (!calm && moves < 1) {
+      const home = this.v.copy(root.position);
+      root.position.copy(actor.from);
+      this.crosses(root.position, home, smooth(moves), size);
+    } else if (!calm && t - dt - actor.movedAt < TRADES && PLANETS[seat] === body)
+      this.sparkle(root.position, body);
     const cheers = mood === 'done' || mood === 'party';
     if (!calm) {
       const hop =
@@ -454,7 +488,44 @@ export class PlanetsWorld extends Stage implements StateWorld<PlanetsState> {
       big *= back;
     }
     root.scale.setScalar(Math.max(0.001, big));
-    model.pose(actor.turn, 'fine');
+    model.pose(actor.turn, feels, 0.6);
+  }
+  /** From here to there in a bow to its right: two who trade places do not run into each other. */
+  private crosses(at: Vector3, to: Vector3, k: number, size: number) {
+    const [dx, dy] = [to.x - at.x, to.y - at.y];
+    const long = Math.hypot(dx, dy) || 1;
+    const out = Math.sin(k * Math.PI) * size * 1.3;
+    at.set(at.x + dx * k - (dy / long) * out, at.y + dy * k + (dx / long) * out, 1.4);
+  }
+  /** The cloud comes, shivers and is gone again. Nobody sees who is inside. */
+  private tryVeiled(place: number, size: number, tries: number) {
+    const { veil, calm } = this;
+    const come = calm ? 1 : easeOutBack(clamp01(tries / 0.3));
+    const go = calm ? 1 : 1 - smooth((tries - TRIES + 0.25) / 0.25);
+    veil.visible = true;
+    this.place(place, veil.position);
+    veil.position.z = 1.4;
+    if (!calm && tries > 0.25) veil.position.x += Math.sin(tries * 46) * 0.05;
+    veil.scale.setScalar(Math.max(0.001, Math.max(size, this.near!.unit / SCALE) * come * go));
+  }
+  private fillsUp(frame: PlanetsFrame, t: number) {
+    const { near, calm } = this;
+    this.pumps.forEach((pump, n) => {
+      const planet = frame.pumps[n];
+      pump.visible = !!planet && !!near && frame.mood === 'play';
+      if (!planet || !near || !pump.visible) return;
+      const { x, y, r } = pumpSpot(near.spots[pathOf(planet)]!, planet, near.unit);
+      this.toWorld(x, y, 1.6, pump.position);
+      // It gives a hop when the rocket has landed beside it.
+      const landed = t - this.flightAt - this.flightLasts();
+      const hop =
+        !calm && frame.rocket === planet && landed > 0 && landed < 0.8
+          ? Math.abs(Math.sin((landed / 0.4) * Math.PI)) * 0.14
+          : 0;
+      pump.position.y += (hop * r) / SCALE;
+      pump.scale.setScalar(((r * 2) / SCALE) * (1 + hop));
+      pump.rotation.y = calm ? 0 : Math.sin(t * 1.3 + n) * 0.18;
+    });
   }
 
   /** The places that wait for somebody. */

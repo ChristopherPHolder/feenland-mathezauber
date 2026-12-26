@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   MAP_SIZE,
   nearestSpot,
+  pumpSpot,
   sizeLayout,
   skyLayout,
   type Spot,
@@ -38,6 +39,24 @@ describe('planets-layout', () => {
           });
         });
       }
+  });
+
+  it.each(SCREENS)('lets a finger on a pump be a finger on its planet on %i x %i', (w, h) => {
+    const { spots, unit } = skyLayout(w, h, 8, { timed: true });
+    PLANETS.forEach((planet, n) => {
+      const pump = pumpSpot(spots[n]!, planet, unit);
+      expect(Math.hypot(pump.x - spots[n]!.x, pump.y - spots[n]!.y)).toBeLessThan(
+        spots[n]!.hit + unit * 0.1,
+      );
+      expect(pump.x - pump.r).toBeGreaterThan(-2);
+      expect(pump.y + pump.r).toBeLessThan(h + 2);
+      spots.forEach((other, m) => {
+        if (m !== n)
+          expect(Math.hypot(pump.x - other.x, pump.y - other.y)).toBeGreaterThan(
+            unit * MAP_SIZE[PLANETS[m]!],
+          );
+      });
+    });
   });
 
   it('goes further away from the Sun with every path, near and from afar', () => {

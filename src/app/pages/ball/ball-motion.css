@@ -10,7 +10,8 @@
   .lantern.calls {
     animation: calls 1.6s ease-in-out infinite;
   }
-  .opens .flower::before {
+  .opens .flower.up::before,
+  .opens:not(.swap) .flower::before {
     animation: points 0.8s ease-in-out calc(var(--n) * 0.1s) infinite alternate;
   }
 }

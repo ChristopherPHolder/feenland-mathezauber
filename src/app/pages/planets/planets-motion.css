@@ -1,5 +1,17 @@
 /* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
    keyframes, because Angular scopes keyframe names per stylesheet. */
+/* The names of two who trade places: gone while those are on their way. Nothing moves here. */
+.label[data-trades='tries'] {
+  animation: away 1.3s step-end;
+}
+.label[data-trades='moves'] {
+  animation: away 0.7s step-end;
+}
+@keyframes away {
+  from {
+    visibility: hidden;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .banner {
     animation: banner 1.7s ease-in-out both;
