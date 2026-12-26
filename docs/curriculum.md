@@ -763,7 +763,7 @@ A sorting game after tile games like Rummikub (issue #815), with a story, pictur
 - **There is no wrong answer and no dead end.** A line that does not go together says that, never which sock is wrong. Every move can be taken back, one by one or all at once.
 - **The lamp thinks along.** It first shows one sock that is needed on another line, or one from the basket that is easy to place, and asked again before the next move all who belong on one line. After the second time the wash counts for the stars only when the child starts it again.
 
-The optional cloud brings rain when time is up. Only the bonus goes with it, and the socks hang as they hung.
+With the optional clock clouds come up from the left, cover the sun and get darker, and the wind blows harder into the socks. When time is up it rains and Wilma opens her umbrella. Only the bonus goes with it, and the socks hang as they hung.
 
 ### Who Is Still Awake?: 20 levels (`pages/awake/awake-stages.ts`)
 
