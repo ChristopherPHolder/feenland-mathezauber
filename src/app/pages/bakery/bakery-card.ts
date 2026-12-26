@@ -80,28 +80,30 @@ export class BakeryCard {
 
   /** Rows split into the card's parts with a gap between them; a negative part is nibbled. */
   protected readonly dots = computed(() => {
-    const { cols, parts } = this.card();
+    const { rows, cols, parts, across, bite } = this.card();
     const dots: { x: number; y: number; ghost: boolean; part: number }[] = [];
     let row = 0;
     let offset = 0;
     parts.forEach((part, index) => {
       if (part < 0) {
-        // The nibbled row: the last row of the full tray, drawn hollow.
-        for (let col = 0; col < cols; col++)
-          dots.push({ x: 6 + col * 9, y: 6 + (row - 1) * 9 + offset, ghost: true, part: index });
+        // The nibbled rows: the last ones of the full tray, drawn hollow below.
         return;
       }
       for (let r = 0; r < part; r++, row++)
         for (let col = 0; col < cols; col++) {
-          const last = parts[index + 1] !== undefined && parts[index + 1] < 0 && r === part - 1;
-          dots.push({ x: 6 + col * 9, y: 6 + row * 9 + offset, ghost: last, part: index });
+          const nibbled = r >= part + Math.min(0, parts[index + 1] ?? 0);
+          const bitten = !!bite && r >= rows - bite.rows && col >= cols - bite.cols;
+          const right = !!across && col >= across[0];
+          dots.push({
+            x: 6 + col * 9 + (right ? 6 : 0),
+            y: 6 + row * 9 + offset,
+            ghost: nibbled || bitten,
+            part: index + (right ? 1 : 0),
+          });
         }
       offset += 6;
     });
-    return dots.filter(
-      (dot, index, all) =>
-        all.findIndex((other) => other.x === dot.x && other.y === dot.y) === index,
-    );
+    return dots;
   });
   protected readonly box = computed(() => {
     const dots = this.dots();

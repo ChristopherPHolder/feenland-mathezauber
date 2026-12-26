@@ -63,7 +63,7 @@ const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   'treasure-lock': [2, 3.8],
   'beaver-bridge': [2, 3.6],
   picnic: [2.2, 3.8],
-  bakery: [2.4, 3.8],
+  bakery: [2.4, 4.4],
 };
 /** A game nobody has rated yet runs through all of it. */
 const ANY: readonly [number, number] = [1.2, 3.4];

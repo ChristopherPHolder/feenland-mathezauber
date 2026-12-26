@@ -34,7 +34,7 @@ import { comparisonLevels } from './pages/crocodile/comparison-levels';
 import { raceLevelEntries } from './pages/unicorn-race/race-levels';
 import { lockLevels } from './pages/treasure-lock/lock-levels';
 import { potionLevels } from './pages/potions/potion-levels';
-import { bakeryLevels } from './pages/bakery/bakery-levels';
+import { bakeryLevels } from './pages/bakery/bakery-stages';
 import { drumLevels } from './pages/drums/drum-levels';
 import { starLevels } from './pages/star-catcher/star-stages';
 import { fireworkCatalogLevels } from './pages/fireworks/firework-stages';

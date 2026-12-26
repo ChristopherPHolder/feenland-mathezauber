@@ -2,8 +2,10 @@ import { timeTrackRoom } from '@feenland/ui';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   bakePoints,
+  bakeryLevels,
   bakeryStage,
   bakeryStages,
+  cookies,
   createRound,
   Fact,
   ovenSeconds,
@@ -12,15 +14,24 @@ import {
   ROUND_LENGTH,
   roundStars,
   sameFact,
+  SHAPE_TRAYS,
+  stagePool,
+  traySteps,
 } from './bakery-levels';
 import {
   addGhost,
+  answerBite,
+  answerFill,
   answerGhost,
   answerPiece,
   answerTotal,
   canCut,
   cut,
   doneCutting,
+  fillTo,
+  FULL,
+  ghostCount,
+  ghostFact,
   guideGaps,
   Help,
   orderPieces,
@@ -34,8 +45,9 @@ import {
   uncut,
   usedTrick,
   useKnife,
+  waySum,
 } from './bakery-order';
-import { fitTray, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
+import { fitTray, lineTo, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
 
 const stage = (n: number) => bakeryStage(`bakery-${n}`)!;
 const seeded = (seed: number) => () => {
@@ -53,20 +65,28 @@ function numbersIn(help: Help) {
 }
 
 describe('bakery rounds', () => {
-  it('has twelve levels in six topics with stable ids', () => {
-    expect(bakeryStages.map((s) => s.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(new Set(bakeryStages.map((s) => s.group)).size).toBe(6);
+  it('has twenty levels in eight topics with stable ids', () => {
+    expect(bakeryStages.map((s) => s.stage)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 15, 16, 13, 8, 14, 9, 17, 10, 18, 11, 12, 19, 20,
+    ]);
+    expect(new Set(bakeryStages.map((s) => s.group)).size).toBe(8);
+    expect(new Set(bakeryLevels.map((level) => level.title)).size).toBe(20);
   });
 
-  it('picks six orders and the cake from the pool, without repeats, products up to 100', () => {
+  it('picks six orders and the cake from the pool, without repeats, and only giant trays pass 100', () => {
     for (const level of bakeryStages)
       for (let seed = 1; seed < 40; seed++) {
         const round = createRound(level, [], seeded(seed));
         expect(round).toHaveLength(ROUND_LENGTH);
-        const pool = level.pool();
+        const pool = stagePool(level);
+        const giant = level.group === 'bakeryGiant';
         for (const fact of round) {
-          expect(product(fact)).toBeLessThanOrEqual(100);
-          if (!(level.trick === 'ghost' && fact.rows === 4))
+          expect(product(fact)).toBeLessThanOrEqual(giant ? 196 : 100);
+          if (giant) expect(Math.max(fact.rows, fact.cols)).toBeGreaterThan(10);
+          if (
+            !(level.trick === 'ghost' && fact.rows === 4) &&
+            !(level.trick === 'twoLess' && fact.rows === 3)
+          )
             expect(pool.some((item) => sameFact(item, fact))).toBe(true);
         }
         const unique = round.filter(
@@ -106,8 +126,40 @@ describe('bakery rounds', () => {
     expect(rehearse(round, 4, round[4])).toEqual(round);
   });
 
-  it('adds a ×4 bonus order on the one-row-less level', () => {
+  it('adds a ×4 bonus order on the one-row-less level, and a ×3 one two rows less', () => {
     expect(createRound(stage(8), [], seeded(9))[3].rows).toBe(4);
+    expect(createRound(stage(14), [], seeded(9))[3].rows).toBe(3);
+  });
+
+  it('turns some of the square trays, so the extra line is sometimes a column', () => {
+    const facts = Array.from({ length: 20 }, (_, seed) =>
+      createRound(stage(17), [], seeded(seed + 1)),
+    ).flat();
+    for (const { rows, cols } of facts) expect(Math.abs(rows - cols)).toBe(1);
+    expect(facts.some(({ rows, cols }) => rows > cols)).toBe(true);
+    expect(facts.some(({ rows, cols }) => rows < cols)).toBe(true);
+  });
+
+  it('only asks for numbers of cookies that fit a tray in two shapes', () => {
+    for (const fact of SHAPE_TRAYS) {
+      const shapes = [];
+      for (let rows = 1; rows <= FULL; rows++)
+        for (let cols = rows; cols <= FULL; cols++)
+          if (rows * cols === product(fact)) shapes.push([rows, cols]);
+      expect(shapes.length, `${product(fact)} cookies`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('bites a corner out of the tray, never a whole row or column', () => {
+    for (let seed = 1; seed < 60; seed++)
+      for (const fact of createRound(stage(18), [], seeded(seed))) {
+        const bite = fact.bite!;
+        expect(bite.rows).toBeGreaterThanOrEqual(2);
+        expect(bite.cols).toBeGreaterThanOrEqual(2);
+        expect(bite.rows * 2).toBeLessThanOrEqual(fact.rows);
+        expect(bite.cols * 2).toBeLessThanOrEqual(fact.cols);
+        expect(cookies(fact)).toBe(product(fact) - bite.rows * bite.cols);
+      }
   });
 });
 
@@ -198,7 +250,7 @@ describe('cutting a tray', () => {
     order = answerPiece(order, 0, 40).state;
     order = answerPiece(order, 1, 16).state;
     order = answerTotal(order, 56).state;
-    order = tryAnotherWay(order);
+    order = tryAnotherWay(stage(9), order);
     expect(order.phase).toBe('cut');
     expect(cut(stage(9), order, 'rows', 2).result).toBe('same');
     const turned = turn(order);
@@ -208,6 +260,136 @@ describe('cutting a tray', () => {
     done = answerPiece(done, 1, 21).state;
     expect(done.phase).toBe('baked');
     expect(done.secondWay).toBe(true);
+  });
+});
+
+describe('filling a tray', () => {
+  it('bakes when the rows hold the cookies of the order', () => {
+    const level = stage(15);
+    let state = startOrder(level, { rows: 6, cols: 4 });
+    expect(state).toMatchObject({ phase: 'fill', filled: { rows: 1, cols: 4 } });
+    // How many in a row belongs to the order: only the rows change, within the tray.
+    state = fillTo(level, state, 5, 9);
+    expect(state.filled).toEqual({ rows: 5, cols: 4 });
+    expect(fillTo(level, state, 40, 4).filled).toEqual({ rows: 10, cols: 4 });
+    expect(fillTo(level, state, -3, 4).filled).toEqual({ rows: 1, cols: 4 });
+    const few = answerFill(state);
+    expect(few.help).toMatchObject({ key: 'fillFew' });
+    const many = answerFill(fillTo(level, few.state, 7, 4));
+    expect(many.state.slips).toBe(2);
+    const done = answerFill(fillTo(level, many.state, 6, 4));
+    expect(done.right).toBe(true);
+    expect(done.state.phase).toBe('baked');
+    expect(usedTrick(level, done.state)).toBe(false);
+    expect(
+      usedTrick(
+        level,
+        answerFill(fillTo(level, startOrder(level, { rows: 6, cols: 4 }), 6, 4)).state,
+      ),
+    ).toBe(true);
+  });
+
+  it('takes any shape for the cookies, then asks for a really different one', () => {
+    const level = stage(16);
+    let state = fillTo(level, startOrder(level, { rows: 4, cols: 6 }), 3, 8);
+    state = answerFill(state).state;
+    expect(state.phase).toBe('baked');
+    expect(state.fact).toEqual({ rows: 3, cols: 8 });
+    state = tryAnotherWay(level, state);
+    expect(state).toMatchObject({ phase: 'fill', filled: { rows: 1, cols: 1 } });
+    // The same tray, or the same tray turned round, is not another shape, but no slip either.
+    for (const [rows, cols] of [
+      [3, 8],
+      [8, 3],
+    ]) {
+      const same = answerFill(fillTo(level, state, rows, cols));
+      expect(same).toMatchObject({ right: false, same: true });
+      expect(same.state.slips).toBe(0);
+    }
+    const second = answerFill(fillTo(level, state, 6, 4));
+    expect(second.right).toBe(true);
+    expect(second.state).toMatchObject({ phase: 'baked', secondWay: true });
+    expect(tryAnotherWay(level, second.state)).toBe(second.state);
+  });
+});
+
+describe('more ghosts, squares, bites and giant trays', () => {
+  it('makes a friendly ten or five with the ghosts of each level', () => {
+    for (const n of [13, 8, 14])
+      for (let seed = 1; seed < 40; seed++)
+        for (const fact of createRound(stage(n), [], seeded(seed))) {
+          const start = startOrder(stage(n), fact);
+          expect(ghostCount(stage(n), start, 'rows')).toBeGreaterThan(0);
+          const order = addGhost(stage(n), start);
+          const full = ghostFact(order)!;
+          expect([5, 10]).toContain(order.ghost === 'rows' ? full.rows : full.cols);
+          const named = answerGhost(order, product(full)).state;
+          const done = answerTotal(named, product(fact));
+          expect(done.right).toBe(true);
+          expect(usedTrick(stage(n), done.state)).toBe(true);
+          expect(waySum(done.state)!.parts.reduce((a, b) => a - b)).toBe(product(fact));
+        }
+  });
+
+  it('suggests the cut that leaves a square', () => {
+    const order = startOrder(stage(17), { rows: 6, cols: 7 });
+    expect(guideGaps(stage(17), order)).toEqual({ dir: 'cols', gaps: [6] });
+    expect(usedTrick(stage(17), cutAt(17, { rows: 6, cols: 7 }, 'cols', 6))).toBe(true);
+    expect(usedTrick(stage(17), cutAt(17, { rows: 6, cols: 7 }, 'cols', 1))).toBe(true);
+    expect(usedTrick(stage(17), cutAt(17, { rows: 6, cols: 7 }, 'rows', 5))).toBe(false);
+  });
+
+  it('works a bitten tray out in three steps', () => {
+    const fact = { rows: 6, cols: 7, bite: { rows: 2, cols: 3 } };
+    const start = startOrder(stage(18), fact);
+    expect(start.phase).toBe('ghost');
+    expect(turn(start)).toBe(start);
+    const full = answerGhost(start, 42);
+    expect(full.state.phase).toBe('bite');
+    expect(answerBite(full.state, 5).help?.key).toBe('addedFactors');
+    const bitten = answerBite(full.state, 6).state;
+    expect(answerTotal(bitten, 42).help?.key).toBe('biteFull');
+    expect(answerTotal(bitten, 36).state.phase).toBe('baked');
+  });
+
+  it('cuts a tray of more than ten rows at ten', () => {
+    const order = startOrder(stage(19), { rows: 14, cols: 6 });
+    expect(guideGaps(stage(19), order)).toEqual({ dir: 'rows', gaps: [10] });
+    expect(usedTrick(stage(19), cutAt(19, { rows: 14, cols: 6 }, 'rows', 10))).toBe(true);
+    expect(usedTrick(stage(19), cutAt(19, { rows: 14, cols: 6 }, 'rows', 7))).toBe(false);
+  });
+
+  it('cuts the biggest trays both ways into four pieces that add up', () => {
+    const level = stage(20);
+    for (let seed = 1; seed < 20; seed++)
+      for (const fact of createRound(level, [], seeded(seed))) {
+        let step = cut(level, startOrder(level, fact), 'cols', 10);
+        expect(step.result).toBe('more');
+        // The second cut goes across the first one, and the pieces wait for it.
+        expect(guideGaps(level, step.state)).toEqual({ dir: 'rows', gaps: [10] });
+        expect(canCut(level, step.state, 'cols', 5)).toBe(false);
+        step = cut(level, step.state, 'rows', 10);
+        expect(step.state.phase).toBe('pieces');
+        const pieces = orderPieces(step.state);
+        expect(pieces).toHaveLength(4);
+        expect(pieces.reduce((sum, piece) => sum + piece.rows * piece.cols, 0)).toBe(product(fact));
+        expect(usedTrick(level, step.state)).toBe(true);
+        let state = step.state;
+        pieces.forEach((piece, index) => {
+          if (state.values[index] === null)
+            state = answerPiece(state, index, piece.rows * piece.cols).state;
+        });
+        expect(state.phase).toBe('total');
+        expect(waySum(state)!.parts).toHaveLength(4);
+      }
+  });
+
+  it('gives longer jobs more oven time', () => {
+    const fact = { rows: 12, cols: 12 };
+    expect(ovenSeconds('normal', fact, true, false, traySteps(stage(20)))).toBeGreaterThan(
+      ovenSeconds('normal', fact, true, false, traySteps(stage(19))),
+    );
+    expect(ovenSeconds('off', fact, true, false, traySteps(stage(20)))).toBe(0);
   });
 });
 
@@ -230,7 +412,9 @@ describe('help after a mistake', () => {
 
   it('never shows the product or an unsolved piece in a hint', () => {
     for (const level of bakeryStages)
-      for (const fact of level.pool()) {
+      for (const fact of [1, 2, 3, 4, 5].flatMap((seed) => createRound(level, [], seeded(seed)))) {
+        // Trays to build and trays with a bite have their own steps; see below.
+        if (level.trick === 'fill' || level.trick === 'shape' || fact.bite) continue;
         const total = product(fact);
         let state: OrderState = startOrder(level, fact);
         const helps: Help[] = [];
@@ -238,6 +422,7 @@ describe('help after a mistake', () => {
           const at = Math.min(fact.rows - 1, 5);
           if (at < 1) continue;
           state = cut(level, state, 'rows', at).state;
+          if (level.trick === 'cross') state = cut(level, state, 'cols', 10).state;
           if (state.phase === 'cut') state = doneCutting(state).state;
           const pieces = orderPieces(state);
           pieces.forEach((piece, index) => {
@@ -263,11 +448,45 @@ describe('help after a mistake', () => {
           if (answer.help.card) {
             const card = trickCard(level, state);
             expect(card.rows * card.cols).not.toBe(total);
-            expect(card.cols).not.toBe(fact.cols);
+            expect([fact.rows, fact.cols]).not.toEqual([card.rows, card.cols]);
+            if (level.trick !== 'square') expect(card.cols).not.toBe(fact.cols);
           }
         }
         expect(helps.length).toBeGreaterThan(0);
       }
+  });
+
+  it('never says how many rows to fill, or what the mouse left', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      for (const n of [15, 16])
+        for (const fact of createRound(stage(n), [], seeded(seed))) {
+          let state = startOrder(stage(n), fact);
+          for (const rows of [1, fact.rows - 1, fact.rows + 1]) {
+            state = fillTo(stage(n), state, rows, fact.cols);
+            if (product(state.filled!) === product(fact)) continue;
+            const answer = answerFill(state);
+            expect(answer.right).toBe(false);
+            // It may repeat what the child sees: their own rows and the number on the order.
+            for (const value of numbersIn(answer.help!))
+              expect([state.filled!.rows, state.filled!.cols, product(fact)]).toContain(value);
+            state = answer.state;
+            if (answer.help!.card) {
+              const card = trickCard(stage(n), state);
+              expect(card.rows * card.cols).not.toBe(product(fact));
+            }
+          }
+        }
+      for (const fact of createRound(stage(18), [], seeded(seed))) {
+        const full = answerGhost(startOrder(stage(18), fact), product(fact)).state;
+        const bitten = answerBite(full, product(fact.bite!)).state;
+        expect(bitten.phase).toBe('total');
+        for (const wrong of [product(fact), cookies(fact) - 1, cookies(fact) + 1]) {
+          const answer = answerTotal(bitten, wrong);
+          expect(answer.right).toBe(false);
+          for (const value of numbersIn(answer.help!)) expect(value).not.toBe(cookies(fact));
+        }
+      }
+    }
   });
 });
 
@@ -400,6 +619,23 @@ describe('tray geometry', () => {
   });
 });
 
+describe('giant trays', () => {
+  it('lays four pieces of a tray cut both ways apart', () => {
+    const geometry = trayGeometry({ rows: 13, cols: 12, dir: 'rows', cuts: [10], cross: 10 });
+    expect(geometry.pieceRects).toHaveLength(4);
+    expect(pieceAt(geometry, geometry.colX[11], geometry.rowY[12])).toBe(3);
+    expect(pieceAt(geometry, geometry.colX[0], geometry.rowY[0])).toBe(0);
+  });
+
+  it('makes room for five ghost rows and finds the row under a finger', () => {
+    const plain = trayGeometry({ rows: 5, cols: 8 });
+    const full = trayGeometry({ rows: 5, cols: 8, ghost: 'rows', ghosts: 5 });
+    expect(full.rowY).toHaveLength(10);
+    expect(full.height).toBeGreaterThan(plain.height * 1.7);
+    expect(lineTo(full, full.colX[3], full.rowY[6])).toEqual({ rows: 7, cols: 4 });
+  });
+});
+
 describe('from memory', () => {
   it('starts master baker trays on the pad and hands the knife back after a memory slip', () => {
     const order = startOrder(stage(12), { rows: 7, cols: 8 });
@@ -425,6 +661,6 @@ describe('from memory', () => {
     expect(recall(stage(1), read)).toBe(read);
     // A tray said from memory has no cut to try another way.
     const baked = answerTotal(recall(stage(9), startOrder(stage(9), { rows: 7, cols: 8 })), 56);
-    expect(tryAnotherWay(baked.state)).toBe(baked.state);
+    expect(tryAnotherWay(stage(9), baked.state)).toBe(baked.state);
   });
 });

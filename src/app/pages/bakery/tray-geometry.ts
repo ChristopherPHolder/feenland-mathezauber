@@ -42,7 +42,7 @@ export interface TrayGeometry {
   readonly pieces: readonly Piece[];
   /** Each piece's dough, with a little margin around its cookies. */
   readonly pieceRects: readonly Rect[];
-  /** The ghost row (or column) Bruno adds to make a friendly ten. */
+  /** The ghost rows (or columns) Bruno adds to make a friendly ten. */
   readonly ghost: CutDir | null;
 }
 
@@ -52,10 +52,31 @@ export interface TrayShape {
   readonly dir?: CutDir | null;
   readonly cuts?: readonly number[];
   readonly ghost?: CutDir | null;
+  /** How many ghost rows (or columns) there are. */
+  readonly ghosts?: number;
+  /** A cut in the other direction as well, for a tray cut both ways into four. */
+  readonly cross?: number | null;
 }
 
 /** The pieces a set of cuts makes: cut `k` goes between line k − 1 and line k. */
-export function cutPieces(rows: number, cols: number, dir: CutDir | null, cuts: readonly number[]) {
+export function cutPieces(
+  rows: number,
+  cols: number,
+  dir: CutDir | null,
+  cuts: readonly number[],
+  cross: number | null = null,
+): Piece[] {
+  if (cross !== null) {
+    // Cut both ways: every strip of the first cut falls in two, read row by row.
+    const both = (first: Piece[]) =>
+      first.flatMap((strip) =>
+        cutPieces(strip.rows, strip.cols, 'cols', dir === 'rows' ? [cross] : cuts).map((piece) => ({
+          ...piece,
+          row: strip.row,
+        })),
+      );
+    return both(cutPieces(rows, cols, 'rows', dir === 'rows' ? cuts : [cross]));
+  }
   const size = dir === 'cols' ? cols : rows;
   const edges = [0, ...[...cuts].sort((a, b) => a - b), size];
   const pieces: Piece[] = [];
@@ -88,11 +109,14 @@ export function trayGeometry(shape: TrayShape): TrayGeometry {
   const dir = shape.dir ?? null;
   const cuts = shape.cuts ?? [];
   const ghost = shape.ghost ?? null;
-  const colX = centres(cols + (ghost === 'cols' ? 1 : 0), dir === 'cols' ? cuts : []);
-  const rowY = centres(rows + (ghost === 'rows' ? 1 : 0), dir === 'rows' ? cuts : []);
+  const ghosts = shape.ghosts ?? 1;
+  const cross = shape.cross ?? null;
+  const across = cross === null ? [] : [cross];
+  const colX = centres(cols + (ghost === 'cols' ? ghosts : 0), dir === 'cols' ? cuts : across);
+  const rowY = centres(rows + (ghost === 'rows' ? ghosts : 0), dir === 'rows' ? cuts : across);
   const gaps = (at: readonly number[], count: number) =>
     Array.from({ length: count - 1 }, (_, index) => (at[index] + at[index + 1]) / 2);
-  const pieces = cutPieces(rows, cols, dir, cuts);
+  const pieces = cutPieces(rows, cols, dir, cuts, cross);
   const margin = PAD * 0.7;
   const pieceRects = pieces.map((piece) => {
     const left = colX[piece.col] - 0.5 - margin;
@@ -210,4 +234,14 @@ export function lineAt(geometry: TrayGeometry, x: number, y: number, dir: CutDir
   for (let index = 0; index < count; index++)
     if (Math.abs(centres[index] - value) <= 0.5) return index;
   return null;
+}
+
+/** The nearest row and column to a point, counting from 1: how far a tap fills the tray. */
+export function lineTo(geometry: TrayGeometry, x: number, y: number) {
+  const nearest = (centres: readonly number[], value: number) =>
+    centres.reduce(
+      (best, at, index) => (Math.abs(at - value) < Math.abs(centres[best] - value) ? index : best),
+      0,
+    ) + 1;
+  return { rows: nearest(geometry.rowY, y), cols: nearest(geometry.colX, x) };
 }

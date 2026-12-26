@@ -1,6 +1,6 @@
 import { timeTrackRoom } from '@feenland/ui';
 import { Component, computed, input } from '@angular/core';
-import { BakeryFrame, cookieColor } from './bakery-frame';
+import { BakeryFrame, cookieColor, hasCookie, treatSpot } from './bakery-frame';
 import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
 
 /**
@@ -50,7 +50,7 @@ import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
       <g class="shop">
         <rect class="shop-window" x="236" y="10" width="78" height="76" rx="8" />
         @for (treat of treats(); track $index) {
-          <circle class="treat" [attr.cx]="treat.x" [attr.cy]="treat.y" r="7" />
+          <circle class="treat" [attr.cx]="treat.x" [attr.cy]="treat.y" [attr.r]="treat.r" />
         }
       </g>
     </g>
@@ -126,6 +126,9 @@ import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
           [attr.y2]="line.y2"
         />
       }
+      @for (spot of empty(); track $index) {
+        <circle class="spot" [attr.cx]="spot.x" [attr.cy]="spot.y" r="0.24" />
+      }
       @if (showCookies()) {
         @for (cookie of cookies(); track cookie.key) {
           <g
@@ -153,6 +156,21 @@ import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
             [attr.y2]="line.y2"
           />
         }
+      }
+      @if (frame().bite) {
+        <g
+          class="mouse"
+          [attr.transform]="
+            'translate(' + (geometry().width - 0.2) + ' ' + (geometry().height - 0.2) + ')'
+          "
+        >
+          <path d="M.6.1q.7-.5.4.5" />
+          <ellipse rx=".62" ry=".44" />
+          <circle cx="-.38" cy="-.4" r=".25" />
+          <circle cx=".06" cy="-.46" r=".25" />
+          <circle class="eye" cx="-.4" cy="-.02" r=".07" />
+          <circle class="mouse-nose" cx="-.63" cy=".08" r=".08" />
+        </g>
       }
       @for (gap of guideLines(); track $index) {
         <line
@@ -249,10 +267,10 @@ export class BakeryTray {
     })),
   );
   protected readonly treats = computed(() =>
-    Array.from({ length: Math.min(12, this.frame().treats) }, (_, index) => ({
-      x: 248 + (index % 4) * 18,
-      y: 74 - Math.floor(index / 4) * 22,
-    })),
+    Array.from({ length: this.frame().treats }, (_, index) => {
+      const { across, up, size } = treatSpot(index, this.frame().treats);
+      return { x: 247 + across * 56, y: 74 - up * 22, r: 7 * size };
+    }),
   );
 
   protected readonly twinPieces = computed(() => {
@@ -267,6 +285,16 @@ export class BakeryTray {
         twins.add(index);
     });
     return pieces.length > 1 ? twins : new Set<number>();
+  });
+
+  /** Marks on the paper where a cookie is missing: rows still to fill, or the mouse's bite. */
+  protected readonly empty = computed(() => {
+    const frame = this.frame();
+    const { rowY, colX } = this.geometry();
+    if (!frame.filled && !frame.bite) return [];
+    return rowY.flatMap((y, row) =>
+      colX.flatMap((x, col) => (hasCookie(frame, row, col) ? [] : [{ x, y }])),
+    );
   });
 
   protected readonly cookies = computed(() => {
@@ -284,10 +312,8 @@ export class BakeryTray {
     }[] = [];
     geometry.rowY.forEach((y, row) =>
       geometry.colX.forEach((x, col) => {
-        const ghost =
-          (frame.ghost === 'rows' && row === frame.rows) ||
-          (frame.ghost === 'cols' && col === frame.cols);
-        if (ghost && !ghostShown) return;
+        const ghost = row >= frame.rows || col >= frame.cols;
+        if (ghost ? !ghostShown : !hasCookie(frame, row, col)) return;
         const piece = geometry.pieces.findIndex(
           (p) => row >= p.row && row < p.row + p.rows && col >= p.col && col < p.col + p.cols,
         );

@@ -11,8 +11,9 @@ import { GameMusic } from '../../shared/game-music';
 import { en as app } from '../../core/messages/en';
 import { BAKERY_MUSIC } from './bakery-music';
 import { Bakery } from './bakery';
-import { Fact, factText } from './bakery-levels';
+import { type BakeryStage, Fact, factText } from './bakery-levels';
 import { bakeryTranslations } from './bakery-messages';
+import { startOrder } from './bakery-order';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { recordedRounds } from '../../testing/recorded-rounds';
@@ -67,6 +68,21 @@ function useOrder(fixture: ComponentFixture<Bakery>, fact: Fact) {
   fixture.detectChanges();
 }
 
+/** Puts a tray first and starts its order afresh: for trays that begin with another step. */
+function restart(fixture: ComponentFixture<Bakery>, fact: Fact) {
+  const component = fixture.componentInstance as unknown as Internals & {
+    stage(): BakeryStage;
+    beginOrder(): void;
+  };
+  component.round.update((round) => ({
+    ...round,
+    orders: [fact, ...round.orders.slice(1)],
+    order: startOrder(component.stage(), fact),
+  }));
+  component.beginOrder();
+  fixture.detectChanges();
+}
+
 function click(fixture: ComponentFixture<Bakery>, selector: string, text?: string) {
   const buttons = [...el(fixture).querySelectorAll<HTMLButtonElement>(selector)];
   const button = text ? buttons.find((b) => b.textContent!.trim() === text) : buttons[0];
@@ -113,7 +129,7 @@ describe('the fairy bakery', () => {
   it('cuts a tray into facts the child knows, names the pieces and bakes the total', () => {
     const fixture = setup('bakery-4');
     expect(el(fixture).textContent).toContain(en.tip4);
-    expect(el(fixture).querySelectorAll('.ui-level').length).toBe(12);
+    expect(el(fixture).querySelectorAll('.ui-level').length).toBe(20);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
     start(fixture);
     useOrder(fixture, { rows: 6, cols: 7 });
@@ -207,6 +223,91 @@ describe('the fairy bakery', () => {
     expect(el(fixture).querySelector('.hint')!.textContent).toContain(en.ghostFull);
     typeTotal(fixture, 54);
     expect(el(fixture).querySelector('app-bakery-reward')!.textContent).toContain(en.trickBonus);
+  });
+
+  it('fills a tray row by row for a number of cookies', () => {
+    const fixture = setup('bakery-15');
+    start(fixture);
+    restart(fixture, { rows: 6, cols: 4 });
+    expect(el(fixture).querySelector('.question')!.textContent).toContain('? × 4 = 24');
+    expect(el(fixture).querySelector('.knife-handle')).toBeNull();
+    const more = () => click(fixture, `.nudge[aria-label="${en.rowMore}"]`);
+    for (let row = 1; row < 5; row++) more();
+    click(fixture, '.bake-filled');
+    const hint = el(fixture).querySelector('.hint')!.textContent!;
+    expect(hint).toContain('5 rows of 4');
+    expect(hint).not.toContain('6');
+    more();
+    click(fixture, '.bake-filled');
+    expect(status(fixture)).toBe(en.baked);
+    expect(el(fixture).querySelector('.question .solved')!.textContent).toBe('6 × 4 = 24');
+  });
+
+  it('takes any shape, then another one, which the child may also skip', () => {
+    const fixture = setup('bakery-16');
+    start(fixture);
+    restart(fixture, { rows: 3, cols: 4 });
+    const more = (label: string, times: number) => {
+      for (let n = 0; n < times; n++) click(fixture, `.nudge[aria-label="${label}"]`);
+    };
+    more(en.rowMore, 1);
+    more(en.colMore, 5);
+    click(fixture, '.bake-filled');
+    expect(status(fixture)).toBe(en.bakedFirst);
+    const before = points(fixture);
+    click(fixture, '.another');
+    more(en.rowMore, 5);
+    more(en.colMore, 1);
+    click(fixture, '.bake-filled');
+    // The same tray turned round is no other tray, and no slip.
+    expect(el(fixture).querySelector('.bake-filled')).not.toBeNull();
+    expect(points(fixture)).toBe(before);
+    click(fixture, '.skip-way');
+    expect(roundOf(fixture).index).toBe(1);
+  });
+
+  it('asks for the full tray, the bite and what is left', () => {
+    const fixture = setup('bakery-18');
+    start(fixture);
+    restart(fixture, { rows: 6, cols: 7, bite: { rows: 2, cols: 3 } });
+    expect(el(fixture).querySelector('.question')!.textContent).toContain('6 × 7 − 2 × 3');
+    click(fixture, '.choice', '42');
+    click(fixture, '.choice', '6');
+    typeTotal(fixture, 42);
+    expect(el(fixture).querySelector('.hint')!.textContent).toContain(en.biteFull);
+    typeTotal(fixture, 36);
+    expect(status(fixture)).toBe(en.baked);
+    // What the mouse left says nothing about the fact 6 × 7, so that is not marked as tricky.
+    expect(TestBed.inject(FactMemory).due()).not.toContain('6×7');
+  });
+
+  it('cuts a giant tray both ways into four pieces', () => {
+    const fixture = setup('bakery-20');
+    start(fixture);
+    restart(fixture, { rows: 13, cols: 12 });
+    const cutAtTen = () => {
+      const knife = el(fixture).querySelector('.knife-handle')!;
+      const by = knife.getAttribute('aria-orientation') === 'vertical' ? 'ArrowDown' : 'ArrowRight';
+      for (let n = 0; n < 14 && knife.getAttribute('aria-valuenow') !== '10'; n++)
+        key(fixture, by, knife);
+      expect(knife.getAttribute('aria-valuenow')).toBe('10');
+      click(fixture, '.cut-button');
+    };
+    cutAtTen();
+    expect(el(fixture).querySelector('.piece-chip')).toBeNull();
+    cutAtTen();
+    const chips = [...el(fixture).querySelectorAll('.piece-chip')].map((c) =>
+      c.textContent!.trim(),
+    );
+    expect(chips).toEqual(['10 × 10', '10 × 2', '3 × 10', '3 × 2']);
+    namePieces(fixture);
+    typeTotal(fixture, 156);
+    expect(status(fixture)).toBe(en.bakedFirst);
+    expect(
+      TestBed.inject(BakeryScores)
+        .board()
+        .every((square) => square < 3),
+    ).toBe(true);
   });
 
   it('pays a second-way bonus for cutting a baked tray another way', () => {

@@ -207,6 +207,29 @@ svg {
   stroke: var(--cream);
   stroke-dasharray: 0.12 0.1;
 }
+.spot {
+  fill: #ffffff26;
+  stroke: #ffffff66;
+  stroke-width: 0.05;
+}
+.mouse ellipse,
+.mouse circle {
+  fill: #a59db0;
+  stroke: #5f566b;
+  stroke-width: 0.06;
+}
+.mouse .eye {
+  fill: #2b1a10;
+}
+.mouse .mouse-nose {
+  fill: #e58ba4;
+}
+.mouse path {
+  fill: none;
+  stroke: #d58ba0;
+  stroke-width: 0.12;
+  stroke-linecap: round;
+}
 .grid {
   stroke: #ffffff40;
   stroke-width: 0.04;
