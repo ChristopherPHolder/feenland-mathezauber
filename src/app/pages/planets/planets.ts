@@ -298,7 +298,7 @@ export class RunawayPlanets {
       rocket: fly ? (flying ?? fly.at) : null,
       flights: fly ? fly.trip.length - 1 + (busy && flying ? 1 : 0) : 0,
       hit: fly?.last?.hit ?? false,
-      near: this.timed() && phase === 'play' ? (late ? 0 : 1 - this.timeShare()) : null,
+      near: this.timed() && phase === 'play' && !late ? 1 - this.timeShare() : null,
       mood: phase,
     };
   });
