@@ -1,34 +1,54 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { levelsFrom } from '../../core/level-cards';
 
-// The level list is in the start bundle, for the catalog. The libraries are in `maze-stages.ts`,
+// The level list is in the start download, for the catalog. The libraries are in `maze-stages.ts`,
 // which loads with the game.
 
-const CARDS: readonly (readonly [group: MessageKey, example: string])[] = [
-  ['mazeRoundTopic', '⇄'],
-  ['mazeRoundTopic', '⇄ ⇅'],
-  ['mazeRoundTopic', '⇄ ⇄ ⇅ ⇅'],
-  ['mazeRoundTopic', '⇄ + ⇅'],
-  ['mazeRoundTopic', '⇄ ↑ ⇅'],
-  ['mazeLooseTopic', '╋ →'],
-  ['mazeLooseTopic', '↻ ┗ →'],
-  ['mazeLooseTopic', '↻ ┗ + ↻ ┃'],
-  ['mazeTourTopic', '① ② ③ ④ ⑤'],
-  ['mazeTourTopic', '① ② ③ ④ ↻'],
-  ['mazeMatchTopic', '1 : 1'],
-  ['mazeMatchTopic', '2 : 2'],
-  ['mazeMatchTopic', '3 : 3'],
-  ['mazeMatchTopic', '7 × 7'],
-];
-export const TOTAL_STAGES = CARDS.length;
-
-/** The game's levels in the catalog. */
-export const mazeLevels: readonly Level[] = CARDS.map(([group, example], index) => ({
-  id: `maze-${index + 1}`,
-  title: `maze${index + 1}` as MessageKey,
-  description: `maze${index + 1}Help` as MessageKey,
-  skills: ['foresight'],
-  format: 'wandering-library',
-  group,
-  example,
-}));
+/** The game's levels in the catalog, in the order they are played. */
+export const mazeLevels = levelsFrom(
+  'maze',
+  'wandering-library',
+  [
+    [
+      'mazeRoundTopic',
+      [
+        [1, '⇄'],
+        [2, '⇄ ⇅'],
+        [3, '⇄ ⇄ ⇅ ⇅'],
+        [15, '→ 📗📙'],
+        [4, '⇄ + ⇅'],
+        [5, '⇄ ↑ ⇅'],
+        [16, '🐈 ⇄ ⇅'],
+      ],
+    ],
+    [
+      'mazeLooseTopic',
+      [
+        [6, '╋ →'],
+        [7, '↻ ┗ →'],
+        [17, '🕳️ → 🕳️'],
+        [8, '↻ ┗ + ↻ ┃'],
+      ],
+    ],
+    [
+      'mazeTourTopic',
+      [
+        [9, '① ② ③ ④ ⑤'],
+        [10, '① ② ③ ④ ↻'],
+        [19, '📗📙📘 ?'],
+      ],
+    ],
+    [
+      'mazeMatchTopic',
+      [
+        [11, '1 : 1'],
+        [12, '2 : 2'],
+        [18, '→ 📙 + 📘'],
+        [13, '3 : 3'],
+        [20, '📙 ?'],
+        [14, '7 × 7'],
+      ],
+    ],
+  ],
+  () => ['foresight'],
+);
+export const TOTAL_STAGES = mazeLevels.length;

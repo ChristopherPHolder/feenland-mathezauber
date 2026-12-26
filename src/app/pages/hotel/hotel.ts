@@ -78,7 +78,7 @@ import { HotelScores } from './hotel-scores';
 import { HotelSounds } from './hotel-sounds';
 import { hotelStage, hotelStages, lettersOf } from './hotel-stages';
 import type { ThingKey } from './hotel-things';
-import { type Letter, wantsOf } from './hotel-wishes';
+import { isMoving, type Letter, wantsOf } from './hotel-wishes';
 import { nameOf, pieceOf, plainText, sentenceOf } from './hotel-words';
 import type { HotelState } from './hotel-world';
 
@@ -163,15 +163,17 @@ export class GhostHotel {
   protected readonly stage = computed(
     () => hotelStage(this.params()?.get('id')) ?? hotelStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `hotel-${this.position()}`);
-  protected readonly levelLinks = hotelStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its guest go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => hotelStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `hotel-${this.number()}`);
+  protected readonly levelLinks = hotelStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `hotel-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `hotel-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -307,8 +309,11 @@ export class GhostHotel {
   });
   /** Somebody has set up the room already. */
   private isFix(letter: Letter): boolean {
-    return letter.lines.some((say) =>
-      wantsOf(letter, say).some(({ key, spots }) => spots && letter.start[key]),
+    return (
+      !isMoving(letter) &&
+      letter.lines.some((say) =>
+        wantsOf(letter, say).some(({ key, spots }) => spots && letter.start[key]),
+      )
     );
   }
 
@@ -577,9 +582,12 @@ export class GhostHotel {
     if (spot) this.bring(picked, spot);
     else this.sounds.play('nothing');
   }
+  private untouched(): string {
+    return this.t(isMoving(this.play().letter) ? 'untouchedMove' : 'untouched');
+  }
   private nothing() {
     this.sounds.play('nothing');
-    if (!hasMoved(this.play())) this.patch({ said: this.t('untouched') });
+    if (!hasMoved(this.play())) this.patch({ said: this.untouched() });
   }
   protected take(key: ThingKey) {
     if (this.locked()) return;
@@ -614,7 +622,7 @@ export class GhostHotel {
     this.armIdle();
     if (!hasMoved(before) && !before.misses) {
       const fix = this.isFix(before.letter);
-      return this.patch({ said: fix ? null : this.t('untouched') });
+      return this.patch({ said: fix ? null : this.untouched() });
     }
     const { play } = ring(before);
     this.rest();
@@ -716,7 +724,7 @@ export class GhostHotel {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new guest.
@@ -763,11 +771,12 @@ export class GhostHotel {
   /** The guest of every level, or its number. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return hotelStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: guestName(stage) };
+    return hotelStages.map(({ stage }, n) => {
+      const mine = found.includes(`hotel-${stage}`);
+      const values = { n: n + 1, name: guestName(stage) };
       return {
         stage,
+        position: n + 1,
         mine,
         bits: guestBits(stage, 'calm'),
         label: this.t(mine ? 'albumMine' : 'albumFree', values),
@@ -775,7 +784,7 @@ export class GhostHotel {
     });
   });
   /** The guest of this level, glad. */
-  protected readonly signer = computed(() => guestBits(this.position(), 'glad'));
+  protected readonly signer = computed(() => guestBits(this.number(), 'glad'));
   /** The guest that is telling something. */
   protected readonly openCard = linkedSignal<number | null>(() => {
     this.stage();

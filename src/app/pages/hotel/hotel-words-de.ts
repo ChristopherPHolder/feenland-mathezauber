@@ -1,6 +1,6 @@
 import type { Claim, Piece } from './hotel-room';
 import type { Color, Kind, PaintedKind, Size, Thing } from './hotel-things';
-import type { Tongue } from './hotel-words';
+import { BLOT, capital, type Tongue } from './hotel-tongue';
 
 type Gender = 'm' | 'f' | 'n';
 type Noun = readonly [Gender, string];
@@ -32,6 +32,18 @@ const PIECE: Readonly<Record<Piece, Noun>> = {
   tub: ['f', 'Badewanne'],
   wardrobe: ['m', 'Schrank'],
   shelf: ['n', 'Regal'],
+  sofa: ['n', 'Sofa'],
+};
+/** What a piece of furniture is there for, when nobody can read its name. */
+const USE: Readonly<Record<Piece, string>> = {
+  bed: 'Darin *schlafe* ich.',
+  table: 'Alle *sitzen darum herum* und essen.',
+  chair: 'Darauf *sitze* ich am Tisch.',
+  chest: 'Sie hat einen *Deckel* und ein *Schloss*.',
+  tub: 'Darin *wasche* ich mich.',
+  wardrobe: 'Darin *hängt mein Mantel*.',
+  shelf: 'Es *hängt an der Wand*.',
+  sofa: 'Es ist weich, und *drei können darauf sitzen*.',
 };
 const ADJ: Readonly<Record<Color | Size, string>> = {
   red: 'rot',
@@ -45,8 +57,8 @@ const NOM: Readonly<Record<Gender, string>> = { m: 'der', f: 'die', n: 'das' };
 const ACC: Readonly<Record<Gender, string>> = { m: 'den', f: 'die', n: 'das' };
 const DAT: Readonly<Record<Gender, string>> = { m: 'dem', f: 'der', n: 'dem' };
 const IT: Readonly<Record<Gender, string>> = { m: 'er', f: 'sie', n: 'es' };
-const PREP = { on: 'auf', under: 'unter', in: 'in' } as const;
-const THERE = { on: 'darauf', under: 'darunter', in: 'hinein' } as const;
+const PREP = { on: 'auf', under: 'unter', in: 'in', behind: 'hinter', before: 'vor' } as const;
+const THERE = { on: 'darauf', under: 'darunter', in: 'hinein', behind: 'dahinter', before: 'davor' } as const; // prettier-ignore
 
 const NEED: Readonly<Partial<Record<Kind, string>>> = {
   cushion: 'Ich brauche etwas Weiches *für den Kopf* zum Schlafen.',
@@ -151,6 +163,7 @@ export const german: Tongue = {
   say(say) {
     switch (say.t) {
       case 'put':
+      case 'once':
         return [
           `${nom(say.thing)} kommt ${to(say.claim)}.`,
           `bring ${acc(say.thing)} bitte ${to(say.claim)}.`,
@@ -187,6 +200,29 @@ export const german: Tongue = {
       }
       case 'rather':
         return `mein Bruder mag ${ACC[KIND[say.other.kind][0]]} ${plain(say.other, true)}. Ich mag *lieber* ${oneAcc(say.thing)}. ${it(say.thing).replace(/^./, (c) => c.toUpperCase())} kommt ${to(say.claim)}.`;
+      case 'neither': {
+        const [gender, noun] = KIND[say.thing.kind];
+        const [a, b] = say.others;
+        return `${gender === 'f' ? 'meine' : 'mein'} ${noun} ist *weder ${ADJ[a.color!]} noch ${ADJ[b.color!]}*. ${capital(IT[gender])} kommt ${to(say.claim)}.`;
+      }
+      case 'same':
+        return `${nom(say.thing)} kommt an *denselben Platz* wie ${nom(say.other)}.`;
+      case 'blot':
+        return `${nom(say.thing)} kommt ${to(say.claim).replace(PIECE[say.claim.piece][1], BLOT)}. ${USE[say.claim.piece]}`;
+      case 'swap':
+        return `${nom(say.thing)} und ${nom(say.other)} *tauschen* die Plätze.`;
+      case 'move':
+        return `*alles*, was ${at(say.from)} ist, kommt ${to(say.claim)}.`;
+      case 'stay':
+        return `${nom(say.thing)} *bleibt*, wo ${it(say.thing)} ist.`;
+      case 'ps':
+        return `PS: *Ach nein!* ${
+          say.sort === 'place'
+            ? `${capital(nom(say.thing))} kommt *doch lieber* ${to(say.claim)}.`
+            : say.sort === 'none'
+              ? `${capital(acc(say.thing))} brauche ich *doch nicht*.`
+              : `*Nicht* ${NOM[KIND[say.other.kind][0]]} ${plain(say.other)}, *sondern* ${oneOf(say.thing)}!`
+        }`;
       case 'chat':
         return CHAT[say.n % CHAT.length]!;
     }

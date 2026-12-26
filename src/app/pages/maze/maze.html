@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.position === position() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-maze-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -88,7 +88,7 @@
               @if (one.mine) {
                 <app-maze-book [kind]="one.stage" />
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.position }}</span>
               }
               <span class="sr-only">{{ one.label }}</span>
             </li>
@@ -107,9 +107,9 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <app-maze-book class="won-picture" [kind]="position()" />
+        <app-maze-book class="won-picture" [kind]="number()" />
         <p class="won-name">
-          {{ newBook() ? t('newBook', { name: bookName(position()) }) : bookName(position()) }}
+          {{ newBook() ? t('newBook', { name: bookName(number()) }) : bookName(number()) }}
         </p>
       </div>
       <div class="outcome-copy">
@@ -203,8 +203,11 @@
               [class.done]="bead.done"
               [class.clean]="bead.clean"
               [class.now]="bead.now"
+              [class.many]="bead.books.length > 1"
             >
-              <app-maze-book [kind]="bead.kind" />
+              @for (book of bead.books; track book.kind) {
+                <app-maze-book [class.got]="book.got" [kind]="book.kind" />
+              }
             </span>
           }
         }
@@ -259,7 +262,9 @@
                   (click)="pushAt(arrow.gate)"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
-                    @if (arrow.closed) {
+                    @if (arrow.cat) {
+                      <path d="M4 11h7l-7 9h7M14 4h6l-6 7h6" />
+                    } @else if (arrow.closed) {
                       <path d="M6 6l12 12M18 6L6 18" />
                     } @else {
                       <path [style.rotate.deg]="arrow.turn" d="M4 12h15M13 6l6 6-6 6" />

@@ -5,7 +5,7 @@ import { dripLength, waxLeft } from '../../shared/three/candle-wax';
 import { dancerBits, hamsterBits, paceBits } from './cog-animals';
 import type { CogFrame } from './cog-frame';
 import { SIZES, teethOf } from './cog-gears';
-import { bubbleSide, EDGE, FLAT, type CogLayout } from './cog-layout';
+import { bubbleSide, EDGE, FLAT, type CogLayout, liftOf, middleOf } from './cog-layout';
 import { COGS, DANCER_SIZE, hamsterSize, LOOK, WAYS } from './cog-look';
 import {
   alongBelt,
@@ -102,6 +102,9 @@ const PATHS = Object.fromEntries(SIZES.map((size) => [size, cornersToPath(cogOut
           <circle class="gap" [attr.cx]="gap.x" [attr.cy]="gap.y" [attr.r]="gap.size" />
         }
         @for (cog of cogs(); track cog.key) {
+          @if (cog.shadow) {
+            <circle class="shadow" [attr.cx]="cog.x" [attr.cy]="cog.y" [attr.r]="cog.size * 0.98" />
+          }
           <g [attr.transform]="cog.at" [class.calls]="cog.calls">
             <path
               [attr.d]="cog.d"
@@ -148,6 +151,9 @@ const PATHS = Object.fromEntries(SIZES.map((size) => [size, cornersToPath(cogOut
           @for (mark of belt.marks; track $index) {
             <circle [attr.cx]="mark.x" [attr.cy]="mark.y" r="0.08" [attr.fill]="look.mark" />
           }
+          @if (belt.clip; as clip) {
+            <circle class="ring open" [attr.cx]="clip.x" [attr.cy]="clip.y" r="0.92" />
+          }
         }
         @for (arrow of arrows(); track arrow.key) {
           <g [attr.transform]="arrow.at">
@@ -172,8 +178,8 @@ const PATHS = Object.fromEntries(SIZES.map((size) => [size, cornersToPath(cogOut
             </g>
           }
           @if (one.says) {
-            <g transform="translate(1.300 -4.300)">
-              <circle r="1" fill="#fff" />
+            <g [attr.transform]="'translate(' + one.side * 1.5 + ' -4.3)'">
+              <circle [attr.r]="one.says.length > 1 ? 1.25 : 1" fill="#fff" />
               <text class="says" y="0.5">{{ one.says }}</text>
             </g>
           }
@@ -219,6 +225,13 @@ const PATHS = Object.fromEntries(SIZES.map((size) => [size, cornersToPath(cogOut
     .no {
       opacity: 0.45;
     }
+    .shadow {
+      fill: #2b2140;
+      opacity: 0.35;
+    }
+    .open {
+      fill: none;
+    }
     text {
       fill: #2b2140;
       stroke: #fff;
@@ -263,6 +276,7 @@ export class CogScene {
   private readonly drive = new Drive();
   /** Goes on with every picture while something turns. */
   private readonly tick = signal(0);
+  private ran = false;
   private last = 0;
   private request = 0;
 
@@ -270,6 +284,8 @@ export class CogScene {
     effect((onCleanup) => {
       const { number, spots, board, turns, steps, stuck, runs, rounds } = this.frame();
       this.drive.take(number, spots, board.belts, { turns, steps, stuck });
+      if (runs && !this.ran && rounds) this.drive.again();
+      this.ran = runs;
       this.tick.update((n) => n + 1);
       if (!runs || stuck || this.still() || typeof requestAnimationFrame === 'undefined') return;
       this.last = 0;
@@ -318,28 +334,35 @@ export class CogScene {
   });
   protected readonly cogs = computed(() => {
     this.tick();
-    const { spots, calls, board, rounds } = this.frame();
+    const { spots, loose, board, rounds, from } = this.frame();
+    const { turned } = this.layout();
     const seats = board.dancers.map(({ at }) => at);
-    return spots.flatMap((spot, n) =>
-      spot
-        ? [
-            {
-              key: `${n} ${spot.size}`,
-              at: `translate(${spot.x} ${spot.y}) rotate(${this.drive.angle(n) * DEG})`,
-              d: PATHS[spot.size]!,
-              holes: holesOf(spot.size),
-              size: spot.size,
-              calls: calls === 'cogs' && n > 0 && n < board.cogs.length && !seats.includes(n),
-              flag: rounds > 0 && (!n || seats.includes(n)),
-              ...COGS[spot.size],
-            },
-          ]
-        : [],
-    );
+    const all = spots.flatMap((spot, n) => {
+      if (!spot) return [];
+      // What lies upstairs shows a little higher, whichever way the table is turned.
+      const up = liftOf(spot) / FLAT;
+      const [x, y] = turned ? [spot.x - up, spot.y] : [spot.x, spot.y - up];
+      return [
+        {
+          key: `${n} ${spot.size}`,
+          x: spot.x,
+          y: spot.y,
+          shadow: !!spot.floor,
+          at: `translate(${x} ${y}) rotate(${this.drive.angle(n) * DEG})`,
+          d: PATHS[spot.size]!,
+          holes: holesOf(spot.size),
+          size: spot.size,
+          calls: loose.includes(n),
+          flag: rounds > 0 && (n === from || seats.includes(n)),
+          ...COGS[spot.size],
+        },
+      ];
+    });
+    return all.sort((a, b) => +a.shadow - +b.shadow);
   });
   protected readonly belts = computed(() => {
     this.tick();
-    const { spots, board } = this.frame();
+    const { spots, board, calls } = this.frame();
     return board.belts.flatMap(({ a, b, crossed }, n) => {
       const [from, to] = [spots[a], spots[b]];
       if (!from || !to) return [];
@@ -348,6 +371,7 @@ export class CogScene {
         {
           d: cornersToPath(path),
           marks: alongBelt(path, 12, this.drive.strand(n)),
+          clip: calls === 'belts' ? middleOf(board.belts[n]!, board.cogs) : null,
           drums: [from, to].map(({ x, y, size }) => ({ x, y, r: drumOf(size) })),
         },
       ];
@@ -363,9 +387,11 @@ export class CogScene {
     const arrow = (key: string, n: number, way: 1 | -1, r: number, wish: boolean) => {
       const { x, y } = seat(n);
       const thick = wish ? 0.24 : 0.2;
+      const up = liftOf(spots[n]) / FLAT;
+      const [ax, ay] = this.layout().turned ? [x - up, y] : [x, y - up];
       return {
         key,
-        at: `translate(${x} ${y})${this.layout().turned ? ' rotate(-90)' : ''}`,
+        at: `translate(${ax} ${ay})${this.layout().turned ? ' rotate(-90)' : ''}`,
         d: cornersToPath(arrowOutline(way, r, thick)),
         back: cornersToPath(arrowOutline(way, r, thick, 0.08)),
         color: wish ? WAYS[way] : '#ffffff',
@@ -384,13 +410,23 @@ export class CogScene {
     return spots.flatMap((spot, n) => {
       if (!spot) return [];
       const { x, y } = place(spot);
-      return [{ key: n, text: teethOf(spot.size), x, y: y + unit * FLAT * (spot.size - 0.12) }];
+      return [
+        {
+          key: n,
+          text: teethOf(spot.size),
+          x,
+          y: y + unit * (FLAT * (spot.size - 0.12) - liftOf(spot)),
+        },
+      ];
     });
   });
   protected readonly figures = computed(() => {
     this.tick();
-    const { board, spots, moods, wrong, runs, stuck, mood, rounds } = this.frame();
+    const { board, spots, moods, wrong, runs, stuck, mood, rounds, from } = this.frame();
     const { place, unit } = this.layout();
+    // How often somebody has been round, or is to go.
+    const often = (n: number, wants?: number) =>
+      rounds && runs ? `${this.drive.rounds(n)}` : wants ? `${wants}×` : '';
     const base = {
       side: 1,
       wide: 1,
@@ -398,7 +434,7 @@ export class CogScene {
       pace: null as ReturnType<typeof paceBits> | null,
       says: '',
     };
-    const dancers = board.dancers.map(({ at, who, pace }, n) => {
+    const dancers = board.dancers.map(({ at, who, pace, times }, n) => {
       const spot = spots[at] ?? board.pegs[at - board.cogs.length]!;
       const { x, y } = place(spot);
       const feels = moods[n];
@@ -408,21 +444,21 @@ export class CogScene {
         ...base,
         key: `who ${n}`,
         y,
-        at: `translate(${x} ${y - unit * 0.12}) scale(${unit * DANCER_SIZE * 0.8})`,
+        at: `translate(${x} ${y - unit * (0.12 + liftOf(spots[at]))}) scale(${unit * DANCER_SIZE * 0.8})`,
         bits,
         wide: Math.max(0.25, Math.abs(turn)),
         no: wrong.includes(n) && board.kind === 'pick',
         pace: pace ? paceBits(pace) : null,
         side: bubbleSide(this.layout(), board, at),
-        says: rounds && runs ? `${this.drive.rounds(at)}` : '',
+        says: often(at, times),
       };
     });
-    const first = spots[0];
+    const first = spots[from];
     if (!first) return dancers;
     const { x, y } = place(first);
-    const down = y + unit * FLAT * first.size * 0.42;
+    const down = y + unit * (FLAT * first.size * 0.42 - liftOf(first));
     const look = stuck && runs ? 'dizzy' : !runs || this.motion.calm() ? 'sits' : this.tick() % 12 < 6 ? 'a' : 'b'; // prettier-ignore
-    const hamster = { ...base, key: 'hamster', y: down, at: `translate(${x} ${down}) scale(${unit * hamsterSize(first.size) * 0.85})`, bits: hamsterBits(look), says: rounds && runs ? `${this.drive.rounds(0)}` : '' }; // prettier-ignore
+    const hamster = { ...base, key: 'hamster', y: down, at: `translate(${x} ${down}) scale(${unit * hamsterSize(first.size) * 0.85})`, bits: hamsterBits(look), says: often(from, rounds) }; // prettier-ignore
     return [...dancers, hamster].sort((a, b) => a.y - b.y);
   });
 }

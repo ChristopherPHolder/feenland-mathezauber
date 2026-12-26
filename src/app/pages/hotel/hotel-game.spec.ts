@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { frameOf } from './hotel-frame';
 import {
   hasMoved,
   helpFor,
@@ -81,6 +82,46 @@ describe('the rules of The Ghost Hotel', () => {
     expect(starsFor([true, true, true, false])).toBe(3);
     expect(starsFor([true, true, false, false])).toBe(2);
     expect(starsFor([false, false, true, false])).toBe(1);
+  });
+
+  it('goes by where things were when they change places', () => {
+    const letter: Letter = {
+      ...LETTER,
+      lines: [
+        { t: 'swap', thing: { kind: 'hat' }, other: { kind: 'key' } },
+        { t: 'move', from: { rel: 'on', piece: 'table' }, claim: { rel: 'in', piece: 'chest' } },
+      ],
+      start: { ...LETTER.start, key: 'on bed', cake: 'on table' },
+    };
+    let play = put(put(startPlay(letter), 'hat', 'on bed'), 'cake', 'in chest');
+    expect(ring(play).play.marks).toEqual([false, true]);
+    // The print shows where the hat was, and goes when it is back.
+    const prints = () => frameOf(play, { number: 1 }).prints.map(({ key, spot }) => [key, spot]);
+    expect(prints()).toEqual([['hat', 'on shelf'], ['cake', 'on table']]); // prettier-ignore
+    play = put(play, 'key', 'on shelf');
+    expect(prints()).toHaveLength(3);
+    expect(ring(play).result).toBe('right');
+    play = put(play, 'hat', 'on shelf');
+    expect(prints()).toHaveLength(2);
+    expect(frameOf(put(start, 'hat', 'on bed'), { number: 1 }).prints).toEqual([]);
+  });
+
+  it('forgets what it knew about a line when something it is about has moved', () => {
+    const letter: Letter = {
+      ...LETTER,
+      lines: [
+        { t: 'same', thing: { kind: 'key' }, other: { kind: 'hat' } },
+        { t: 'once', thing: { kind: 'cake' }, claim: { rel: 'on', piece: 'bed' }, way: 0 },
+        { t: 'ps', sort: 'none', thing: { kind: 'cake' } },
+      ],
+    };
+    const { play } = ring(put(startPlay(letter), 'key', 'on shelf'));
+    expect(play.solved).toBe(true);
+    const late = ring(put(startPlay(letter), 'cake', 'on bed')).play;
+    // The line that was taken back is not right either, and both wait for the next look.
+    expect(late.marks).toEqual([false, false, false]);
+    expect(put(late, 'hat', 'on bed').marks).toEqual([null, false, false]);
+    expect(put(late, 'cake', null).marks).toEqual([false, null, null]);
   });
 
   it('gives a long letter more time than a short one', () => {

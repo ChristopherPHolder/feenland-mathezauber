@@ -8,6 +8,7 @@ import {
   hasRel,
   isRel,
   type Rel,
+  RELS,
   type Room,
   type Spot,
   spotsFor,
@@ -37,7 +38,13 @@ import { type Letter, type Say, wantsOf, type Where } from './hotel-wishes';
  */
 export type LineKind =
   /** The only one of its kind; one of two colours; one of two sizes. */
-  'plain' | 'color' | 'size' | Exclude<Say['t'], 'put'>;
+  | 'plain'
+  | 'color'
+  | 'size'
+  /** In the same place as something that is in the room, or as something of another line. */
+  | 'there'
+  | 'sameAs'
+  | Exclude<Say['t'], 'put' | 'same' | 'once' | 'ps'>;
 export interface LetterPlan {
   readonly lines: readonly LineKind[];
   /** The little words that may come up. */
@@ -46,12 +53,19 @@ export interface LetterPlan {
   readonly more?: number;
   /** The room is set up already, with so many mistakes in it. */
   readonly muddled?: number;
+  /** So many things lie in the room from the start that no line is about. */
+  readonly lying?: number;
+  /** A sofa stands in the room. */
+  readonly sofa?: boolean;
+  /** The last line takes a wish back: another place, nothing at all, or the other one of the two. */
+  readonly ps?: 'place' | 'none' | 'other';
   /** The lines come in this order; otherwise they are mixed. */
   readonly ordered?: boolean;
 }
 export const PLACES: readonly ClaimRel[] = ['on', 'under', 'in'];
 export const SIDES: readonly ClaimRel[] = ['beside', 'between'];
 export const EVERYWHERE: readonly ClaimRel[] = [...PLACES, ...SIDES];
+export const SOFA: readonly ClaimRel[] = ['behind', 'before'];
 
 /** Somebody might ask for these without naming them. */
 const NEEDED: readonly Kind[] = KINDS.filter((kind) => kind !== 'spider');
@@ -78,7 +92,7 @@ function attempt(plan: LetterPlan, guest: number, random: Random): Letter | null
   const pick = <T>(all: readonly T[]): T | undefined => all[Math.floor(random() * all.length)];
   const { lines, rels } = plan;
   const little = lines.includes('notThere') || lines.includes('empty');
-  const room = furnish(random, little);
+  const room = furnish(random, little, plan.sofa);
   const things: Thing[] = [];
   const start: Record<ThingKey, Spot | null> = {};
   const taken = new Set<string>();
@@ -135,6 +149,15 @@ function attempt(plan: LetterPlan, guest: number, random: Random): Letter | null
     return kind ? twins(kind, how) : null;
   };
 
+  /** Something that is in the room already, where nothing else is wanted. */
+  const lie = (): Thing | null => {
+    const claim = place([...PLACES, 'between']);
+    return claim && single(NEEDED, spotsFor(room, claim)[0]!);
+  };
+
+  /** The pieces whose names are under a blot already. */
+  const blotted: string[] = [];
+  const written: (Say | null)[] = Array.from({ length: lines.length }, () => null);
   const write = (kind: LineKind, n: number): Say | null => {
     const way = Math.floor(random() * 3);
     switch (kind) {
@@ -163,6 +186,12 @@ function attempt(plan: LetterPlan, guest: number, random: Random): Letter | null
       }
       case 'notThere': {
         const thing = single(KINDS.filter((one) => one !== 'spider'));
+        if (plan.sofa) {
+          const claim = place([...SOFA, 'on'], [...room.floor.filter((piece) => piece !== 'sofa'), 'shelf']); // prettier-ignore
+          if (!thing || !claim || !isRel(claim.rel)) return null;
+          const not = pick(RELS.sofa.filter((rel) => rel !== claim.rel))!;
+          return { t: 'notThere', thing, piece: 'sofa', not, but: claim.rel };
+        }
         const claim = place(PLACES, room.floor.filter((piece) => hasRel(piece) < 2).concat('shelf' as FloorPiece)); // prettier-ignore
         if (!thing || !claim || !isRel(claim.rel)) return null;
         const [on, other] = claim.piece === 'wardrobe' ? (['on', 'in'] as const) : (['on', 'under'] as const); // prettier-ignore
@@ -208,15 +237,74 @@ function attempt(plan: LetterPlan, guest: number, random: Random): Letter | null
         const [claim, other] = [place(rels, [piece]), place(rels, [piece])];
         return thing && claim && other && { t: 'if', piece, thing, claim, other };
       }
+      case 'neither': {
+        const one = free(PAINTED);
+        const claim = place();
+        if (!one || !claim) return null;
+        const [a, b, c] = shuffle(random, COLORS).map((some) => ({ kind: one, color: some }));
+        for (const some of [a!, b!, c!]) add(some);
+        return { t: 'neither', thing: a!, others: [b!, c!], claim };
+      }
+      case 'blot': {
+        const thing = single(NEEDED);
+        const claim = place(rels.filter((rel) => rel !== 'between'), blotted); // prettier-ignore
+        if (!thing || !claim) return null;
+        blotted.push(claim.piece);
+        return { t: 'blot', thing, claim };
+      }
+      case 'there': {
+        const [other, thing] = [lie(), single(NEEDED)];
+        return other && thing && { t: 'same', thing, other };
+      }
+      case 'sameAs': {
+        const others = written.flatMap((say) => (say?.t === 'put' ? [say.thing] : []));
+        const [other, thing] = [pick(others), single(NEEDED)];
+        return other && thing ? { t: 'same', thing, other } : null;
+      }
+      case 'swap': {
+        const [thing, other] = [lie(), lie()];
+        return thing && other && { t: 'swap', thing, other };
+      }
+      case 'move': {
+        const from = place(PLACES);
+        const claim = from && place(rels, [from.piece]);
+        if (!from || !claim) return null;
+        const spot = spotsFor(room, from)[0]!;
+        for (let k = 0; k < 1 + (n % 2); k++) if (!single(NEEDED, spot)) return null;
+        return { t: 'move', from, claim };
+      }
+      case 'stay': {
+        const thing = lie();
+        return thing && { t: 'stay', thing };
+      }
       case 'chat':
         return { t: 'chat', n: Math.floor(random() * 8) };
     }
   };
 
-  // Whole colours and kinds come first: they take the most.
+  /** One of the wishes does not count any more: the last line says so. */
+  const takeBack = (all: readonly Say[]): readonly Say[] | null => {
+    const sort = plan.ps!;
+    const puts = all.flatMap((say, n) =>
+      say.t === 'put' && (sort !== 'other' || say.thing.color) ? [{ ...say, n }] : [],
+    );
+    const old = pick(puts);
+    if (!old) return null;
+    const { thing, claim, way, n } = old;
+    const before = all.map((say, k): Say => (k === n ? { t: 'once', thing, claim, way } : say));
+    if (sort === 'none') return [...before, { t: 'ps', sort, thing }];
+    if (sort === 'place') {
+      const to = place(EVERYWHERE);
+      return to && [...before, { t: 'ps', sort, thing, claim: to }];
+    }
+    const twin = things.find(({ kind, color: c }) => kind === thing.kind && c !== thing.color)!;
+    return [...before, { t: 'ps', sort, thing: twin, other: thing, claim }];
+  };
+
+  // Whole colours and kinds come first: they take the most. What points at another line comes last.
+  const rank = (kind: LineKind) => (kind.startsWith('all') ? 0 : kind === 'sameAs' ? 2 : 1);
   const order = lines.map((kind, n) => ({ kind, n }));
-  order.sort((a, b) => Number(b.kind.startsWith('all')) - Number(a.kind.startsWith('all')) || a.n - b.n); // prettier-ignore
-  const written: (Say | null)[] = Array.from({ length: lines.length }, () => null);
+  order.sort((a, b) => rank(a.kind) - rank(b.kind) || a.n - b.n);
   for (const { kind, n } of order) {
     const say = write(kind, n);
     if (!say) return null;
@@ -224,12 +312,16 @@ function attempt(plan: LetterPlan, guest: number, random: Random): Letter | null
   }
   const says = written as Say[];
   if (new Set(says.flatMap((say) => (say.t === 'chat' ? [say.n] : []))).size < lines.filter((kind) => kind === 'chat').length) return null; // prettier-ignore
+  const mixed = plan.ordered ? says : shuffle(random, says);
+  const all = plan.ps ? takeBack(mixed) : mixed;
+  if (!all) return null;
+  for (let n = 0; n < (plan.lying ?? 0); n++) if (!lie()) return null;
   for (let n = 0; n < (plan.more ?? 0); n++) if (!single(KINDS)) return null;
 
   const letter: Letter = {
     room,
     guest,
-    lines: plan.ordered ? says : shuffle(random, says),
+    lines: all,
     things: shuffle(random, things),
     start,
   };
@@ -237,7 +329,12 @@ function attempt(plan: LetterPlan, guest: number, random: Random): Letter | null
 }
 
 /** Three different pieces; `little`: with one at least under which there is room. */
-function furnish(random: Random, little: boolean): Room {
+function furnish(random: Random, little: boolean, sofa = false): Room {
+  if (sofa) {
+    // It is a wide one, too.
+    const narrow = FLOOR_PIECES.filter((piece) => piece !== 'bed' && piece !== 'tub');
+    return { floor: shuffle(random, ['sofa', ...shuffle(random, narrow).slice(0, 2)]) };
+  }
   for (;;) {
     const floor = shuffle(random, FLOOR_PIECES).slice(0, 3);
     // Two wide ones beside each other leave no room for anything else.

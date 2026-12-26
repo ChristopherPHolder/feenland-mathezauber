@@ -1,34 +1,54 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { levelsFrom } from '../../core/level-cards';
 
 // The level list is in the start bundle, for the catalog. What the letters of every level are like is
 // in `hotel-stages.ts`, which loads with the game.
 
-const CARDS: readonly (readonly [group: MessageKey, example: string])[] = [
-  ['hotelWishTopic', '🧸 → 🛏️'],
-  ['hotelWishTopic', '🔴 🔵 📕'],
-  ['hotelWishTopic', '🛏️ 🎩 🪑'],
-  ['hotelCloseTopic', '⬅️ 🛏️ ➡️'],
-  ['hotelCloseTopic', '🔴 ✗ 🔵 ✓'],
-  ['hotelCloseTopic', '⚽ = 🔴'],
-  ['hotelRiddleTopic', '📖 ?'],
-  ['hotelRiddleTopic', '🔴 🔴 🔴'],
-  ['hotelRiddleTopic', '✉️ 💬'],
-  ['hotelFixTopic', '🔍 1'],
-  ['hotelCloseTopic', '🛏️ ? ✓ : ✗'],
-  ['hotelFixTopic', '🔍 2'],
-  ['hotelRiddleTopic', '🕷️ 😱'],
-  ['hotelFixTopic', '👑 ✉️'],
-];
-export const TOTAL_STAGES = CARDS.length;
-
-/** The game's levels in the catalog. */
-export const hotelLevels: readonly Level[] = CARDS.map(([group, example], index) => ({
-  id: `hotel-${index + 1}`,
-  title: `hotel${index + 1}` as MessageKey,
-  description: `hotel${index + 1}Help` as MessageKey,
-  skills: ['reading'],
-  format: 'ghost-hotel',
-  group,
-  example,
-}));
+/** The game's levels in the catalog, in the order they are played. */
+export const hotelLevels = levelsFrom(
+  'hotel',
+  'ghost-hotel',
+  [
+    [
+      'hotelWishTopic',
+      [
+        [1, '🧸 → 🛏️'],
+        [2, '🔴 🔵 📕'],
+        [3, '🛏️ 🎩 🪑'],
+      ],
+    ],
+    [
+      'hotelCloseTopic',
+      [
+        [4, '⬅️ 🛏️ ➡️'],
+        [16, '🎩 🛋️ ⚽'],
+        [5, '🔴 ✗ 🔵 ✓'],
+        [17, '🔴 ✗ 🔵 ✗'],
+        [6, '⚽ = 🔴'],
+        [15, '🔑 = 💡'],
+      ],
+    ],
+    [
+      'hotelRiddleTopic',
+      [
+        [7, '📖 ?'],
+        [18, '✒️ ⚫ ?'],
+        [8, '🔴 🔴 🔴'],
+        [9, '✉️ 💬'],
+      ],
+    ],
+    [
+      'hotelFixTopic',
+      [
+        [10, '🔍 1'],
+        [19, '🎩 ⇄ ⚽'],
+      ],
+    ],
+    ['hotelCloseTopic', [[11, '🛏️ ? ✓ : ✗']]],
+    ['hotelFixTopic', [[12, '🔍 2']]],
+    ['hotelRiddleTopic', [[13, '🕷️ 😱']]],
+    ['hotelCloseTopic', [[20, '✉️ ↩️']]],
+    ['hotelFixTopic', [[14, '👑 ✉️']]],
+  ],
+  () => ['reading'],
+);
+export const TOTAL_STAGES = hotelLevels.length;

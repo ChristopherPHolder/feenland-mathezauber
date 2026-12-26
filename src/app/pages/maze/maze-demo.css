@@ -70,6 +70,12 @@ app-maze-scene {
   background: #fff3b8;
   scale: 0.86;
 }
+.arrow.shut {
+  background: #8d6a52;
+}
+.arrow.shut svg {
+  stroke: #ffe9cf;
+}
 .loose {
   position: absolute;
   left: 8px;

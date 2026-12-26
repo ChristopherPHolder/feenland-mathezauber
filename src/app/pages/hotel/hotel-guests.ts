@@ -2,7 +2,7 @@ import { ball, type Bit, box, curve, line, shape } from '../../shared/bits/bits'
 import { LOOK } from './hotel-look';
 
 /**
- * The fourteen guests, one per level. They are called the same in every language; what they tell is in
+ * The twenty guests, one per level, by its number. They are called the same in every language; what they tell is in
  * the messages (`tells1` …). Drawn in a box four units high, floating a little above 0.
  */
 export const GUESTS = [
@@ -20,6 +20,12 @@ export const GUESTS = [
   'Momo',
   'Edgar',
   'Regina',
+  'Nino',
+  'Wanda',
+  'Emil',
+  'Paula',
+  'Gustav',
+  'Selma',
 ] as const;
 export const guestName = (n: number): string => GUESTS[n - 1]!;
 
@@ -171,6 +177,74 @@ const LOOKS: readonly Look[] = [
       shape(BRASS, [[-0.85, -3.2], [-1, -4], [-0.45, -3.6], [0, -4.15], [0.45, -3.6], [1, -4], [0.85, -3.2]], { z: 0.25, deep: 0.5 }), // prettier-ignore
       line(DEEP, [-0.82, -3.24], [0.82, -3.24], 0.16, { z: 0.7, deep: 0.12 }),
       ...[-0.5, 0, 0.5].map((x, n) => ball(['#e2473f', '#3f7be0', '#3fa95a'][n]!, x, -3.4, 0.2, 0.2, { z: 0.76, deep: 0.08 })), // prettier-ignore
+    ],
+  },
+  // Nino with a long striped scarf
+  {
+    sheet: '#eef9ff',
+    shade: '#bddcec',
+    more: [
+      ...Array.from({ length: 6 }, (_, n) => ball(n % 2 ? '#ffcf2e' : '#3fa95a', -0.95 + n * 0.38, -1.62 + 0.16 * Math.sin((n / 5) * Math.PI), 0.52, 0.44, { z: 0.66, deep: 0.22 })), // prettier-ignore
+      ...[0, 1, 2, 3].map((n) => box(n % 2 ? '#ffcf2e' : '#3fa95a', 0.62, -1.3 + n * 0.26, 0.46, 0.27, { r: 0.05, z: 0.78, deep: 0.14 })), // prettier-ignore
+    ],
+  },
+  // Wanda with a big straw hat
+  {
+    sheet: '#fff4f0',
+    shade: '#eec9bd',
+    more: [
+      ball('#e9c46a', 0, -3.28, 3.1, 0.52, { z: 0.05, deep: 0.95 }),
+      ball('#f2d58a', 0, -3.6, 1.5, 1, { z: 0.15, deep: 0.65 }),
+      line('#c4508c', [-0.7, -3.42], [0.7, -3.42], 0.2, { z: 0.72, deep: 0.1 }),
+      ball('#c4508c', 0.62, -3.5, 0.46, 0.4, { z: 0.8, deep: 0.1 }),
+    ],
+  },
+  // Emil with a beret and a monocle
+  {
+    sheet: '#f1f4e4',
+    shade: '#cfd6b0',
+    more: [
+      ball('#4a5aa8', 0.12, -3.5, 2.2, 0.72, { z: 0.15, deep: 0.65, turn: 8 }),
+      line('#4a5aa8', [0.2, -3.75], [0.26, -4.05], 0.14, { z: 0.3, deep: 0.12 }),
+      ball(BRASS, 0.48, -2.55, 0.9, 0.9, { z: 0.78, deep: 0.06 }),
+      ball('#e8f6ff', 0.48, -2.55, 0.68, 0.68, { z: 0.82, deep: 0.05 }),
+      line(BRASS, [0.86, -2.3], [1.02, -1.6], 0.07, { z: 0.74, deep: 0.05 }),
+    ],
+  },
+  // Paula with a quill and ink all over her sheet
+  {
+    sheet: '#f7f5ff',
+    shade: '#cfcaea',
+    more: [
+      shape('#8fd3e8', curve([[0.75, -3], [0.95, -3.7], [1.65, -4.3], [1.5, -3.55], [0.95, -2.95]], 4), { z: 0.5, deep: 0.12 }), // prettier-ignore
+      line(WHITE, [0.7, -2.85], [1.5, -4.1], 0.07, { z: 0.64, deep: 0.05 }),
+      ...[[-0.72, -1.35, 0.44], [-0.38, -1.12, 0.2], [0.55, -0.95, 0.34], [-0.7, -3.15, 0.3]].map(([x, y, r]) => ball('#2d3a8c', x!, y!, r!, r! * 0.86, { z: 0.72, deep: 0.06 })), // prettier-ignore
+    ],
+  },
+  // Gustav, a removal man with a helmet
+  {
+    sheet: '#fff6e6',
+    shade: '#ecd3a4',
+    more: [
+      shape('#f5a623', curve([[-1.08, -3], [-0.9, -3.7], [0, -4.02], [0.9, -3.7], [1.08, -3]], 4), { z: 0.1, deep: 0.8 }), // prettier-ignore
+      box('#d98a0e', 0, -3.02, 2.5, 0.2, { r: 0.1, z: 0.15, deep: 0.95 }),
+      box('#ffcf7a', 0, -3.6, 0.34, 0.8, { r: 0.12, z: 0.72, deep: 0.24 }),
+    ],
+  },
+  // Selma with curlers in her hair
+  {
+    sheet: '#fdeeff',
+    shade: '#e3bfe9',
+    more: [
+      ball('#7b4a2e', 0, -3.4, 1.9, 0.7, { z: 0.15, deep: 0.55 }),
+      ...[
+        [-0.72, -3.42],
+        [0, -3.72],
+        [0.72, -3.42],
+      ].flatMap(([x, y]) => [
+        ball('#ec5f92', x!, y!, 0.62, 0.5, { z: 0.6, deep: 0.26, turn: x! * -24 }),
+        ball('#ffb3cd', x!, y!, 0.26, 0.2, { z: 0.84, deep: 0.05 }),
+      ]),
     ],
   },
 ];

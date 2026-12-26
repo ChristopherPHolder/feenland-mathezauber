@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 1,066 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 1,084 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -73,7 +73,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Sunbeam Palace    | 4–6 halls with 1–6 mirrors                                                                           | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
-| The Wandering Library | 4–5 books with 1–2 pushes each, or a match of 18–23 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
+| The Wandering Library | 4–9 books with 1–2 pushes each, or a match of 18–25 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
 | The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–11 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
 | Agent Chameleon       | 5 messages of 3–7 letters, or 4 where the key has to be found out                                    | 5 × 15–40 s or 4 × 30–70 s ≈ 1.5–4 min (rules checked by `agent-game.spec.ts`, seconds are an estimate)                       |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
@@ -966,30 +966,36 @@ A game about simple electric circuits (issue #869), after building games in whic
 
 With the optional clock the big candle beside the house burns down, and its light on the house gets smaller. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
 
-### The Music Box: 14 levels (`pages/cogs/cog-stages.ts`)
+### The Music Box: 20 levels (`pages/cogs/cog-stages.ts`)
 
-| Level | Topic            | What is new                                                           |
-| ----- | ---------------- | --------------------------------------------------------------------- |
-| 1     | Build with cogs  | The hamster runs already, and what is put up turns at once            |
-| 2     | Which way round? | Three to five cogs in a row: who will turn the way of the arrow?      |
-| 3     | Which way round? | Six or seven cogs, some that lead nowhere                             |
-| 4     | Build with cogs  | The dancer wants to go one way: one big cog or two small ones?        |
-| 5     | Build with cogs  | Two dancers share the cogs in the tray                                |
-| 6     | Fast and slow    | Who will be the fastest, or the slowest?                              |
-| 7     | Fast and slow    | Who will be just as fast as the hamster’s cog, whatever is in between |
-| 8     | Fast and slow    | The dancer’s own cog is missing, and it wants to be a hare or a snail |
-| 9     | Which way round? | Belts keep the way round, crossed ones change it                      |
-| 10    | Build with cogs  | Building behind a belt                                                |
-| 11    | Build with cogs  | Three or five cogs in a ring block each other: one has to go          |
-| 12    | Fast and slow    | The hamster’s cog goes round so often: and the dancer’s?              |
-| 13    | Build with cogs  | The right way round and the right speed at once                       |
-| 14    | Build with cogs  | A bit of everything                                                   |
+| Level | Id       | Topic            | What is new                                                                               |
+| ----- | -------- | ---------------- | ----------------------------------------------------------------------------------------- |
+| 1     | `cog-1`  | Build with cogs  | The hamster runs already, and what is put up turns at once                                |
+| 2     | `cog-15` | Which way round? | A gap in the row: who will stand still? And who is the only one to dance?                 |
+| 3     | `cog-2`  | Which way round? | Three to five cogs in a row: who will turn the way of the arrow?                          |
+| 4     | `cog-3`  | Which way round? | Six or seven cogs, some that lead nowhere                                                 |
+| 5     | `cog-4`  | Build with cogs  | The dancer wants to go one way: one big cog or two small ones?                            |
+| 6     | `cog-5`  | Build with cogs  | Two dancers share the cogs in the tray                                                    |
+| 7     | `cog-16` | Which way round? | Nothing is missing, but the hamster runs on the wrong cog: send it to another one         |
+| 8     | `cog-6`  | Fast and slow    | Who will be the fastest, or the slowest?                                                  |
+| 9     | `cog-7`  | Fast and slow    | Who will be just as fast as the hamster’s cog, whatever is in between                     |
+| 10    | `cog-8`  | Fast and slow    | The dancer’s own cog is missing, and it wants to be a hare or a snail                     |
+| 11    | `cog-9`  | Which way round? | Belts keep the way round, crossed ones change it                                          |
+| 12    | `cog-17` | Which way round? | Up to three belts that can be crossed and uncrossed until every arrow is right            |
+| 13    | `cog-10` | Build with cogs  | Building behind a belt                                                                    |
+| 14    | `cog-11` | Build with cogs  | Three or five cogs in a ring block each other: one has to go                              |
+| 15    | `cog-13` | Build with cogs  | The right way round and the right speed at once                                           |
+| 16    | `cog-12` | Fast and slow    | The hamster’s cog goes round so often: and the dancer’s?                                  |
+| 17    | `cog-18` | Fast and slow    | The other way about: “2×” is the wish, and the right cog and what leads to it are missing |
+| 18    | `cog-19` | Fast and slow    | Two floors: two cogs on one axle, so what is in between does matter now                   |
+| 19    | `cog-20` | Fast and slow    | Two floors, and how often? Up to nine times as fast, or a third                           |
+| 20    | `cog-14` | Build with cogs  | A bit of everything                                                                       |
 
 A game about cogs (issue #887), after building sets and gear puzzles that exist for children (such as [Crazy Gears](https://www.commonsensemedia.org/app-reviews/crazy-gears)). The box, the hamster, the dancers, the levels and all rules around them are our own. Cogs belong to primary science: North Rhine-Westphalia has [tasks about them](https://schulentwicklung.nrw.de/materialdatenbank/material/download/1597) for Sachunterricht, Austria has [lessons](https://digi.case.eeducation.at/startseite/getdcepdf/130543.dce.pdf), and building sets have [material for the third and fourth year](https://www.fischertechnik.de/-/media/fischertechnik/fite/service/elearning/lehren/class-set-gears/technika-didaktisches-mat-getriebe-m3-primar-lsungen.ashx).
 
-- **Way before speed.** [Reuter and Leuchter (2021)](https://zendy.io/title/10.1002/tea.21647) looked at what children of five and six know about cogs, and at how play with them helps. So way and speed have levels of their own first, and come together only in level 13.
+- **Way before speed.** [Reuter and Leuchter (2021)](https://zendy.io/title/10.1002/tea.21647) looked at what children of five and six know about cogs, and at how play with them helps. So way and speed have levels of their own first, and come together only in level 15.
 - **The cogs are real.** Eight, sixteen and twenty-four teeth that go into each other in the picture as they do in the rules (`cog-turn.spec.ts`); a cog’s colour says its size.
-- **Think first, then look.** Except in level 1 the hamster waits until the child sends it, or has said who it will be. The machine is the answer.
+- **Think first, then look.** Except in level 1 the hamster waits until the child sends it, or has said who it will be. The machine is the answer. Where rounds are counted, it stops after each try and counts anew.
 - **There is a real choice.** Where a way or a speed is asked for, the tray also makes a machine that runs and does not please (`buildBoard` tries out every way to fill the pegs).
 - **A miss is where learning begins.** The hamster goes on running, a sentence says who is not happy and why, and every change shows at once.
 - **No help shows the answer.** When it is asked who turns which way, only cogs without a dancer show theirs, and at most two of them (`cog-game.spec.ts`).
@@ -1026,31 +1032,38 @@ A game about floating, displacement and balance (issue #891). Balancing animals 
 
 With the optional clock foam grows along the back of the bath, up to the shelves, and a wind-up shark circles in it, closer and closer. When the time is up it comes out with a hat of foam. It only watches, and only the bonus is gone. The glass, its lines and everything that can be tapped stay in front of the foam.
 
-### The Wandering Library: 14 levels (`pages/maze/maze-stages.ts`)
+### The Wandering Library: 20 levels (`pages/maze/maze-stages.ts`)
 
-| Level | Topic                   | What is new                                                             |
-| ----- | ----------------------- | ----------------------------------------------------------------------- |
-| 1     | Push the shelves        | A floor of 3 × 3, and only the row in the middle moves                  |
-| 2     | Push the shelves        | The column in the middle moves as well                                  |
-| 3     | Push the shelves        | 4 × 4, two rows and two columns side by side; the last book takes two   |
-| 4     | Push the shelves        | Two pushes that depend on each other                                    |
-| 5     | Push the shelves        | 5 × 5; first walk onto a line, then ride along with it                  |
-| 6     | The loose piece         | A piece goes in at one end, another one falls out at the other          |
-| 7     | The loose piece         | 5 × 5, and the piece has to be turned first                             |
-| 8     | The loose piece         | Two pushes: what falls out is the next piece                            |
-| 9     | One library, many books | Five books in the same library, each from where the mole stands         |
-| 10    | One library, many books | … and every other one takes two pushes                                  |
-| 11    | Against the hare        | Turn by turn: push once, then walk; three books, and an easy-going hare |
-| 12    | Against the hare        | A hare that gets nearer to its book when it cannot fetch it             |
-| 13    | Against the hare        | Four books and a watchful hare                                          |
-| 14    | Against the hare        | The whole library, 7 × 7                                                |
+| Level | Id        | Topic                   | What is new                                                                                                |
+| ----- | --------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1     | `maze-1`  | Push the shelves        | A floor of 3 × 3, and only the row in the middle moves                                                     |
+| 2     | `maze-2`  | Push the shelves        | The column in the middle moves as well                                                                     |
+| 3     | `maze-3`  | Push the shelves        | 4 × 4, two rows and two columns side by side; the last book takes two                                      |
+| 4     | `maze-15` | Push the shelves        | Two books at once, and one push that opens the way to both                                                 |
+| 5     | `maze-4`  | Push the shelves        | Two pushes that depend on each other                                                                       |
+| 6     | `maze-5`  | Push the shelves        | 5 × 5; first walk onto a line, then ride along with it                                                     |
+| 7     | `maze-16` | Push the shelves        | A cat sleeps on a shelf: her row and her column are shut, and twice she lies in the way of the quick push  |
+| 8     | `maze-6`  | The loose piece         | A piece goes in at one end, another one falls out at the other                                             |
+| 9     | `maze-7`  | The loose piece         | 5 × 5, and the piece has to be turned first                                                                |
+| 10    | `maze-17` | The loose piece         | A secret passage: down one hatch, up the other. No book of this level can be fetched so quickly without it |
+| 11    | `maze-8`  | The loose piece         | Two pushes: what falls out is the next piece                                                               |
+| 12    | `maze-9`  | One library, many books | Five books in the same library, each from where the mole stands                                            |
+| 13    | `maze-10` | One library, many books | … and every other one takes two pushes                                                                     |
+| 14    | `maze-19` | One library, many books | Three books wait at once, and the child chooses the order: two pushes will do, one never does              |
+| 15    | `maze-11` | The mole and the hare   | Turn by turn: push once, then walk; three books, and an easy-going hare                                    |
+| 16    | `maze-12` | The mole and the hare   | A hare that gets nearer to its book when it cannot fetch it                                                |
+| 17    | `maze-18` | The mole and the hare   | This time the hare helps: one push that opens a way for each of them                                       |
+| 18    | `maze-13` | The mole and the hare   | Four books and a watchful hare                                                                             |
+| 19    | `maze-20` | The mole and the hare   | Only one book at a time, and both of them want it                                                          |
+| 20    | `maze-14` | The mole and the hare   | The whole library, 7 × 7                                                                                   |
 
 A game about thinking ahead (issue #901). Labyrinths with ways that are pushed about are known from the board game [Das verrückte Labyrinth](https://www.lidl.de/p/ravensburger-das-verrueckte-labyrinth/p100383229) by Max J. Kobbert. The library, everybody in it, the levels, the boards and the rules round them are our own.
 
 - **First look, then push.** Every task asks the same question: where will everything be afterwards? Whoever sees it in the head needs one push. The goal leaves room for a try or two (`goalFor`), so guessing costs nothing but the third star.
 - **Books that need thinking.** `placeBook` puts a book where it takes exactly so many pushes, and with one push never where more than half of all pushes would do. `lookAhead` proves both.
-- **The mole runs by itself.** As soon as a way leads to the book, it goes. Walking by tap is only needed for riding along (level 5) and in a match.
-- **A fair hare.** It sees a winning push only with the chance the level gives it, and never what the child cannot see. `maze-game.spec.ts` plays hundreds of matches: a child that finds seven of ten such pushes wins 83, 75, 63 and 45 out of 100 on levels 11 to 14.
+- **The mole runs by itself.** As soon as a way leads to the book, it goes. Walking by tap is only needed for riding along (level 6) and in a match.
+- **A fair hare.** It sees a winning push only with the chance the level gives it, and never what the child cannot see. `maze-game.spec.ts` plays hundreds of matches: a child that finds seven of ten such pushes wins about 83, 67, 64, 62 and 48 out of 100 on levels 15, 16, 18, 19 and 20.
+- **Several books at once.** `placeBooks` lays them so that few pushes open every way (at most every fifth) and at least one opens only one of them. Whoever finds such a half push goes on from there. `solveBooks` proves the fewest pushes.
 - **No help shows the answer.** The first lamp lights all the ways of the mole and of its book. The second shows a line without saying from which end or how to turn the piece, and then the book no longer counts for the stars, unless the child starts it again.
 
 With the optional candle the library falls asleep: the books beside the floor droop, close and pull up little blankets, one after the other from the edge to the middle, and the light goes with them. When time is up everybody sleeps, and only the bonus is gone.
@@ -1187,31 +1200,38 @@ A game about networks (issue #879): every street of a town exactly once. The puz
 
 With the optional clock the shadow of a rain cloud travels over the town and the sunny part gets smaller. When it has come to the other edge it rains: the bonus and the rainbow are gone then, and not the star.
 
-### The Ghost Hotel: 14 levels (`pages/hotel/hotel-stages.ts`)
+### The Ghost Hotel: 20 levels (`pages/hotel/hotel-stages.ts`)
 
-| Level | Topic                | What the letters say                                           |
-| ----- | -------------------- | -------------------------------------------------------------- |
-| 1     | What the guest wants | One or two things: on, under or in something                   |
-| 2     | What the guest wants | There are two of a kind: the colour or the size says which one |
-| 3     | What the guest wants | Next to and between                                            |
-| 4     | Read closely         | Left and right of something; "not on the chair, but under it"  |
-| 5     | Read closely         | "but not the red one", and things that have to go              |
-| 6     | Read closely         | "My ball is red. It goes …": what "it" stands for              |
-| 7     | Between the lines    | "something to read": the guest does not name the thing         |
-| 8     | Between the lines    | All the cups, everything red, nothing under the bed            |
-| 9     | Between the lines    | The wish is hidden among sentences that ask for nothing        |
-| 10    | Something is wrong   | The room is ready, with one mistake in it                      |
-| 11    | Read closely         | "Is there a bed in the room? Then … If not, …"                 |
-| 12    | Something is wrong   | Two mistakes                                                   |
-| 13    | Between the lines    | What a guest cannot stand, and what they need                  |
-| 14    | Something is wrong   | A bit of everything                                            |
+| Level | Topic                | What the letters say                                                                                          |
+| ----- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1     | What the guest wants | One or two things: on, under or in something                                                                  |
+| 2     | What the guest wants | There are two of a kind: the colour or the size says which one                                                |
+| 3     | What the guest wants | Next to and between                                                                                           |
+| 4     | Read closely         | Left and right of something; "not on the chair, but under it"                                                 |
+| 5     | Read closely         | A new sofa: behind it, in front of it, on it (`hotel-16`)                                                     |
+| 6     | Read closely         | "but not the red one", and things that have to go                                                             |
+| 7     | Read closely         | "My hat is neither red nor blue": three of a kind, and one is left over (`hotel-17`)                          |
+| 8     | Read closely         | "My ball is red. It goes …": what "it" stands for                                                             |
+| 9     | Read closely         | "In the same place as the lamp", which is there already or is asked for in another line (`hotel-15`)          |
+| 10    | Between the lines    | "something to read": the guest does not name the thing                                                        |
+| 11    | Between the lines    | An ink blot hides the name of a piece of furniture; the next sentence says what it is there for (`hotel-18`)  |
+| 12    | Between the lines    | All the cups, everything red, nothing under the bed                                                           |
+| 13    | Between the lines    | The wish is hidden among sentences that ask for nothing                                                       |
+| 14    | Something is wrong   | The room is ready, with one mistake in it                                                                     |
+| 15    | Something is wrong   | Everything is there and changes places: swap two, move whatever is under the bed, leave the lamp (`hotel-19`) |
+| 16    | Read closely         | "Is there a bed in the room? Then … If not, …"                                                                |
+| 17    | Something is wrong   | Two mistakes                                                                                                  |
+| 18    | Between the lines    | What a guest cannot stand, and what they need                                                                 |
+| 19    | Read closely         | "P.S.: No, wait!": the last line takes a wish back (`hotel-20`)                                               |
+| 20    | Something is wrong   | A bit of everything                                                                                           |
 
 A game about reading for meaning (issue #877), after games in which a home is furnished to conditions ([Decorum](https://geekdad.com/2022/04/everyone-needs-a-bit-of-decorum/)) and the read-and-draw sheets of primary schools ([Mildenberger](https://www.mildenberger-verlag.de/fileadmin/downloads/leseproben/notfallpakete/deutsch/2405-11_ABC_der_Tiere_Lesen_Verstehen_Malen_Auswahl_mit_Loesungen_Klasse_2.pdf)). The guests, letters, pictures and rules are our own. By the end of the second year children should read simple texts silently and grasp what they say ([Universität Leipzig](https://www.zls.uni-leipzig.de/fileadmin/Einrichtung_ZLS/StartTraining/StartTraining-Preis_2022/Beitrag_Leseverstehen_2022.pdf)).
 
 - **The picture never gives the answer away.** Whoever does not read can only guess among about twelve places, so the room shows what has been understood.
 - **A letter can mean only one thing.** What is named without a colour is the only one of its kind, no two lines want the same place, and riddles never fit two things in the room (`writeLetter`, checked over many seeds in `hotel-stages.spec.ts`).
 - **A mistake sends the child back to the text.** The guest marks the lines, not the places. Help underlines the words that matter.
-- **Small words come first.** On, under, in, next to, between, left, right, not, all, nothing, it, if: each has its own level, and each is a place in the room or a thing to choose.
+- **Small words come first.** On, under, in, next to, between, behind, in front of, left, right, not, neither … nor, all, nothing, it, if: each has its own level, and each is a place in the room or a thing to choose.
+- **Nothing has to be remembered that cannot be seen.** Where things change places, a print in the dust shows where each of them stood.
 - **Every language has its own sentences.** `hotel-words-*.ts` build them with the right article, gender and ending; `hotel-words.spec.ts` keeps one of every kind in all four languages.
 - **No reading aloud.** The game is for children who already read words; younger ones have the Pop-up Book.
 

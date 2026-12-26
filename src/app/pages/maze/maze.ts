@@ -37,6 +37,7 @@ import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
 import { MazeBook } from './maze-art';
 import {
+  catIn,
   cellOf,
   type Gate,
   gatesOf,
@@ -52,7 +53,7 @@ import {
 } from './maze-board';
 import { demoOf, MazeDemo } from './maze-demo';
 import { type Loose, MazeDesk } from './maze-desk';
-import { FOUND, type FrameBook, type MazeFrame, PARTY, SLIDE, walkSeconds } from './maze-frame'; // prettier-ignore
+import { climbs, FIRST, FOUND, type FrameBook, type MazeFrame, PARTY, SLIDE, walkSeconds } from './maze-frame'; // prettier-ignore
 import {
   arrive,
   BEST_POINTS,
@@ -69,6 +70,7 @@ import {
   MAZE_PACES,
   type MazePace,
   MOLE,
+  nearest,
   nextTask,
   openMatch,
   otherTurn,
@@ -87,7 +89,7 @@ import { MAZE_MUSIC } from './maze-music';
 import { MazeScene } from './maze-scene';
 import { MazeScores } from './maze-scores';
 import { MazeSounds } from './maze-sounds';
-import { mazeStage, mazeStages } from './maze-stages';
+import { BOOKS_OF, mazeStage, mazeStages } from './maze-stages';
 import type { MazeState } from './maze-world';
 
 /** How well a book was fetched. */
@@ -96,10 +98,12 @@ type Finish = 'Best' | 'Clean' | 'Free';
 interface Round {
   /** A number of its own for every library. */
   readonly number: number;
-  /** Which books this round asks for; a match draws them as it goes. */
-  readonly kinds: readonly number[];
+  /** Which books every task of this round asks for; a match draws them as it goes. */
+  readonly kinds: readonly (readonly number[])[];
   readonly n: number;
   readonly task: Task | null;
+  /** The books of the task that nobody has fetched yet. */
+  readonly left: readonly FrameBook[];
   readonly match: Match | null;
   /** The library as it is now. In a match the match holds it. */
   readonly maze: Maze;
@@ -135,6 +139,8 @@ const LOOKS = 0.25;
 /** How long the floor glows after a tap where no way leads. */
 const SHOWS = 2600;
 const SIDES = ['up', 'right', 'down', 'left'] as const;
+/** What to do when there are several books at once. */
+const ASKS = { two: 'askPair', three: 'askThree', both: 'askBoth' } as const;
 const NOBODY: MazeFrame['walk'] = { n: 0, who: MOLE, cells: [] };
 
 let libraries = 0;
@@ -183,15 +189,17 @@ export class WanderingLibrary {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => mazeStage(this.params()?.get('id')) ?? mazeStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `maze-${this.position()}`);
-  protected readonly levelLinks = mazeStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its book go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => mazeStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `maze-${this.number()}`);
+  protected readonly levelLinks = mazeStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `maze-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `maze-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => demoOf(this.stage()));
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -255,9 +263,10 @@ export class WanderingLibrary {
 
   /** The books of the round; those still to come are only a shape. */
   protected readonly beads = computed(() => {
-    const { kinds, n, finishes } = this.round();
-    return kinds.map((kind, k) => ({
-      kind,
+    const { kinds, n, finishes, left } = this.round();
+    const got = (kind: number) => !left.some((one) => one.kind === kind);
+    return kinds.map((books, k) => ({
+      books: books.map((kind) => ({ kind, got: books.length > 1 && k === n && got(kind) })),
       done: k < finishes.length,
       clean: k < finishes.length && finishes[k] !== 'Free',
       now: k === n && k >= finishes.length,
@@ -277,13 +286,19 @@ export class WanderingLibrary {
   /** So many books fit into the bar on top, or on each of the two shelves there. */
   protected readonly places = computed(() => {
     const stage = this.stage();
-    return stage.kind === 'match' ? stage.need : stage.moves.length;
+    if (stage.kind === 'match') return stage.need;
+    // Books that belong together share a place, and that is wider.
+    const wide = stage.together ? (BOOKS_OF[stage.together] > 2 ? 2.05 : 1.46) : 1;
+    return stage.moves.length * wide;
   });
   protected readonly beadsText = computed(() => {
     const { match, kinds, n } = this.round();
     const stage = this.stage();
     if (!match || stage.kind !== 'match')
-      return this.t('bookOf', { n: n + 1, total: kinds.length });
+      return this.t(stage.kind === 'fetch' && stage.together ? 'taskOf' : 'bookOf', {
+        n: n + 1,
+        total: kinds.length,
+      });
     const [mine, theirs] = match.won.map(({ length }) => length);
     return this.t('scoreOf', { mine: mine!, theirs: theirs!, need: stage.need });
   });
@@ -296,9 +311,9 @@ export class WanderingLibrary {
   /** The scene's size in pixels; 0 until measured, which lays it out at the default size. */
   protected readonly size = signal({ width: 0, height: 0 });
   protected readonly trackState = computed(() => {
-    const { late, phase, walk } = this.round();
+    const { late, phase, walk, match, left } = this.round();
     if (late) return 'over';
-    return phase === 'found' && walk.who === MOLE ? 'won' : 'running';
+    return phase === 'found' && (match ? walk.who === MOLE : left.length < 2) ? 'won' : 'running';
   });
   protected readonly showsTrack = computed(() => this.timed() && this.round().phase !== 'party');
   private readonly layout = computed(() => {
@@ -308,21 +323,34 @@ export class WanderingLibrary {
 
   /** The cells the mole gets to on foot. */
   private readonly near = computed(() => reach(this.maze(), standsAt(this.maze(), MOLE)));
-  private readonly wanted = computed(() => {
-    const { task, match } = this.round();
-    return match ? match.wants[MOLE].book : (task?.book ?? -1);
+  /** What the child looks for: in a match one's own book, else all that are left. */
+  private readonly wanted = computed<readonly FrameBook[]>(() => {
+    const { left, match } = this.round();
+    if (!match) return left;
+    const { book, kind } = match.wants[MOLE];
+    return [{ tile: book, kind, who: MOLE }];
+  });
+  /** The help of the lamp. It takes some thinking, so not again with every step of the candle. */
+  private readonly lineToPush = computed(() => {
+    const { lamp, task, left } = this.round();
+    if (this.locked() || lamp < 2 || !task) return null;
+    return lineToPush(this.maze(), left, task.best);
   });
   protected readonly frame = computed<MazeFrame>(() => {
-    const { number, phase, last, walk, noes, late, lamp, task, match, n, kinds } = this.round();
+    const { number, phase, last, walk, noes, late, lamp, match, left } = this.round();
     const maze = this.maze();
     const open = !this.locked();
     const helps = open && (lamp > 0 || (this.learning() && !this.versus()));
     const ids = (cells: readonly number[]) => cells.map((cell) => maze.tiles[cell]!.id);
-    const books: readonly FrameBook[] = match
-      ? match.wants.map(({ book, kind }, who) => ({ tile: book, kind, who: who as 0 | 1 }))
-      : task
-        ? [{ tile: task.book, kind: kinds[n]!, who: MOLE }]
-        : [];
+    const wants = match?.wants.map(({ book, kind }, who) => ({ tile: book, kind, who: who as 0 | 1 })); // prettier-ignore
+    const books: readonly FrameBook[] = !wants
+      ? left
+      : match?.same
+        ? [{ ...wants[0]!, shared: true }]
+        : wants;
+    // Working together, the hare's ways count as well.
+    const pals = match ? [MOLE] : maze.at.map((_, who) => who);
+    const near = () => ids(pals.flatMap((who) => reach(maze, standsAt(maze, who))));
     return {
       number,
       size: maze.size,
@@ -332,9 +360,11 @@ export class WanderingLibrary {
       at: maze.at,
       walk,
       books: phase === 'party' ? [] : books,
-      near: helps || (open && (phase === 'walk' || this.shows())) ? ids(this.near()) : [],
-      far: helps ? ids(reach(maze, cellOf(maze, this.wanted()))) : [],
-      line: open && lamp > 1 && task ? lineToPush(maze, task.book, task.best + 1) : null,
+      near: helps || (open && (phase === 'walk' || this.shows())) ? near() : [],
+      far: helps ? ids(this.wanted().flatMap(({ tile }) => reach(maze, cellOf(maze, tile)))) : [],
+      line: this.lineToPush(),
+      ...(maze.cat === undefined ? {} : { cat: maze.cat }),
+      doors: maze.doors ?? [],
       light: this.timed() && this.candle.total() > 0 && phase !== 'found' && phase !== 'party' ? (late ? 0 : this.candleShare()) : null, // prettier-ignore
       dark: late,
       noes,
@@ -358,16 +388,18 @@ export class WanderingLibrary {
     return gatesOf(maze).map((gate) => {
       const row = gate.lie === 'row';
       const key = row ? (gate.way > 0 ? 'pushRight' : 'pushLeft') : gate.way > 0 ? 'pushDown' : 'pushUp'; // prettier-ignore
-      const closed = sameGate(gate, shut);
+      const cat = catIn(maze, gate);
+      const closed = cat || sameGate(gate, shut);
       return {
         gate,
         id: `${gate.lie} ${gate.line} ${gate.way}`,
         ...gateAt(at, gate),
         turn: row ? (gate.way > 0 ? 0 : 180) : gate.way > 0 ? 90 : -90,
         closed,
+        cat,
         // The lamp shows a line, but not which of its two arrows helps.
         asked: !!line && line.lie === gate.lie && line.line === gate.line,
-        label: closed ? this.t('shutGate') : this.t(key, { n: gate.line + 1 }),
+        label: cat ? this.t('catGate') : closed ? this.t('shutGate') : this.t(key, { n: gate.line + 1 }), // prettier-ignore
       };
     });
   });
@@ -395,6 +427,9 @@ export class WanderingLibrary {
         }),
         cell === mole ? this.t('moleHere') : '',
         cell === hare ? this.t('hareHere') : '',
+        id === maze.cat ? this.t('catHere') : '',
+        maze.doors?.includes(id) ? this.t('hatchHere') : '',
+        book?.shared ? this.t('sharedBook') : '',
         book ? (book.who === MOLE ? this.t('bookHere', { name: this.bookName(book.kind) }) : this.t('hareBook')) : '', // prettier-ignore
         goes ? this.t('canWalk') : '',
       ];
@@ -404,11 +439,12 @@ export class WanderingLibrary {
 
   /** The loose piece on the desk. */
   protected readonly loose = computed<Loose | null>(() => {
-    const { spare } = this.maze();
+    const { spare, doors } = this.maze();
     if (!spare) return null;
     const { turn } = this.round();
-    const book = this.frame().books.find(({ tile, who }) => tile === spare.id && who === MOLE);
-    return { open: spare.open, turn, ways: this.waysText(turned(spare.open, turn)), book: book?.kind ?? null }; // prettier-ignore
+    const book = this.wanted().find(({ tile }) => tile === spare.id);
+    const hatch = !!doors?.includes(spare.id);
+    return { hatch,  open: spare.open, turn, ways: this.waysText(turned(spare.open, turn)), book: book?.kind ?? null }; // prettier-ignore
   });
 
   protected readonly reward = computed(() => {
@@ -426,7 +462,7 @@ export class WanderingLibrary {
     return {
       big: stars === 3,
       cheer: this.t(`rewardStars${stars}` as MazeMessageKey),
-      points: this.t('rewardBooks', { n: kinds.length }),
+      points: this.t('rewardBooks', { n: kinds.flat().length }),
     };
   });
 
@@ -497,7 +533,8 @@ export class WanderingLibrary {
     const usual =
       stage.kind === 'match'
         ? 1
-        : stage.moves.reduce((sum, one) => sum + one, 0) / stage.moves.length;
+        : stage.moves.reduce((sum, one) => sum + one, 0) / stage.moves.length +
+          (stage.together ? 1 : 0);
     return MAZE_PACES.map(({ id, label }) => ({
       id,
       title: this.t(label),
@@ -545,6 +582,10 @@ export class WanderingLibrary {
   protected pushAt(gate: Gate) {
     const { phase, match } = this.round();
     if (this.locked()) return;
+    if (catIn(this.maze(), gate)) {
+      this.sounds.play('no');
+      return this.patch({ noes: this.round().noes + 1 });
+    }
     if (phase !== 'push' || sameGate(gate, match?.shut ?? null)) return this.sounds.play('no');
     this.slide(gate);
   }
@@ -565,11 +606,10 @@ export class WanderingLibrary {
     });
     this.later(SLIDE + 0.05, () => (this.hares() ? undefined : this.settled()));
   }
-  /** The line has come to rest after a push of the child's. */
+  /** The line has come to rest after a push of the child's, or one of several books is fetched. */
   private settled() {
-    const maze = this.maze();
-    const goal = cellOf(maze, this.wanted());
-    if (goal >= 0 && this.near().includes(goal)) return this.walkThere(MOLE, goal);
+    const next = nearest(this.maze(), this.wanted());
+    if (next) return this.walkThere(next.book.who, next.cell);
     this.candle.release('moves');
     if (!this.versus()) {
       this.patch({ phase: 'push' });
@@ -605,7 +645,7 @@ export class WanderingLibrary {
     this.idle.set(false);
     this.shows.set(false);
     const maze = this.maze();
-    const cells = wayTo(maze, standsAt(maze, who), cell) ?? [cell];
+    const cells = climbs(maze.size, wayTo(maze, standsAt(maze, who), cell) ?? [cell]);
     const long = walkSeconds(cells.length);
     cells.slice(1).forEach((_, n) => this.sounds.play('step', n + who, (n * long) / cells.length));
     const { match } = this.round();
@@ -622,8 +662,10 @@ export class WanderingLibrary {
     // Whoever has arrived stands there; a scene needs its way no more.
     this.patch({ walk: { ...walk, cells: [] } });
     const { id } = this.maze().tiles[cell]!;
-    const book = match ? match.wants[who].book : this.wanted();
-    if (id === book) return this.found(who);
+    const wants = match
+      ? match.wants[who].book === id
+      : this.wanted().some((book) => book.who === who && book.tile === id);
+    if (wants) return this.found(who);
     if (match) return this.endTurn();
     this.patch({ phase: 'push' });
     this.armIdle();
@@ -633,8 +675,19 @@ export class WanderingLibrary {
 
   private found(who: 0 | 1) {
     const round = this.round();
-    const { match, task, pushes, lamp, again } = round;
-    if (who === HARE) {
+    const { match, task, pushes, lamp, again, left } = round;
+    if (!match && left.length > 1) {
+      // One of several: it is held up, and then they go on, if there is a way already.
+      this.sounds.play('found', task!.books.length - left.length);
+      this.patch({ phase: 'found' });
+      this.later(FIRST, () => {
+        const tile = this.maze().at[who];
+        this.patch({ left: left.filter((one) => one.tile !== tile || one.who !== who), phase: 'moves' }); // prettier-ignore
+        this.settled();
+      });
+      return;
+    }
+    if (match && who === HARE) {
       this.sounds.play('hare');
       this.showBanner('hareBanner');
       this.patch({ phase: 'found' });
@@ -679,6 +732,7 @@ export class WanderingLibrary {
       number: same ? number : ++libraries,
       n: n + 1,
       task,
+      left: task.books,
       maze: task.maze,
       phase: 'push',
       turn: 0,
@@ -745,7 +799,7 @@ export class WanderingLibrary {
     const { task, pushes, lamp } = this.round();
     if (this.locked() || !task || (!pushes && lamp < 2)) return;
     this.sounds.play('back');
-    this.patch({ maze: task.maze, number: ++libraries, last: null, walk: { ...NOBODY, n: ++walks }, pushes: 0, turn: 0, lamp: 0, again: true, phase: 'push' }); // prettier-ignore
+    this.patch({ maze: task.maze, left: task.books, number: ++libraries, last: null, walk: { ...NOBODY, n: ++walks }, pushes: 0, turn: 0, lamp: 0, again: true, phase: 'push' }); // prettier-ignore
     this.armIdle();
   }
   protected shine() {
@@ -781,7 +835,7 @@ export class WanderingLibrary {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newBook.set(result.first);
     // The winner's fanfare by stars, then the new best and the new book.
@@ -822,30 +876,39 @@ export class WanderingLibrary {
   // ---- Status and help text ---------------------------------------------------------------------
 
   protected readonly statusText = computed(() => {
-    const { phase, finishes, match, task, pushes, walk, thinks } = this.round();
+    const { phase, finishes, match, task, left, pushes, walk, thinks } = this.round();
     const stage = this.stage();
     if (phase === 'party') return this.t('statusParty');
     if (match) {
       if (phase === 'found') return this.t(walk.who === HARE ? 'statusTheirs' : 'statusMine');
       if (this.hares()) return this.t(thinks ? 'hareThinks' : 'hareGoes');
       if (this.shows() && phase === 'push') return this.t('pushFirst');
-      return this.t(this.outside() ? 'askOut' : phase === 'walk' ? 'askWalk' : 'askPush');
+      return this.t(this.outside() ? 'askOut' : phase === 'walk' ? 'askWalk' : match.same ? 'askSame' : 'askPush'); // prettier-ignore
     }
-    if (phase === 'found') return this.t(`status${finishes.at(-1)!}`);
+    if (phase === 'found') return this.t(left.length > 1 ? 'statusFirst' : `status${finishes.at(-1)!}`); // prettier-ignore
     if (this.shows()) return this.t('noWay');
     if (this.outside()) return this.t('askOut');
     if (pushes > task!.goal) return this.t('pushesOver', { goal: task!.goal });
-    if (stage.kind === 'fetch' && stage.ride) return this.t('askRide');
+    if (stage.kind === 'fetch') {
+      const { ride, together, plan } = stage;
+      if (ride) return this.t('askRide');
+      if (together) return this.t(left.length < task!.books.length ? 'askRest' : ASKS[together]);
+      if (plan.cat) return this.t('askCat');
+      if (plan.doors) return this.t('askDoor');
+    }
     if (task!.best > 1) return this.t('askTwo');
-    return this.t(this.position() === 6 ? 'askLoose' : this.maze().spare ? 'askTurn' : 'ask');
+    return this.t(this.number() === 6 ? 'askLoose' : this.maze().spare ? 'askTurn' : 'ask');
   });
   /** The book has fallen out together with the loose piece. */
-  private readonly outside = computed(() => cellOf(this.maze(), this.wanted()) < 0);
+  private readonly outside = computed(() =>
+    this.wanted().some(({ tile }) => cellOf(this.maze(), tile) < 0),
+  );
   protected readonly lampText = computed(() => {
     const { lamp } = this.round();
     if (this.locked() || !lamp) return '';
     if (lamp > 1) return this.t('lampLine');
-    return this.t(this.outside() ? 'lampOut' : 'lampWays');
+    if (this.outside()) return this.t('lampOut');
+    return this.t(!this.versus() && this.maze().at.length > 1 ? 'lampBoth' : 'lampWays');
   });
   protected readonly sceneText = computed(() => (this.outside() ? this.t('srOutside') : ''));
   /** What hops to say "use me next". Never one arrow alone: that would be the answer. */
@@ -872,7 +935,7 @@ export class WanderingLibrary {
       title: (stars < 3 ? 'done' : 'perfectRound') as MazeMessageKey,
       help: (['oneStar', 'twoStars', 'threeStars'] as const)[stars - 1]!,
       tiles: [
-        [`${clean}/${kinds.length}`, 'tileGoal'],
+        [`${clean}/${kinds.length}`, kinds.flat().length > kinds.length ? 'tileTasks' : 'tileGoal'],
         [`${best}`, 'tileBest'],
       ] as const,
     };
@@ -880,10 +943,15 @@ export class WanderingLibrary {
   /** The book of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return mazeStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.bookName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return mazeStages.map(({ stage }, n) => {
+      const mine = found.includes(`maze-${stage}`);
+      const values = { n: n + 1, name: this.bookName(stage) };
+      return {
+        stage,
+        position: n + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
 
@@ -891,11 +959,13 @@ export class WanderingLibrary {
 
   /** A new book, or a new turn of the child's. */
   private begin() {
-    const best = this.round().task?.best ?? 1;
+    const { task } = this.round();
+    // Several books want a longer look.
+    const best = (task?.best ?? 1) + (task && task.books.length > 1 ? 1 : 0);
     this.candle.release('moves');
     this.candle.start(this.timed() ? candleSeconds(this.pace(), best) : 0);
     this.armIdle();
-    this.focus('.arrow');
+    this.focus('.arrow:not(.shut)');
   }
   private patch(change: Partial<Round>) {
     this.round.update((round) => ({ ...round, ...change }));
@@ -978,10 +1048,12 @@ export class WanderingLibrary {
     } as const;
     if (stage.kind === 'match') {
       const match = openMatch(stage);
-      return { ...base, kinds: [], task: null, match, maze: match.maze };
+      return { ...base, kinds: [], task: null, left: [], match, maze: match.maze };
     }
-    const kinds = booksOf(stage.stage, stage.moves.length, Math.random);
+    const each = stage.together ? BOOKS_OF[stage.together] : 1;
+    const books = booksOf(stage.stage, stage.moves.length * each, Math.random);
+    const kinds = stage.moves.map((_, n) => books.slice(n * each, (n + 1) * each));
     const task = nextTask(stage, 0, null, kinds[0]!);
-    return { ...base, kinds, task, match: null, maze: task.maze };
+    return { ...base, kinds, task, left: task.books, match: null, maze: task.maze };
   }
 }

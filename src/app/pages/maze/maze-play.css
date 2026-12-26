@@ -31,6 +31,23 @@
 .bead.clean {
   background: linear-gradient(#ffe680, #ffc21a);
 }
+/* Books that are fetched together share a place. */
+.bead.many {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 3px 7px;
+  gap: 2px;
+  border-radius: 19px;
+}
+.bead.many app-maze-book {
+  width: 21px;
+  border-radius: 6px;
+}
+.bead.many .got {
+  background: #ffc21a;
+  box-shadow: 0 0 0 2px #ffc21a;
+}
 .shelf {
   display: flex;
   align-items: center;
@@ -422,6 +439,12 @@
     height: 32px;
     padding: 3px 5px;
   }
+  .bead.many {
+    padding: 3px 5px;
+  }
+  .bead.many app-maze-book {
+    width: 17px;
+  }
   .beads {
     gap: 4px;
   }
@@ -464,6 +487,16 @@
   }
 }
 @media (orientation: portrait) and (max-width: 374px) {
+  .beads:has(.many) {
+    gap: 3px;
+  }
+  .bead.many {
+    padding: 3px 4px;
+    gap: 1px;
+  }
+  .bead.many app-maze-book {
+    width: 14px;
+  }
   .beads:has(.shelf) {
     flex-direction: column;
     gap: 3px;

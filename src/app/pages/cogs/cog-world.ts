@@ -23,10 +23,18 @@ import { Kit } from '../../shared/three/toy-kit';
 import { dancerBits, type Feels, hamsterBits, noteBits, paceBits, type Runs } from './cog-animals';
 import { Candles } from './cog-candles';
 import type { CogFrame } from './cog-frame';
-import { type Belt, type Peg, type Size, teethOf, type Way } from './cog-gears';
-import { bubbleSide, cogLayout, type CogLayout, PITCH, type Point } from './cog-layout';
+import { type Peg, type Size, teethOf, type Way } from './cog-gears';
+import {
+  bubbleSide,
+  cogLayout,
+  type CogLayout,
+  FLOOR,
+  middleOf,
+  PITCH,
+  type Point,
+} from './cog-layout';
 import { DANCER_SIZE, hamsterSize, LOOK, WAYS } from './cog-look';
-import { buildCog, buildComb, buildDish, buildDrum, buildFloor, buildPeg, buildRoller, buildTable, COG, DRUM, lying } from './cog-props'; // prettier-ignore
+import { buildCog, buildComb, buildDish, buildDrum, buildFloor, buildPeg, buildPost, buildRoller, buildTable, COG, DRUM, lying } from './cog-props'; // prettier-ignore
 import { alongBelt, arrowOutline, beltPath, type Corner, Drive, TELL, turnBy, WISH } from './cog-turn'; // prettier-ignore
 
 export interface CogState {
@@ -50,6 +58,8 @@ interface Wheel {
   readonly group: Group;
   readonly size: Size;
   readonly peg: boolean;
+  /** How high its floor is. */
+  readonly base: number;
   /** 0: there is none, 1: it lies there. */
   there: number;
   gone: boolean;
@@ -62,7 +72,7 @@ interface Doll {
   low: number;
 }
 interface Strap {
-  readonly belt: Belt;
+  readonly mesh: Mesh;
   readonly path: readonly Corner[];
   readonly marks: readonly Mesh[];
 }
@@ -92,6 +102,12 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
   private rings: Mesh[] = [];
   private dolls: Doll[] = [];
   private straps: Strap[] = [];
+  private clips: Object3D[] = [];
+  /** How the belts lie. */
+  private crossed = '';
+  private ran = false;
+  /** Where the hamster runs, and how far through its hop it is. */
+  private readonly home = { from: 0, x: 0, y: 0, z: 0, oldX: 0, oldZ: 0, hop: 1 };
   private tells: (Object3D | null)[] = [];
   private wishes: Object3D[] = [];
   private numbers = new Map<string, Mesh>();
@@ -156,12 +172,16 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
     const fresh = this.number !== frame.number;
     const { turns, steps, stuck, spots, board } = frame;
     this.drive.take(frame.number, spots, board.belts, { turns, steps, stuck });
+    if (frame.runs && !this.ran && frame.rounds) this.drive.again();
+    this.ran = frame.runs;
     this.arrange(at, frame, fresh);
+    this.strap(frame);
     if (fresh) {
       this.number = frame.number;
       this.away.x = this.calm || this.elapsed < 0.4 ? 0 : (this.width / at.unit) * 1.2;
     }
     this.lay(frame);
+    this.house(frame, at.turned);
     this.point(frame);
   }
 
@@ -248,43 +268,42 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       machine.add(mesh);
       return mesh;
     });
-    for (const old of this.tubes.splice(0)) old.dispose();
-    this.straps = board.belts.map((belt) => {
-      const [a, b] = [board.cogs[belt.a]!, board.cogs[belt.b]!];
-      const path = beltPath(a, b, belt.crossed);
-      const y = COG.high + DRUM / 2;
-      const [ox, oy] = [board.width / 2, board.height / 2];
-      const curve = new CatmullRomCurve3(path.map(([px, py]) => new Vector3(px - ox, y, py - oy)), true, 'centripetal'); // prettier-ignore
-      const tube = new TubeGeometry(curve, path.length * 3, 0.085, 6, true);
-      this.tubes.push(tube);
-      const strap = new Mesh(tube, kit.mat(LOOK.belt));
-      strap.castShadow = true;
-      machine.add(strap);
-      for (const cog of [a, b]) {
+    this.straps = [];
+    this.crossed = '';
+    for (const { a, b } of board.belts)
+      for (const cog of [board.cogs[a]!, board.cogs[b]!]) {
         const drum = this.baked(`drum ${cog.size}`, () => buildDrum(kit, cog.size));
         const [x, z] = spot(cog);
         drum.position.set(x, 0, z);
         machine.add(drum);
       }
-      const marks = Array.from({ length: MARKS }, () => {
-        const mark = kit.blob(kit.mat(LOOK.mark), 0.1, 0.06, 0.06);
-        mark.position.y = y + 0.075;
-        machine.add(mark);
-        return mark;
-      });
-      return { belt, path, marks };
+    // Where a belt can be tapped there is a light ring, wide enough to see through how it lies.
+    this.clips = (board.kind === 'twist' ? board.belts : []).map((belt) => {
+      const clip = new Mesh(flat, this.ring);
+      const [x, z] = spot(middleOf(belt, board.cogs));
+      clip.position.set(x, COG.high + DRUM / 2, z);
+      clip.renderOrder = 3;
+      machine.add(clip);
+      return clip;
     });
+    for (const cog of board.cogs) {
+      if (!cog.floor) continue;
+      const post = this.baked('post', () => buildPost(kit));
+      const [x, z] = spot(cog);
+      post.position.set(x, 0, z);
+      machine.add(post);
+    }
     const before = fresh ? [] : this.wheels;
     this.wheels = [];
     this.leaving = [];
     this.wheels = frame.spots.map((cog, n) => {
-      const one = cog ? this.wheel(cog.size, spot(cog), n >= board.cogs.length) : null;
+      const one = cog ? this.wheel(cog.size, spot(cog), n >= board.cogs.length, cog.floor) : null;
       if (one) one.there = fresh ? (one.peg ? 0 : 1) : (before[n]?.there ?? 1);
       return one;
     });
 
     this.wishes = [];
-    this.dolls = board.dancers.map(({ at: seat, who, pace }) => {
+    this.dolls = board.dancers.map(({ at: seat, who, pace, times }) => {
       const group = new Group();
       const turning = new Group();
       const tilt = new Group();
@@ -308,6 +327,10 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
         sign.rotation.x = -PITCH * 0.72;
         sign.position.set(0.95 * side, 1.62, -0.35);
         group.add(sign);
+      } else if (times) {
+        sign = this.label('wish', `${times}×`, 0.8);
+        sign.position.set(0.95 * bubbleSide(at, board, seat), 1.62, -0.35);
+        group.add(sign);
       }
       const place = board.cogs[seat] ?? board.pegs[seat - board.cogs.length]!;
       const [x, z] = spot(place);
@@ -315,28 +338,65 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       machine.add(group);
       return { group, turns: turning, looks, sign, low: this.seat(frame, seat) };
     });
-    const [hx, hz] = spot(board.cogs[0]!);
-    const { size } = board.cogs[0]!;
-    this.hamster.scale.setScalar(hamsterSize(size));
     this.hamster.rotation.set(0, -machine.rotation.y, 0);
-    const down = size * 0.4;
-    this.hamster.position.set(hx + (at.turned ? down : 0), COG.high, hz + (at.turned ? 0 : down));
+    this.home.from = -1;
     for (const pose of Object.values(this.poses)) pose.rotation.x = LEAN;
     machine.add(this.hamster);
     this.tells = [];
     this.numbers.clear();
   }
-  private wheel(size: Size, [x, z]: readonly [number, number], peg: boolean): Wheel {
+  /** The belts, drawn anew whenever one of them is crossed. */
+  private strap({ board }: CogFrame) {
+    const { kit, machine } = this;
+    const crossed = board.belts.map((belt) => +belt.crossed).join('');
+    if (this.crossed === crossed) return;
+    this.crossed = crossed;
+    for (const { mesh, marks } of this.straps) for (const old of [mesh, ...marks]) old.removeFromParent(); // prettier-ignore
+    for (const old of this.tubes.splice(0)) old.dispose();
+    this.straps = board.belts.map((belt) => {
+      const path = beltPath(board.cogs[belt.a]!, board.cogs[belt.b]!, belt.crossed);
+      const y = COG.high + DRUM / 2;
+      const [ox, oy] = [board.width / 2, board.height / 2];
+      const curve = new CatmullRomCurve3(path.map(([px, py]) => new Vector3(px - ox, y, py - oy)), true, 'centripetal'); // prettier-ignore
+      const tube = new TubeGeometry(curve, path.length * 3, 0.085, 6, true);
+      this.tubes.push(tube);
+      const mesh = new Mesh(tube, kit.mat(LOOK.belt));
+      mesh.castShadow = true;
+      machine.add(mesh);
+      const marks = Array.from({ length: MARKS }, () => {
+        const mark = kit.blob(kit.mat(LOOK.mark), 0.1, 0.06, 0.06);
+        mark.position.y = y + 0.075;
+        machine.add(mark);
+        return mark;
+      });
+      return { mesh, path, marks };
+    });
+  }
+  /** A sign with a few letters, looking at the child. */
+  private label(kind: string, text: string, big: number, width = 176) {
+    const material = this.kit.label(`${kind} ${text}`, text, { width, height: 128, ink: LOOK.ink, fill: '#ffffff', radius: 0.42 }); // prettier-ignore
+    const mesh = new Mesh(this.kit.plane, material);
+    mesh.scale.set((big * width) / 128, big, 1);
+    mesh.rotation.x = -PITCH;
+    mesh.renderOrder = 6;
+    return mesh;
+  }
+  private wheel(size: Size, [x, z]: readonly [number, number], peg: boolean, floor?: 1): Wheel {
     const group = new Group();
     group.add(this.baked(`cog ${size}`, () => buildCog(this.kit, size)));
     group.position.set(x, 0, z);
     this.machine.add(group);
-    return { group, size, peg, there: 0, gone: false };
+    return { group, size, peg, base: floor ? FLOOR : 0, there: 0, gone: false };
   }
   /** How high somebody stands here. */
   private seat({ spots, board }: CogFrame, n: number) {
-    if (!spots[n]) return 0.62;
-    return COG.high + (board.belts.some(({ a, b }) => a === n || b === n) ? DRUM + 0.03 : 0.08);
+    const spot = spots[n];
+    if (!spot) return 0.62;
+    return (
+      COG.high +
+      (spot.floor ? FLOOR : 0) +
+      (board.belts.some(({ a, b }) => a === n || b === n) ? DRUM + 0.03 : 0.08)
+    );
   }
 
   /** A cog more, or a cog less. */
@@ -378,13 +438,33 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       return group;
     };
     const belted = (n: number) => board.belts.some(({ a, b }) => a === n || b === n);
-    const up = (n: number) => (belted(n) ? COG.high + DRUM + 0.08 : COG.high + 0.13);
+    const up = (n: number) =>
+      COG.high + (spots[n]?.floor ? FLOOR : 0) + (belted(n) ? DRUM + 0.08 : 0.13);
     this.tells = frame.turns.map((turn, n) => {
       const way = frame.tells[n] ?? (calm && runs && !stuck && turn ? (Math.sign(turn) as Way) : null); // prettier-ignore
       const spot = spots[n];
       return way && spot ? put(this.arrow(way, TELL(spot.size), false), n, up(n)) : null;
     });
     this.wishes = board.dancers.flatMap(({ at, way }) => way ? [put(this.arrow(way, WISH(spots[at]?.size ?? 1), true), at, up(at) + 0.02)] : []); // prettier-ignore
+  }
+
+  /** The hamster sits at the front of its cog; onto another one it hops. */
+  private house({ from, board }: CogFrame, turned: boolean) {
+    const { home, hamster } = this;
+    if (home.from === from) return;
+    const hops = home.from >= 0 && !this.calm;
+    const { x, y, size, floor } = board.cogs[from]!;
+    const down = size * 0.4;
+    Object.assign(home, {
+      from,
+      oldX: hamster.position.x,
+      oldZ: hamster.position.z,
+      x: x - board.width / 2 + (turned ? down : 0),
+      y: COG.high + (floor ? FLOOR : 0),
+      z: y - board.height / 2 + (turned ? 0 : down),
+      hop: hops ? 0 : 1,
+    });
+    hamster.scale.setScalar(hamsterSize(size));
   }
 
   // ---- Every frame -------------------------------------------------------------------------------------
@@ -412,7 +492,7 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       if (!wheel) return;
       wheel.there = calm ? 1 : clamp01(wheel.there + dt * 5);
       wheel.group.rotation.y = -drive.angle(n) + shake(n);
-      wheel.group.position.y = wheel.peg ? (1 - easeOutBack(wheel.there)) * 0.9 : 0;
+      wheel.group.position.y = wheel.base + (wheel.peg ? (1 - easeOutBack(wheel.there)) * 0.9 : 0);
       wheel.group.scale.setScalar(Math.max(0.001, wheel.peg ? 0.5 + wheel.there * 0.5 : 1));
     });
     this.leaving = this.leaving.filter((wheel) => {
@@ -444,11 +524,17 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       doll.turns.rotation.y = -drive.spin(seat) + shake(seat) * 3 + (feels === 'waits' && !calm ? Math.sin(t * 1.4 + n * 2) * 0.16 : 0); // prettier-ignore
       const out = wrong.includes(n) && board.kind === 'pick' && !runs;
       doll.group.scale.setScalar(move(doll.group.scale.x, out ? 0.62 : 1, 8));
+      // The count takes the place of the sign with the wish.
+      if (doll.sign && rounds) doll.sign.visible = !runs;
       if (doll.sign) doll.sign.position.y = 1.62 + (calm ? 0 : Math.sin(t * 2.2 + n) * 0.04);
     });
     const look: Runs = jams ? 'dizzy' : !runs || calm || (rounds && !moves) ? 'sits' : Math.floor(t * 9) % 2 ? 'a' : 'b'; // prettier-ignore
     for (const [key, pose] of Object.entries(this.poses)) pose.visible = key === look;
-    this.hamster.position.y = COG.high + 0.04 + (look === 'sits' && glad && !calm ? Math.abs(Math.sin(t * 6)) * 0.14 : 0); // prettier-ignore
+    const { home } = this;
+    home.hop = clamp01(home.hop + dt * 2.6);
+    this.hamster.position.x = home.oldX + (home.x - home.oldX) * home.hop;
+    this.hamster.position.z = home.oldZ + (home.z - home.oldZ) * home.hop;
+    this.hamster.position.y = home.y + 0.04 + Math.sin(home.hop * Math.PI) * 1.6 + (look === 'sits' && glad && !calm ? Math.abs(Math.sin(t * 6)) * 0.14 : 0); // prettier-ignore
     this.poses.dizzy.rotation.z = calm ? 0 : Math.sin(t * 5) * 0.1;
 
     const bob = (one: Object3D | null, by: number) => {
@@ -480,7 +566,7 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
   }
 
   /** Teeth, and how often somebody has been round, as numbers over the cogs. */
-  private count({ spots, teeth, rounds, runs, board }: CogFrame) {
+  private count({ spots, teeth, rounds, runs, board, from }: CogFrame) {
     const seen = new Set<string>();
     const say = (key: string, text: string, n: number, up: number, down: number, big: number) => {
       const spot = spots[n];
@@ -488,22 +574,19 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       const id = `${key} ${n} ${text}`;
       seen.add(id);
       if (this.numbers.has(id)) return;
-      const width = key === 'teeth' ? 176 : 128;
-      const material = this.kit.label(`${key} ${text}`, text, { width, height: 128, ink: LOOK.ink, fill: '#ffffff', radius: 0.42 }); // prettier-ignore
-      const mesh = new Mesh(this.kit.plane, material);
-      mesh.scale.set((big * width) / 128, big, 1);
+      const mesh = this.label(key, text, big, key === 'round' ? 128 : 176);
       const turned = this.at!.turned;
       const holder = new Group();
-      holder.position.set(spot.x - board.width / 2 + (turned ? down : 0), up, spot.y - board.height / 2 + (turned ? 0 : down)); // prettier-ignore
+      holder.position.set(spot.x - board.width / 2 + (turned ? down : 0), up + (spot.floor ? FLOOR : 0), spot.y - board.height / 2 + (turned ? 0 : down)); // prettier-ignore
       holder.rotation.y = -this.machine.rotation.y;
-      mesh.rotation.x = -PITCH;
-      mesh.renderOrder = 6;
       holder.add(mesh);
       this.machine.add(holder);
       this.numbers.set(id, mesh);
     };
     if (teeth) spots.forEach((spot, n) => spot && say('teeth', `${teethOf(spot.size)}`, n, 0.75, spot.size * 0.72, 0.5)); // prettier-ignore
-    if (rounds && runs) for (const n of [0, board.dancers[0]!.at]) say('round', `${this.drive.rounds(n)}`, n, 2.3, -0.7, 0.8); // prettier-ignore
+    // First so often, then what has been counted.
+    if (rounds && !runs) say('often', `${rounds}×`, from, 2.1, -0.5, 0.8);
+    if (rounds && runs) for (const n of [from, board.dancers[0]!.at]) say('round', `${this.drive.rounds(n)}`, n, 2.3, -0.7, 0.8); // prettier-ignore
     for (const [id, mesh] of this.numbers)
       if (!seen.has(id)) {
         mesh.parent?.removeFromParent();
@@ -511,10 +594,10 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       }
   }
   /** Light rings where a tap does something. */
-  private mark({ calls, board, open, hold, spots, out }: CogFrame, t: number) {
+  private mark({ calls, board, open, hold, spots, out, loose: taps }: CogFrame, t: number) {
     const pegs = board.cogs.length;
     this.rings.forEach((ring, n) => {
-      const loose = calls === 'cogs' && n > 0 && n < pegs && !board.dancers.some(({ at }) => at === n); // prettier-ignore
+      const loose = taps.includes(n);
       const free = calls === 'pegs' && n >= pegs && !!hold && open.includes(n - pegs);
       ring.visible = free || (loose && out === n);
       const size = free ? 0.5 : (board.cogs[n]?.size ?? 1);
@@ -522,6 +605,10 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       const wheel = loose && spots[n] ? this.wheels[n] : null;
       // What can be taken out lifts a little, one after the other.
       if (wheel && !this.calm) wheel.group.position.y = Math.max(0, Math.sin(t * 2.4 - n * 0.9)) ** 6 * 0.14; // prettier-ignore
+    });
+    this.clips.forEach((clip, n) => {
+      clip.visible = calls === 'belts';
+      clip.scale.setScalar(0.92 + (this.calm ? 0 : Math.sin(t * 3.4 - n) * 0.06));
     });
     this.ring.opacity = this.calm ? 0.8 : 0.66 + Math.sin(t * 4) * 0.2;
   }

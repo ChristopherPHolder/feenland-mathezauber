@@ -1,3 +1,4 @@
+import { loose, perches } from './cog-boards';
 import { aboutSpeed, type CogPlay, nowOf, tellers } from './cog-game';
 import { type Board, fits, type Size, type Spot, spotsOf, type Trouble, troubleOf, type Way } from './cog-gears'; // prettier-ignore
 
@@ -13,6 +14,10 @@ export interface CogFrame {
   readonly spots: readonly Spot[];
   /** The cog that lies beside the table now. */
   readonly out: number | null;
+  /** The cog the hamster runs on. */
+  readonly from: number;
+  /** Cogs that can be tapped: to take them out, or to send the hamster there. */
+  readonly loose: readonly number[];
   /** The hamster runs. */
   readonly runs: boolean;
   /** Turns for one turn of the hamster's cog, 1 is clockwise. */
@@ -31,7 +36,7 @@ export interface CogFrame {
   readonly hold: Size | null;
   /** Tapped, and not the one. */
   readonly wrong: readonly number[];
-  readonly calls: 'pegs' | 'cogs' | 'dancers' | null;
+  readonly calls: 'pegs' | 'cogs' | 'dancers' | 'belts' | null;
   /** Thinking; it plays; it goes and the next one comes; everybody celebrates. */
   readonly mood: 'play' | 'glad' | 'leaves' | 'party';
   /** The box has wound down: it plays by candlelight. */
@@ -45,8 +50,11 @@ export interface FrameMore {
   readonly late?: boolean;
 }
 
+const CALLS = { set: 'pegs', take: 'cogs', seat: 'cogs', pick: 'dancers', twist: 'belts', count: null } as const; // prettier-ignore
+
 export function frameOf(play: CogPlay, more: FrameMore): CogFrame {
-  const { board, put, out, hold, runs, wrong, shown, solved } = play;
+  const { put, out, from, hold, runs, wrong, shown, solved } = play;
+  const board = { ...play.board, belts: play.belts };
   const now = nowOf(play);
   const { turns, steps, stuck } = now;
   // Help goes along the row, from the hamster on.
@@ -57,28 +65,34 @@ export function frameOf(play: CogPlay, more: FrameMore): CogFrame {
     board,
     spots: spotsOf(board, put, out),
     out,
+    from,
+    loose: solved ? [] : board.kind === 'take' ? loose(board) : board.kind === 'seat' ? perches(board).filter((n) => n !== from) : [], // prettier-ignore
     runs,
     turns,
     steps,
     stuck,
-    moods: board.dancers.map((dancer) => (runs ? (troubleOf(dancer, now) ?? 'dances') : null)),
-    tells: turns.map((turn, n) => (turn && (!n || (!speed && row.includes(n))) ? (Math.sign(turn) as Way) : null)), // prettier-ignore
+    moods: board.dancers.map((dancer) => {
+      const trouble = runs ? (troubleOf(dancer, now, board.rounds) ?? 'dances') : null;
+      // Whoever was found standing still is not cross about it.
+      return board.kind === 'pick' && trouble === 'still' ? null : trouble;
+    }),
+    tells: turns.map((turn, n) => (turn && (n === from || (!speed && row.includes(n))) ? (Math.sign(turn) as Way) : null)), // prettier-ignore
     teeth: speed && (shown > 0 || board.kind === 'count'),
     open: board.pegs.flatMap((_, n) => (hold && !put[n] && fits(board, put, n, hold) ? [n] : [])),
     hold,
     wrong,
-    calls: solved ? null : board.kind === 'set' ? 'pegs' : board.kind === 'take' ? 'cogs' : board.kind === 'pick' ? 'dancers' : null, // prettier-ignore
+    calls: solved ? null : CALLS[board.kind],
     mood: more.mood ?? 'play',
     late: more.late ?? false,
-    rounds: board.kind === 'count' ? board.rounds : 0,
+    rounds: board.rounds,
   };
 }
 
 /** The hamster's cog goes round once in so many seconds. */
 export const TURN = 2.6;
 /** How long the machine is to be watched before it is clear that it plays. */
-export const watchSeconds = ({ kind, rounds }: Board): number =>
-  kind === 'count' ? Math.min(6.5, rounds * roundTime(rounds) + 0.4) : 1.5;
+export const watchSeconds = ({ rounds }: Board): number =>
+  rounds ? Math.min(6.5, rounds * roundTime(rounds) + 0.4) : 1.5;
 /** Many rounds go faster, so nobody waits long. */
 export const roundTime = (rounds: number): number => (rounds ? Math.min(TURN, 6 / rounds) : TURN);
 /** Everybody dances, and there is something to look at. */

@@ -2,11 +2,23 @@ import { Component, computed, input } from '@angular/core';
 import type { Bit } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
 import { goneOf } from '../../shared/three/time-gone';
-import { lineOf } from './maze-board';
+import { apart, lineOf } from './maze-board';
 import { type MazeFrame, SLIDE, walkSeconds } from './maze-frame';
 import { layoutFor, PITCH, project, spotOf } from './maze-layout';
-import { HIGH, LOOK, OWN, type Patch, PIECE, shelvesOf, SPINES, waysOf } from './maze-look';
-import { bookBits, hareBits, moleBits } from './maze-pictures';
+import {
+  HATCH,
+  HATCH_WIDE,
+  HIGH,
+  LOOK,
+  OWN,
+  type Patch,
+  PIECE,
+  shelvesOf,
+  SPINES,
+  STEPS,
+  waysOf,
+} from './maze-look';
+import { bookBits, catBits, hareBits, moleBits } from './maze-pictures';
 import { BLANKETS, lightRadius, sleepersFor, sleepOf } from './maze-sleep';
 
 const FLAT = Math.sin(PITCH);
@@ -28,6 +40,8 @@ interface Drawn {
   }[]; // prettier-ignore
   readonly near: boolean;
   readonly far: boolean;
+  readonly hatch: boolean;
+  readonly cat: boolean;
 }
 
 /** The library without WebGL: the same things in the same places, drawn flat. */
@@ -100,11 +114,26 @@ interface Drawn {
               [attr.d]="piece.ways"
               [attr.fill]="piece.near ? look.near : piece.far ? look.far : look.way"
             />
+            @if (piece.hatch) {
+              <circle [attr.r]="wide" [attr.fill]="holes.hole" />
+              <path
+                [attr.d]="steps"
+                fill="none"
+                [attr.stroke]="holes.step"
+                stroke-width="0.034"
+                stroke-linecap="round"
+              />
+              <circle [attr.r]="wide" fill="none" [attr.stroke]="holes.rim" stroke-width="0.055" />
+            }
           </g>
           @for (shelf of piece.shelves; track $index) {
             <path [attr.d]="shelf.front" [attr.fill]="look.wood" />
             <path [attr.d]="shelf.top" [attr.fill]="look.wood2" />
             <path [attr.d]="shelf.spines" [attr.fill]="shelf.color" />
+          }
+          @if (piece.cat) {
+            <g transform="translate(0 -.36) scale(.2)" [appBits]="cat"></g>
+            <path class="zzz" d="M.2 -.94h.15l-.15 .17h.15M.4 -1.13h.11l-.11 .13h.11" />
           }
         </g>
       }
@@ -121,6 +150,9 @@ interface Drawn {
       @for (book of books(); track book.key) {
         <g class="piece" [class.jumps]="jumps()" [style.transform]="book.at">
           <ellipse rx="0.19" ry="0.16" fill="none" [attr.stroke]="book.color" stroke-width="0.05" />
+          @if (book.shared) {
+            <ellipse rx="0.24" ry="0.205" fill="none" [attr.stroke]="blue" stroke-width="0.05" />
+          }
           <g class="book" [class.high]="book.high">
             <g transform="scale(.145)" [appBits]="book.bits"></g>
           </g>
@@ -193,6 +225,10 @@ interface Drawn {
       stroke: #fff3c9;
       stroke-width: 0.06;
     }
+    .piece .zzz {
+      stroke-width: 0.045;
+      stroke: #fff;
+    }
     .strip {
       fill: #ffd23e;
       opacity: 0.35;
@@ -260,6 +296,11 @@ export class MazeScene {
 
   protected readonly look = LOOK;
   protected readonly half = PIECE / 2;
+  protected readonly holes = HATCH;
+  protected readonly wide = HATCH_WIDE;
+  protected readonly steps = STEPS;
+  protected readonly blue = OWN[1];
+  protected readonly cat = CAT;
   protected readonly ground = `scale(1 ${FLAT})`;
   protected readonly layout = computed(() =>
     layoutFor(this.width(), this.height(), this.frame().size, { timed: this.timed() }),
@@ -296,7 +337,7 @@ export class MazeScene {
   }
 
   protected readonly pieces = computed<readonly Drawn[]>(() => {
-    const { tiles, near, far } = this.frame();
+    const { tiles, near, far, cat, doors } = this.frame();
     return tiles
       .map(({ id, open }, cell) => ({
         id,
@@ -322,6 +363,8 @@ export class MazeScene {
         }),
         near: near.includes(id),
         far: far.includes(id),
+        hatch: !!doors?.includes(id),
+        cat: id === cat,
       }))
       .sort((a, b) => a.id - b.id); // prettier-ignore
   });
@@ -330,11 +373,11 @@ export class MazeScene {
   }
   protected readonly books = computed(() => {
     const { books, mood, walk, at } = this.frame();
-    return books.flatMap(({ tile, kind, who }) => {
+    return books.flatMap(({ tile, kind, who, shared }) => {
       const cell = this.cellOf(tile);
       if (cell < 0) return [];
-      const high = mood === 'found' && walk.who === who && at[who] === tile;
-      return [{ key: `${kind} ${who}`, at: this.place(cell), bits: bookBits(kind), color: OWN[who], high }]; // prettier-ignore
+      const high = mood === 'found' && (shared || walk.who === who) && at[walk.who] === tile;
+      return [{ key: `${kind} ${who}`, at: this.place(cell), bits: bookBits(kind), color: OWN[who], shared, high }]; // prettier-ignore
     });
   });
   protected readonly people = computed(() => {
@@ -349,15 +392,17 @@ export class MazeScene {
       };
       // The way as seen from its end, where they stand already: so nothing jumps when they arrive.
       const end = seen(cell);
-      const way = walk.cells.map((one) => {
+      const way = walk.cells.map((one, n) => {
         const { x, y } = seen(one);
-        return `${(x - end.x).toFixed(1)} ${(y - end.y).toFixed(1)}`;
+        // Through the secret passage nobody is seen: down here, and up again there.
+        const gap = !n || apart(layout.size, one, walk.cells[n - 1]!) > 1;
+        return `${gap ? 'M' : 'L'}${(x - end.x).toFixed(1)} ${(y - end.y).toFixed(1)}`;
       });
       return {
         who,
         walks,
         at: this.place(cell, false),
-        path: walks ? `path('M${way.join('L')}')` : null,
+        path: walks ? `path('${way.join('')}')` : null,
         long: walkSeconds(walk.cells.length),
         bits: (who ? HARE : MOLE) as readonly Bit[],
         color: OWN[who === 1 ? 1 : 0],
@@ -391,6 +436,6 @@ export class MazeScene {
     }).join('');
   });
 }
-const [MOLE, HARE] = [moleBits(), hareBits()];
+const [MOLE, HARE, CAT] = [moleBits(), hareBits(), catBits()];
 /** So long the pieces slide, in ms; the stylesheet above says the same. */
 export const SLIDE_MS = SLIDE * 1000;

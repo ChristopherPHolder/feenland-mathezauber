@@ -6,10 +6,9 @@ import type { GuestMood, HotelFrame } from './hotel-frame';
 import { FURNITURE, trolleyBits, WINDOW, WINDOW_BARS } from './hotel-furniture';
 import { goneOf } from '../../shared/three/time-gone';
 import { type GhostFace, guestBits } from './hotel-guests';
-import { among, type HotelLayout, type Place } from './hotel-layout';
+import { among, type HotelLayout, isInside, type Place } from './hotel-layout';
 import { LOOK } from './hotel-look';
 import { HAND, seepOpacity, seepRadius, seepSide } from './hotel-seep';
-import type { Spot } from './hotel-room';
 
 /** What a finger carries, and where it is. */
 export interface Carry {
@@ -27,8 +26,6 @@ export const FACE: Readonly<Record<GuestMood, GhostFace>> = {
 /** A thing is four units high and stands on its place. */
 const move = ({ x, y, size }: Place) =>
   `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(size / 4).toFixed(3)})`;
-/** What lies in these has a board before it. */
-const isInside = (spot: Spot | null) => spot === 'in chest' || spot === 'in tub';
 
 let scenes = 0;
 
@@ -99,6 +96,9 @@ let scenes = 0;
       @for (one of back(); track $index) {
         <g [style.transform]="one.at" [appBits]="one.bits"></g>
       }
+      @for (one of prints(); track one.key) {
+        <g class="print" [style.transform]="one.at" [appBits]="one.bits"></g>
+      }
       @for (one of things().inside; track one.key) {
         <g
           class="thing"
@@ -148,6 +148,10 @@ let scenes = 0;
     }
     .ghost {
       opacity: 0.95;
+    }
+    .print {
+      filter: brightness(0) invert(1);
+      opacity: 0.4;
     }
     @media (prefers-reduced-motion: no-preference) {
       .thing:not(.held),
@@ -220,6 +224,15 @@ export class HotelScene {
       return { key, bits: thingBits(thing), at: move(goal), held, picked, inside: isInside(spot) && !held }; // prettier-ignore
     });
     return { inside: all.filter((one) => one.inside), free: all.filter((one) => !one.inside) };
+  });
+  /** Where things stood that have gone somewhere else. */
+  protected readonly prints = computed(() => {
+    const at = this.layout();
+    return this.frame().prints.map(({ key, thing, spot, k, of }) => ({
+      key,
+      bits: thingBits(thing),
+      at: move(among(at.spots[spot]!, k, of)),
+    }));
   });
   /** Where something could go, while something is in the hand. */
   protected readonly rings = computed(() => {

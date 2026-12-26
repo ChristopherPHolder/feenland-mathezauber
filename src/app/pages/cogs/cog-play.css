@@ -521,8 +521,14 @@
   .go {
     min-height: 44px;
   }
+  .acts {
+    gap: 5px;
+  }
+  .tray {
+    gap: 4px;
+  }
   .cog {
-    width: 48px;
+    width: 44px;
     min-height: 44px;
   }
   .cog svg {

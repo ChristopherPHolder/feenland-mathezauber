@@ -1,7 +1,7 @@
 import { BoxGeometry, ConeGeometry, Group, Mesh, TorusGeometry, Vector3 } from 'three';
 import { seeded } from '../../core/random';
 import type { Kit } from '../../shared/three/toy-kit';
-import { HIGH, LOOK, PIECE, shelvesOf, SPINES, waysOf } from './maze-look';
+import { HATCH, HATCH_WIDE, HIGH, LOOK, PIECE, shelvesOf, SPINES, waysOf } from './maze-look';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const block = (
@@ -71,6 +71,18 @@ export function buildPiece(kit: Kit, open: number, look: number): Group {
 export function buildWays(kit: Kit, open: number, wide = 0): Group {
   const all = new Group();
   for (const { x, z, w, d } of waysOf(open)) all.add(block(kit, LOOK.way, w + wide, 0.012, d + wide, x, 0, z)); // prettier-ignore
+  return all;
+}
+
+/** A hatch in the floor, with steps that lead down into the dark. */
+export function buildHatch(kit: Kit): Group {
+  const all = new Group();
+  all.add(kit.can(kit.mat(HATCH.hole, { roughness: 1 }), HATCH_WIDE, 0.006, 0, 0.016, 0));
+  for (const [n, z] of [-0.085, -0.03, 0.025, 0.08].entries()) all.add(block(kit, HATCH.step, 0.24 - Math.abs(n - 1) * 0.045, 0.006, 0.026, 0, 0.022 - n * 0.0005, z)); // prettier-ignore
+  const rim = new Mesh(new TorusGeometry(HATCH_WIDE, 0.03, 8, 36), kit.mat(HATCH.rim, { emissive: HATCH.rim, emissiveIntensity: 0.35 })); // prettier-ignore
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = 0.022;
+  all.add(rim);
   return all;
 }
 

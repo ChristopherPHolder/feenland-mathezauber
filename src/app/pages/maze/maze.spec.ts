@@ -16,8 +16,8 @@ import {
   standsAt,
   type Step,
 } from './maze-board';
-import type { MazeFrame } from './maze-frame';
-import { canFetch, type Match, pushIn, type Task, think } from './maze-game';
+import type { FrameBook, MazeFrame } from './maze-frame';
+import { canFetch, type Match, pushIn, solveBooks, type Task, think } from './maze-game';
 import { mazeTranslations } from './maze-messages';
 import { mazeStages } from './maze-stages';
 
@@ -25,8 +25,9 @@ const en = mazeTranslations.en;
 
 interface Round {
   readonly n: number;
-  readonly kinds: readonly number[];
+  readonly kinds: readonly (readonly number[])[];
   readonly task: Task | null;
+  readonly left: readonly FrameBook[];
   readonly match: Match | null;
   readonly phase: 'push' | 'walk' | 'moves' | 'found' | 'party';
   readonly pushes: number;
@@ -78,9 +79,10 @@ function setup(id: string, pace = 'off') {
   };
   const arrow = ({ lie, line, way }: Gate) => click(`[data-gate="${lie} ${line} ${way}"]`);
   const next = (): Step => {
-    const { task, pushes } = game.round();
+    const { task, left, pushes } = game.round();
+    if (left.length > 1) return solveBooks(game.maze(), left, 2)![0]!;
     const most = Math.max(1, task!.best - pushes) + 1;
-    return lookAhead(game.maze(), 0, { most }).get(task!.book)!.steps[0]!;
+    return lookAhead(game.maze(), 0, { most }).get(left[0]!.tile)!.steps[0]!;
   };
   /** Walks to the right place, turns the loose piece and pushes. */
   const play = async ({ stand, gate, turn }: Step) => {
@@ -97,13 +99,17 @@ function setup(id: string, pace = 'off') {
     for (let k = 0; k < 6 && game.round().n === n && game.round().phase === 'push'; k++) {
       await play(next());
       await wait(750);
-      while (game.round().phase === 'moves') await wait(250);
+      const busy = () => {
+        const { phase, left } = game.round();
+        return phase === 'moves' || (phase === 'found' && left.length > 1);
+      };
+      while (busy()) await wait(250);
     }
     await wait(2000);
   };
   /** A push that does not bring the mole to the book. */
   const miss = (): Gate => {
-    const { book } = game.round().task!;
+    const book = game.round().left[0]!.tile;
     return gatesOf(game.maze()).find((gate) => {
       const after = push(game.maze(), gate);
       return !reach(after, standsAt(after, 0)).includes(cellOf(after, book));
@@ -178,6 +184,43 @@ describe('The Wandering Library', () => {
       ]);
     },
   );
+
+  it('two books: a push that opens one way only leaves the other book to be fetched', async () => {
+    const maze = setup('maze-15');
+    maze.begin();
+    const { left } = maze.game.round();
+    const gate = gatesOf(maze.game.maze()).find((one) => {
+      const after = push(maze.game.maze(), one);
+      const near = reach(after, standsAt(after, 0));
+      return left.filter(({ tile }) => near.includes(cellOf(after, tile))).length === 1;
+    })!;
+    maze.arrow(gate);
+    await maze.wait(1500);
+    if (maze.game.round().phase === 'found') expect(maze.text('.status')).toBe(en.statusFirst);
+    await maze.wait(3000);
+    expect(maze.game.round()).toMatchObject({ n: 0, pushes: 1, phase: 'push', finishes: [] });
+    expect(maze.game.round().left).toHaveLength(1);
+    expect(maze.text('.status')).toBe(en.askRest);
+    expect(maze.all('.bead.now .got')).toHaveLength(1);
+    maze.click('.restart');
+    expect(maze.game.round().left).toHaveLength(2);
+  });
+
+  it('nobody pushes where the cat sleeps', async () => {
+    const maze = setup('maze-16');
+    maze.begin();
+    const shut = maze.all('.arrow.shut');
+    expect(shut).toHaveLength(4);
+    const before = maze.game.maze();
+    for (const arrow of shut) {
+      expect(arrow.getAttribute('aria-label')).toBe(en.catGate);
+      arrow.click();
+    }
+    await maze.wait(1000);
+    expect(maze.game.maze()).toEqual(before);
+    expect(maze.game.round().noes).toBe(4);
+    expect(maze.game.round().pushes).toBe(0);
+  });
 
   it('does not walk where no way leads, and shows where ways lead instead', async () => {
     localStorage.setItem('feenland.maze-guided.v1', '5');

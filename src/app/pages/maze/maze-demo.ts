@@ -17,6 +17,7 @@ import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
 import { MazePiece } from './maze-art';
 import {
+  catIn,
   cellOf,
   DOWN,
   type Gate,
@@ -32,16 +33,25 @@ import {
   walkTo,
   wayTo,
 } from './maze-board';
-import type { FrameBook, MazeFrame } from './maze-frame';
+import { climbs, type FrameBook, type MazeFrame, walkSeconds } from './maze-frame';
+import { nearest } from './maze-game';
 import { gateAt, layoutFor } from './maze-layout';
 import { mazeText, type MazeMessageKey } from './maze-messages';
 import { MazeScene } from './maze-scene';
 import type { MazeStage } from './maze-stages';
 
-/** The films: one push, a loose piece that has to be turned, and taking turns with the hare. */
-export type DemoKind = 'round' | 'loose' | 'match';
-export const demoOf = ({ kind, plan }: Pick<MazeStage, 'kind' | 'plan'>): DemoKind =>
-  kind === 'match' ? 'match' : plan.spare ? 'loose' : 'round';
+/**
+ * The films: one push, a loose piece that has to be turned, and taking turns with the hare. Then
+ * the levels with something of their own: two books, the cat, the secret passage, the hare as a
+ * helper, three books, and one book for both.
+ */
+export type DemoKind = 'round' | 'loose' | 'match' | 'two' | 'cat' | 'hatch' | 'both' | 'three' | 'same'; // prettier-ignore
+export function demoOf(stage: MazeStage): DemoKind {
+  if (stage.kind === 'match') return stage.same ? 'same' : 'match';
+  const { plan, together } = stage;
+  if (together) return together;
+  return plan.cat ? 'cat' : plan.doors ? 'hatch' : plan.spare ? 'loose' : 'round';
+}
 
 /** One picture of a film. */
 export interface DemoStep {
@@ -65,8 +75,47 @@ const FLOOR = [
   LEFT | RIGHT, UP | DOWN, RIGHT | DOWN,
   UP | RIGHT, LEFT | RIGHT | UP, LEFT | UP,
 ]; // prettier-ignore
+/** Every sign says where the ways of a piece lead. */
+const SIGNS: Readonly<Record<string, number>> = {
+  '│': UP | DOWN, '─': LEFT | RIGHT, '└': UP | RIGHT, '┌': RIGHT | DOWN, '┐': DOWN | LEFT, '┘': UP | LEFT, '├': UP | RIGHT | DOWN, '┤': UP | DOWN | LEFT, '┬': LEFT | RIGHT | DOWN, '┴': LEFT | RIGHT | UP,
+}; // prettier-ignore
+interface Drawn {
+  readonly floor: string;
+  readonly pushes: readonly Gate[];
+  /** Where the books lie: the mole's, but in `both` the second one is the hare's. */
+  readonly books: readonly number[];
+  readonly rows?: readonly number[];
+  readonly cat?: number;
+  readonly doors?: readonly [number, number];
+}
+type Special = Exclude<DemoKind, 'round' | 'loose' | 'match'>;
+const gate = (lie: Gate['lie'], way: Gate['way']): Gate => ({ lie, line: 1, way });
+const DRAWN: Readonly<Record<Special, Drawn>> = {
+  two: { floor: '┬┤┤─┘│┴─┴', pushes: [gate('col', 1)], books: [2, 8] },
+  cat: { floor: '─┤─┐└└└┬┴', pushes: [gate('col', 1)], books: [8], rows: [1, 2], cat: 3 },
+  hatch: { floor: '──│└┬└──┘', pushes: [gate('col', -1)], books: [8], doors: [4, 6] },
+  both: { floor: '├││┘├┌├├┤', pushes: [gate('row', -1)], books: [6, 8] },
+  three: { floor: '┬└─│┴─┌┬┴', pushes: [gate('col', 1), gate('row', 1)], books: [2, 6, 8] },
+  same: { floor: '││┘┬└┐┐└│', pushes: [gate('row', -1)], books: [7] },
+};
+const isSpecial = (kind: DemoKind): kind is Special => kind in DRAWN;
+const KINDS = [1, 4, 6] as const;
+
 /** The mole at the back on the left, the hare on the right; their books lie in front of them. */
 export function demoMaze(kind: DemoKind): Maze {
+  if (isSpecial(kind)) {
+    const { floor, rows = [1], cat, doors } = DRAWN[kind];
+    return {
+      size: 3,
+      tiles: [...floor].map((sign, id) => ({ id, open: SIGNS[sign]! })),
+      spare: null,
+      rows,
+      cols: [1],
+      at: kind === 'both' || kind === 'same' ? [0, 2] : [0],
+      ...(cat === undefined ? {} : { cat }),
+      ...(doors ? { doors } : {}),
+    };
+  }
   return {
     size: 3,
     // Against the hare there is no way along the back, so each of them needs a push.
@@ -81,7 +130,56 @@ const MINE: FrameBook = { tile: 6, kind: 1, who: 0 };
 const THEIRS: FrameBook = { tile: 8, kind: 4, who: 1 };
 const [RIGHTWARDS, LEFTWARDS] = [1, -1].map((way) => ({ lie: 'row', line: 1, way }) as Gate) as [Gate, Gate]; // prettier-ignore
 
+/** What the film of a special level says before the first push, and while a way opens. */
+const TOLD: Readonly<Record<Special, { readonly first: readonly MazeMessageKey[]; readonly push: readonly MazeMessageKey[]; readonly open: MazeMessageKey }>> = {
+  two: { first: ['capTwo'], push: ['capOnePush'], open: 'capBoth' },
+  cat: { first: ['capWant'], push: ['capOther'], open: 'capWay' },
+  hatch: { first: ['capWant', 'capHatch'], push: ['capPush'], open: 'capWay' },
+  both: { first: ['capPals'], push: ['capOnePush'], open: 'capBoth' },
+  three: { first: ['capThree'], push: ['capFirst', 'capRest'], open: 'capWay' },
+  same: { first: ['capSame'], push: ['capOnce'], open: 'capWay' },
+}; // prettier-ignore
+function specialSteps(kind: Special): readonly DemoStep[] {
+  const { pushes, books: tiles, doors } = DRAWN[kind];
+  const { first, push: said, open } = TOLD[kind];
+  let maze = demoMaze(kind);
+  let books = tiles.map((tile, n): FrameBook => ({ tile, kind: KINDS[n]!, who: kind === 'both' && n ? 1 : 0, ...(kind === 'same' ? { shared: true } : {}) })); // prettier-ignore
+  const steps: DemoStep[] = first.map((caption) => ({ caption, ms: 2100, maze, books }));
+  if (kind === 'cat') {
+    const hers = gate('row', -1);
+    steps.push({ caption: 'capCat', ms: 1900, maze, books });
+    steps.push({ caption: 'capNoCat', ms: 2000, maze, books, finger: hers });
+  }
+  let walks = 0;
+  pushes.forEach((at, n) => {
+    steps.push({ ...steps.at(-1)!, caption: said[n]!, ms: 1200, maze, books, finger: at });
+    maze = push(maze, at);
+    const slid = { n: n + 1, gate: at };
+    steps.push({ caption: said[n]!, ms: 900, maze, books, push: slid, finger: at });
+    if (n < 1) steps.push({ caption: open, ms: 1400, maze, books, push: slid, glow: true });
+    for (let next = nearest(maze, books); next; next = nearest(maze, books)) {
+      const { book, cell } = next;
+      const { who } = book;
+      const cells = climbs(maze.size, wayTo(maze, standsAt(maze, who), cell)!);
+      const caption = kind === 'same' ? 'capQuick' : doors ? 'capUp' : books.length > 1 ? steps.at(-1)!.caption : 'capFound'; // prettier-ignore
+      maze = walkTo(maze, who, cell);
+      const long = walkSeconds(cells.length) * 1000 + 80;
+      if (doors) {
+        // The picture stays; only the words change on the way.
+        const walk = { n: ++walks, who, cells };
+        steps.push({ caption: 'capDown', ms: 700, maze, books, push: slid, walk });
+        steps.push({ caption, ms: long - 700, maze, books, push: slid, walk });
+      } else steps.push({ caption, ms: long, maze, books, push: slid, walk: { n: ++walks, who, cells } }); // prettier-ignore
+      const last = books.length < 2;
+      steps.push({ caption: last && !doors && kind !== 'same' ? 'capFound' : caption, ms: last ? 2300 : 700, maze, books, push: slid, walk: { n: walks, who, cells: [] }, mood: 'found' }); // prettier-ignore
+      if (last) break;
+      books = books.filter((one) => one !== book);
+    }
+  });
+  return steps;
+}
 export function demoSteps(kind: DemoKind): readonly DemoStep[] {
+  if (isSpecial(kind)) return specialSteps(kind);
   const maze = demoMaze(kind);
   const books = kind === 'match' ? [MINE, THEIRS] : [MINE];
   const turn = kind === 'loose' ? 1 : 0;
@@ -144,7 +242,8 @@ export const STAGE = { width: 400, height: 278 } as const;
 const LAYOUT = layoutFor(STAGE.width, STAGE.height, 3);
 
 export function demoFrame({ maze, books, push: last, walk, glow, mood }: DemoStep): MazeFrame {
-  const ids = (from: number) => (glow ? reach(maze, from).map((cell) => maze.tiles[cell]!.id) : []);
+  const ids = (from: readonly number[]) =>
+    glow ? from.flatMap((cell) => reach(maze, cell)).map((cell) => maze.tiles[cell]!.id) : [];
   return {
     number: 0,
     size: maze.size,
@@ -154,8 +253,10 @@ export function demoFrame({ maze, books, push: last, walk, glow, mood }: DemoSte
     at: maze.at,
     walk: walk ?? { n: 0, who: 0, cells: [] },
     books,
-    near: ids(standsAt(maze, 0)),
-    far: ids(cellOf(maze, MINE.tile)),
+    ...(maze.cat === undefined ? {} : { cat: maze.cat }),
+    doors: maze.doors ?? [],
+    near: ids(maze.at.map((_, who) => standsAt(maze, who))),
+    far: ids(books.map(({ tile }) => cellOf(maze, tile))),
     line: null,
     light: null,
     dark: false,
@@ -168,6 +269,12 @@ const SUMMARY: Readonly<Record<DemoKind, MazeMessageKey>> = {
   round: 'summaryRound',
   loose: 'summaryLoose',
   match: 'summaryMatch',
+  two: 'summaryTwo',
+  cat: 'summaryCat',
+  hatch: 'summaryDoor',
+  both: 'summaryBoth',
+  three: 'summaryThree',
+  same: 'summarySame',
 };
 
 /**
@@ -187,10 +294,15 @@ const SUMMARY: Readonly<Record<DemoKind, MazeMessageKey>> = {
           <span
             class="arrow"
             [class.pressed]="arrow.pressed"
+            [class.shut]="arrow.shut"
             [style.translate]="arrow.at"
             [style.rotate.deg]="arrow.turn"
           >
-            <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+            <svg viewBox="0 0 24 24">
+              <path
+                [attr.d]="arrow.shut ? 'M4 11h7l-7 9h7M14 4h6l-6 7h6' : 'M4 12h15M13 6l6 6-6 6'"
+              />
+            </svg>
           </span>
         }
         @if (step().maze.spare; as spare) {
@@ -271,7 +383,8 @@ export class MazeDemo {
       const back = gate.way > 0 ? 0 : 180;
       return {
         at: `${x}px ${y}px`,
-        turn: gate.lie === 'row' ? back : back + 90,
+        shut: catIn(maze, gate),
+        turn: catIn(maze, gate) ? 0 : gate.lie === 'row' ? back : back + 90,
         pressed: !!finger && finger !== 'loose' && sameGate(finger, gate),
       };
     });

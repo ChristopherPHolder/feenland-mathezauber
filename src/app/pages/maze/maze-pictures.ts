@@ -2,7 +2,7 @@ import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shar
 import { OWN } from './maze-look';
 
 /*
- * The mole, the hare and the fourteen books: about four units high, standing on y = 0. Drawn flat, and
+ * The mole, the hare and the twenty books: about four units high, standing on y = 0. Drawn flat, and
  * as toys in the 3D library.
  */
 
@@ -65,6 +65,30 @@ export const hareBits = (): readonly Bit[] => [
   ...smile(0.3, -2.04, 1.02),
 ];
 
+/** The cat of the library, rolled up on a shelf. Nobody wants to wake her. */
+export const catBits = (): readonly Bit[] => {
+  const [fur, dark, light] = ['#ee9a4d', '#c96f2b', '#ffe3bd'] as const;
+  return [
+    ball(fur, 0.35, -1, 4.1, 2, { deep: 0.8 }),
+    ...[0.5, 1.15, 1.75].map((x, n) => line(dark, [x, -1.92 + n * 0.14], [x + 0.16, -1.3 + n * 0.1], 0.17, { z: 0.62 - n * 0.12, deep: 0.2 })), // prettier-ignore
+    ball(light, 0.3, -0.42, 2.6, 0.7, { z: 0.45, deep: 0.42 }),
+    // The tail lies round her, right up to the nose.
+    ...[[2.2, -0.9], [1.9, -0.32], [1.1, -0.16], [0.1, -0.2]].map(([x, y], n, all) => {
+      const [toX, toY] = all[n + 1] ?? [-0.5, -0.36];
+      return line(n > 1 ? dark : fur, [x!, y!], [toX!, toY!], 0.5, { z: 0.6, deep: 0.4 });
+    }),
+    ball(fur, -1.35, -0.98, 1.95, 1.7, { z: 0.4, deep: 0.66 }),
+    ...pair((side) => [
+      shape(fur, [[-1.35 + side * 0.28, -1.62], [-1.35 + side * 0.92, -1.2], [-1.35 + side * 0.86, -2.12]], { z: 0.5, deep: 0.3 }), // prettier-ignore
+      shape(PINK, [[-1.35 + side * 0.48, -1.62], [-1.35 + side * 0.8, -1.38], [-1.35 + side * 0.77, -1.88]], { z: 0.78, deep: 0.06 }), // prettier-ignore
+      line(INK, [-1.35 + side * 0.24, -0.98], [-1.35 + side * 0.4, -0.88], 0.1, { z: 1.0, deep: 0.1 }), // prettier-ignore
+      line(INK, [-1.35 + side * 0.4, -0.88], [-1.35 + side * 0.58, -0.98], 0.1, { z: 0.96, deep: 0.1 }), // prettier-ignore
+    ]),
+    ball(light, -1.35, -0.62, 0.8, 0.5, { z: 0.92, deep: 0.16 }),
+    ball(PINK, -1.35, -0.76, 0.24, 0.17, { z: 1.06, deep: 0.06 }),
+  ]; // prettier-ignore
+};
+
 const points = (count: number, x: number, y: number, r: number, inner: number): readonly Corner[] =>
   Array.from({ length: count * 2 }, (_, n) => {
     const turn = (n / count) * Math.PI - Math.PI / 2;
@@ -104,6 +128,18 @@ const SIGNS: readonly (readonly [cover: string, sign: () => readonly Bit[]])[] =
   ['#2f8a5f', () => [...loop('#ffd23e', X, Y - 0.5, 0.36, 0.2, 0.44), line('#ffd23e', [X, Y - 0.15], [X, Y + 0.9], 0.2, Z), line('#ffd23e', [X, Y + 0.85], [X + 0.42, Y + 0.85], 0.18, Z), line('#ffd23e', [X, Y + 0.5], [X + 0.34, Y + 0.5], 0.18, Z)]], // prettier-ignore
   // Good-night stories
   ['#24305e', () => [ball('#ffe28a', X - 0.05, Y, 1.6, 1.6, Z), ball('#24305e', X + 0.38, Y - 0.2, 1.35, 1.35, { z: 0.46, deep: 0.12 }), shape('#ffe28a', points(5, X + 0.62, Y - 0.35, 0.3, 0.13), { z: 0.56, deep: 0.06 })]], // prettier-ignore
+  // Butterflies
+  ['#4f9d6a', () => [...pair((side) => [ball('#ff9ad0', X + side * 0.45, Y - 0.32, 0.8, 0.78, Z), ball('#ffd23e', X + side * 0.38, Y + 0.38, 0.6, 0.6, Z), ball(WHITE, X + side * 0.5, Y - 0.34, 0.28, 0.28, { z: 0.54, deep: 0.05 })]), line(INK, [X, Y - 0.5], [X, Y + 0.55], 0.18, { z: 0.52, deep: 0.1 }), ...pair((side) => [line(INK, [X, Y - 0.5], [X + side * 0.24, Y - 0.88], 0.08, Z)])]], // prettier-ignore
+  // Cats
+  ['#c96f2b', () => [ball(PAGE, X, Y + 0.12, 1.6, 1.35, Z), ...pair((side) => [shape(PAGE, at([[side * 0.2, -0.45], [side * 0.76, -0.1], [side * 0.72, -0.95]]), Z), line(INK, [X + side * 0.2, Y + 0.02], [X + side * 0.55, Y + 0.02], 0.1, { z: 0.56, deep: 0.06 })]), ball(PINK, X, Y + 0.3, 0.26, 0.2, { z: 0.56, deep: 0.06 })]], // prettier-ignore
+  // Secret stairs
+  ['#5b3a8c', () => [0, 1, 2, 3].map((n) => box(n % 2 ? '#d9c2ff' : PAGE, X - 0.62 + n * 0.4 + 0.02, Y + 0.6 - n * 0.2, 0.42, 0.4 + n * 0.4, { ...Z, r: 0.03 }))], // prettier-ignore
+  // Friends: a heart
+  ['#c23a5e', () => [shape('#ffd6df', curve(at([[0, 0.9], [-0.85, 0.05], [-0.8, -0.6], [-0.35, -0.75], [0, -0.35], [0.35, -0.75], [0.8, -0.6], [0.85, 0.05]]), 4), Z)]], // prettier-ignore
+  // Balloons
+  ['#3f86c9', () => [ball('#ff7a4d', X, Y - 0.3, 1.35, 1.4, Z), ball('#ffd23e', X, Y - 0.3, 0.55, 1.4, { z: 0.5, deep: 0.08 }), ...pair((side) => [line(PAGE, [X + side * 0.42, Y + 0.28], [X + side * 0.2, Y + 0.68], 0.06, Z)]), box('#7a4a28', X, Y + 0.82, 0.5, 0.34, { ...Z, r: 0.08 })]], // prettier-ignore
+  // The golden book
+  ['#d99a1c', () => [shape(WHITE, points(8, X, Y, 0.98, 0.5), Z), ball('#ffd23e', X, Y, 0.8, 0.8, { z: 0.52, deep: 0.08 })]], // prettier-ignore
 ];
 export const coverOf = (kind: number): string => SIGNS[(kind - 1) % SIGNS.length]![0];
 /** A closed book, standing, with its sign on the cover. */

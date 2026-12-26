@@ -33,13 +33,17 @@ describe('the places on the table', () => {
   it.each(SIZES)('no bubble hides a peg in %i × %i', (width, height) => {
     for (const board of BOARDS) {
       const at = cogLayout(width, height, board);
-      const wishes = board.dancers.filter(({ pace }) => pace);
+      const wishes = board.dancers.filter(
+        ({ at, pace, times }) => (pace || times) && at >= board.cogs.length,
+      );
       for (const { at: seat } of wishes) {
         const here = at.place(board.pegs[seat - board.cogs.length]!);
         const side = bubbleSide(at, board, seat);
         for (const peg of board.pegs) {
           const over = at.place(peg).x - here.x;
-          expect(over * side).toBeLessThanOrEqual(at.unit * 0.95);
+          // Beside it, or not at the bubble's height.
+          const down = (at.place(peg).y - here.y) / at.unit;
+          if (Math.abs(down + 1.2) < 0.8) expect(over * side).toBeLessThanOrEqual(at.unit * 0.95);
         }
       }
     }

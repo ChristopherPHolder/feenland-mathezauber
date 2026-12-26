@@ -80,6 +80,34 @@
 .word {
   white-space: pre-wrap;
 }
+/* A word under a blot of ink */
+.blot {
+  white-space: nowrap;
+}
+.blot svg {
+  display: inline-block;
+  width: 3.4em;
+  height: 1.34em;
+  margin: -0.12em 0;
+  vertical-align: -0.34em;
+  fill: #2d3a8c;
+}
+/* The guest has taken this back, and the child has noticed. */
+.struck .word {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.1em;
+}
+/* What was added when the letter was finished already */
+.late {
+  position: relative;
+  margin-top: 0.42em;
+}
+.late::before {
+  position: absolute;
+  inset: -0.36em 0.4em auto;
+  border-top: 0.12em dashed #b79acb;
+  content: '';
+}
 .helped .key {
   font-weight: 700;
   text-decoration: underline;

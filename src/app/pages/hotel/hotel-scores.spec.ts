@@ -8,12 +8,14 @@ describe('what The Ghost Hotel keeps', () => {
   it('keeps the best round of every level, and its guest', () => {
     const scores = TestBed.inject(HotelScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
-    expect(scores.best()).toEqual({ 'hotel-3': 140, 'hotel-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.finish('hotel-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('hotel-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('hotel-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('hotel-20', 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('hotel-16', 5)).toEqual({ best: true, first: true });
+    expect(scores.best()).toEqual({ 'hotel-3': 140, 'hotel-20': 0, 'hotel-16': 5 });
+    // In the order of the levels, not of their numbers.
+    expect(scores.found()).toEqual(['hotel-3', 'hotel-16', 'hotel-20']);
   });
 
   it('reads only what it can trust', () => {

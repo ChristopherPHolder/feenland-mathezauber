@@ -16,6 +16,7 @@ import { roundRect } from '../../shared/three/heap';
 import type { Kit } from '../../shared/three/toy-kit';
 import type { Size } from './cog-gears';
 import { COGS, LOOK } from './cog-look';
+import { FLOOR } from './cog-layout';
 import { cogOutline, type Corner, drumOf, holesOf } from './cog-turn';
 
 /** Cogs lie on the table from here to there. */
@@ -82,6 +83,13 @@ export function buildPeg(kit: Kit): Group {
   return all;
 }
 
+/** The axle that carries a cog upstairs. */
+export function buildPost(kit: Kit): Group {
+  const all = new Group();
+  all.add(kit.can(kit.mat(LOOK.steel2), 0.34, 0.1, 0, 0.1, 0));
+  all.add(kit.can(kit.mat(LOOK.steel), 0.2, FLOOR + 0.2, 0, FLOOR / 2 + 0.1, 0));
+  return all;
+}
 /** The table of velvet in its golden frame, its middle at the origin. */
 export function buildTable(kit: Kit, wide: number, deep: number): Group {
   const all = new Group();
