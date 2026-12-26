@@ -523,6 +523,9 @@ small {
 }
 /* The lowest upright windows: less of everything, so the farm keeps its room. */
 @media (max-height: 560px) and (orientation: portrait) {
+  .stall {
+    margin-top: 4px;
+  }
   .card {
     min-height: 58px;
   }
