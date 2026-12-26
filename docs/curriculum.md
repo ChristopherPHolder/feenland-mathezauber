@@ -806,7 +806,7 @@ The first game about the world instead of numbers or shapes (issue #823). What i
 - **The tour is a route puzzle.** One path costs one drop of fuel. From level 13 the list is in an order for which the fuel does not last, so the child has to sort the stops first. `shortestTrip` makes sure that it always works out. A rocket that is stuck is filled up by a tanker, and only that trip loses its star.
 - **The star map may be read.** It shows the sentence for the order, how many Earths wide a planet is, or the names. Looking costs only a small bonus.
 
-The optional comet is there from the start, a small light far off at the edge of the sky. It comes nearer all the time and its tail grows. When time is up it races right through and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
+The optional comet is there from the start, a small light far off at the edge of the sky. It flies towards the Sun, comes nearer all the time and its tail grows; the tail always points away from the Sun, as with a real comet. When time is up it races right through and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
 
 ### The Sleepy Robots: 20 levels (`pages/robots/robots-stages.ts`)
 

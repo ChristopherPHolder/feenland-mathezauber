@@ -60,18 +60,20 @@ export const moodOf = (verdict: Verdict): Mood =>
             <path d="M0-46Q-190-34-300 0-190 34 0 46z" fill="#4fb4ff" opacity=".35" />
             <path d="M0-34Q-130-22-200 0-130 22 0 34z" fill="#c9f1ff" opacity=".6" />
           </g>
-          <path d="M-24-40l-12-24 26 12zM8-46l10-24 12 28z" fill="#9adcf5" />
-          <circle r="50" fill="#e9fbff" />
-          <circle cx="-14" cy="-16" r="20" fill="#fff" />
-          <circle cx="-6" cy="-4" r="8" fill="#1d1740" />
-          <circle cx="26" cy="-4" r="8" fill="#1d1740" />
-          <path
-            d="M-4 16q14 16 28 0"
-            fill="#ec3f6c"
-            stroke="#1d1740"
-            stroke-width="5"
-            stroke-linejoin="round"
-          />
+          <g [attr.transform]="at.head">
+            <path d="M-24-40l-12-24 26 12zM8-46l10-24 12 28z" fill="#9adcf5" />
+            <circle r="50" fill="#e9fbff" />
+            <circle cx="-14" cy="-16" r="20" fill="#fff" />
+            <circle cx="-6" cy="-4" r="8" fill="#1d1740" />
+            <circle cx="26" cy="-4" r="8" fill="#1d1740" />
+            <path
+              d="M-4 16q14 16 28 0"
+              fill="#ec3f6c"
+              stroke="#1d1740"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+          </g>
         </g>
       }
       @for (place of places(); track $index) {
@@ -296,6 +298,7 @@ export class PlanetsScene {
     );
     return {
       place: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(r / 50).toFixed(3)})`,
+      head: Math.cos(turn) < -0.3 ? 'scale(-1 1)' : null,
       tail: `rotate(${((-turn * 180) / Math.PI).toFixed(1)}) scale(${(0.5 + near * 0.8).toFixed(2)} 1)`,
     };
   });

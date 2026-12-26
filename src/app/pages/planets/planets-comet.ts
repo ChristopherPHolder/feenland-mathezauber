@@ -65,6 +65,7 @@ export class CometFlight {
       zip.position.set(w / 2 + size * 0.5 - this.peeks * size * 1.35, h / 2 - inset - size * 0.75 + bob, 4); // prettier-ignore
       zip.rotation.z = 0.25;
       tail.rotation.z = head.rotation.z = 0;
+      head.scale.x = Math.abs(head.scale.x);
       tail.scale.set(1, 1, 1);
       return;
     }
@@ -87,7 +88,10 @@ export class CometFlight {
     zip.scale.setScalar(size * this.here);
     zip.rotation.z = 0;
     const hurry = this.gone > 0.75 && !calm ? Math.sin(t * 30) * 0.05 : 0;
-    head.rotation.z = Math.sin(turn) * 0.35 + hurry;
+    // It looks where it flies.
+    const left = Math.cos(turn) < -0.3;
+    head.scale.x = Math.abs(head.scale.x) * (left ? -1 : 1);
+    head.rotation.z = Math.sin(turn) * (left ? -0.35 : 0.35) + hurry;
     tail.rotation.z = turn;
     // At first there is only a light; the tail grows.
     const flicker = calm ? 0 : Math.sin(t * 9) * 0.04;
@@ -98,7 +102,7 @@ export class CometFlight {
   private toWorld(x: number, y: number, { width, height, unit }: CometBox) {
     this.at.set((x - width / 2) / unit, (height / 2 - y) / unit, 0);
   }
-  /** Right through the middle, from the upper right to the lower left. */
+  /** Right through the middle, down to the lower left: from the upper right or from its lane. */
   private races(way: number, w: number, h: number, box: CometBox, t: number, dt: number) {
     const { zip } = this;
     const [tail, head] = zip.children as [(typeof zip.children)[0], (typeof zip.children)[0]];
@@ -108,15 +112,19 @@ export class CometFlight {
     zip.position.set(w * (0.62 - way * 1.35), h * (0.42 - way * 0.82), 5);
     zip.rotation.z = 0.55;
     tail.rotation.z = head.rotation.z = 0;
+    head.scale.x = Math.abs(head.scale.x);
     tail.scale.set(1, 1, 1);
     let grown = size;
     if (this.ran && this.lane) {
-      // From where it was, with a jump.
+      // From where it was, straight on past the Sun.
       const { x, y, r } = cometPlace(this.lane, 1);
-      const k = smooth(clamp01(way / 0.3));
       this.toWorld(x, y, box);
-      zip.position.lerpVectors(this.at, zip.position, k);
-      grown = (r * 2) / box.unit + (size - (r * 2) / box.unit) * k;
+      const [far, deep] = [-w / 2 - size * 2 - this.at.x, -h * 0.42 - this.at.y];
+      const k = way ** 1.5;
+      zip.position.set(this.at.x + far * k, this.at.y + deep * k, 5);
+      zip.rotation.z = Math.atan2(-deep, -far);
+      const small = (r * 2) / box.unit;
+      grown = small + (size - small) * smooth(clamp01(way / 0.3));
     }
     // Mirrored: it is made to fly to the right, and here it comes the other way.
     zip.scale.set(-grown, grown, grown);
