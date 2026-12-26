@@ -59,6 +59,7 @@ import { WildRoute } from './pages/wild/wild-route';
 import { VoltRoute } from './pages/volt/volt-route';
 import { HotelRoute } from './pages/hotel/hotel-route';
 import { MuseumRoute } from './pages/museum/museum-route';
+import { PaintRoute } from './pages/paint/paint-route';
 import { SnowRoute } from './pages/snow/snow-route';
 import { LakeRoute } from './pages/lake/lake-route';
 import { CalendarRoute } from './pages/calendar/calendar-route';
@@ -638,6 +639,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: VoltRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^paint-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: PaintRoute,
   },
   {
     matcher: (segments) =>

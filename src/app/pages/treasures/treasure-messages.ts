@@ -115,6 +115,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dark-dollhouse': 'Your lamps',
     'time-museum': 'Your skeleton',
     'ghost-hotel': 'Your guest book',
+    'wet-paint': 'Your paint pots',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -168,6 +169,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dark-dollhouse': 'Deine Lampen',
     'time-museum': 'Dein Skelett',
     'ghost-hotel': 'Dein Gästebuch',
+    'wet-paint': 'Deine Farbtöpfe',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -221,6 +223,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dark-dollhouse': 'Tus lámparas',
     'time-museum': 'Tu esqueleto',
     'ghost-hotel': 'Tu libro de visitas',
+    'wet-paint': 'Tus botes de pintura',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -274,6 +277,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dark-dollhouse': 'Tes lampes',
     'time-museum': 'Ton squelette',
     'ghost-hotel': 'Ton livre d’or',
+    'wet-paint': 'Tes pots de peinture',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

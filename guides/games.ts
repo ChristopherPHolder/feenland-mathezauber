@@ -597,6 +597,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'paint-1',
+    'paintChapter',
+    ['Frisch gestrichen!', 'Wet Paint!', 'Peinture fraîche !', '¡Recién pintado!'],
+    [
+      'das vorausschauende Planen: jede Straße genau einmal, wie beim Haus vom Nikolaus, und warum es von manchen Ecken klappt und von anderen nie',
+      'planning ahead: every street exactly once, as in the envelope puzzle, and why it works from some corners and never from others',
+      'anticiper et planifier : chaque rue une seule fois, comme l’enveloppe tracée d’un seul trait, et pourquoi cela marche depuis certains coins et jamais depuis d’autres',
+      'planificar por adelantado: cada calle una sola vez, como el sobre dibujado de un trazo, y por qué desde unas esquinas sale y desde otras nunca',
+    ],
+  ),
+  game(
     'hotel-1',
     'hotelChapter',
     ['Das Geisterhotel', 'The Ghost Hotel', 'L’hôtel des fantômes', 'El hotel de los fantasmas'],

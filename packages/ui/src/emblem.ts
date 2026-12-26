@@ -745,6 +745,33 @@ import { Component, input } from '@angular/core';
         <path d="M34 8l-9 12h6l-2 8 9-12h-6z" fill="#ffd23e" />
       </svg>
     }
+    @case ('wet-paint') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#f1efe4" />
+        <path
+          d="M12 50V29L32 12l20 17v21zM12 29h40"
+          fill="none"
+          stroke="#c9c6bc"
+          stroke-width="9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <g fill="none" stroke-width="7" stroke-linecap="round">
+          <path d="M12 50V29" stroke="#e8433f" />
+          <path d="M12 29L32 12" stroke="#f9b233" />
+          <path d="M32 12l20 17" stroke="#6fbf44" />
+          <path d="M52 29H34" stroke="#2f93e0" />
+        </g>
+        <rect x="17" y="20" width="21" height="13" rx="5" fill="#ffc21a" />
+        <circle cx="21" cy="35" r="6.500" fill="#2b2140" />
+        <circle cx="21" cy="35" r="2.500" fill="#ffd98a" />
+        <circle cx="34" cy="35" r="5" fill="#2b2140" />
+        <circle cx="34" cy="35" r="1.800" fill="#ffd98a" />
+        <path d="M22 21a7.500 7.500 0 0 1 15 0z" fill="#5fb648" />
+        <circle cx="34" cy="15" r="3.600" fill="#8fd66a" />
+        <circle cx="35" cy="15" r="1.600" fill="#2b2140" />
+      </svg>
+    }
     @case ('ghost-hotel') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="4" y="2" width="56" height="60" rx="14" fill="#5a3f7d" />
