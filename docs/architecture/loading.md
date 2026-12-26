@@ -24,6 +24,8 @@ first, then the world is built and gets its state, then the graphics card compil
 its first frame in the background (`Stage.warmUp`), and only with the first picture (`Stage.drawn`)
 does `ready` flip and the cover fade. So the loader keeps moving and the page answers taps.
 
+Whatever hosts a world without `ThreeStage` (the race, the route loader) waits for `drawn` itself.
+
 Building still blocks the page. A game's world is small enough for that; a big one builds itself
 in steps: override `Stage.prepare()` and run a generator through `inSteps()` (`three/in-steps.ts`),
 as the map of all games does. A world with something new to show later on compiles it on the spot,

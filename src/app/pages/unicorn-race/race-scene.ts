@@ -243,30 +243,41 @@ export class RaceScene {
     effect(() => this.world?.setNames(this.names()));
     effect(() => {
       const course = this.course();
-      if (this.worldClass) this.build(course);
+      if (this.worldClass && this.build(course) && this.world) this.cover(this.world.drawn);
     });
     afterNextRender(() => {
-      if (!this.covered()) return;
-      this.uncover = this.loading.begin();
-      void this.mount()
-        .catch(() => undefined)
-        .then(() => {
-          this.covered.set(false);
-          this.uncover?.();
-        });
+      if (this.covered()) this.cover(this.mount());
     });
   }
+  /** Keeps the loader over the track, and the round's clocks still, until the world shows. */
+  private cover(until: Promise<unknown>) {
+    this.uncover?.();
+    const uncover = (this.uncover = this.loading.begin());
+    this.covered.set(true);
+    void until
+      .catch(() => undefined)
+      .then(() => {
+        // A newer course took over: its own cover stays.
+        if (this.uncover !== uncover) return;
+        this.covered.set(false);
+        uncover();
+      });
+  }
+
   private async mount() {
     const { RaceWorld } = await loadRaceWorld();
     await painted(this.document);
     if (this.destroyed) return;
     this.worldClass = RaceWorld;
     this.build(this.course());
-    await painted(this.document);
+    await this.world?.drawn;
   }
-  /** Tears the old world down and builds the course once; the same course is kept. */
-  private build(course: Course) {
-    if (!this.worldClass || this.destroyed) return;
+  /**
+   * Tears the old world down and builds the course once; the same course is kept. True when it
+   * is a new one.
+   */
+  private build(course: Course): boolean {
+    if (!this.worldClass || this.destroyed) return false;
     if (
       this.built &&
       this.built.cup === course.cup &&
@@ -277,7 +288,7 @@ export class RaceScene {
       this.built.sky === course.sky &&
       JSON.stringify(this.built.hero) === JSON.stringify(course.hero)
     )
-      return;
+      return false;
     const previous = this.canvasEl ?? this.canvas().nativeElement;
     if (this.world) {
       this.world.dispose();
@@ -289,7 +300,7 @@ export class RaceScene {
     try {
       this.world = new this.worldClass(this.canvasEl, this.host.nativeElement, course);
     } catch {
-      return;
+      return false;
     }
     this.built = course;
     this.lost.set(false);
@@ -297,5 +308,6 @@ export class RaceScene {
     this.canvasEl.addEventListener('webglcontextrestored', () => this.lost.set(false));
     this.world.setNames(this.names());
     this.world.setFrame(this.frame);
+    return true;
   }
 }
