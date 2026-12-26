@@ -1,11 +1,12 @@
+import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
-import { Icon, TimeFigure } from '@feenland/ui';
+import { Icon } from '@feenland/ui';
 import { LocaleService } from '../../../core/locale';
 import { gameText, GameMessageKey } from '../game-messages';
 import { TOTAL_WAVES } from '../waves';
 @Component({
   selector: 'app-wave-path',
-  imports: [Icon, TimeFigure],
+  imports: [Icon, NgOptimizedImage],
   template: `<h2 id="wave-path-title">{{ t('chooseWave') }}</h2>
     <p class="wave-status">
       {{ t('savedWaves', { n: completed().length }) }}
@@ -49,9 +50,15 @@ import { TOTAL_WAVES } from '../waves';
               <ui-icon kind="check" />
             }
           </button>
-          <!-- A big creature guards every fifth wave until it is won. -->
+          <!-- The king of the battle guards every fifth wave until it is won. -->
           @if (wave % 5 === 0 && !done().has(wave)) {
-            <ui-time-figure class="guard" kind="monster" aria-hidden="true" />
+            <img
+              class="guard"
+              ngSrc="/images/fairy-defense/boss.webp"
+              width="630"
+              height="720"
+              alt=""
+            />
           }
         </li>
       }
@@ -153,11 +160,11 @@ import { TOTAL_WAVES } from '../waves';
     }
     .guard {
       position: absolute;
-      top: -20px;
-      right: calc(50% - 50px);
+      top: -26px;
+      right: calc(50% - 54px);
       z-index: 2;
-      width: 38px;
-      height: 38px;
+      width: 42px;
+      height: auto;
       pointer-events: none;
     }
     .wave-path button:hover {
