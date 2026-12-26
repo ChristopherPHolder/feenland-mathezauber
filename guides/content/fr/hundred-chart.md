@@ -46,4 +46,4 @@ Dessinez une croix de cinq cases sur un bout de papier et écrivez un nombre au 
 
 ## Le jeu : Le jardin des cent
 
-Dans [Le jardin des cent](play:/adventure/garden-1), le tableau est un jardin de 100 dalles, la nuit. Quelques dalles s’allument, l’une d’elles montre son nombre, et votre enfant écrit les autres. Quinze niveaux vont des voisins aux chemins de carte au trésor (32, à droite, à droite, en bas) et aux devinettes comme « trois lignes au-dessus de 74 ».
+Dans [Le jardin des cent](play:/adventure/garden-1), le tableau est un jardin de 100 dalles, la nuit. Quelques dalles s’allument, l’une d’elles montre son nombre, et votre enfant écrit les autres. Vingt niveaux vont des voisins aux chemins de carte au trésor (32, à droite, à droite, en bas) et aux devinettes comme « trois lignes au-dessus de 74 ».

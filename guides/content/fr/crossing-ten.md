@@ -47,4 +47,4 @@ Certains enfants préfèrent enlever à la dizaine : pour 13 − 9, ils font 10
 
 ## Le jeu : Le téléphérique de la montagne
 
-Dans [Le téléphérique de la montagne](play:/adventure/gondola-1), chaque cabine contient exactement dix lapins. Huit sont assis, cinq attendent. Votre enfant décide combien montent, la cabine pleine s’en va, et ceux qui restent à quai montrent le reste. Douze niveaux mènent de 9 + 4 à 38 + 25, puis à des astuces comme 34 + 9 = 34 + 10 − 1.
+Dans [Le téléphérique de la montagne](play:/adventure/gondola-1), chaque cabine contient exactement dix lapins. Huit sont assis, cinq attendent. Votre enfant décide combien montent, la cabine pleine s’en va, et ceux qui restent à quai montrent le reste. Vingt niveaux mènent de 9 + 4 à 38 + 25, puis à des astuces comme 34 + 9 = 34 + 10 − 1.

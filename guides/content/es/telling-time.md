@@ -37,4 +37,4 @@ Tomaos tiempo entre un paso y otro. No hace falta aprenderlos todos en el mismo 
 
 ## A jugar: La torre del reloj
 
-En [La torre del reloj](play:/adventure/clock-1) todo un pueblo vive al ritmo del reloj. Se ponen las agujas, se toca la campana y entonces abre la panadería o empiezan los fuegos artificiales. Dieciséis niveles van de las horas en punto al minuto, al reloj de 24 horas y a preguntas como «¿Cuánto falta?».
+En [La torre del reloj](play:/adventure/clock-1) todo un pueblo vive al ritmo del reloj. Se ponen las agujas, se toca la campana y entonces abre la panadería o empiezan los fuegos artificiales. Veinte niveles van de las horas en punto al minuto, al reloj de 24 horas y a preguntas como «¿Cuánto falta?».

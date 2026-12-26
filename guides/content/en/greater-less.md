@@ -40,4 +40,4 @@ It is a memory aid, no more. It helps with the direction of the sign, but it doe
 
 ## Play it: The Hungry Crocodile
 
-[Kiki the crocodile](play:/adventure/crocodile-1) swims between two lily pads and wants the bigger snack. Seventeen levels lead from numbers to 10 up to times tables on both sides, such as 6 × 7 and 8 × 5. If you like, a greedy heron adds a little time pressure. Without it, Kiki waits as long as your child needs.
+[Kiki the crocodile](play:/adventure/crocodile-1) swims between two lily pads and wants the bigger snack. Twenty levels lead from numbers to 10 up to times tables on both sides, such as 6 × 7 and 8 × 5. If you like, a greedy heron adds a little time pressure. Without it, Kiki waits as long as your child needs.

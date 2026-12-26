@@ -37,4 +37,4 @@ Take your time between the steps. England’s [curriculum](https://www.gov.uk/go
 
 ## Play it: The Clock Tower
 
-In [The Clock Tower](play:/adventure/clock-1) a whole village lives by the clock. Your child sets the hands, rings the bell, and the bakery opens or the fireworks begin. Sixteen levels go from o’clock to the minute, to the 24-hour clock and to questions such as “How long until then?”.
+In [The Clock Tower](play:/adventure/clock-1) a whole village lives by the clock. Your child sets the hands, rings the bell, and the bakery opens or the fireworks begin. Twenty levels go from o’clock to the minute, to the 24-hour clock and to questions such as “How long until then?”.

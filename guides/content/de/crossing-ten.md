@@ -47,4 +47,4 @@ Manche Kinder nehmen lieber alles vom Zehner: 13 − 9 heißt 10 − 9 = 1, und 
 
 ## Spiel: Die Bergbahn
 
-In der [Bergbahn](play:/adventure/gondola-1) passen in jede Gondel genau zehn Hasen. Acht sitzen drin, fünf warten. Dein Kind entscheidet, wie viele einsteigen, die volle Gondel fährt los, und wer stehen bleibt, ist der Rest. Zwölf Level führen von 9 + 4 über minus bis zu 38 + 25 und zu Tricks wie 34 + 9 = 34 + 10 − 1.
+In der [Bergbahn](play:/adventure/gondola-1) passen in jede Gondel genau zehn Hasen. Acht sitzen drin, fünf warten. Dein Kind entscheidet, wie viele einsteigen, die volle Gondel fährt los, und wer stehen bleibt, ist der Rest. Zwanzig Level führen von 9 + 4 über minus bis zu 38 + 25 und zu Tricks wie 34 + 9 = 34 + 10 − 1.

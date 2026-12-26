@@ -40,4 +40,4 @@ Es ist eine Eselsbrücke, mehr nicht. Es hilft bei der Richtung des Zeichens, sa
 
 ## Spiel: Das hungrige Krokodil
 
-[Das Krokodil Kiki](play:/adventure/crocodile-1) schwimmt zwischen zwei Seerosenblättern und will den größeren Happen. Siebzehn Level führen von Zahlen bis 10 zu Malaufgaben auf beiden Seiten, etwa 6 · 7 und 8 · 5. Wer mag, holt einen gierigen Reiher dazu, der ein bisschen drängelt. Ohne ihn wartet Kiki so lange, wie dein Kind braucht.
+[Das Krokodil Kiki](play:/adventure/crocodile-1) schwimmt zwischen zwei Seerosenblättern und will den größeren Happen. Zwanzig Level führen von Zahlen bis 10 zu Malaufgaben auf beiden Seiten, etwa 6 · 7 und 8 · 5. Wer mag, holt einen gierigen Reiher dazu, der ein bisschen drängelt. Ohne ihn wartet Kiki so lange, wie dein Kind braucht.

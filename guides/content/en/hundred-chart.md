@@ -40,4 +40,4 @@ Draw a cross of five boxes on a slip of paper and write a number in the middle. 
 
 ## Play it: The Hundred Garden
 
-In [The Hundred Garden](play:/adventure/garden-1) the chart is a garden with 100 stepping stones by night. A few stones light up, one of them shows its number, and your child writes the others. Fifteen levels go from neighbours to treasure-map paths (32, right, right, down) and riddles such as “three rows above 74”.
+In [The Hundred Garden](play:/adventure/garden-1) the chart is a garden with 100 stepping stones by night. A few stones light up, one of them shows its number, and your child writes the others. Twenty levels go from neighbours to treasure-map paths (32, right, right, down) and riddles such as “three rows above 74”.

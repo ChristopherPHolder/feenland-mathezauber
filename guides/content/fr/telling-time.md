@@ -37,4 +37,4 @@ Prenez votre temps entre les étapes. Rien n’oblige à les enchaîner la même
 
 ## Le jeu : La tour de l’horloge
 
-Dans [La tour de l’horloge](play:/adventure/clock-1), tout un village vit au rythme de l’horloge. Votre enfant règle les aiguilles, sonne la cloche, et la boulangerie ouvre ou le feu d’artifice commence. Seize niveaux vont des heures justes à la minute près, puis à l’affichage sur 24 heures et à des questions comme « Combien de temps encore ? ».
+Dans [La tour de l’horloge](play:/adventure/clock-1), tout un village vit au rythme de l’horloge. Votre enfant règle les aiguilles, sonne la cloche, et la boulangerie ouvre ou le feu d’artifice commence. Vingt niveaux vont des heures justes à la minute près, puis à l’affichage sur 24 heures et à des questions comme « Combien de temps encore ? ».
