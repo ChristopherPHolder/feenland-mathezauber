@@ -1513,6 +1513,18 @@ export const curriculumDe: CurriculumMessages = {
   wash13Help: 'Nur wenige Socken haben genau einen Platz.',
   wash14: 'Wilmas große Wäsche',
   wash14Help: 'Siebenerschritte und ein Garten voller Socken.',
+  wash15: 'Punkte und Zahlen',
+  wash15Help: 'Manche Socken zeigen Punkte. Welche Zahl ist das?',
+  wash16: 'Socken mit Aufgaben',
+  wash16Help: '4 + 3 gehört zu den Siebenen. Wohin gehört 5 + 2?',
+  wash17: 'Die Zaubersocke',
+  wash17Help: 'Sie kann jede Socke sein, die fehlt. Wo wird sie am meisten gebraucht?',
+  wash18: 'Frostiger Morgen',
+  wash18Help: 'Gefrorene Socken bleiben hängen. Die anderen ziehen um sie herum um.',
+  wash19: 'Ein Schild an jeder Leine',
+  wash19Help: 'Hier Zweier, dort Fünfer: Jede Leine hat ihren eigenen Schritt.',
+  wash20: 'Jede Klammer zählt',
+  wash20Help: 'Keine Leine zu viel, und keine Klammer darf leer bleiben.',
 
   // Who Is Still Awake?: a game of clever questions.
   awakeChapter: 'Wer ist noch wach?',

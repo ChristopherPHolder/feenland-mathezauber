@@ -1545,6 +1545,18 @@ export const curriculumFr: CurriculumMessages = {
   wash13Help: 'Peu de chaussettes n’ont qu’une seule place.',
   wash14: 'La grande lessive de Wilma',
   wash14Help: 'Des bonds de sept et un jardin plein de chaussettes.',
+  wash15: 'Des points et des nombres',
+  wash15Help: 'Certaines chaussettes portent des points. Quel nombre est-ce ?',
+  wash16: 'Des additions aux pieds',
+  wash16Help: '4 + 3 va avec les sept. Avec qui va 5 + 2 ?',
+  wash17: 'La chaussette magique',
+  wash17Help: 'Elle peut être n’importe quelle chaussette qui manque. Où sert-elle le plus ?',
+  wash18: 'Matin de gel',
+  wash18Help: 'Les chaussettes gelées restent là. Les autres bougent autour.',
+  wash19: 'Un panneau par corde',
+  wash19Help: 'Ici de deux en deux, là de cinq en cinq : chaque corde a son bond.',
+  wash20: 'Chaque pince compte',
+  wash20Help: 'Pas de corde en trop, et aucune pince ne doit rester vide.',
 
   // Who Is Still Awake?: a game of clever questions.
   awakeChapter: 'Qui ne dort pas ?',

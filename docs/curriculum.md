@@ -720,20 +720,21 @@ A sliding-block puzzle after games like Rush Hour (issue #809), with names, pict
 
 The optional snail eats a corner of the leaf when time is up. Only the bonus goes with it, and the leaf stays as it is.
 
-### Washing Day: 14 levels (`pages/wash/wash-stages.ts`)
+### Washing Day: 20 levels (`pages/wash/wash-stages.ts`)
 
-| Topic         | Levels, easiest first                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Rows          | one colour in order up to 10, two colours · four colours · from 8 to 20                                                   |
-| Equal numbers | the same number in 3 or 4 colours · rows and equal numbers together                                                       |
-| Rehanging     | one or two socks have to come down · one to three, long rows are cut · two to five, up to 20                              |
-| Rows in steps | by 2 · by 10 and 5 · by 3, 4 and 6                                                                                        |
-| The big wash  | four lines and 3–5 socks to rehang · five lines and 4–6 · by 7, then five lines and 5–8 to rehang (needs all three stars) |
+| Topic         | Levels, easiest first                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows          | one colour in order up to 10, two colours · four colours · some numbers as dots, up to 9 · from 8 to 20                                                                                     |
+| Equal numbers | the same number in 3 or 4 colours · some numbers as sums, up to 18 · rows and equal numbers together                                                                                        |
+| Rehanging     | one or two socks have to come down · one to three, long rows are cut · a magic sock that can be any other · two to five, up to 20 · frozen socks that stay, with numbers past 30, 40 and 60 |
+| Rows in steps | by 2 · by 10 and 5 · by 3, 4 and 6 · every line has a board and a step of its own                                                                                                           |
+| The big wash  | four lines and 3–5 socks to rehang · counted pegs and no spare line · five lines and 4–6 · by 7, then five lines and 5–8 to rehang (needs all three stars)                                  |
 
 A sorting game after tile games like Rummikub (issue #815), with a story, pictures and washes of our own and for one child alone. A sock fits in two ways, by its colour and by its number, and the child has to see both at once. It trains the order of numbers up to 20 and in steps, and above all to give up an arrangement that is right for a better one. The Pattern Weaver asks how one ribbon goes on, this game how everything fits together.
 
 - **Every wash can be hung, and the game knows with how little.** A wash is made from one that hangs. `easiestWay` in `wash-lines.ts` then goes through all the ways to hang it and counts how many socks have to come down; a level only takes washes within its rules. `wash-stages.spec.ts` checks many washes of every level.
-- **There is always one line more than it takes**, so there is room to sort, and at most six socks to a line.
+- **There is always one line more than it takes**, so there is room to sort, and at most six socks to a line. Only where the pegs are counted (`wash-20`) there is none: every peg needs a sock, and the basket is the place to sort.
+- **Six levels bring a rule of their own** (issue #908). Dots and sums (`wash-15`, `wash-16`) show a number in another way, and a screen reader hears the sum, never what it comes to. The magic sock (`wash-17`) fills a gap, goes on with a row or is the colour a set needs; from the third wash on it hangs already and has to be won back. Frozen socks (`wash-18`) cannot be taken down, and one is only frozen when that makes the wash harder. With a board on every line (`wash-19`) the same colour goes on in two steps, so the boards have to be read. Each has its own film, and the status says what is new until the first move.
 - **Any right way counts**, not only the one the game was made from.
 - **There is no wrong answer and no dead end.** A line that does not go together says that, never which sock is wrong. Every move can be taken back, one by one or all at once.
 - **The lamp thinks along.** It first shows one sock that is needed on another line, or one from the basket that is easy to place, and asked again before the next move all who belong on one line. After the second time the wash counts for the stars only when the child starts it again.

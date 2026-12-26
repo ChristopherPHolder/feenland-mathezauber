@@ -1,5 +1,6 @@
 import { french } from '../../core/french';
 import type { Locale } from '../../core/messages';
+import type { Sock } from './wash-lines';
 
 /** The words of Washing Day. Slots never hold a one, except where a list or a number is named. */
 const en = {
@@ -26,6 +27,12 @@ const en = {
   tip12: 'Use the empty line for sorting. That is what it is there for.',
   tip13: 'Find the socks that can go to one place only. All the others follow.',
   tip14: 'The biggest wash! Take a line apart completely if you need to.',
+  tip15: 'Count the dots, or see them all at once like on a dice. Then sort as usual.',
+  tip16: 'Work out every sum quietly. Which socks come to the same number?',
+  tip17: 'First hang everything that fits without the magic sock. Then see where one is missing.',
+  tip18: 'The frozen socks stay. So look at what is hanging beside them: that can move.',
+  tip19: 'The same colour can go on by 2 on one line and by 5 on another. Read the boards!',
+  tip20: 'Count the free pegs. A line with five pegs can only be a row.',
   start: 'Off we go!',
   paceTitle: 'Do you want the rain cloud?',
   paceHelp:
@@ -57,6 +64,12 @@ const en = {
   socks12: 'peppermint sticks',
   socks13: 'sunset lagoon',
   socks14: 'rainbow socks',
+  socks15: 'ladybird dots',
+  socks16: 'peach squares',
+  socks17: 'magic stars',
+  socks18: 'icicle zigzag',
+  socks19: 'caramel waves',
+  socks20: 'violet hearts',
   boardLabel: 'The washing lines',
   points: 'Points',
   timer: 'Rain cloud',
@@ -67,6 +80,12 @@ const en = {
   askSets: 'Hang up all the socks: the same number, every colour once!',
   askBoth: 'Hang up all the socks: numbers in order, or the same number!',
   askStep: 'Rows of one colour always go on by {step}.',
+  askDots: 'Four dots are a 4. Hang up all the socks: numbers in order!',
+  askSums: 'Some socks show a sum. Work it out, then hang them up!',
+  askWild: 'The magic sock can be any colour and any number!',
+  askIce: 'Frozen socks stay where they are. All the others may move.',
+  askBoards: 'Every line has its own board: that is how its rows go on.',
+  askPegs: 'No peg may stay empty. Which socks go on which line?',
   askWhere: 'Where does it fit? Tap a line!',
   askOther: 'Tap another line, or the basket.',
   askMore: 'Every line needs three socks or more.',
@@ -75,12 +94,17 @@ const en = {
   intoBasket: 'Back into the basket',
   basketEmpty: 'The basket is empty. Now every line has to be right!',
   sock: '{color}, {n}',
+  sockDots: '{color}, {n} dots',
+  sockSum: '{color}, {a} plus {b}',
+  sockWild: 'Magic sock',
+  sockIce: '{sock}, frozen',
   hue0: 'Red heart',
   hue1: 'Blue star',
   hue2: 'Yellow dot',
   hue3: 'Green triangle',
   lineEmpty: 'Line {n}: empty',
   lineHas: 'Line {n}, {state}: {socks}',
+  linePegs: 'It has {n} pegs.',
   stateOpen: 'not finished',
   stateGood: 'right',
   stateClash: 'does not go together',
@@ -95,6 +119,7 @@ const en = {
   lampLine: 'These belong on one line. Restart this wash if it should count for the stars.',
   rainBanner: 'It is raining!',
   fullBanner: 'That line is full!',
+  iceBanner: 'Frozen solid!',
   dryBanner: 'Everything hangs!',
   statusAlone: 'All dry, and you needed no lamp!',
   statusClean: 'All dry! Every sock has its place.',
@@ -130,6 +155,17 @@ const en = {
   capRow: 'One colour, numbers in order: right!',
   capSet: 'The same number, every colour once: right!',
   capStep: 'The board says: always 2 more',
+  capDots: 'Dots count like numbers: right!',
+  capSums: '5 + 3 and 6 + 2 are 8, too: right!',
+  capWild: 'The magic sock can be anything',
+  capWildRow: 'Here it is the 5: right!',
+  capIce: 'Frozen solid! This one stays',
+  capThawed: 'But this one can move',
+  capBoards: 'Every line has its own board',
+  capBoard: 'Here it is always 5 more: right!',
+  capPegs: 'Every peg needs a sock',
+  capBare: 'One peg is still empty …',
+  capFull: 'No peg is empty: right!',
   capStuck: 'These two need one more',
   capTake: 'This line can give one away',
   capBoth: 'Now both lines are right!',
@@ -142,6 +178,15 @@ const en = {
     'Socks that hang already may move. Take one from a line that has enough, and hang it where it is needed.',
   summaryStep:
     'The board on the post says how a row goes on. With plus 2 the numbers of one colour go 4, 6, 8.',
+  summaryDots: 'Some socks show dots instead of a number. Four dots are the same as a 4.',
+  summarySums: 'Some socks show a sum. 5 plus 3 and 6 plus 2 both belong to the 8.',
+  summaryWild:
+    'The magic sock stands in for the sock that is missing, whatever its colour and number. Between a 4 and a 6 it is the 5.',
+  summaryIce: 'A frozen sock cannot be taken down. The other socks on its line may move.',
+  summaryBoards:
+    'Every line has a board of its own. With plus 2 its rows go 4, 6, 8, with plus 5 they go 10, 15, 20.',
+  summaryPegs:
+    'The pegs on every line are counted. A line is only right when it is a row or a set and no peg is empty.',
 };
 export type WashMessageKey = keyof typeof en;
 type Messages = Readonly<Record<WashMessageKey, string>>;
@@ -170,6 +215,14 @@ const de: Messages = {
   tip12: 'Nimm die leere Leine zum Sortieren. Dafür ist sie da.',
   tip13: 'Such die Socken, die nur an eine Stelle passen. Alle anderen richten sich danach.',
   tip14: 'Die größte Wäsche! Nimm ruhig eine ganze Leine auseinander.',
+  tip15:
+    'Zähl die Punkte oder erkenne sie auf einen Blick wie beim Würfel. Dann sortiere wie immer.',
+  tip16: 'Rechne jede Aufgabe leise aus. Welche Socken ergeben die gleiche Zahl?',
+  tip17: 'Häng zuerst alles auf, was ohne die Zaubersocke passt. Dann schau, wo noch eine fehlt.',
+  tip18: 'Die gefrorenen Socken bleiben. Also schau, was daneben hängt: Das darf umziehen.',
+  tip19:
+    'Dieselbe Farbe kann an einer Leine um 2 weitergehen und an einer anderen um 5. Lies die Schilder!',
+  tip20: 'Zähl die freien Klammern. Eine Leine mit fünf Klammern kann nur eine Reihe sein.',
   start: 'Los geht’s!',
   paceTitle: 'Möchtest du die Regenwolke?',
   paceHelp:
@@ -201,6 +254,12 @@ const de: Messages = {
   socks12: 'Pfefferminzstangen',
   socks13: 'Abendlagune',
   socks14: 'Regenbogensocken',
+  socks15: 'Marienkäferpunkte',
+  socks16: 'Pfirsichkaros',
+  socks17: 'Zaubersterne',
+  socks18: 'Eiszapfenzacken',
+  socks19: 'Karamellwellen',
+  socks20: 'Veilchenherzen',
   boardLabel: 'Die Wäscheleinen',
   points: 'Punkte',
   timer: 'Regenwolke',
@@ -211,6 +270,12 @@ const de: Messages = {
   askSets: 'Häng alle Socken auf: gleiche Zahl, jede Farbe einmal!',
   askBoth: 'Häng alle Socken auf: Zahlen der Reihe nach oder gleiche Zahlen!',
   askStep: 'Reihen in einer Farbe gehen immer um {step} weiter.',
+  askDots: 'Vier Punkte sind eine 4. Häng alle Socken der Reihe nach auf!',
+  askSums: 'Manche Socken zeigen eine Aufgabe. Rechne sie aus, dann häng sie auf!',
+  askWild: 'Die Zaubersocke kann jede Farbe und jede Zahl sein!',
+  askIce: 'Gefrorene Socken bleiben hängen. Alle anderen dürfen umziehen.',
+  askBoards: 'Jede Leine hat ihr eigenes Schild: So gehen ihre Reihen weiter.',
+  askPegs: 'Keine Klammer darf leer bleiben. Welche Socken kommen an welche Leine?',
   askWhere: 'Wo passt sie hin? Tippe auf eine Leine!',
   askOther: 'Tippe auf eine andere Leine oder auf den Korb.',
   askMore: 'Jede Leine braucht mindestens drei Socken.',
@@ -219,12 +284,17 @@ const de: Messages = {
   intoBasket: 'Zurück in den Korb',
   basketEmpty: 'Der Korb ist leer. Jetzt muss noch jede Leine stimmen!',
   sock: '{color}, {n}',
+  sockDots: '{color}, {n} Punkte',
+  sockSum: '{color}, {a} plus {b}',
+  sockWild: 'Zaubersocke',
+  sockIce: '{sock}, festgefroren',
   hue0: 'Rot mit Herz',
   hue1: 'Blau mit Stern',
   hue2: 'Gelb mit Punkt',
   hue3: 'Grün mit Dreieck',
   lineEmpty: 'Leine {n}: leer',
   lineHas: 'Leine {n}, {state}: {socks}',
+  linePegs: 'Sie hat {n} Klammern.',
   stateOpen: 'noch nicht fertig',
   stateGood: 'stimmt',
   stateClash: 'passt nicht zusammen',
@@ -240,6 +310,7 @@ const de: Messages = {
     'Diese gehören an eine Leine. Fang die Wäsche von vorn an, wenn sie für die Sterne zählen soll.',
   rainBanner: 'Es regnet!',
   fullBanner: 'Diese Leine ist voll!',
+  iceBanner: 'Festgefroren!',
   dryBanner: 'Alles hängt!',
   statusAlone: 'Alles trocken, und ganz ohne Lampe!',
   statusClean: 'Alles trocken! Jede Socke hat ihren Platz.',
@@ -274,6 +345,17 @@ const de: Messages = {
   capRow: 'Eine Farbe, Zahlen der Reihe nach: stimmt!',
   capSet: 'Gleiche Zahl, jede Farbe einmal: stimmt!',
   capStep: 'Das Schild sagt: immer 2 weiter',
+  capDots: 'Punkte zählen wie Zahlen: stimmt!',
+  capSums: '5 + 3 und 6 + 2 sind auch 8: stimmt!',
+  capWild: 'Die Zaubersocke kann alles sein',
+  capWildRow: 'Hier ist sie die 5: stimmt!',
+  capIce: 'Festgefroren! Die bleibt hängen',
+  capThawed: 'Aber diese hier darf umziehen',
+  capBoards: 'Jede Leine hat ihr eigenes Schild',
+  capBoard: 'Hier geht es immer 5 weiter: stimmt!',
+  capPegs: 'Jede Klammer braucht eine Socke',
+  capBare: 'Eine Klammer ist noch leer …',
+  capFull: 'Keine Klammer ist leer: stimmt!',
   capStuck: 'Diesen beiden fehlt noch eine',
   capTake: 'Diese Leine kann eine abgeben',
   capBoth: 'Jetzt stimmen beide Leinen!',
@@ -286,6 +368,17 @@ const de: Messages = {
     'Auch was schon hängt, darf umziehen. Nimm eine Socke von einer Leine, die genug hat, und häng sie dorthin, wo sie gebraucht wird.',
   summaryStep:
     'Das Schild am Pfosten sagt, wie eine Reihe weitergeht. Bei plus 2 heißen die Zahlen einer Farbe 4, 6, 8.',
+  summaryDots:
+    'Manche Socken zeigen Punkte statt einer Zahl. Vier Punkte sind dasselbe wie eine 4.',
+  summarySums: 'Manche Socken zeigen eine Aufgabe. 5 plus 3 und 6 plus 2 gehören beide zur 8.',
+  summaryWild:
+    'Die Zaubersocke ersetzt die Socke, die fehlt, egal in welcher Farbe und mit welcher Zahl. Zwischen einer 4 und einer 6 ist sie die 5.',
+  summaryIce:
+    'Eine gefrorene Socke lässt sich nicht abnehmen. Die anderen Socken an ihrer Leine dürfen umziehen.',
+  summaryBoards:
+    'Jede Leine hat ihr eigenes Schild. Bei plus 2 geht eine Reihe 4, 6, 8, bei plus 5 geht sie 10, 15, 20.',
+  summaryPegs:
+    'Die Klammern an jeder Leine sind abgezählt. Eine Leine stimmt nur, wenn alles zusammenpasst und keine Klammer leer ist.',
 };
 
 const es: Messages = {
@@ -312,6 +405,13 @@ const es: Messages = {
   tip12: 'Usa la cuerda vacía para ordenar. Para eso está.',
   tip13: 'Busca los calcetines que solo caben en un sitio. Los demás irán detrás.',
   tip14: '¡La colada más grande! Si hace falta, deshaz una cuerda entera.',
+  tip15:
+    'Cuenta los puntos o reconócelos de un vistazo, como en un dado. Luego ordena como siempre.',
+  tip16: 'Calcula cada suma en voz baja. ¿Qué calcetines dan el mismo número?',
+  tip17: 'Cuelga primero todo lo que encaja sin el calcetín mágico. Luego mira dónde falta uno.',
+  tip18: 'Los calcetines helados se quedan. Mira los que cuelgan al lado: esos sí se pueden mover.',
+  tip19: 'Un mismo color puede ir de 2 en 2 en una cuerda y de 5 en 5 en otra. ¡Lee los carteles!',
+  tip20: 'Cuenta las pinzas libres. Una cuerda con cinco pinzas solo puede ser una fila.',
   start: '¡Vamos!',
   paceTitle: '¿Quieres la nube de lluvia?',
   paceHelp:
@@ -343,6 +443,12 @@ const es: Messages = {
   socks12: 'palitos de menta',
   socks13: 'laguna al atardecer',
   socks14: 'calcetines arcoíris',
+  socks15: 'lunares de mariquita',
+  socks16: 'cuadros de melocotón',
+  socks17: 'estrellas mágicas',
+  socks18: 'zigzag de hielo',
+  socks19: 'olas de caramelo',
+  socks20: 'corazones violeta',
   boardLabel: 'Las cuerdas de tender',
   points: 'Puntos',
   timer: 'Nube de lluvia',
@@ -353,6 +459,12 @@ const es: Messages = {
   askSets: 'Tiende todos los calcetines: ¡el mismo número y cada color una vez!',
   askBoth: 'Tiende todos los calcetines: ¡números seguidos o números iguales!',
   askStep: 'Las filas de un color siempre avanzan de {step} en {step}.',
+  askDots: 'Cuatro puntos son un 4. ¡Tiende todos los calcetines con números seguidos!',
+  askSums: 'Algunos calcetines llevan una suma. ¡Calcúlala y tiéndelos!',
+  askWild: '¡El calcetín mágico puede ser de cualquier color y número!',
+  askIce: 'Los calcetines helados se quedan. Los demás se pueden mover.',
+  askBoards: 'Cada cuerda tiene su cartel: así avanzan sus filas.',
+  askPegs: 'Ninguna pinza puede quedar vacía. ¿Qué calcetines van en cada cuerda?',
   askWhere: '¿Dónde encaja? ¡Toca una cuerda!',
   askOther: 'Toca otra cuerda o la cesta.',
   askMore: 'Cada cuerda necesita tres calcetines o más.',
@@ -361,12 +473,17 @@ const es: Messages = {
   intoBasket: 'De vuelta a la cesta',
   basketEmpty: 'La cesta está vacía. ¡Ahora cada cuerda tiene que estar bien!',
   sock: '{color}, {n}',
+  sockDots: '{color}, {n} puntos',
+  sockSum: '{color}, {a} más {b}',
+  sockWild: 'Calcetín mágico',
+  sockIce: '{sock}, helado',
   hue0: 'Rojo con corazón',
   hue1: 'Azul con estrella',
   hue2: 'Amarillo con punto',
   hue3: 'Verde con triángulo',
   lineEmpty: 'Cuerda {n}: vacía',
   lineHas: 'Cuerda {n}, {state}: {socks}',
+  linePegs: 'Tiene {n} pinzas.',
   stateOpen: 'sin terminar',
   stateGood: 'correcta',
   stateClash: 'no va junta',
@@ -382,6 +499,7 @@ const es: Messages = {
     'Estos van en una misma cuerda. Empieza la colada de nuevo si quieres que cuente para las estrellas.',
   rainBanner: '¡Llueve!',
   fullBanner: '¡Esa cuerda está llena!',
+  iceBanner: '¡Está helado!',
   dryBanner: '¡Todo tendido!',
   statusAlone: '¡Todo seco, y sin la lámpara!',
   statusClean: '¡Todo seco! Cada calcetín tiene su sitio.',
@@ -416,6 +534,17 @@ const es: Messages = {
   capRow: 'Un color y números seguidos: ¡bien!',
   capSet: 'El mismo número, cada color una vez: ¡bien!',
   capStep: 'El cartel dice: siempre 2 más',
+  capDots: 'Los puntos cuentan como números: ¡bien!',
+  capSums: '5 + 3 y 6 + 2 también son 8: ¡bien!',
+  capWild: 'El calcetín mágico puede ser cualquiera',
+  capWildRow: 'Aquí es el 5: ¡bien!',
+  capIce: '¡Está helado! Este se queda',
+  capThawed: 'Pero este sí se puede mover',
+  capBoards: 'Cada cuerda tiene su cartel',
+  capBoard: 'Aquí son siempre 5 más: ¡bien!',
+  capPegs: 'Cada pinza necesita un calcetín',
+  capBare: 'Queda una pinza vacía …',
+  capFull: 'Ninguna pinza está vacía: ¡bien!',
   capStuck: 'A estos dos les falta uno',
   capTake: 'Esta cuerda puede dar uno',
   capBoth: '¡Ahora las dos están bien!',
@@ -428,6 +557,17 @@ const es: Messages = {
     'Lo que ya cuelga también puede cambiar de sitio. Toma un calcetín de una cuerda que tenga de sobra y cuélgalo donde haga falta.',
   summaryStep:
     'El cartel del poste dice cómo sigue una fila. Con más 2, los números de un color son 4, 6, 8.',
+  summaryDots:
+    'Algunos calcetines llevan puntos en lugar de un número. Cuatro puntos son lo mismo que un 4.',
+  summarySums: 'Algunos calcetines llevan una suma. 5 más 3 y 6 más 2 van los dos con el 8.',
+  summaryWild:
+    'El calcetín mágico hace de calcetín que falta, sea del color y número que sea. Entre un 4 y un 6 es el 5.',
+  summaryIce:
+    'Un calcetín helado no se puede descolgar. Los otros calcetines de su cuerda sí se pueden mover.',
+  summaryBoards:
+    'Cada cuerda tiene su cartel. Con más 2, una fila va 4, 6, 8; con más 5, va 10, 15, 20.',
+  summaryPegs:
+    'Las pinzas de cada cuerda están contadas. Una cuerda solo está bien si todo va junto y no queda ninguna pinza vacía.',
 };
 
 const fr: Messages = {
@@ -454,6 +594,15 @@ const fr: Messages = {
   tip12: 'Sers-toi de la corde vide pour trier. Elle est là pour ça.',
   tip13: 'Trouve les chaussettes qui n’ont qu’une place possible. Les autres suivront.',
   tip14: 'La plus grande lessive ! N’hésite pas à défaire toute une corde.',
+  tip15:
+    'Compte les points ou reconnais-les d’un coup d’œil, comme sur un dé. Trie ensuite comme d’habitude.',
+  tip16: 'Calcule chaque addition tout bas. Quelles chaussettes donnent le même nombre ?',
+  tip17:
+    'Accroche d’abord tout ce qui va sans la chaussette magique. Cherche ensuite où il en manque une.',
+  tip18: 'Les chaussettes gelées restent. Regarde celles d’à côté : elles peuvent bouger.',
+  tip19:
+    'Une même couleur peut avancer de 2 sur une corde et de 5 sur une autre. Lis les panneaux !',
+  tip20: 'Compte les pinces libres. Une corde à cinq pinces ne peut être qu’une suite.',
   start: 'C’est parti !',
   paceTitle: 'Tu veux le nuage de pluie ?',
   paceHelp:
@@ -485,6 +634,12 @@ const fr: Messages = {
   socks12: 'bâtons de menthe',
   socks13: 'lagon du soir',
   socks14: 'chaussettes arc-en-ciel',
+  socks15: 'pois de coccinelle',
+  socks16: 'carreaux de pêche',
+  socks17: 'étoiles magiques',
+  socks18: 'zigzag de glace',
+  socks19: 'vagues de caramel',
+  socks20: 'cœurs violets',
   boardLabel: 'Les cordes à linge',
   points: 'Points',
   timer: 'Nuage de pluie',
@@ -495,6 +650,12 @@ const fr: Messages = {
   askSets: 'Accroche toutes les chaussettes : le même nombre, chaque couleur une fois !',
   askBoth: 'Accroche toutes les chaussettes : des nombres qui se suivent, ou le même nombre !',
   askStep: 'Les suites d’une couleur avancent toujours de {step}.',
+  askDots: 'Quatre points, c’est un 4. Accroche toutes les chaussettes dans l’ordre !',
+  askSums: 'Certaines chaussettes portent une addition. Calcule-la, puis accroche !',
+  askWild: 'La chaussette magique peut avoir n’importe quelle couleur et n’importe quel nombre !',
+  askIce: 'Les chaussettes gelées restent là. Toutes les autres peuvent bouger.',
+  askBoards: 'Chaque corde a son panneau : il dit comment ses suites avancent.',
+  askPegs: 'Aucune pince ne doit rester vide. Quelles chaussettes vont sur quelle corde ?',
   askWhere: 'Où va-t-elle ? Touche une corde !',
   askOther: 'Touche une autre corde ou le panier.',
   askMore: 'Chaque corde a besoin de trois chaussettes ou plus.',
@@ -503,12 +664,17 @@ const fr: Messages = {
   intoBasket: 'Retour au panier',
   basketEmpty: 'Le panier est vide. Maintenant, chaque corde doit être juste !',
   sock: '{color}, {n}',
+  sockDots: '{color}, {n} points',
+  sockSum: '{color}, {a} plus {b}',
+  sockWild: 'Chaussette magique',
+  sockIce: '{sock}, gelée',
   hue0: 'Rouge à cœur',
   hue1: 'Bleu à étoile',
   hue2: 'Jaune à point',
   hue3: 'Vert à triangle',
   lineEmpty: 'Corde {n} : vide',
   lineHas: 'Corde {n}, {state} : {socks}',
+  linePegs: 'Elle a {n} pinces.',
   stateOpen: 'pas finie',
   stateGood: 'juste',
   stateClash: 'ne va pas ensemble',
@@ -524,6 +690,7 @@ const fr: Messages = {
     'Celles-ci vont sur une même corde. Recommence la lessive si elle doit compter pour les étoiles.',
   rainBanner: 'Il pleut !',
   fullBanner: 'Cette corde est pleine !',
+  iceBanner: 'C’est gelé !',
   dryBanner: 'Tout est accroché !',
   statusAlone: 'Tout est sec, et sans la lampe !',
   statusClean: 'Tout est sec ! Chaque chaussette a sa place.',
@@ -559,6 +726,17 @@ const fr: Messages = {
   capRow: 'Une couleur, des nombres qui se suivent : juste !',
   capSet: 'Le même nombre, chaque couleur une fois : juste !',
   capStep: 'Le panneau dit : toujours 2 de plus',
+  capDots: 'Les points comptent comme les nombres : juste !',
+  capSums: '5 + 3 et 6 + 2 font aussi 8 : juste !',
+  capWild: 'La chaussette magique peut tout être',
+  capWildRow: 'Ici, c’est le 5 : juste !',
+  capIce: 'C’est gelé ! Celle-ci reste',
+  capThawed: 'Mais celle-là peut bouger',
+  capBoards: 'Chaque corde a son panneau',
+  capBoard: 'Ici, c’est toujours 5 de plus : juste !',
+  capPegs: 'Chaque pince veut une chaussette',
+  capBare: 'Une pince est encore vide …',
+  capFull: 'Aucune pince n’est vide : juste !',
   capStuck: 'À ces deux-là, il en manque une',
   capTake: 'Cette corde peut en donner une',
   capBoth: 'Maintenant, les deux sont justes !',
@@ -571,6 +749,18 @@ const fr: Messages = {
     'Ce qui est déjà accroché peut changer de place. Prends une chaussette sur une corde qui en a assez et accroche-la là où elle manque.',
   summaryStep:
     'Le panneau sur le poteau dit comment une suite avance. Avec plus 2, les nombres d’une couleur sont 4, 6, 8.',
+  summaryDots:
+    'Certaines chaussettes portent des points au lieu d’un nombre. Quatre points, c’est la même chose qu’un 4.',
+  summarySums:
+    'Certaines chaussettes portent une addition. 5 plus 3 et 6 plus 2 vont tous les deux avec le 8.',
+  summaryWild:
+    'La chaussette magique remplace celle qui manque, quels que soient sa couleur et son nombre. Entre un 4 et un 6, c’est le 5.',
+  summaryIce:
+    'Une chaussette gelée ne se décroche pas. Les autres chaussettes de sa corde peuvent bouger.',
+  summaryBoards:
+    'Chaque corde a son panneau. Avec plus 2, une suite fait 4, 6, 8 ; avec plus 5, elle fait 10, 15, 20.',
+  summaryPegs:
+    'Les pinces de chaque corde sont comptées. Une corde n’est juste que si tout va ensemble et qu’aucune pince n’est vide.',
 };
 
 export const washTranslations: Readonly<Record<Locale, Messages>> = {
@@ -588,4 +778,17 @@ export function washText(
   return washTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match,
   );
+}
+
+/** What is on a sock, and never what a sum comes to. */
+export function sockText(locale: Locale, { hue, n, wild, ice, face }: Sock): string {
+  const color = washText(locale, `hue${hue}`);
+  const text = wild
+    ? washText(locale, 'sockWild')
+    : face === 'dots'
+      ? washText(locale, 'sockDots', { color, n })
+      : face
+        ? washText(locale, 'sockSum', { color, a: face[0], b: face[1] })
+        : washText(locale, 'sock', { color, n });
+  return ice ? washText(locale, 'sockIce', { sock: text }) : text;
 }

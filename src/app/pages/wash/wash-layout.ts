@@ -193,17 +193,35 @@ export interface Place extends Point {
 export const LIFT = 0.2;
 export function placesOf(
   at: Layout,
-  { lines, held, lit }: Pick<WashFrame, 'lines' | 'held' | 'lit'>,
+  { lines, held, lit, pegs }: Pick<WashFrame, 'lines' | 'held' | 'lit' | 'pegs'>,
 ): readonly Place[] {
   return lines.flatMap((socks, line) =>
     socks.map((sock, n) => {
       const mine = held?.id === sock.id;
-      const peg = pegAt(at, line, n, socks.length);
+      const peg = pegAt(at, line, n, pegs?.[line] ?? socks.length);
       const { x, y } = mine ? (held.at ?? { x: peg.x, y: peg.y + LIFT }) : peg;
       return { sock, line, x, y, held: mine, lit: lit.includes(sock.id) };
     }),
   );
 }
+/** The counted pegs that still wait for a sock. */
+export function barePegs(
+  at: Layout,
+  { lines, pegs }: Pick<WashFrame, 'lines' | 'pegs'>,
+): readonly (Point & { line: number })[] {
+  return lines.flatMap((socks, line) =>
+    Array.from({ length: Math.max(0, (pegs?.[line] ?? 0) - socks.length) }, (_, n) => ({
+      ...pegAt(at, line, socks.length + n, pegs![line]!),
+      line,
+    })),
+  );
+}
+/** The board of one line, under its sign and beside its socks. */
+export const BOARD = { width: 0.68, height: 0.42 } as const;
+export const boardAt = (at: Layout, line: number): Point => {
+  const { left, y } = lineAt(at, line);
+  return { x: left + 0.42, y: y - 0.62 };
+};
 /** From the left edge of the picture to over the lines, as the time runs out. */
 export function cloudAt(at: Layout, near: number): Point {
   const edge = -at.width / 2 / at.scale - 1.4;

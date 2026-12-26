@@ -18,17 +18,36 @@ import { demoFilm } from '../../shared/demo-film';
 import { WashSock } from './wash-art';
 import type { WashFrame } from './wash-frame';
 import { layoutFor, lineAt, pegAt, project, SOCK_HIGH } from './wash-layout';
-import { type Hue, HUES, inOrder, type Line, type Sock, stateOf } from './wash-lines';
+import { type Hue, HUES, inOrder, type Line, lookAt, type Ropes, type Sock } from './wash-lines';
 import { washText, type WashMessageKey } from './wash-messages';
 import { WashScene } from './wash-scene';
-import type { WashStage } from './wash-stages';
+import type { WashRules, WashStage } from './wash-stages';
 
-/** The films: a row, a set, a row in steps, and a sock that moves to another line. */
-export type DemoKind = 'row' | 'set' | 'step' | 'lift';
+/**
+ * The films: a row, a set, a row in steps, a sock that moves to another line, and one for each
+ * twist: dots, sums, the magic sock, frozen socks, a board on every line, and counted pegs.
+ */
+export type DemoKind =
+  | 'row'
+  | 'set'
+  | 'step'
+  | 'lift'
+  | 'dots'
+  | 'sums'
+  | 'wild'
+  | 'ice'
+  | 'boards'
+  | 'pegs';
 export function demoOf({ washes }: Pick<WashStage, 'washes'>): DemoKind {
+  const [{ faces, wild, ice, steps, pegs, kinds }] = washes as readonly [WashRules];
+  if (faces) return faces;
+  if (wild) return 'wild';
+  if (ice) return 'ice';
+  if (steps) return 'boards';
+  if (pegs) return 'pegs';
   if (washes.some(({ step }) => step > 1)) return 'step';
   if (washes.some(({ lift }) => lift[1] > 0)) return 'lift';
-  return washes[0]!.kinds === 'rows' ? 'row' : 'set';
+  return kinds === 'rows' ? 'row' : 'set';
 }
 
 /** One picture of a film. */
@@ -41,12 +60,24 @@ export interface DemoStep {
   readonly held?: number;
   /** The finger is on a sock or on a line. */
   readonly finger?: { readonly sock: number } | { readonly line: number };
+  /** It cannot be taken: its line shakes. */
+  readonly bump?: number;
   readonly party?: boolean;
 }
 
-const sock = (id: number, hue: Hue, n: number): Sock => ({ id, hue, n });
+const sock = (id: number, hue: Hue, n: number, more: Partial<Sock> = {}): Sock => ({
+  id,
+  hue,
+  n,
+  ...more,
+});
+/** Films with a story of their own; the others hang three socks one after the other. */
+type Told = 'lift' | 'ice' | 'pegs';
 const STARTS: Readonly<
-  Record<Exclude<DemoKind, 'lift'>, { hangs: Line; basket: Line; good: WashMessageKey }>
+  Record<
+    Exclude<DemoKind, Told>,
+    { hangs: Line; basket: Line; good: WashMessageKey; news?: WashMessageKey }
+  >
 > = {
   row: {
     hangs: [sock(1, 1, 6), sock(2, 1, 7), sock(3, 1, 8)],
@@ -62,19 +93,49 @@ const STARTS: Readonly<
     hangs: [sock(1, 1, 4), sock(2, 1, 6), sock(3, 1, 8)],
     basket: [sock(4, 0, 10), sock(5, 0, 14), sock(6, 0, 12)],
     good: 'capRow',
+    news: 'capStep',
+  },
+  dots: {
+    hangs: [sock(1, 1, 6), sock(2, 1, 7, { face: 'dots' }), sock(3, 1, 8)],
+    basket: [sock(4, 0, 3), sock(5, 0, 5, { face: 'dots' }), sock(6, 0, 4, { face: 'dots' })],
+    good: 'capDots',
+  },
+  sums: {
+    hangs: [sock(1, 0, 6), sock(2, 1, 6, { face: [5, 1] }), sock(3, 2, 6)],
+    basket: [sock(4, 1, 8, { face: [5, 3] }), sock(5, 3, 8), sock(6, 0, 8, { face: [6, 2] })],
+    good: 'capSums',
+  },
+  wild: {
+    hangs: [sock(1, 0, 7), sock(2, 1, 7), sock(3, 2, 7)],
+    basket: [sock(4, 0, 4), sock(5, 0, 6), sock(6, 0, 0, { wild: true })],
+    good: 'capWildRow',
+    news: 'capWild',
+  },
+  boards: {
+    hangs: [sock(1, 1, 4), sock(2, 1, 6), sock(3, 1, 8)],
+    basket: [sock(4, 0, 10), sock(5, 0, 20), sock(6, 0, 15)],
+    good: 'capBoard',
+    news: 'capBoards',
   },
 };
+/** What holds for the two lines of a film. */
+export const ropesOf = (kind: DemoKind): Ropes => ({
+  step: kind === 'step' ? 2 : 1,
+  ...(kind === 'boards' && { steps: [2, 5] }),
+  ...(kind === 'pegs' && { pegs: [3, 4] }),
+});
 
-function hangingSteps(kind: Exclude<DemoKind, 'lift'>): readonly DemoStep[] {
-  const { hangs, basket, good } = STARTS[kind];
+function hangingSteps(kind: Exclude<DemoKind, Told>): readonly DemoStep[] {
+  const { hangs, basket, good, news } = STARTS[kind];
+  const { step } = ropesOf(kind);
   const [first, second, third] = basket;
-  const at = (n: number, line: Line = inOrder(basket.slice(0, n))) => ({
+  const at = (n: number, line: Line = inOrder(basket.slice(0, n), step)) => ({
     lines: [hangs, line],
     basket: basket.slice(n),
   });
   return [
     { caption: 'capBasket', ms: 1900, ...at(0) },
-    ...(kind === 'step' ? [{ caption: 'capStep', ms: 2200, ...at(0) } as const] : []),
+    ...(news ? [{ caption: news, ms: 2200, ...at(0) }] : []),
     { caption: 'capTap', ms: 1300, ...at(0), held: first!.id, finger: { sock: first!.id } },
     { caption: 'capLine', ms: 900, ...at(0), held: first!.id, finger: { line: 1 } },
     { caption: 'capLine', ms: 900, ...at(1), finger: { line: 1 } },
@@ -100,30 +161,98 @@ function liftingSteps(): readonly DemoStep[] {
     { caption: 'capDry', ms: 2400, lines: [rest, [red!, six, seven]], basket: [], party: true },
   ];
 }
+/** The frozen five has to stay, but the eight at the other end may go. */
+function icySteps(): readonly DemoStep[] {
+  const row = [5, 6, 7, 8].map((n) => sock(n, 1, n, n === 5 ? { ice: true } : {}));
+  const [five, , , eight] = row;
+  const [red, yellow] = [sock(1, 0, 8), sock(2, 2, 8)];
+  const full = { lines: [row, [red, yellow]], basket: [] };
+  const good = { lines: [row.slice(0, 3), [red, eight!, yellow]], basket: [] };
+  return [
+    { caption: 'capBasket', ms: 1500, lines: [row, []], basket: [red, yellow] },
+    { caption: 'capBasket', ms: 700, lines: [row, [red]], basket: [yellow], finger: { line: 1 } },
+    { caption: 'capStuck', ms: 1700, ...full },
+    { caption: 'capIce', ms: 2400, ...full, finger: { sock: five!.id }, bump: 0 },
+    { caption: 'capThawed', ms: 1500, ...full, held: eight!.id, finger: { sock: eight!.id } },
+    { caption: 'capThawed', ms: 800, ...full, held: eight!.id, finger: { line: 1 } },
+    { caption: 'capBoth', ms: 2300, ...good },
+    { caption: 'capDry', ms: 2400, ...good, party: true },
+  ];
+}
+/** A row of three is right anywhere else, but here a fourth peg waits. */
+function pegSteps(): readonly DemoStep[] {
+  const sevens = [sock(1, 1, 7), sock(2, 2, 7), sock(3, 3, 7)];
+  const [three, four, five, six] = [3, 4, 5, 6].map((n) => sock(n + 10, 0, n)) as [
+    Sock,
+    Sock,
+    Sock,
+    Sock,
+  ];
+  const at = (line: Line, basket: Line) => ({ lines: [sevens, line], basket });
+  return [
+    { caption: 'capPegs', ms: 2400, ...at([], [three, four, five, six]) },
+    {
+      caption: 'capTap',
+      ms: 1000,
+      ...at([], [three, four, five, six]),
+      held: three.id,
+      finger: { sock: three.id },
+    },
+    { caption: 'capLine', ms: 800, ...at([three], [four, five, six]), finger: { line: 1 } },
+    { caption: 'capLine', ms: 700, ...at([three, four], [five, six]), finger: { line: 1 } },
+    { caption: 'capBare', ms: 2200, ...at([three, four, five], [six]) },
+    {
+      caption: 'capTap',
+      ms: 900,
+      ...at([three, four, five], [six]),
+      held: six.id,
+      finger: { sock: six.id },
+    },
+    { caption: 'capFull', ms: 2300, ...at([three, four, five, six], []) },
+    { caption: 'capDry', ms: 2400, ...at([three, four, five, six], []), party: true },
+  ];
+}
+const TOLD: Readonly<Record<Told, () => readonly DemoStep[]>> = {
+  lift: liftingSteps,
+  ice: icySteps,
+  pegs: pegSteps,
+};
+const isTold = (kind: DemoKind): kind is Told => kind in TOLD;
 export const demoSteps = (kind: DemoKind): readonly DemoStep[] =>
-  kind === 'lift' ? liftingSteps() : hangingSteps(kind);
+  isTold(kind) ? TOLD[kind]() : hangingSteps(kind);
 
 /** The film's own units: everything is laid out for this size and scaled to the box it gets. */
 export const STAGE = { width: 400, height: 278 } as const;
 /** The lines take the upper part, the basket stands below. */
 export const LINES_HIGH = 200;
 const BASKET_GAP = 56;
-const PATTERN: Readonly<Record<DemoKind, number>> = { row: 1, set: 4, step: 9, lift: 7 };
+const PATTERN: Readonly<Record<DemoKind, number>> = {
+  row: 1,
+  set: 4,
+  step: 9,
+  lift: 7,
+  dots: 15,
+  sums: 16,
+  wild: 17,
+  ice: 18,
+  boards: 19,
+  pegs: 20,
+};
 
-export function demoFrame(kind: DemoKind, { lines, held, party }: DemoStep): WashFrame {
-  const step = kind === 'step' ? 2 : 1;
+export function demoFrame(kind: DemoKind, { lines, held, party, bump }: DemoStep): WashFrame {
+  const ropes = ropesOf(kind);
   return {
+    ...ropes,
     game: 0,
     lines: party ? lines.map(() => []) : lines,
-    states: lines.map((line) => (party ? 'empty' : stateOf(line, step))),
-    step,
+    states: party ? lines.map(() => 'empty') : lookAt(lines, ropes),
     held: held === undefined ? null : { id: held, at: null },
     came: null,
     over: null,
     lit: [],
     calls: [],
     bumps: 0,
-    bump: null,
+    bump: bump ?? null,
     cloud: null,
     wet: false,
     pattern: PATTERN[kind],
@@ -136,6 +265,12 @@ const SUMMARY: Readonly<Record<DemoKind, WashMessageKey>> = {
   set: 'summarySet',
   step: 'summaryStep',
   lift: 'summaryLift',
+  dots: 'summaryDots',
+  sums: 'summarySums',
+  wild: 'summaryWild',
+  ice: 'summaryIce',
+  boards: 'summaryBoards',
+  pegs: 'summaryPegs',
 };
 
 /**
@@ -152,11 +287,10 @@ const SUMMARY: Readonly<Record<DemoKind, WashMessageKey>> = {
       <div class="stage" [style.--k]="scale()">
         <app-wash-scene [frame]="frame()" [width]="stage.width" [height]="linesHigh" />
         <div class="basket">
-          @for (one of basket(); track one.id) {
+          @for (one of basket(); track one.sock.id) {
             <app-wash-sock
-              [hue]="one.hue"
-              [number]="one.n"
-              [class.held]="one.id === step().held"
+              [sock]="one.sock"
+              [class.held]="one.sock.id === step().held"
               [style.left.px]="one.x"
             />
           }
@@ -223,8 +357,8 @@ export class WashDemo {
 
   protected readonly basket = computed(() => {
     const { basket } = this.step();
-    return basket.map((one, n) => ({
-      ...one,
+    return basket.map((sock, n) => ({
+      sock,
       x: STAGE.width / 2 + (n - (basket.length - 1) / 2) * BASKET_GAP,
     }));
   });
@@ -237,11 +371,12 @@ export class WashDemo {
       const at = project(this.layout, (left + right) / 2 + 1.9, y - 0.35);
       return place(at.x, at.y);
     }
-    const waiting = this.basket().find(({ id }) => id === finger.sock);
+    const waiting = this.basket().find(({ sock }) => sock.id === finger.sock);
     if (waiting) return place(waiting.x + 6, LINES_HIGH + 40);
     const line = lines.findIndex((socks) => socks.some(({ id }) => id === finger.sock));
     const n = lines[line]!.findIndex(({ id }) => id === finger.sock);
-    const peg = pegAt(this.layout, line, n, lines[line]!.length);
+    const room = ropesOf(this.kind()).pegs?.[line] ?? lines[line]!.length;
+    const peg = pegAt(this.layout, line, n, room);
     const at = project(this.layout, peg.x + 0.1, peg.y - SOCK_HIGH * 0.6);
     return place(at.x, at.y);
   });

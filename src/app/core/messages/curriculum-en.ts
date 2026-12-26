@@ -1486,6 +1486,18 @@ export const curriculumEn = {
   wash13Help: 'Only a few socks have just one place.',
   wash14: 'Wilma’s big wash',
   wash14Help: 'Sevens, and a garden full of socks.',
+  wash15: 'Dots and numbers',
+  wash15Help: 'Some socks show dots. Which number is that?',
+  wash16: 'Sums on socks',
+  wash16Help: '4 + 3 belongs to the sevens. What does 5 + 2 belong to?',
+  wash17: 'The magic sock',
+  wash17Help: 'It can be any sock that is missing. Where is it needed most?',
+  wash18: 'Frosty morning',
+  wash18Help: 'Frozen socks stay on their line. The others move round them.',
+  wash19: 'A board on every line',
+  wash19Help: 'Twos here, fives there: every line has a step of its own.',
+  wash20: 'Every peg counts',
+  wash20Help: 'No line to spare, and no peg may stay empty.',
 
   // Who Is Still Awake?: a game of clever questions.
   awakeChapter: 'Who Is Still Awake?',

@@ -6,7 +6,7 @@ import { easiestWay, kindOf } from '../wash-lines';
  * wait in the basket until there is room. Null when all hang.
  */
 export function nextHang(play: Play): { readonly id: number; readonly to: number } | null {
-  const way = easiestWay(play.lines, play.basket, play.step)!;
+  const way = easiestWay(play.lines, play.basket, play)!;
   // Every line of the plan gets a line of the garden: the one that becomes it, or a free one.
   const free = play.lines.flatMap((_, n) => (way.becomes[n] === null ? [n] : []));
   const home = way.plan.map((_, at) => {
@@ -14,7 +14,9 @@ export function nextHang(play: Play): { readonly id: number; readonly to: number
     return line >= 0 ? line : free.shift()!;
   });
   const wants = way.plan.map((kinds) => [...kinds]);
-  const loose = [...play.lines.flat(), ...play.basket].filter((sock) => {
+  // A frozen sock takes its own place before another of its kind does.
+  const lines = play.lines.map((line) => [...line].sort((a, b) => +!!b.ice - +!!a.ice));
+  const loose = [...lines.flat(), ...play.basket].filter((sock) => {
     const at = home.indexOf(lineOf(play, sock.id));
     const kind = at < 0 ? -1 : wants[at]!.indexOf(kindOf(sock));
     if (kind >= 0) wants[at]!.splice(kind, 1);

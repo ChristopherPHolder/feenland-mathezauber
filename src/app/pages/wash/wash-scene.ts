@@ -2,6 +2,8 @@ import { Component, computed, input } from '@angular/core';
 import { WashSock, WashWilma } from './wash-art';
 import type { WashFrame } from './wash-frame';
 import {
+  barePegs,
+  boardAt,
   cloudAt,
   layoutFor,
   lineAt,
@@ -12,7 +14,7 @@ import {
   signAt,
   spiderAt,
 } from './wash-layout';
-import { BANG, CHECK, CLASH, GOOD, INK, POST, ROPE, SOCK_BOX } from './wash-looks';
+import { BANG, CHECK, CLASH, GOOD, INK, POST, ROPE, SOCK_BOX, SOCK_PATH } from './wash-looks';
 
 /** The garden without WebGL: the same socks at the same places, drawn flat. */
 @Component({
@@ -96,6 +98,29 @@ import { BANG, CHECK, CLASH, GOOD, INK, POST, ROPE, SOCK_BOX } from './wash-look
           }
         </g>
       }
+      @for (peg of bare(); track $index) {
+        <g [attr.transform]="peg">
+          <path [attr.d]="outline" class="wanted" />
+          <rect x="-9" y="-13" width="11" height="30" rx="3" fill="#d9a566" stroke="#7a4d2c" />
+        </g>
+      }
+      @for (board of boards(); track $index) {
+        <g [attr.transform]="board.place">
+          <rect
+            x="-34"
+            y="-21"
+            width="68"
+            height="42"
+            rx="9"
+            fill="#fff3d6"
+            stroke="#8a5a36"
+            stroke-width="5"
+          />
+          <text text-anchor="middle" dominant-baseline="central" font-size="32" [attr.fill]="ink">
+            +{{ board.step }}
+          </text>
+        </g>
+      }
       @if (frame().step > 1) {
         <g [attr.transform]="sign()">
           <path d="M-20 26v40M20 26v40" [attr.stroke]="wood" stroke-width="8" />
@@ -116,7 +141,7 @@ import { BANG, CHECK, CLASH, GOOD, INK, POST, ROPE, SOCK_BOX } from './wash-look
       }
     </svg>
     @if (frame().mood !== 'party') {
-      @for (one of socks(); track one.id) {
+      @for (one of socks(); track one.sock.id) {
         <div
           class="sock"
           [class.held]="one.held"
@@ -128,7 +153,7 @@ import { BANG, CHECK, CLASH, GOOD, INK, POST, ROPE, SOCK_BOX } from './wash-look
           @if (one.lit) {
             <span class="glow"></span>
           }
-          <app-wash-sock [hue]="one.hue" [number]="one.n" />
+          <app-wash-sock [sock]="one.sock" />
           <span class="peg" [class.good]="one.good"></span>
           @if (frame().wet) {
             <span class="drip"></span>
@@ -161,6 +186,12 @@ import { BANG, CHECK, CLASH, GOOD, INK, POST, ROPE, SOCK_BOX } from './wash-look
     }
     text {
       font-weight: 700;
+    }
+    .wanted {
+      fill: #ffffff80;
+      stroke: #35536b;
+      stroke-dasharray: 9 7;
+      stroke-width: 3;
     }
     .sock {
       position: absolute;
@@ -290,6 +321,7 @@ export class WashScene {
   protected readonly wood = POST;
   protected readonly line = ROPE;
   protected readonly ink = INK;
+  protected readonly outline = SOCK_PATH;
   protected readonly at = computed(() =>
     layoutFor(this.width(), this.height(), this.frame().lines.length, { timed: this.timed() }),
   );
@@ -355,13 +387,29 @@ export class WashScene {
       const peg = this.point(x, y);
       const left = peg.x + (at.scale * SOCK_BOX.x) / 100;
       return {
-        ...sock,
+        sock,
         held,
         lit,
         good: frame.states[line] === 'good',
         width,
         place: `${left}px ${peg.y + (at.scale * SOCK_BOX.y) / 100}px`,
       };
+    });
+  });
+  protected readonly bare = computed(() => {
+    const at = this.at();
+    if (this.frame().mood === 'party') return [];
+    return barePegs(at, this.frame()).map(({ x, y }) => {
+      const peg = this.point(x, y);
+      return `translate(${peg.x} ${peg.y}) scale(${at.scale / 100})`;
+    });
+  });
+  protected readonly boards = computed(() => {
+    const at = this.at();
+    return (this.frame().steps ?? []).map((step, line) => {
+      const place = boardAt(at, line);
+      const { x, y } = this.point(place.x, place.y);
+      return { step, place: `translate(${x} ${y}) scale(${at.scale / 100})` };
     });
   });
   protected readonly sign = computed(() => {

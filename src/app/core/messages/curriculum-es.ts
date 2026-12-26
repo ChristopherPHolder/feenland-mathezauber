@@ -1503,6 +1503,18 @@ export const curriculumEs: CurriculumMessages = {
   wash13Help: 'Pocos calcetines tienen un único sitio.',
   wash14: 'La gran colada de Wilma',
   wash14Help: 'Saltos de siete y un jardín lleno de calcetines.',
+  wash15: 'Puntos y números',
+  wash15Help: 'Algunos calcetines llevan puntos. ¿Qué número es?',
+  wash16: 'Calcetines con sumas',
+  wash16Help: '4 + 3 va con los sietes. ¿Con quién va 5 + 2?',
+  wash17: 'El calcetín mágico',
+  wash17Help: 'Puede ser cualquier calcetín que falte. ¿Dónde hace más falta?',
+  wash18: 'Mañana de hielo',
+  wash18Help: 'Los calcetines helados se quedan. Los demás se mueven a su alrededor.',
+  wash19: 'Un cartel en cada cuerda',
+  wash19Help: 'Aquí de dos en dos, allí de cinco en cinco: cada cuerda tiene su salto.',
+  wash20: 'Cada pinza cuenta',
+  wash20Help: 'Ninguna cuerda de sobra y ninguna pinza vacía.',
 
   // Who Is Still Awake?: a game of clever questions.
   awakeChapter: '¿Quién sigue despierto?',

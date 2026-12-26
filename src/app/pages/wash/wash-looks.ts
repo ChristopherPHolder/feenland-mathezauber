@@ -1,4 +1,4 @@
-import type { Hue } from './wash-lines';
+import { type Hue, HUES } from './wash-lines';
 
 /** What the flat scene, the basket and the 3D world paint with. */
 export const CREAM = '#fffaf0';
@@ -12,6 +12,7 @@ export const SCARF = '#e5486d';
 export interface Patch {
   readonly d: string;
   readonly fill: string;
+  readonly opacity?: number;
 }
 const disc = (x: number, y: number, r: number): string =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`;
@@ -80,6 +81,59 @@ export function sockPatches(hue: Hue): readonly Patch[] {
   ];
 }
 
+/** The magic sock: all four colours, and a sparkle where the others have a number. */
+export const wildPatches = (): readonly Patch[] => [
+  ...HUES.map((hue) => ({ d: band(16 + hue * 25, 25.5), fill: HUE_LOOKS[hue].color })),
+  { d: band(-10, 26), fill: '#5b2f8f' },
+  { d: 'M-28 26h50q5 0 5 5v36q0 5-5 5h-50q-5 0-5-5v-36q0-5 5-5z', fill: CREAM },
+  { d: 'M-3 27Q0 46 19 49 0 52-3 71-6 52-25 49-6 46-3 27z', fill: '#5b2f8f' },
+  { d: 'M16 29q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7z', fill: '#c98a00' },
+  { d: disc(SIGN_AT.x, SIGN_AT.y, 17), fill: CREAM },
+  ...HUES.map((hue) => ({
+    d: disc(SIGN_AT.x + (hue % 2 ? 6 : -6), SIGN_AT.y + (hue > 1 ? 6 : -6), 4.5),
+    fill: HUE_LOOKS[hue].dark,
+  })),
+];
+
+/** Up to nine dots as on a die, round 0/0; the top and the bottom row carry the six. */
+export const DOT = 6;
+const DOTS: readonly string[] = [
+  '4',
+  '08',
+  '048',
+  '0268',
+  '02468',
+  '012678',
+  '0124678',
+  '01235678',
+];
+export const dotsOf = (n: number): readonly (readonly [x: number, y: number])[] =>
+  [...(DOTS[n - 1] ?? '012345678')].map((at) => [
+    ((+at % 3) - 1) * 18,
+    (Math.floor(+at / 3) - 1) * 14.5,
+  ]);
+
+/** The block of ice round a frozen sock; its number shows through. */
+export const ICE: readonly Patch[] = [
+  { d: 'M-42 2h88q9 0 9 9v97q0 9-9 9h-88q-7 0-7-9v-97q0-9 7-9z', fill: '#9fdcff', opacity: 0.2 },
+  {
+    d: 'M-42-1h88q12 0 12 12v97q0 12-12 12h-88q-10 0-10-12v-97q0-12 10-12zM-41 5q-5 0-5 6v97q0 6 5 6h86q7 0 7-6v-97q0-6-7-6z',
+    fill: '#f2fcff',
+    opacity: 0.95,
+  },
+  {
+    d: 'M-52 4h110v9q-5 14-9 0-5 22-11 1-6 11-10-1-28-6-47 0-5 20-11 0-5 12-10 1-6 18-12-1-5 9-10 0z',
+    fill: '#ffffff',
+    opacity: 0.95,
+  },
+  {
+    d: 'M36 40l12-14v16l-12 14zM36 66l12-14v7l-12 14zM-42 100l16-18h9l-22 25z',
+    fill: '#ffffff',
+    opacity: 0.85,
+  },
+];
+export const ICE_BOX = { x: -54, y: -6, width: 116, height: 130 } as const;
+
 // ---- Wilma's own socks --------------------------------------------------------------------------------
 
 type Weave = 'stripes' | 'dots' | 'checks' | 'hearts' | 'waves' | 'stars' | 'zigzag' | 'rainbow';
@@ -105,6 +159,12 @@ export const PATTERNS: readonly Pattern[] = [
   { base: '#ffffff', mark: '#49c0a8', toe: '#e8557a', weave: 'stripes' },
   { base: '#1d7f8c', mark: '#ffb84d', toe: '#6a2f8a', weave: 'waves' },
   { base: '#ffffff', mark: '#ffffff', toe: '#ffc21a', weave: 'rainbow' },
+  { base: '#fff7d6', mark: '#2c2438', toe: '#e5486d', weave: 'dots' },
+  { base: '#ffb3a0', mark: '#ffffff', toe: '#b8433a', weave: 'checks' },
+  { base: '#4b2a80', mark: '#ff9de0', toe: '#f8c433', weave: 'stars' },
+  { base: '#dff5ff', mark: '#5fb4e6', toe: '#1f6fa8', weave: 'zigzag' },
+  { base: '#f7d9a8', mark: '#8a5a36', toe: '#2b7338', weave: 'waves' },
+  { base: '#c9b8f5', mark: '#ffffff', toe: '#5b2f8f', weave: 'hearts' },
 ];
 const RAINBOW = ['#e8557a', '#ff9d3c', '#ffd83d', '#4fb868', '#4a9cf0', '#8f6ad8'];
 const HEART = 'M0 12C-17 0-13-12-6-11Q-1-11 0-5 1-11 6-11C13-12 17 0 0 12z';

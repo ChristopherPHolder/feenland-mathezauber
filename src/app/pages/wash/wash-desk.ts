@@ -3,7 +3,7 @@ import { LocaleService } from '../../core/locale';
 import { DragToZone, type DropPoint } from '../../shared/drag-to-zone';
 import { WashSock } from './wash-art';
 import type { Sock } from './wash-lines';
-import { type WashMessageKey, washText } from './wash-messages';
+import { sockText, type WashMessageKey, washText } from './wash-messages';
 
 /** The basket under the lines: tap a sock and then a line, or pull it there. */
 @Component({
@@ -28,7 +28,7 @@ import { type WashMessageKey, washText } from './wash-messages';
             (dropped)="dropped.emit({ id: sock.id, at: $event })"
             (click)="chosen.emit(sock.id)"
           >
-            <app-wash-sock [hue]="sock.hue" [number]="sock.n" />
+            <app-wash-sock [sock]="sock" />
           </button>
         </li>
       }
@@ -187,8 +187,8 @@ export class WashBasket {
   readonly hover = output<{ id: number; at: DropPoint | null }>();
   readonly dropped = output<{ id: number; at: DropPoint }>();
 
-  protected name({ hue, n }: Sock) {
-    return this.t('sock', { color: this.t(`hue${hue}` as WashMessageKey), n });
+  protected name(sock: Sock) {
+    return sockText(this.i.locale(), sock);
   }
   protected t(key: WashMessageKey, values: Record<string, string | number> = {}) {
     return washText(this.i.locale(), key, values);
