@@ -4,16 +4,18 @@ import { Heap } from '../../shared/three/heap';
 import type { Kit } from '../../shared/three/toy-kit';
 import type { LandId } from './wild-kinds';
 import { DEPTH, groundOf, ROW } from './wild-layout';
-import { FOAM, LAND_LOOKS, WATER, WATER_SIDE } from './wild-looks';
+import { AUTUMN, AUTUMN_HILLS, FOAM, LAND_LOOKS, SNOW, WATER, WATER_SIDE } from './wild-looks';
 import { box } from '../../shared/three/toy-shapes';
+import { group } from '../../shared/three/toy-things';
 
 type Spot = readonly [x: number, y: number, z: number];
 type Random = () => number;
 
 const LEAF = { near: ['#4f9e4a', '#66b356'], far: ['#7fb884', '#93c795'] } as const;
 
-function tree(heap: Heap, [x, y, z]: Spot, size: number, far = false) {
-  const [dark, light] = far ? LEAF.far : LEAF.near;
+function tree(heap: Heap, [x, y, z]: Spot, size: number, far = false, autumn = false) {
+  const { near, far: pale } = autumn ? AUTUMN : LEAF;
+  const [dark, light] = far ? pale : near;
   heap
     .rod('#8a6240', [x, y, z], [x, y + size * 0.9, z], size * 0.13, size * 0.09)
     .round(dark, [x, y + size * 1.25, z], [size * 0.55, size * 0.5, size * 0.45])
@@ -90,8 +92,15 @@ function coral(heap: Heap, [x, y, z]: Spot, size: number, color: string) {
   }
 }
 
-/** What grows beside a step (`far`: behind the last one, pale). */
-function plantAt(heap: Heap, land: LandId, wet: boolean, at: Spot, random: Random, far: boolean) {
+interface Growth {
+  readonly land: LandId;
+  readonly wet: boolean;
+  /** Behind the last step, and pale. */
+  readonly far: boolean;
+  readonly autumn: boolean;
+}
+/** What grows beside a step. */
+function plantAt(heap: Heap, at: Spot, random: Random, { land, wet, far, autumn }: Growth) {
   const size = (far ? 1.15 : 1) * (0.9 + random() * 0.45);
   const roll = random();
   switch (land) {
@@ -99,9 +108,13 @@ function plantAt(heap: Heap, land: LandId, wet: boolean, at: Spot, random: Rando
       if (wet || roll < 0.45) return reeds(heap, at, size * 1.1, random);
       return tree(heap, at, size * 1.1, far);
     case 'meadow':
-      return roll < 0.7 ? tree(heap, at, size * 1.15, far) : rock(heap, at, size * 0.7, '#b9b4a8');
+      return roll < 0.7
+        ? tree(heap, at, size * 1.15, far, autumn)
+        : rock(heap, at, size * 0.7, '#b9b4a8');
     case 'forest':
-      return roll < 0.55 ? fir(heap, at, size * 1.3, far) : tree(heap, at, size * 1.3, far);
+      return roll < 0.55 ? fir(heap, at, size * 1.3, far) : tree(heap, at, size * 1.3, far, autumn);
+    case 'alps':
+      return roll < 0.5 ? fir(heap, at, size * 1.05, far) : rock(heap, at, size * 0.85, '#aeb4c0');
     case 'sea':
       return rock(heap, at, size * (far ? 0.75 : 0.65), roll < 0.5 ? '#a39a8c' : '#b9b0a0');
     case 'kelp':
@@ -118,7 +131,7 @@ function plantAt(heap: Heap, land: LandId, wet: boolean, at: Spot, random: Rando
 /** The steps of a land with everything that stands still, as one shape. `half` is half of the width. */
 export function buildLand(
   kit: Kit,
-  { land, water, half }: { land: LandId; water: readonly boolean[]; half: number },
+  { land, water, half, autumn }: { land: LandId; water: readonly boolean[]; half: number; autumn: boolean }, // prettier-ignore
 ): Group {
   const heap = new Heap(kit);
   const random = seeded(land.length * 97 + water.length);
@@ -179,32 +192,63 @@ export function buildLand(
     // Beside the row there is room for more.
     for (const side of [-1, 1])
       for (let x = ROW / 2 + 1 + random() * 0.5; x < half; x += 1.5 + random() * 1.1)
-        plantAt(heap, land, wet, [side * x, y, z - 0.1 + random() * 0.3], random, false);
+        plantAt(heap, [side * x, y, z - 0.1 + random() * 0.3], random, { land, wet, far: false, autumn }); // prettier-ignore
   });
   const { y, z } = groundOf(tiers - 1);
   for (let x = -half + random(); x < half; x += 1.35 + random() * 1.1)
     if (random() < 0.8)
-      plantAt(heap, land, false, [x, y - 0.05, z - DEPTH / 2 - 1.1], random, true);
+      plantAt(heap, [x, y - 0.05, z - DEPTH / 2 - 1.1], random, { land, wet: false, far: true, autumn }); // prettier-ignore
   return heap.root;
 }
 
 /** Hills, mountains or the horizon, far behind. */
 export function buildFar(
   kit: Kit,
-  { land, tiers, half }: { land: LandId; tiers: number; half: number },
+  { land, tiers, half, autumn }: { land: LandId; tiers: number; half: number; autumn: boolean }, // prettier-ignore
 ): Group {
   // prettier-ignore
   const heap = new Heap(kit);
   const random = seeded(land.length * 31 + tiers);
-  const { far } = LAND_LOOKS[land];
+  const far = autumn && land !== 'alps' ? AUTUMN_HILLS : LAND_LOOKS[land].far;
   const { y, z } = groundOf(tiers - 1);
   far.forEach((color, row) => {
     const back = z - 5.5 + row * 1.6;
     for (let x = -half - 1; x < half + 1; x += 2.6 + random() * 1.6) {
       const high = (land === 'sea' || land === 'kelp' ? 0.9 : 1.9) * (1.15 - row * 0.35) * (0.75 + random() * 0.5); // prettier-ignore
       if (land === 'ice') heap.cone(color, [x, y + high * 0.5, back], 1.9, high * 2.2);
-      else heap.round(color, [x, y - 0.5, back], [2.5 + random(), high + 0.6, 0.5]);
+      else if (land === 'alps') {
+        // Rock below, and snow on every top, also in summer.
+        const top = high * 2.6;
+        heap
+          .cone(color, [x, y + high * 0.75, back], 2.1, top)
+          .cone(SNOW, [x, y + high * 0.75 + top * 0.31, back + 0.04], 0.83, top * 0.39);
+      } else heap.round(color, [x, y - 0.5, back], [2.5 + random(), high + 0.6, 0.5]);
     }
   });
+  return heap.root;
+}
+
+/** Snow on every step, with a soft edge. Lowered by `SNOW_DEEP` it is out of sight. */
+export const SNOW_DEEP = 0.24;
+export function buildSnow(kit: Kit, { tiers, half }: { tiers: number; half: number }): Group {
+  const heap = new Heap(kit);
+  const random = seeded(tiers * 7 + 2);
+  const snow = kit.mat(SNOW, { roughness: 0.95 });
+  for (let tier = 0; tier < tiers; tier++) {
+    const { z } = groundOf(tier);
+    const front = tier ? z + DEPTH / 2 + 0.03 : z + DEPTH / 2 + 14;
+    const back = tier === tiers - 1 ? z - DEPTH / 2 - 1.7 : z - DEPTH / 2 - 0.1;
+    const sheet = group(box(snow, half * 2, 0.1, front - back, [0, 0.02, (front + back) / 2], 0.04)); // prettier-ignore
+    sheet.name = `step ${tier}`;
+    const one = new Heap(kit);
+    for (let x = -half; x < half; x += 0.3 + random() * 0.35) {
+      const size = 0.1 + random() * 0.1;
+      if (tier) one.ball(SNOW, [x, 0, front - 0.06], [size * 2, size * 0.75, 0.12]);
+      else one.ball(SNOW, [x, 0.03, z + DEPTH / 2 + 0.5 + random() * 2], [size * 2.6, size * 0.5, size]); // prettier-ignore
+    }
+    sheet.add(one.root);
+    sheet.position.y = groundOf(tier).y;
+    heap.root.add(sheet);
+  }
   return heap.root;
 }

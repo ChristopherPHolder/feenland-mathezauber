@@ -14,7 +14,17 @@ import {
   shoreDeep,
   waterLeft,
 } from './wild-heat';
-import { BOTTOM, FOAM, LAND_LOOKS, POOL_RIM, POOL_WATER, WATER, WATER_SIDE } from './wild-looks';
+import {
+  AUTUMN_HILLS,
+  BOTTOM,
+  FOAM,
+  LAND_LOOKS,
+  POOL_RIM,
+  POOL_WATER,
+  SNOW,
+  WATER,
+  WATER_SIDE,
+} from './wild-looks';
 import { WildPicture } from './wild-picture';
 
 /**
@@ -83,6 +93,9 @@ import { WildPicture } from './wild-picture';
           [attr.stroke-width]="shore.thick"
         />
       }
+      @if (frame().season === 'winter') {
+        <path class="snow" [attr.d]="flakes()" />
+      }
       @if (frame().rain) {
         <rect [attr.width]="at.width" [attr.height]="at.height" fill="#5d7690" opacity="0.32" />
         <path class="rain" [attr.d]="rain()" />
@@ -125,9 +138,10 @@ export class WildScene {
   protected readonly look = computed(() => LAND_LOOKS[this.frame().land]);
 
   protected readonly steps = computed(() => {
-    const { water, tiers } = this.frame();
+    const { water, tiers, season } = this.frame();
     const at = this.layout();
     const look = this.look();
+    const snow = season === 'winter';
     return water
       .map((wet, tier) => {
         const { y, z } = groundOf(tier);
@@ -139,9 +153,9 @@ export class WildScene {
           tier,
           back,
           front,
-          top: wet ? WATER[tier]! : look.ground[tier]!,
+          top: wet ? WATER[tier]! : snow ? SNOW : look.ground[tier]!,
           side: wet ? WATER_SIDE : look.side,
-          rim: wet ? FOAM : look.ground[tier]!,
+          rim: wet ? FOAM : snow ? SNOW : look.ground[tier]!,
           thick: at.scale * (wet ? 0.07 : 0.13),
           edge: tier ? `M0 ${front}${`q${bump / 2} ${bump * 0.32} ${bump} 0`.repeat(bumps)}` : '',
         };
@@ -150,10 +164,11 @@ export class WildScene {
   });
   protected readonly hills = computed(() => {
     const at = this.layout();
-    const { tiers } = this.frame();
+    const { tiers, season, land } = this.frame();
+    const golden = season !== 'summer' && land !== 'alps';
     const { y, z } = groundOf(tiers - 1);
     const [, base] = onScreen(at, [0, y, z - DEPTH / 2 - 1.2]);
-    return this.look().far.flatMap((fill, row) =>
+    return (golden ? AUTUMN_HILLS : this.look().far).flatMap((fill, row) =>
       [0, 1, 2, 3].map((n) => ({
         x: at.width * (n / 3 + (row ? 0.14 : -0.04)),
         y: base + at.scale * 0.2,
@@ -240,6 +255,14 @@ export class WildScene {
     return Array.from({ length: 46 }, (_, n) => {
       const [x, y] = [((n * 0.618) % 1) * width, ((n * 0.377) % 1) * height];
       return `M${x.toFixed(0)} ${y.toFixed(0)}l-3 16`;
+    }).join('');
+  });
+
+  protected readonly flakes = computed(() => {
+    const { width, height } = this.layout();
+    return Array.from({ length: 60 }, (_, n) => {
+      const [x, y] = [((n * 0.618) % 1) * width, ((n * 0.377) % 1) * height];
+      return `M${x.toFixed(0)} ${y.toFixed(0)}h0`;
     }).join('');
   });
 

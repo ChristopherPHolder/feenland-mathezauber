@@ -65,7 +65,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
 | The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
-| The Little Wilderness | 4–5 places: who has to live here, one or two changes, a food chain, or what happens without a kind   | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
+| The Little Wilderness | 4–5 places: who has to live here, a change, a food chain or its gap, a lost kind, or the winter      | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
 | The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong    | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                     |
 | The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows        | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
 | The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                         | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
@@ -916,13 +916,30 @@ The first game about the body (issue #860), after doctor kits and see-through bo
 
 The doctor is a firefly. With the optional clock it gets tired: its lids droop, it sinks lower and lower, and its light on the wall gets smaller until it sits down on its cushion and has to rest. That costs the bonus and not the star. Every level adds an X-ray photo with something true about that body to the child's collection.
 
-### The Little Wilderness: 14 levels (`pages/wild/wild-stages.ts`)
+### The Little Wilderness: 20 levels (`pages/wild/wild-stages.ts`)
 
-| Topic                  | Levels, easiest first                                                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bring in life          | one hunter and what it eats, then three kinds · two and three hunters · chains of four with little room · a hunter that eats two or three a day · two hunters that want the same · a hunter with a choice · a day with everything |
-| Food chains            | from the plant to the hunter · the same with somebody who does not live here                                                                                                                                                      |
-| What is going on here? | who is hungry without the lost kind? · put it right with one change · of whom will there be more? · with two changes · who notices, in webs with a second food                                                                    |
+| Level | Id      | Topic                  | What is new                                                                  |
+| ----- | ------- | ---------------------- | ---------------------------------------------------------------------------- |
+| 1     | wild-1  | Bring in life          | One hunter and what it eats; the last places have three kinds                |
+| 2     | wild-2  | Food chains            | Who eats whom, from the plant to the hunter                                  |
+| 3     | wild-3  | Bring in life          | Two and three hunters                                                        |
+| 4     | wild-4  | What is going on here? | A kind is gone: who is hungry now?                                           |
+| 5     | wild-15 | Food chains            | A gap in the chain. The tempting ones fit on one side only                   |
+| 6     | wild-5  | Bring in life          | Chains of four with little room                                              |
+| 7     | wild-6  | What is going on here? | Something is wrong: put it right with one change                             |
+| 8     | wild-7  | Bring in life          | A hunter that eats two or three a day                                        |
+| 9     | wild-8  | What is going on here? | Of whom will there be more?                                                  |
+| 10    | wild-16 | Bring in life          | No more plants grow here: not too many in between, and not too few           |
+| 11    | wild-9  | Bring in life          | Two hunters that want the same                                               |
+| 12    | wild-10 | Food chains            | Somebody who does not live here is among the cards                           |
+| 13    | wild-19 | What is going on here? | Autumn: who flies south, who sleeps through the winter, and who stays awake? |
+| 14    | wild-11 | Bring in life          | A hunter with a choice                                                       |
+| 15    | wild-12 | What is going on here? | Two changes                                                                  |
+| 16    | wild-17 | Bring in life          | A place that works, and then one more hunter comes to stay                   |
+| 17    | wild-13 | What is going on here? | Who notices, in webs with a second food                                      |
+| 18    | wild-18 | Bring in life          | Flowers only come back when a bee visits them, and a bee manages three       |
+| 19    | wild-14 | Bring in life          | A day with everything                                                        |
+| 20    | wild-20 | Bring in life          | A year: a gap, a guest in the web, winter for five, scarce plants and bees   |
 
 A game about who lives on whom (issue #865), after board games in which a habitat has to be in balance ([Ecologies Junior](https://whalemuseum.org/products/ecologies-junior-ocean), [Eco Chess](https://www.nsta.org/science-and-children/science-and-children-januaryfebruary-2023/eco-chess)). The pictures, places and rules are our own. Primary school children know a great deal about who eats whom but often think of single pairs, and believe that a change touches only the next in line ([Allen](https://eprints.kingston.ac.uk/38245/1/Allen-M-38245-AAM.pdf), [common student ideas](https://www.cpp.edu/respect/resources/documents_5th/gr5.fw_common_student_ideas.pdf)). So the child does not learn chains by heart: it builds a place, lets a day go by and sees what comes of it.
 
@@ -931,6 +948,8 @@ A game about who lives on whom (issue #865), after board games in which a habita
 - **It cannot be solved by filling up.** The room is so small that at most one or two more than the fewest fit in. `wild-stages.spec.ts` checks that every place can be solved, that it has to be thought about and that every question about a missing kind has exactly one answer.
 - **Nothing cruel to see.** Whoever is eaten is gone with a small hop, nobody dies of hunger, and a kind that was gone comes back at the end of the place.
 - **Who eats whom is true.** The kinds in a place really live together, and no two are put there of which one would eat the other without the game saying so. What they eat is made simpler, and the picture under every kind shows it.
+- **Bees are part of the day.** On places with flowers the bees fly first, three flowers each, and a flower nobody visited is gone in the evening, however few were eaten. That is made simpler: the thistle and the clover really need insects to make seeds.
+- **Winter only asks about clear cases.** Swallows and cuckoos fly south, hedgehogs, dormice and marmots sleep through the winter, and foxes, hares, martens and golden eagles are awake in the snow. No kind is asked about that does a bit of both, such as the squirrel or the robin.
 - **The lamp shows where to look, and no number.** In a place it points at a hunter and its food, from the top down. Of the cards it takes a wrong one away, or, in a chain, only the stranger.
 
 With the optional clock a hot day is on: the pool in front of the animals dries up to a puddle in cracked ground, and in the lands with water a beach comes out at the foot of every step. When the rain cloud arrives it fills everything up again, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.

@@ -1963,6 +1963,18 @@ export const curriculumDe: CurriculumMessages = {
   wild13Help: 'Eine Art geht, und andere spüren das.',
   wild14: 'Die ganze Wildnis',
   wild14Help: 'Alles, was du schon kannst.',
+  wild15: 'Wer gehört in die Lücke?',
+  wild15Help: 'In der Nahrungskette fehlt einer.',
+  wild16: 'Nicht zu viele, nicht zu wenige',
+  wild16Help: 'Mehr Pflanzen wachsen hier nicht.',
+  wild17: 'Ein Gast, der bleibt',
+  wild17Help: 'Ein Jäger mehr, und alles muss mitwachsen.',
+  wild18: 'Ohne Bienen geht nichts',
+  wild18Help: 'Jede Blüte braucht Besuch von einer Biene.',
+  wild19: 'Der Winter kommt',
+  wild19Help: 'Wer fliegt weg, wer schläft, und wer bleibt wach?',
+  wild20: 'Ein Jahr in der Wildnis',
+  wild20Help: 'Bienen, Gäste und Winter, eins nach dem anderen.',
 
   // Das dunkle Puppenhaus: Was braucht der Strom, damit eine Lampe leuchtet?
   voltChapter: 'Das dunkle Puppenhaus',

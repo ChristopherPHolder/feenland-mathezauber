@@ -2,6 +2,7 @@ import {
   Color,
   Group,
   HemisphereLight,
+  IcosahedronGeometry,
   InstancedMesh,
   type Mesh,
   Mesh as Solid,
@@ -21,7 +22,7 @@ import { DISTANCE, PITCH, wildLayout } from './wild-layout';
 import { LAND_LOOKS } from './wild-looks';
 import { kindMesh } from './wild-models';
 import { WildPool } from './wild-pool';
-import { buildFar, buildLand } from './wild-scenery';
+import { buildFar, buildLand, buildSnow, SNOW_DEEP } from './wild-scenery';
 
 export interface WildState extends WildFrame {
   readonly timed: boolean;
@@ -45,6 +46,9 @@ interface Actor {
 }
 
 const DROPS = 90;
+const FLAKES = 130;
+/** Seconds: whoever flies to the south is out of sight. */
+const AWAY = 1.5;
 const CONFETTI = ['#ffc21a', '#e7609c', '#8b5cd6', '#5fc6e8', '#8fd05a'];
 
 /** The land in steps, with everybody who lives there. */
@@ -58,6 +62,12 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
   private readonly shade = new MeshBasicMaterial({ color: '#1d3a2a', transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false }); // prettier-ignore
   private readonly drop = new MeshBasicMaterial({ color: '#8fc4ee', transparent: true, opacity: 0.75, toneMapped: false }); // prettier-ignore
   private readonly rain: InstancedMesh;
+  private readonly flakes: InstancedMesh;
+  private readonly flake = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+  private readonly crumb = new IcosahedronGeometry(1, 0);
+  /** The snow on the ground, and how much of it there is. */
+  private snow?: Mesh;
+  private white = 0;
   private readonly put = new Object3D();
   private readonly back = new Color('#cfeefb');
   private readonly backGoal = new Color('#cfeefb');
@@ -93,7 +103,10 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     this.rain = new InstancedMesh(kit.cylinder, this.drop, DROPS);
     this.rain.frustumCulled = false;
     this.rain.visible = false;
-    scene.add(this.sky, this.land, this.pool, this.herd, this.rain, this.spray);
+    this.flakes = new InstancedMesh(this.crumb, this.flake, FLAKES);
+    this.flakes.frustumCulled = false;
+    this.flakes.visible = false;
+    scene.add(this.sky, this.land, this.pool, this.herd, this.rain, this.flakes, this.spray);
   }
 
   protected override layout() {
@@ -121,14 +134,21 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     // The land goes on beyond the scene, behind the header and the controls.
     const wide = Math.max(around.left, around.right) + width / 2;
     const half = Math.ceil((wide / at.scale) * 1.12 + 1);
-    const key = `${state.land} ${state.water.join()} ${half}`;
-    const ground = kit.bake(`land ${key}`, () => buildLand(kit, { land: state.land, water: state.water, half })); // prettier-ignore
+    const autumn = state.season !== 'summer';
+    const key = `${state.land} ${state.water.join()} ${half} ${autumn}`;
+    const ground = kit.bake(`land ${key}`, () => buildLand(kit, { land: state.land, water: state.water, half, autumn })); // prettier-ignore
     ground.receiveShadow = true;
     // Dry land gets the colour of straw in the heat; water keeps its own.
     if (!state.water[0]) ground.material = this.straw;
-    const far = kit.bake(`far ${key}`, () => buildFar(kit, { land: state.land, tiers: state.tiers, half })); // prettier-ignore
+    const far = kit.bake(`far ${key}`, () => buildFar(kit, { land: state.land, tiers: state.tiers, half, autumn })); // prettier-ignore
     land.clear();
     land.add(far, ground);
+    this.snow = undefined;
+    if (autumn) {
+      this.snow = kit.bake(`snow ${key}`, () => buildSnow(kit, { tiers: state.tiers, half }));
+      this.snow.receiveShadow = true;
+      land.add(this.snow);
+    }
     this.pool.place({ key: `${key} ${at.scale} ${height}`, land: state.land, water: state.water, at, half }); // prettier-ignore
     const { sky } = LAND_LOOKS[state.land];
     this.backGoal.set(sky);
@@ -145,7 +165,8 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
       seen.add(one.key);
       const old = actors.get(one.key);
       if (old && !old.gone) {
-        if (moved || old.one.does !== one.does) {
+        // Whoever sleeps already is not woken up by the snow.
+        if ((moved && one.does !== 'sleeps') || old.one.does !== one.does) {
           old.since = elapsed;
           old.snaps = 0;
         }
@@ -244,10 +265,35 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
         const hop = Math.abs(Math.sin((t - late) * 5 + phase));
         if (!plant) y += hop * 0.16;
       }
+      // A bee has been here.
+      if (one.does === 'visited' && age > one.when) {
+        const shake = Math.max(0, 1 - (age - one.when) / 0.7);
+        lean += Math.sin((age - one.when) * 22) * 0.16 * shake;
+        tall = 1 + 0.12 * shake;
+      }
+      if (one.kind === 'bee') y += 0.18 + Math.sin(t * 6 + phase) * 0.05;
       if (one.does === 'hungry') {
         lean = Math.sin(t * 9) * 0.07;
         tall = 0.94 + Math.sin(t * 5) * 0.03;
       }
+    }
+    if (one.does === 'visited' && age > one.when && !actor.snaps) {
+      actor.snaps = 1;
+      this.pollen(x, y + one.size * 0.8, z);
+    }
+    if (one.does === 'leaves') {
+      const share = calm ? 1 : clamp01(age / AWAY);
+      const up = share * share;
+      x += up * (this.half + 3);
+      y += up * (this.high * 0.8) + Math.sin(age * 16) * 0.12 * (1 - up);
+      lean = 0.35 * Math.min(1, share * 3);
+      if (share === 1) actor.size = 0;
+    }
+    if (one.does === 'sleeps') {
+      // Curled up and low; it breathes slowly.
+      const down = calm ? 1 : smooth(clamp01(age / 0.7));
+      tall = 1 - 0.26 * down + (calm ? 0 : Math.sin(t * 1.6 + phase) * 0.025 * down);
+      lean = 0.1 * down;
     }
     if (one.does === 'eats') {
       const nth = Math.floor((age - one.when) / HOP);
@@ -295,6 +341,23 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
       spray.emit(x, y + size * 0.45, z + 0.3, Math.cos(a) * 1.7, Math.sin(a) * 1.7, 0.4);
     }
   }
+  /** Golden dust from flower to flower. */
+  private pollen(x: number, y: number, z: number) {
+    const { spray } = this;
+    if (this.calm) return;
+    for (let n = 0; n < 6; n++) {
+      const a = (n / 6) * Math.PI * 2;
+      const spec = spray.spec.reset();
+      spec.shape = ParticleShape.Puff;
+      spec.life = 0.8;
+      spec.size = 0.16;
+      spec.cover = 0.9;
+      spec.fall = 0.8;
+      spec.drag = 2;
+      spec.color.set(n % 2 ? '#ffd23f' : '#ffb52e');
+      spray.emit(x, y, z + 0.35, Math.cos(a) * 0.9, 0.5 + Math.sin(a) * 0.6, 0.2);
+    }
+  }
   /** Small and pink: somebody is full, or young ones have come. */
   private hearts(x: number, y: number, z: number) {
     const { spray } = this;
@@ -313,8 +376,9 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     }
   }
 
-  private weather({ rain, gone }: WildState, dt: number, t: number) {
+  private weather({ rain, gone, season }: WildState, dt: number, t: number) {
     const { calm } = this;
+    this.snows(season === 'winter', dt, t);
     this.bright = calm ? (rain ? 0.7 : 1) : approach(this.bright, rain ? 0.7 : 1, 2.5, dt);
     this.sun.intensity = 2 * this.bright * this.bright;
     this.sky.intensity = 2 * this.bright;
@@ -346,6 +410,32 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     this.rain.instanceMatrix.needsUpdate = true;
   }
 
+  /** Snow falls, and more and more of it lies on the ground. */
+  private snows(on: boolean, dt: number, t: number) {
+    const { calm, put, half, high, flakes, snow } = this;
+    this.white = calm ? +on : approach(this.white, +on, on ? 1.6 : 3, dt);
+    if (snow) {
+      snow.visible = this.white > 0.02;
+      snow.position.y = -SNOW_DEEP * (1 - this.white);
+    }
+    // The pool freezes over.
+    this.pool.freeze(this.white);
+    flakes.visible = on;
+    if (!on) return;
+    const fall = high + 4;
+    for (let n = 0; n < FLAKES; n++) {
+      const share = calm ? (n * 0.618) % 1 : (t * (0.16 + (n % 5) * 0.02) + n * 0.618) % 1;
+      const sway = calm ? 0 : Math.sin(t * 1.3 + n) * 0.25;
+      const x = (((n * 7.13) % 1) * 2 - 1) * (half + 2) + sway;
+      put.position.set(x, high + 1.5 - share * fall, 1.8 - ((n * 3.77) % 1) * 6);
+      put.rotation.set(0, 0, 0);
+      put.scale.setScalar(0.045 + (n % 4) * 0.012);
+      put.updateMatrix();
+      flakes.setMatrixAt(n, put.matrix);
+    }
+    flakes.instanceMatrix.needsUpdate = true;
+  }
+
   /** Where a drop falls into the pool, a little water jumps up. */
   private splash(t: number) {
     const { spray } = this;
@@ -373,8 +463,11 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     this.straw.dispose();
     this.drop.dispose();
     this.rain.dispose();
+    this.flakes.dispose();
+    this.flake.dispose();
+    this.crumb.dispose();
     this.kit.dispose();
   }
 }
-const keyOf = ({ land, water, timed }: WildState, width: number, height: number) =>
-  `${land} ${water.join()} ${timed} ${width} ${height}`;
+const keyOf = ({ land, water, timed, season }: WildState, width: number, height: number) =>
+  `${land} ${season !== 'summer'} ${water.join()} ${timed} ${width} ${height}`;

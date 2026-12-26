@@ -130,6 +130,26 @@
 .bubble.bare::after {
   content: none;
 }
+/* Somebody is missing in the chain, or sleeps. */
+.bubble.sign {
+  border-color: #2f7d3a;
+  color: #234d2a;
+  font-size: clamp(20px, 6cqw, 34px);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+}
+.bubble.sign::after {
+  box-shadow: 0 0 0 3px #2f7d3a;
+}
+.bubble.gap {
+  border-style: dashed;
+  translate: -50% -50%;
+}
+.bubble.gap::after {
+  content: none;
+}
 /* Under the time track. */
 .board.timed .banner {
   top: 58px;

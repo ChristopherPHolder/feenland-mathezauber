@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.position === position() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-wild-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -90,7 +90,7 @@
                   <app-wild-picture [kind]="photoOf(one.stage)" />
                 </button>
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.position }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -114,11 +114,11 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <app-wild-picture class="won-picture" [kind]="photoOf(position())" />
+        <app-wild-picture class="won-picture" [kind]="photoOf(number())" />
         <p class="won-name">
-          {{ newOne() ? t('newOne', { name: photoName(position()) }) : photoName(position()) }}
+          {{ newOne() ? t('newOne', { name: photoName(number()) }) : photoName(number()) }}
         </p>
-        <p class="won-tells">{{ tells(position()) }}</p>
+        <p class="won-tells">{{ tells(number()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -215,10 +215,16 @@
               class="bubble"
               aria-hidden="true"
               [class.bare]="one.bare"
+              [class.sign]="one.sign"
+              [class.gap]="one.sign === '?'"
               [style.left.px]="one.x"
               [style.top.px]="one.y"
             >
-              <app-wild-picture [kind]="one.food" />
+              @if (one.sign) {
+                {{ one.sign }}
+              } @else {
+                <app-wild-picture [kind]="one.food" />
+              }
             </div>
           }
           @if (showsTrack()) {
@@ -333,11 +339,21 @@
                         d="M29 3c3.5 4.5 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 1.5-4.5 5-9z"
                       />
                     </svg>
+                    @if (one.needsBee) {
+                      <app-wild-picture kind="bee" />
+                    }
                   } @else {
-                    <svg class="bite" viewBox="0 0 20 20">
-                      <path d="M3 6h14c0 7-3 10-7 10S3 13 3 6z" />
-                      <path d="M5 6l2 3 2-3 2 3 2-3 2 3" />
-                    </svg>
+                    @if (one.bee) {
+                      <svg class="flight" viewBox="0 0 26 20">
+                        <path d="M2 15c3-9 7-9 8-4s-5 5-3 0 9-8 13-3" />
+                        <path d="M21.500 3.500v5h-5" />
+                      </svg>
+                    } @else {
+                      <svg class="bite" viewBox="0 0 20 20">
+                        <path d="M3 6h14c0 7-3 10-7 10S3 13 3 6z" />
+                        <path d="M5 6l2 3 2-3 2 3 2-3 2 3" />
+                      </svg>
+                    }
                     @if (one.bites > 1) {
                       <b>{{ one.bites }}</b>
                     }
@@ -403,7 +419,7 @@
                 [class.right]="one.right"
                 [class.calls]="one.calls"
                 [attr.data-kind]="one.kind"
-                [attr.aria-disabled]="one.gone || !!one.nth"
+                [attr.aria-disabled]="one.gone || one.used"
                 [attr.aria-label]="one.label"
                 (click)="pick(one.kind)"
               >

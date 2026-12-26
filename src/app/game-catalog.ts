@@ -85,7 +85,7 @@ import { popupLevels } from './pages/popup/popup-levels';
 import { PopupScores } from './pages/popup/popup-scores';
 import { xrayLevels } from './pages/xray/xray-levels';
 import { XrayScores } from './pages/xray/xray-scores';
-import { wildLevels } from './pages/wild/wild-levels';
+import { wildLevels } from './pages/wild/wild-cards';
 import { WildScores } from './pages/wild/wild-scores';
 import { voltLevels } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';

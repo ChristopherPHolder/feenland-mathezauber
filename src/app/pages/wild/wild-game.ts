@@ -1,6 +1,6 @@
-import { type Counts, type Day, many, type Meal, runDay, total } from './wild-day';
-import { eatersHere, foodsHere, isPlant, type KindId } from './wild-kinds';
-import { type LivingTask, plantOf, type WildTask } from './wild-stages';
+import { beesFor, type Counts, type Day, many, type Meal, runDay, total } from './wild-day';
+import { eatersHere, foodsHere, isBee, isPlant, type KindId } from './wild-kinds';
+import { type LivingTask, MOST, plantOf, type WildTask } from './wild-stages';
 
 /**
  * The rules of The Little Wilderness, without a page: who is put where, what the day brings, and what
@@ -10,7 +10,7 @@ export interface WildPlay {
   readonly task: WildTask;
   /** settle, fix: how many of everybody there are now. */
   readonly counts: Counts;
-  /** chain: who stands there already, the plant first. */
+  /** chain: who stands there already, the plant first; winter: who has flown away or sleeps. */
   readonly placed: readonly KindId[];
   /** Cards that are gone. */
   readonly struck: readonly KindId[];
@@ -35,8 +35,6 @@ export const isLiving = (task: WildTask): task is LivingTask =>
 
 // ---- Settling ------------------------------------------------------------------------------------------------
 
-/** So many of one kind fit on their step. */
-export const MOST = 9;
 export const changesMade = ({ task, counts }: WildPlay): number =>
   isLiving(task)
     ? task.kinds.reduce(
@@ -90,35 +88,71 @@ export type TapResult =
   | 'still'
   /** gone, more: it eats the lost one, or has nothing to do with it. */
   | 'ate'
-  | 'notEaten';
+  | 'notEaten'
+  /** gap: it does not eat what stands below; nobody above eats it. */
+  | 'below'
+  | 'above'
+  /** winter: it does not fly away; it does not sleep. */
+  | 'noFlight'
+  | 'noSleep';
 export interface Outcome {
   readonly play: WildPlay;
   readonly result: TapResult;
 }
-/** Who may be tapped next. */
-export function answerOf({ task, placed }: WildPlay): KindId | null {
-  if (task.kind === 'chain') return task.kinds[placed.length] ?? null;
-  return task.kind === 'gone' ? task.answer : null;
+/** Winter: first those who fly away are looked for, then those who sleep. */
+export function winterAsks({ task, placed }: WildPlay): 'flies' | 'sleeps' {
+  const away = task.kind === 'winter' && task.flies.every((kind) => placed.includes(kind));
+  return away ? 'sleeps' : 'flies';
 }
+/** Winter: everybody who is right just now. */
+export function wanted(play: WildPlay): readonly KindId[] {
+  const { task, placed } = play;
+  if (task.kind !== 'winter') return [];
+  return task[winterAsks(play)].filter((kind) => !placed.includes(kind));
+}
+/** Who may be tapped next. */
+export function answerOf(play: WildPlay): KindId | null {
+  const { task, placed } = play;
+  switch (task.kind) {
+    case 'chain':
+      return task.kinds[placed.length] ?? null;
+    case 'gone':
+      return task.answer;
+    case 'gap':
+      return task.gap;
+    case 'winter':
+      return wanted(play)[0] ?? null;
+    default:
+      return null;
+  }
+}
+/** Winter: whoever stays awake is not looked for at all. */
+const staysAwake = (task: WildTask, kind: KindId): boolean =>
+  task.kind === 'winter' && !task.flies.includes(kind) && !task.sleeps.includes(kind);
 export const cardsOf = (task: WildTask): readonly KindId[] => ('cards' in task ? task.cards : []);
 
 export function tap(play: WildPlay, kind: KindId): Outcome {
   const { task, placed, struck } = play;
   if (play.solved || isLiving(task) || placed.includes(kind) || struck.includes(kind))
     return { play, result: 'none' };
-  if (kind === answerOf(play)) {
-    const now = task.kind === 'chain' ? [...placed, kind] : placed;
-    const solved = task.kind === 'gone' || now.length === task.kinds.length;
+  if (kind === answerOf(play) || wanted(play).includes(kind)) {
+    const now = task.kind === 'chain' || task.kind === 'winter' ? [...placed, kind] : placed;
+    const all = task.kind === 'winter' ? task.flies.length + task.sleeps.length : task.kinds.length;
+    const solved = task.kind === 'gone' || task.kind === 'gap' || now.length === all;
     return { play: { ...play, placed: now, solved }, result: solved ? 'solved' : 'next' };
   }
-  // In a chain the card comes later, so it stays; of the others a wrong one is out.
-  const out = task.kind === 'gone' ? [...struck, kind] : struck;
+  // In a chain the card comes later, so it stays, and so do the sleepers; of the others a wrong one is out.
+  const over = task.kind === 'gone' || task.kind === 'gap' || staysAwake(task, kind);
+  const out = over ? [...struck, kind] : struck;
   return {
     play: { ...play, misses: play.misses + 1, struck: out },
     result: missOf(play, kind),
   };
 }
-function missOf({ task, placed }: WildPlay, kind: KindId): TapResult {
+function missOf(play: WildPlay, kind: KindId): TapResult {
+  const { task, placed } = play;
+  if (task.kind === 'gap') return task.wrong.find(([one]) => one === kind)?.[1] ?? 'none';
+  if (task.kind === 'winter') return winterAsks(play) === 'flies' ? 'noFlight' : 'noSleep';
   if (task.kind === 'chain') return placed.length ? 'doesNotEat' : 'notPlant';
   if (task.kind !== 'gone') return 'none';
   if (task.asks === 'hungry') return isPlant(kind) ? 'plant' : 'still';
@@ -145,11 +179,10 @@ export function helpFor(play: WildPlay): WildPlay {
     const stranger = task.stranger && !struck.includes(task.stranger) ? [task.stranger] : [];
     return { ...play, helped: true, struck: [...struck, ...stranger] };
   }
-  return {
-    ...play,
-    helped: true,
-    struck: wrong.length > 1 ? [...struck, wrong[0]!] : struck,
-  };
+  // In winter only those who stay awake can go; two of the cards are always left.
+  const [out] = wrong.filter((kind) => task.kind !== 'winter' || staysAwake(task, kind));
+  const left = cardsOf(task).length - struck.length - placed.length;
+  return { ...play, helped: true, struck: out && left > 2 ? [...struck, out] : struck };
 }
 /** From the top: the first kind that will not find enough, or will leave nobody behind. */
 function firstShort({ task, counts }: WildPlay): KindId | null {
@@ -164,6 +197,8 @@ function firstShort({ task, counts }: WildPlay): KindId | null {
     const all = [...new Set(table.flatMap((kind) => foodsHere(kind, kinds)))];
     if (all.reduce((sum, food) => sum + many(counts, food), 0) < bites + all.length) return eater;
   }
+  const bee = kinds.find(isBee);
+  if (bee && many(counts, bee) < beesFor(many(counts, plantOf(kinds)))) return bee;
   return [...kinds].reverse().find((kind) => !eatersHere(kind, kinds).length) ?? null;
 }
 /** Chain: whom the next one has to eat. */
@@ -197,11 +232,14 @@ export const parseWildPace = (value: unknown): WildPace =>
 const usual = (task: WildTask): number => {
   switch (task.kind) {
     case 'settle':
-      return 20 + 3 * task.room;
+      return task.scarce ? 45 : 20 + 3 * task.room;
     case 'fix':
       return 45;
     case 'chain':
       return 10 + 5 * task.cards.length;
+    case 'winter':
+      return 10 + 5 * task.cards.length;
+    case 'gap':
     case 'gone':
       return 30;
   }

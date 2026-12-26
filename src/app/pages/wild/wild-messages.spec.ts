@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
 import { FOOD, KINDS } from './wild-kinds';
-import { TOTAL_STAGES } from './wild-levels';
+import { TOTAL_STAGES } from './wild-cards';
 import { wildText, type WildMessageKey, wildTranslations } from './wild-messages';
 import { foodName, KIND_WORDS } from './wild-words';
 
@@ -64,6 +64,12 @@ describe('the words of The Little Wilderness', () => {
           'missStill',
           'rightHungry',
           'helpLook',
+          'askGap',
+          'askGuestNew',
+          'missFlies',
+          'missSleeps',
+          'missAlone',
+          'nextFlies',
         ] as const) {
           const text = wildText(locale, key, values);
           expect(text, `${locale} ${key} ${kind}`).not.toMatch(/[{}]/);

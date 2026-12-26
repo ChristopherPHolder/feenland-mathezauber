@@ -1951,6 +1951,18 @@ export const curriculumEs: CurriculumMessages = {
   wild13Help: 'Una especie se va y otras lo notan.',
   wild14: 'Todo el rincón salvaje',
   wild14Help: 'Todo lo que ya sabes hacer.',
+  wild15: '¿Quién va en el hueco?',
+  wild15Help: 'En la cadena alimentaria falta uno.',
+  wild16: 'Ni muchos ni pocos',
+  wild16Help: 'Aquí no crecen más plantas.',
+  wild17: 'Una visita que se queda',
+  wild17Help: 'Llega un cazador más, y todo tiene que crecer.',
+  wild18: 'Sin abejas no hay nada',
+  wild18Help: 'Cada flor necesita la visita de una abeja.',
+  wild19: 'Llega el invierno',
+  wild19Help: '¿Quién se va, quién duerme y quién sigue despierto?',
+  wild20: 'Un año en la naturaleza',
+  wild20Help: 'Abejas, visitas e invierno, uno tras otro.',
 
   // La casa de muñecas a oscuras: ¿qué necesita una lámpara para brillar?
   voltChapter: 'La casa de muñecas a oscuras',

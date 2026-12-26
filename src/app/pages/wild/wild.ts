@@ -40,6 +40,7 @@ import { type Day, fewest, many, runDay } from './wild-day';
 import { WildDemo } from './wild-demo';
 import { chainCounts, frameOf, mealSeconds, snaps } from './wild-frame';
 import {
+  answerOf,
   change,
   changesMade,
   CLEAN_POINTS,
@@ -60,14 +61,15 @@ import {
   type WildPlay,
 } from './wild-game';
 import { GUIDE_KEY, GUIDED_PLACES, IDLE_GUIDE } from './wild-guide';
-import { foodsHere, isPlant, type KindId, tierOf } from './wild-kinds';
+import { FLOWERS, foodsHere, isBee, isPlant, type KindId, tierOf } from './wild-kinds';
 import { groundOf, onScreen, wildLayout } from './wild-layout';
-import { TOTAL_STAGES } from './wild-levels';
+import { TOTAL_STAGES } from './wild-cards';
 import { wildText, type WildMessageKey } from './wild-messages';
 import { WILD_MUSIC } from './wild-music';
 import { PHOTOS, WildPicture } from './wild-picture';
 import { WildScene } from './wild-scene';
 import { WildScores } from './wild-scores';
+import { signOf } from './wild-signs';
 import { WildSounds } from './wild-sounds';
 import { openRound, plantOf, wildStage, wildStages, type WildTask } from './wild-stages';
 import { KIND_WORDS } from './wild-words';
@@ -116,6 +118,14 @@ const PARTY = 5.2;
 
 let numbers = 0;
 
+/** Somebody is away for a while here, and comes back when the place is done. */
+const comesBack = ({ kind }: WildTask): boolean => kind === 'gone' || kind === 'winter';
+function helpKey({ kind }: WildTask, struck: boolean): WildMessageKey {
+  if (kind === 'gap') return 'helpGap';
+  if (kind === 'winter') return 'helpWinter';
+  return kind === 'chain' && !struck ? 'helpChain' : 'helpCard';
+}
+
 @Component({
   selector: 'app-wild',
   imports: [
@@ -155,15 +165,16 @@ export class WildPlace {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => wildStage(this.params()?.get('id')) ?? wildStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `wild-${this.position()}`);
-  protected readonly levelLinks = wildStages.map(({ stage }) => ({
+  /** The number in the level's id, and its place in the row, which is what the child reads. */
+  protected readonly number = computed(() => this.stage().stage);
+  protected readonly position = computed(() => wildStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `wild-${this.number()}`);
+  protected readonly levelLinks = wildStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `wild-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `wild-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -197,7 +208,7 @@ export class WildPlace {
   );
   /** In some levels plants and animals are put somewhere; there the desk is always high enough. */
   protected readonly tall = computed(() =>
-    this.stage().tasks.some(({ kind }) => kind === 'settle' || kind === 'fix'),
+    this.stage().tasks.some(({ kind }) => ['settle', 'fix', 'between', 'guest'].includes(kind)),
   );
 
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
@@ -235,7 +246,7 @@ export class WildPlace {
   });
   protected readonly frame = computed(() => {
     const { number, step, play, phase, day, meal, late } = this.round();
-    const good = phase === 'back' || (phase === 'done' && play.task.kind !== 'gone');
+    const good = phase === 'back' || (phase === 'done' && !comesBack(play.task));
     return frameOf(play, {
       number,
       step,
@@ -270,24 +281,27 @@ export class WildPlace {
   /** Over whoever is hungry: what it would have liked to eat. And where nobody is left: who was there. */
   protected readonly bubbles = computed(() => {
     const { phase, day, meal, play } = this.round();
-    if (phase !== 'trouble' && phase !== 'done') return [];
     const at = this.layout();
+    // A gap and a sleeper are there all the time; what somebody would have liked, only afterwards.
+    const after = phase === 'trouble' || phase === 'done';
     const spot = (point: readonly [number, number, number]) => {
       const [x, y] = onScreen(at, point);
       return { x, y };
     };
-    const hungry = this.frame().bubbles.map(({ key, food, at: point }) => ({
-      key,
-      food,
-      bare: false,
-      ...spot(point),
-    }));
+    const hungry = this.frame()
+      .bubbles.map(({ key, food, at: point }) => ({
+        key,
+        ...signOf(food),
+        bare: false,
+        ...spot(point),
+      }))
+      .filter(({ sign }) => after || sign);
     const { kinds } = play.task;
     const bare = (phase === 'trouble' ? (day?.meals[meal]?.empty ?? []) : []).map((kind) => {
       const { y, z } = groundOf(tierOf(kind, kinds));
       const others = kinds.filter((one) => tierOf(one, kinds) === tierOf(kind, kinds));
       const x = (others.indexOf(kind) - (others.length - 1) / 2) * 2.4;
-      return { key: `bare ${kind}`, food: kind, bare: true, ...spot([x, y + 0.9, z]) };
+      return { key: `bare ${kind}`, food: kind, sign: '', bare: true, ...spot([x, y + 0.9, z]) };
     });
     return [...hungry, ...(hungry.length ? [] : bare)];
   });
@@ -302,22 +316,30 @@ export class WildPlace {
     const guided = this.guided();
     return task.kinds.map((kind) => {
       const { name } = words[kind];
-      const foods = foodsHere(kind, task.kinds);
-      const bites = task.appetite[kind] ?? 1;
+      const bee = isBee(kind);
+      const foods = bee ? [plantOf(task.kinds)] : foodsHere(kind, task.kinds);
+      const bites = bee ? FLOWERS : (task.appetite[kind] ?? 1);
+      const needsBee = isPlant(kind) && task.kinds.some(isBee);
       const food = foods.map((one) => words[one].many).join(` ${this.t('or').toLowerCase()} `);
       return {
         kind,
         name,
         n: many(counts, kind),
         fixed: !!task.fixed[kind],
-        look: look === kind || (!!look && foodsHere(look, task.kinds).includes(kind)),
+        look:
+          look === kind ||
+          (!!look && (isBee(look) ? isPlant(kind) : foodsHere(look, task.kinds).includes(kind))),
         calls: guided === kind,
         plant: isPlant(kind),
+        bee,
+        needsBee,
         foods,
         bites,
         eats: isPlant(kind)
-          ? this.t('needsLight')
-          : this.t(bites > 1 ? 'eatsMany' : 'eats', { food, n: bites }),
+          ? this.t(needsBee ? 'needsBee' : 'needsLight')
+          : bee
+            ? this.t('visits', { n: bites })
+            : this.t(bites > 1 ? 'eatsMany' : 'eats', { food, n: bites }),
       };
     });
   });
@@ -331,6 +353,8 @@ export class WildPlace {
       const dots = Array.from({ length: task.changes }, (_, n) => n < left);
       return { dots, free: left, fix: true, text: this.t('changesLeft', { n: left }) };
     }
+    // Between the hunters and the plants the room does not matter.
+    if (task.scarce) return null;
     const free = roomLeft(play);
     const dots = Array.from({ length: task.room }, (_, n) => n < task.room - free);
     return { dots, free, fix: false, text: this.t('room', { n: free }) };
@@ -344,12 +368,13 @@ export class WildPlace {
       const nth = placed.indexOf(kind) + 1;
       const gone = struck.includes(kind);
       const { name } = this.words()[kind];
-      const right = nth > 0 || (solved && task.kind === 'gone' && kind === task.answer);
+      const right = nth > 0 || (solved && kind === answerOf(this.play()));
       const key = gone ? 'cardGone' : nth ? 'cardPlaced' : 'card';
       return {
         kind,
         name,
-        nth,
+        nth: task.kind === 'chain' ? nth : 0,
+        used: nth > 0,
         gone,
         right,
         calls: guided === kind,
@@ -360,7 +385,7 @@ export class WildPlace {
   /** The very first place: what comes next, a kind or the day. */
   protected readonly guided = computed((): KindId | 'day' | null => {
     const { at, phase, play } = this.round();
-    if (at || phase !== 'play' || !this.learning() || this.position() > 2) return null;
+    if (at || phase !== 'play' || !this.learning() || this.number() > 2) return null;
     const { task, counts, placed } = play;
     if (task.kind === 'chain') return placed.length ? null : plantOf(task.kinds);
     if (task.kind !== 'settle') return null;
@@ -519,10 +544,11 @@ export class WildPlace {
     this.rest();
     this.patch({ play, day, meal, said: null, phase: 'day', step: this.round().step + 1 });
     const eaten = day.meals.slice(0, meal).reduce((sum, { bites }) => sum + bites.length, 0);
-    [...new Set(snaps(day, meal))].forEach((when, n) => this.sounds.play('munch', eaten + n, when));
+    const bite = isBee(day.meals[meal]!.eater) ? 'buzz' : 'munch';
+    [...new Set(snaps(day, meal))].forEach((when, n) => this.sounds.play(bite, eaten + n, when));
     this.later(mealSeconds(day, meal), () => {
       if (day.meals[meal + 1]) return this.runs(play, day, meal + 1);
-      if (day.good) return this.solved(play, { key: play.task.kind === 'chain' ? 'rightChain' : 'rightPlace' }); // prettier-ignore
+      if (day.good) return this.solved(play, { key: isLiving(play.task) ? 'rightPlace' : 'rightChain' }); // prettier-ignore
       this.sounds.play('hungry');
       this.patch({ phase: 'trouble', said: troubleSaid(this.i.locale(), day, play) });
       this.later(TROUBLE, () => this.rewind());
@@ -545,12 +571,14 @@ export class WildPlace {
     if (result === 'none') return;
     const said = tapSaid(this.i.locale(), { before, kind, result });
     if (result === 'next' || result === 'solved') {
-      this.sounds.play('found', play.placed.length);
+      if (play.task.kind === 'winter')
+        this.sounds.play(play.task.flies.includes(kind) ? 'away' : 'snooze');
+      else this.sounds.play('found', play.placed.length);
       if (result === 'next') {
         this.patch({ play });
         return said ? this.say(said, 1700) : undefined;
       }
-      if (play.task.kind === 'gone') return this.solved(play, said);
+      if (comesBack(play.task)) return this.solved(play, said);
       // The chain is there: a day goes by in it.
       this.patch({ play });
       const { kinds } = play.task;
@@ -587,11 +615,11 @@ export class WildPlace {
       this.showBanner(inTime ? 'goodBanner' : 'doneBanner');
       this.later(LIVES, () => this.next());
     };
-    if (play.task.kind !== 'gone') return lives();
-    // First what happens without the lost kind, and then it comes back.
+    if (!comesBack(play.task)) return lives();
+    // First what happens without the lost kind, or in the snow, and then they come back.
     this.later(WITHOUT, () => {
       this.sounds.play('more', 5);
-      this.patch({ phase: 'back', step: this.round().step + 1, said: { key: 'backAgain' } });
+      this.patch({ phase: 'back', step: this.round().step + 1, said: { key: play.task.kind === 'winter' ? 'backSpring' : 'backAgain' } }); // prettier-ignore
       lives();
     });
   }
@@ -603,11 +631,11 @@ export class WildPlace {
     this.patch({ at: at + 1, ...this.opened(task) });
     this.opens();
   }
-  /** Where a kind goes, it is there first: then the child sees who is gone. */
+  /** Where a kind goes, it is there first: then the child sees who is gone, or who comes along. */
   private opens() {
     if (this.round().phase !== 'opens') return this.search();
     this.later(OPENS, () => {
-      this.sounds.play('gone');
+      this.sounds.play(this.task().kind === 'gone' ? 'gone' : 'guest');
       this.patch({ phase: 'play', step: this.round().step + 1 });
       this.search();
     });
@@ -628,7 +656,7 @@ export class WildPlace {
       return this.say({ key: 'helpLook', values: { them } }, 7000);
     }
     const struck = play.struck.length > before.struck.length;
-    this.say({ key: play.task.kind === 'chain' && !struck ? 'helpChain' : 'helpCard' }, 6000);
+    this.say({ key: helpKey(play.task, struck) }, 6000);
   }
   /** The time is up: the cloud is here. */
   private rains() {
@@ -655,7 +683,7 @@ export class WildPlace {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new photo.
@@ -708,10 +736,15 @@ export class WildPlace {
   /** The photo of every level, or its empty frame. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return wildStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.photoName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return wildStages.map(({ stage }, n) => {
+      const mine = found.includes(`wild-${stage}`);
+      const values = { n: n + 1, name: this.photoName(stage) };
+      return {
+        stage,
+        position: n + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
   /** The photo that is telling something. */
@@ -807,7 +840,7 @@ export class WildPlace {
     return {
       number: ++numbers,
       play: startPlay(task),
-      phase: task.kind === 'gone' ? 'opens' : 'play',
+      phase: task.kind === 'gone' || (task.kind === 'settle' && task.was) ? 'opens' : 'play',
       day: null,
       meal: -1,
       step: 0,

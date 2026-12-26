@@ -1,6 +1,6 @@
 import { type Counts, type Day, fewest, many } from './wild-day';
 import { isLiving, type WildPlay } from './wild-game';
-import { foodsHere, isPlant, type KindId, type LandId, tierOf } from './wild-kinds';
+import { foodsHere, isBee, isPlant, type KindId, type LandId, tierOf } from './wild-kinds';
 import { groundOf, type Point, ROW } from './wild-layout';
 import { huntersOf, tiersOf, type WildTask } from './wild-stages';
 
@@ -19,7 +19,7 @@ export interface Creature {
   readonly kind: KindId;
   readonly size: number;
   readonly at: Point;
-  readonly does: 'waits' | 'eats' | 'eaten' | 'hungry' | 'glad' | 'leaves';
+  readonly does: 'waits' | 'eats' | 'eaten' | 'hungry' | 'glad' | 'visited' | 'leaves' | 'sleeps';
   /** Seconds after the step has begun: when it hops, is eaten or comes. */
   readonly when: number;
   /** Where its food is, one bite after the other. */
@@ -35,10 +35,16 @@ export interface WildFrame {
   /** Which steps are water. */
   readonly water: readonly boolean[];
   readonly creatures: readonly Creature[];
-  /** Who is hungry, and for what. */
-  readonly bubbles: readonly { readonly key: string; readonly food: KindId; readonly at: Point }[];
+  /** Who is hungry, and for what; where somebody is missing in a chain; and who sleeps. */
+  readonly bubbles: readonly {
+    readonly key: string;
+    readonly food: KindId | '?' | 'z';
+    readonly at: Point;
+  }[];
   readonly mood: 'calm' | 'day' | 'good' | 'party';
   readonly rain: boolean;
+  /** It is autumn here; and then the snow is there. */
+  readonly season: 'summer' | 'autumn' | 'winter';
 }
 export interface Moment {
   readonly number: number;
@@ -48,7 +54,7 @@ export interface Moment {
   readonly day?: Day | null;
   /** The meal that is on; after the last one the young come. */
   readonly meal?: number;
-  /** gone: the lost ones are still here; or, once that is solved, here again. */
+  /** gone: the lost ones are still here; or, once that is solved, here again. guest: not here yet. */
   readonly before?: boolean;
 }
 
@@ -76,15 +82,29 @@ const SIZES: Partial<Readonly<Record<KindId, number>>> = {
   lion: 1.65,
   penguin: 1.1,
   orca: 1.9,
+  bee: 0.8,
+  thistle: 0.95,
+  goldfinch: 0.95,
+  hedgehog: 0.95,
+  marmot: 1.15,
+  eagle: 1.5,
+  dormouse: 0.95,
+  swallow: 1,
+  cuckoo: 1.1,
 };
 /** These live in the water, so their step is water. */
 export const SWIMS: ReadonlySet<KindId> = new Set(['algae', 'flea', 'stickleback', 'krill', 'herring', 'kelp', 'urchin', 'otter', 'orca']); // prettier-ignore
+/** Which step somebody stands on. In winter nobody eats: they stand in two rows, as they come. */
+type StepOf = (kind: KindId, kinds: readonly KindId[]) => number;
+const inRows: StepOf = (kind, kinds) => kinds.indexOf(kind) % 2;
 const waterOf = (kinds: readonly KindId[]) =>
   Array.from({ length: tiersOf(kinds) }, (_, tier) =>
     kinds.some((kind) => SWIMS.has(kind) && tierOf(kind, kinds) === tier),
   );
 export const sizeOf = (kind: KindId): number => SIZES[kind] ?? 0.92;
 
+/** No land has more of them. */
+const STEPS = 4;
 /** How far everybody grows at most, and how tall the tallest may get. */
 const MOST = 1.5;
 const TALLEST = 1.95;
@@ -92,10 +112,10 @@ const TALLEST = 1.95;
  * While only a few live here, everybody is bigger: as far as the fullest row has room. When more
  * move in, they get smaller together.
  */
-export function growthOf(kinds: readonly KindId[], counts: Counts): number {
+export function growthOf(kinds: readonly KindId[], counts: Counts, step: StepOf = tierOf): number {
   let most = Math.min(MOST, ...kinds.map((kind) => TALLEST / sizeOf(kind)));
-  for (let tier = 0; tier < tiersOf(kinds); tier++) {
-    const here = kinds.filter((kind) => tierOf(kind, kinds) === tier);
+  for (let tier = 0; tier < STEPS; tier++) {
+    const here = kinds.filter((kind) => step(kind, kinds) === tier);
     const wide = here.reduce((sum, kind) => sum + many(counts, kind) * sizeOf(kind), 0);
     most = Math.min(most, (ROW - 0.35 * (here.length - 1)) / Math.max(1, wide));
   }
@@ -108,8 +128,9 @@ export function rowOf(
   counts: Counts,
   tier: number,
   growth = 1,
+  step: StepOf = tierOf,
 ): ReadonlyMap<KindId, readonly Point[]> {
-  const here = kinds.filter((kind) => tierOf(kind, kinds) === tier);
+  const here = kinds.filter((kind) => step(kind, kinds) === tier);
   const units = here.flatMap((kind, group) =>
     Array.from({ length: many(counts, kind) }, (_, n) => ({ kind, first: group > 0 && n === 0 })),
   );
@@ -133,17 +154,20 @@ export function rowOf(
   });
   return rows;
 }
-const places = (kinds: readonly KindId[], counts: Counts, growth: number) => {
+const places = (kinds: readonly KindId[], counts: Counts, growth: number, step: StepOf) => {
   const all = new Map<KindId, readonly Point[]>();
-  for (let tier = 0; tier < tiersOf(kinds); tier++)
-    for (const [kind, spots] of rowOf(kinds, counts, tier, growth)) all.set(kind, spots);
+  for (let tier = 0; tier < STEPS; tier++)
+    for (const [kind, spots] of rowOf(kinds, counts, tier, growth, step)) all.set(kind, spots);
   return all;
 };
 
 /** How many of everybody are to be seen before a day begins. */
-export function countsOf({ task, counts, placed }: WildPlay): Counts {
-  if (isLiving(task)) return counts;
+export function countsOf({ task, counts, placed, solved }: WildPlay, before = false): Counts {
+  if (isLiving(task))
+    return before && !solved && task.kind === 'settle' && task.was ? task.was : counts;
   if (task.kind === 'gone') return task.start;
+  if (task.kind === 'winter') return Object.fromEntries(task.kinds.map((kind) => [kind, 1]));
+  if (task.kind === 'gap') return solved ? chainCounts(task) : { ...chainCounts(task), [task.gap]: 0 }; // prettier-ignore
   // A chain shows at once that there are more plants than hunters.
   const all = chainCounts(task);
   return Object.fromEntries(placed.map((kind) => [kind, all[kind]!]));
@@ -177,15 +201,23 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
   const { task } = play;
   const { number, step = 0, mood = 'calm', rain = false, day = null, meal = -1 } = moment;
   const { kinds, land } = task;
-  const counts = countsOf(play);
+  const counts = countsOf(play, moment.before);
+  const winter = task.kind === 'winter';
+  const place = winter ? inRows : tierOf;
   // A chain has the size of the whole answer from the start.
-  const growth = growthOf(kinds, task.kind === 'chain' ? chainCounts(task) : counts);
-  const rows = places(kinds, counts, growth);
+  const chained = task.kind === 'chain' || task.kind === 'gap';
+  const growth = growthOf(kinds, chained ? chainCounts(task) : counts, place);
+  const rows = places(kinds, counts, growth, place);
+  const tiers = winter ? 2 : tiersOf(kinds);
   const over = !!day && meal >= day.meals.length;
-  const past = day ? day.meals.slice(0, Math.max(0, meal)).flatMap(({ bites }) => bites) : [];
+  // A flower that a bee has visited is still there.
+  const past = day
+    ? day.meals.slice(0, Math.max(0, meal)).flatMap(({ eater, bites }) => (isBee(eater) ? [] : bites)) // prettier-ignore
+    : [];
   const now = day && day.meals[meal] ? timed(day, meal) : [];
   const hungry = day?.meals[meal]?.hungry ?? [];
   const eater = day?.meals[meal]?.eater;
+  const alone = day?.meals[meal]?.alone ?? [];
   /** gone: the child knows what happens now, and here it is to be seen. */
   const gone = task.kind === 'gone' && play.solved && !moment.before;
   const creatures: Creature[] = [];
@@ -198,11 +230,28 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
         if (moment.before) creatures.push({ ...one, does: play.solved ? 'glad' : 'waits', when: n * 0.15 }); // prettier-ignore
         return;
       }
+      if (winter && !moment.before && play.placed.includes(kind)) {
+        const last = play.placed.at(-1) === kind;
+        if (task.flies.includes(kind)) {
+          // Up and away; once the next one is found it is out of sight.
+          if (last) creatures.push({ ...one, does: 'leaves' });
+          return;
+        }
+        bubbles.push(bubble({ ...one, size: one.size * 0.72 }, 'z'));
+        return creatures.push({ ...one, does: 'sleeps' });
+      }
       const was = past.some(({ food, prey }) => food === kind && prey === n);
       // In the end as many are there again.
       if (was && over) return creatures.push({ ...one, does: 'glad', when: 0.35 + (n % 5) * 0.14 });
       if (was) return;
       const snap = now.find(({ food, prey }) => food === kind && prey === n);
+      if (snap && eater && isBee(eater))
+        return creatures.push({ ...one, does: 'visited', when: snap.when + SNAP });
+      // No bee has come to this flower.
+      if (isPlant(kind) && alone.includes(n)) {
+        bubbles.push(bubble(one, eater!));
+        return creatures.push({ ...one, does: 'hungry' });
+      }
       if (snap) return creatures.push({ ...one, does: 'eaten', when: snap.when + SNAP });
       if (kind === eater) {
         const mine = now.filter((bite) => bite.eater === n);
@@ -230,16 +279,23 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
       creatures.push({ key, kind: task.answer, at, size: sizeOf(task.answer) * growth * 0.7, does: 'glad', when: 0.3 + n * 0.22, to: [] }); // prettier-ignore
     });
   }
+  // Somebody belongs in here.
+  if (task.kind === 'gap' && !play.solved) {
+    const { y, z } = groundOf(tierOf(task.gap, kinds));
+    bubbles.push({ key: `${number} gap`, food: '?', at: [0, y + 0.55, z] });
+  }
+  const snow = winter && play.solved && !moment.before;
   return {
     number,
     step,
     land,
-    tiers: tiersOf(kinds),
-    water: waterOf(kinds),
+    tiers,
+    water: winter ? [false, false] : waterOf(kinds),
     creatures,
     bubbles,
     mood,
-    rain,
+    rain: rain && !snow,
+    season: winter ? (snow ? 'winter' : 'autumn') : 'summer',
   };
 }
-const bubble = ({ key, at: [x, y, z], size }: Pick<Creature, 'key' | 'at' | 'size'>, food: KindId) => ({ key, food, at: [x, y + size * 0.92, z] as Point }); // prettier-ignore
+const bubble = ({ key, at: [x, y, z], size }: Pick<Creature, 'key' | 'at' | 'size'>, food: KindId | '?' | 'z') => ({ key, food, at: [x, y + size * 0.92, z] as Point }); // prettier-ignore

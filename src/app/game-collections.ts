@@ -51,7 +51,7 @@ import { TOTAL_STAGES as POPUP_PAGES } from './pages/popup/popup-levels';
 import { PopupScores } from './pages/popup/popup-scores';
 import { TOTAL_STAGES as XRAY_PHOTOS } from './pages/xray/xray-levels';
 import { XrayScores } from './pages/xray/xray-scores';
-import { TOTAL_STAGES as WILD_PHOTOS } from './pages/wild/wild-levels';
+import { TOTAL_STAGES as WILD_PHOTOS } from './pages/wild/wild-cards';
 import { WildScores } from './pages/wild/wild-scores';
 import { TOTAL_STAGES as HOUSE_LAMPS } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';

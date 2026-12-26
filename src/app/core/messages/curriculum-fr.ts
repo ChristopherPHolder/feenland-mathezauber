@@ -1996,6 +1996,18 @@ export const curriculumFr: CurriculumMessages = {
   wild13Help: 'Une espèce s’en va, et d’autres le sentent.',
   wild14: 'Tout le coin sauvage',
   wild14Help: 'Tout ce que tu sais déjà faire.',
+  wild15: 'Qui va dans le trou ?',
+  wild15Help: 'Il manque un maillon à la chaîne.',
+  wild16: 'Ni trop, ni trop peu',
+  wild16Help: 'Ici, il ne pousse pas plus de plantes.',
+  wild17: 'Un invité qui reste',
+  wild17Help: 'Un chasseur de plus, et il faut plus de tout.',
+  wild18: 'Rien sans les abeilles',
+  wild18Help: 'Chaque fleur a besoin de la visite d’une abeille.',
+  wild19: 'L’hiver arrive',
+  wild19Help: 'Qui s’envole, qui dort et qui reste éveillé ?',
+  wild20: 'Une année dans la nature',
+  wild20Help: 'Abeilles, invités et hiver, l’un après l’autre.',
 
   // La maison de poupée dans le noir : que faut-il pour qu’une lampe brille ?
   voltChapter: 'La maison de poupée dans le noir',

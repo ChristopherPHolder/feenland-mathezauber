@@ -17,6 +17,13 @@ export type WildSound =
   | 'hungry'
   /** A kind is gone. */
   | 'gone'
+  /** A bee is at a flower (`level` = the how-manieth). */
+  | 'buzz'
+  /** Up and away to the south; and fast asleep. */
+  | 'away'
+  | 'snooze'
+  /** One more hunter comes along. */
+  | 'guest'
   /** A card is right, and the chain goes on (`level` = the how-manieth). */
   | 'found'
   | 'miss'
@@ -87,6 +94,28 @@ const VOICES: Record<WildSound, Voice> = {
     s.synth.whoosh(s.out, at, 0.5, 620, 240, 0.1);
     s.synth.note('clarinet', s.out, at + 0.1, key + 3, 0.25, 0.26);
     s.synth.note('clarinet', s.out, at + 0.36, key - 2, 0.5, 0.24);
+  },
+  buzz: (s, at, key, level) => {
+    s.synth.slide(s.out, at, 0.16, 172, 196, 0.07);
+    s.synth.slide(s.out, at + 0.16, 0.14, 196, 176, 0.06);
+    s.synth.note('kalimba', s.out, at + 0.3, key - 12 + degree(s, level % 7), 0.2, 0.4);
+  },
+  away: (s, at, key) => {
+    s.synth.whoosh(s.out, at, 0.7, 280, 760, 0.09);
+    [0, 2, 4, 5].forEach((n, i) =>
+      s.synth.note('flute', s.out, at + 0.08 + i * 0.12, key - 12 + degree(s, n), 0.2, 0.26),
+    );
+  },
+  snooze: (s, at, key) => {
+    [4, 2, 0].forEach((n, i) =>
+      s.synth.note('celesta', s.out, at + i * 0.22, key - 12 + degree(s, n), 0.5, 0.45),
+    );
+    s.synth.whoosh(s.out, at + 0.5, 0.7, 240, 150, 0.06);
+  },
+  guest: (s, at, key) => {
+    [0, 1, 2].forEach((n) => lands(s, at + n * 0.16, 0.12 + n * 0.04));
+    s.synth.note('clarinet', s.out, at + 0.5, key - 12 + degree(s, 2), 0.16, 0.28);
+    s.synth.note('clarinet', s.out, at + 0.68, key - 12 + degree(s, 4), 0.3, 0.28);
   },
   found: (s, at, key, level) => {
     s.synth.note('kalimba', s.out, at, key - 12 + degree(s, level % 6), 0.3, 0.6);

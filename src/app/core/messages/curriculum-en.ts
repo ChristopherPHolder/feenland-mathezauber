@@ -1934,6 +1934,18 @@ export const curriculumEn = {
   wild13Help: 'One kind goes, and others feel it.',
   wild14: 'The whole wilderness',
   wild14Help: 'Everything you can do by now.',
+  wild15: 'Who belongs in the gap?',
+  wild15Help: 'One link of the food chain is missing.',
+  wild16: 'Not too many, not too few',
+  wild16Help: 'No more plants grow here than there are.',
+  wild17: 'A guest who stays',
+  wild17Help: 'One more hunter comes, and everything has to grow.',
+  wild18: 'Nothing without bees',
+  wild18Help: 'Every flower needs a visit from a bee.',
+  wild19: 'Winter is coming',
+  wild19Help: 'Who flies away, who sleeps and who stays awake?',
+  wild20: 'A year in the wild',
+  wild20Help: 'Bees, guests and winter, one after the other.',
 
   // The Dark Doll's House: what does a lamp need to shine?
   voltChapter: 'The Dark Doll’s House',
