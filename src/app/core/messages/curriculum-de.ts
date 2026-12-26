@@ -452,6 +452,14 @@ export const curriculumDe: CurriculumMessages = {
   market15Help: '1,40 € oder 1,04 €? Lies das Preisschild, zähl den Geldbeutel: Reicht es?',
   market16: 'Beim Bäckerregal',
   market16Help: 'Preise wie 2,70 € mit Euro und Cent bezahlen. Drei Sterne zum Meistern.',
+  marketOffers: 'Clever einkaufen',
+  market17: 'Was kostet ein Stück?',
+  market17Help: '3 Schleifen für 6 €: Verteile den Preis.',
+  market18: 'Das bessere Angebot',
+  market18Help: '4 Stück für 8 € oder 5 für 15 €: Wo bekommst du mehr für dein Geld?',
+  market19: 'So günstig wie möglich',
+  market19Help:
+    'Einzeln oder als Packung? Füll alle Plätze für wenig Geld. Drei Sterne zum Meistern.',
   marketPlan: 'Planen und sparen',
   market11: 'Partyplan',
   market11Help:

@@ -453,6 +453,13 @@ export const curriculumEn = {
   market15Help: '€1.40 or €1.04? Read the tag, count the purse: is it enough?',
   market16: 'At the baker’s shelf',
   market16Help: 'Pay prices such as €2.70 with euros and cents. Three stars to master it.',
+  marketOffers: 'Clever shopping',
+  market17: 'What does one cost?',
+  market17Help: '3 ribbons for €6: share out the price.',
+  market18: 'The better offer',
+  market18Help: '4 for €8 or 5 for €15: where do you get more for your money?',
+  market19: 'As cheap as possible',
+  market19Help: 'Singles or packs? Fill every place for the least money. Three stars to master it.',
   marketPlan: 'Plan and save',
   market11: 'Party plan',
   market11Help:

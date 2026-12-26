@@ -34,7 +34,7 @@ const rounds = (stage: number, count = 200) =>
   Array.from({ length: count }, (_, seed) => marketStage(`market-${stage}`)!.round(seeded(seed)));
 
 describe('market levels', () => {
-  it('lists sixteen levels with stable ids and a topic each', () => {
+  it('lists nineteen levels with stable ids and a topic each', () => {
     expect(marketLevels.map((level) => level.id)).toEqual([
       'market-1',
       'market-2',
@@ -52,6 +52,9 @@ describe('market levels', () => {
       'market-14',
       'market-15',
       'market-16',
+      'market-17',
+      'market-18',
+      'market-19',
     ]);
     expect(marketLevels.every((level) => level.group)).toBe(true);
     expect(marketStage('market-99')).toBeUndefined();
@@ -69,6 +72,8 @@ describe('market levels', () => {
     for (const stage of marketStages)
       for (const round of rounds(stage.stage, 50))
         round.forEach((turn, index) => {
+          // Packs have prices of their own, see `market-offers.spec.ts`.
+          if (turn.packs) return;
           for (const item of turn.items ?? [{ good: turn.good, price: turn.price }]) {
             if (turn.write) {
               const good = CENT_GOODS.find((entry) => entry.id === item.good)!;

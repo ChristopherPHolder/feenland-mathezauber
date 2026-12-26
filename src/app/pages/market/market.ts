@@ -1,5 +1,5 @@
 import { type Random } from '../../core/random';
-import { DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -83,6 +83,7 @@ import {
   writeMoney,
   type Writing,
 } from './market-money';
+import { checkBetter, checkOne, checkPacks, isPackGood, takenOf } from './market-offers';
 import { filmClash, filmFor, MarketDemo } from './market-demo';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
@@ -104,7 +105,9 @@ import { MARKET_MUSIC } from './market-music';
 
 interface Bought {
   readonly good: GoodId;
+  /** What was paid for it, or for the whole pack of `count`. */
   readonly price: number;
+  readonly count?: number;
 }
 
 interface Round {
@@ -118,7 +121,7 @@ interface Round {
   readonly typed: string;
   /** Wrong answers on this turn, over all its steps. */
   readonly slips: number;
-  /** Party plan: which wants the hero has put on the list (indexes into the offers). */
+  /** Party plan: which wants the hero has put on the list; offers: which ones they took. */
   readonly chosen: readonly number[];
   readonly outcome: 'none' | 'bought' | 'putBack';
   readonly streak: number;
@@ -161,9 +164,14 @@ const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 
 const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
 
 /** Equal treats at an equal price as one line with a count, in first-seen order. */
-function countSame(items: readonly Item[]): (Item & { readonly count: number })[] {
+function countSame(items: readonly Bought[]): (Item & { readonly count: number })[] {
   const lines: (Item & { count: number })[] = [];
-  for (const item of items) {
+  for (const { count, ...item } of items) {
+    // A pack is a line of its own, at its own price.
+    if (count) {
+      lines.push({ ...item, price: item.price / count, count });
+      continue;
+    }
     const line = lines.find((entry) => entry.good === item.good && entry.price === item.price);
     if (line) line.count++;
     else lines.push({ ...item, count: 1 });
@@ -180,6 +188,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     LevelRow,
     LevelWinnings,
     NgOptimizedImage,
+    NgTemplateOutlet,
     RouterLink,
     Icon,
     PaceChooser,
@@ -206,6 +215,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     './market-play.css',
     './market-small.css',
     './market-voice.css',
+    './market-offers.css',
   ],
   host: {
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -325,6 +335,39 @@ export class Market {
       chosen: this.round().chosen.includes(index),
     })),
   );
+  /** Clever shopping: the offers on the counter, as so many for a price. */
+  protected readonly packs = computed(() => {
+    const { good, packs = [] } = this.turn();
+    const { chosen } = this.round();
+    return packs.map(({ count, price }, index) => {
+      const priceText = this.money(price);
+      const values = { n: count, good: this.goodLabel(good), price: priceText };
+      return {
+        index,
+        count,
+        priceText,
+        slots: Array.from({ length: count }, (_, n) => n),
+        label: this.t('offerLabel', values),
+        back: this.t('packBack', values),
+        taken: chosen.filter((at) => at === index).length,
+      };
+    });
+  });
+  /** The list to fill: a place for every one that is needed, and those that are too many. */
+  protected readonly places = computed(() => {
+    const { need = 0 } = this.turn();
+    const { count } = this.taken();
+    return Array.from({ length: Math.max(need, count) }, (_, n) => ({
+      full: n < count,
+      extra: n >= need,
+    }));
+  });
+  private readonly taken = computed(() => takenOf(this.turn(), this.round().chosen));
+  /** "Lucky Shopper" without its ×2, which is all there is room for on a phone. */
+  protected readonly goldenWord = computed(() => this.t('goldenChip').replace(/\s*×2$/, ''));
+  protected readonly placesText = computed(() =>
+    this.t('packsPlaces', { n: this.taken().count, total: this.turn().need ?? 0 }),
+  );
   protected readonly turnsTotal = computed(() => this.round().turns.length);
   protected readonly big = computed(
     () => this.turnsTotal() > 1 && this.round().index === this.turnsTotal() - 1,
@@ -365,9 +408,21 @@ export class Market {
     good: this.goodName(),
     Good: capitalise(this.goodName()),
   }));
-  protected readonly question = computed(() =>
-    this.t('costs', { good: this.named().Good, price: this.priceText() }),
-  );
+  protected readonly question = computed(() => {
+    const { good, packs, need } = this.turn();
+    if (!packs || !isPackGood(good))
+      return this.t('costs', { good: this.named().Good, price: this.priceText() });
+    const goods = this.t(`many${GOOD_KEY(good) as Capitalize<typeof good>}`);
+    if (need) return this.t('packsTitle', { n: need, goods });
+    return packs.length > 1
+      ? this.t('offersTitle', { n: packs.length, Goods: capitalise(goods) })
+      : this.t('packCosts', { n: packs[0]!.count, goods, price: this.priceText() });
+  });
+  /** "1 apple" in the middle of a sentence; German nouns keep their capital. */
+  private readonly oneGood = computed(() => {
+    const name = this.goodLabel(this.turn().good);
+    return this.i.locale() === 'de' ? name : name.charAt(0).toLowerCase() + name.slice(1);
+  });
   /** The shopping list of a multi-treat turn, the same treats as one line with how many. */
   protected readonly listItems = computed(() =>
     countSame(this.turn().items ?? []).map((item) => ({
@@ -383,6 +438,9 @@ export class Market {
     const step = this.step();
     const list = !!this.turn().items;
     if (step === 'total') return this.t('askTotal');
+    if (step === 'one') return this.t('askOne', { one: this.oneGood() });
+    if (step === 'better') return this.t('askBetter');
+    if (step === 'packs') return this.t('askPacks');
     if (step === 'pay')
       return list ? this.t('payTotal', { amount: this.priceText() }) : this.t('askPay');
     if (step === 'enough') return this.t('askEnough');
@@ -410,6 +468,12 @@ export class Market {
             .join(' ')
         : this.question(),
     ];
+    if (step === 'better' || step === 'packs')
+      parts.push(
+        this.packs()
+          .map(({ label }) => `${label}.`)
+          .join(' '),
+      );
     if ((step === 'left' || step === 'enough' || step === 'need') && !this.showCoins())
       parts.push(`${this.t('purseTag', { amount: this.purseText() })}.`);
     parts.push(
@@ -428,14 +492,19 @@ export class Market {
       this.step() === 'total' ||
       this.step() === 'left' ||
       this.step() === 'change' ||
-      this.step() === 'need',
+      this.step() === 'need' ||
+      this.step() === 'one',
   );
   /**
    * Change and till turns have no purse to look at, and adding up a list doesn't need it either:
    * hiding it keeps the number pad in view on a sideways phone.
    */
   protected readonly showPurse = computed(
-    () => this.step() !== 'change' && this.step() !== 'give' && this.step() !== 'total',
+    () =>
+      !this.turn().packs &&
+      this.step() !== 'change' &&
+      this.step() !== 'give' &&
+      this.step() !== 'total',
   );
   protected readonly film = computed(() =>
     filmFor(
@@ -451,7 +520,12 @@ export class Market {
   protected readonly filmAlternate = computed(
     () =>
       this.started() &&
-      filmClash(this.film(), [this.turn().price, ...(this.turn().items ?? []).map((i) => i.price)]),
+      filmClash(
+        this.film(),
+        [this.turn(), ...(this.turn().items ?? []), ...(this.turn().packs ?? [])].map(
+          ({ price }) => price,
+        ),
+      ),
   );
   /** The purse shows its coins on coin levels and while paying; later only its tag. */
   protected readonly showCoins = computed(
@@ -484,10 +558,18 @@ export class Market {
       phase: round.phase === 'complete' ? 'complete' : round.phase,
       good: turn.good,
       price: turn.price,
-      priceText: this.written(this.turn().items?.[0]?.price ?? this.turn().price),
-      extras: (this.turn().items ?? [])
-        .slice(1)
-        .map((item) => ({ good: item.good, priceText: this.money(item.price) })),
+      priceText: this.written(
+        turn.items?.[0]?.price ?? turn.packs?.[0]?.price ?? this.turn().price,
+      ),
+      extras: turn.packs
+        ? turn.packs
+            .slice(1)
+            .map(({ count, price }) => ({ good: turn.good, priceText: this.money(price), count }))
+        : (turn.items ?? [])
+            .slice(1)
+            .map((item) => ({ good: item.good, priceText: this.money(item.price) })),
+      count: turn.packs?.[0]?.count,
+      chosen: turn.packs && turn.packs.length > 1 ? round.chosen : undefined,
       role: this.step() === 'give' ? 'till' : 'shopper',
       customer: turn.customer ?? null,
       paid: turn.paid ?? [],
@@ -786,6 +868,7 @@ export class Market {
     if (this.step() === 'total') return this.submitTotal(Number(this.round().typed));
     if (this.step() === 'change') return this.submitChange(Number(this.round().typed));
     if (this.step() === 'need') return this.submitNeed(Number(this.round().typed));
+    if (this.step() === 'one') return this.submitOne(Number(this.round().typed));
     const result = checkLeft(this.turn(), Number(this.round().typed));
     if (result === 'ok') this.solve('bought', false);
     else {
@@ -855,6 +938,56 @@ export class Market {
     this.slip(result === 'off' ? 'needOff' : result);
   }
 
+  private submitOne(typed: number) {
+    const result = checkOne(this.turn(), typed);
+    if (result === 'ok') return this.solve('bought', false);
+    this.round.update((round) => ({ ...round, typed: '' }));
+    this.slip(result, { one: this.oneGood() });
+  }
+
+  /** One tap says which offer is the best one. */
+  protected pickOffer(index: number) {
+    if (!this.shopping() || this.step() !== 'better') return;
+    const result = checkBetter(this.turn(), index);
+    if (result !== 'ok') return this.slip(result, { one: this.oneGood() });
+    this.round.update((round) => ({ ...round, chosen: [index] }));
+    this.solve('bought', false);
+  }
+
+  /** Takes a pack to fill the list. Far too many never fit. */
+  protected takePack(index: number) {
+    const { need = 0 } = this.turn();
+    if (!this.shopping() || this.step() !== 'packs' || this.taken().count > need) return;
+    this.setTaken([...this.round().chosen, index]);
+    this.sounds.play('coin');
+  }
+
+  protected returnPack(index: number) {
+    if (!this.shopping() || this.step() !== 'packs') return;
+    const { chosen } = this.round();
+    const at = chosen.lastIndexOf(index);
+    if (at < 0) return;
+    this.setTaken(chosen.filter((_, n) => n !== at));
+    this.sounds.play('back');
+  }
+
+  private setTaken(chosen: readonly number[]) {
+    this.round.update((round) => ({ ...round, chosen }));
+    // How many there are is on the picture; what they cost is for the child to work out.
+    this.status.set({
+      key: 'packsPlaces',
+      values: { n: this.taken().count, total: this.turn().need ?? 0 },
+    });
+    this.armIdle();
+  }
+
+  protected submitPacks() {
+    if (!this.shopping() || this.step() !== 'packs') return;
+    const result = checkPacks(this.turn(), this.round().chosen);
+    if (result === 'ok') return this.solve('bought', false);
+    this.slip(result, { one: this.oneGood() });
+  }
+
   private slip(key: MarketMessageKey, values: Record<string, string | number> = {}) {
     this.round.update((round) => ({
       ...round,
@@ -879,7 +1012,10 @@ export class Market {
     if (outcome === 'saved')
       return { outcome: 'none' as const, pays: round.pays, bought: round.bought };
     const turn = round.turns[round.index];
-    const goods = turn.items ?? [{ good: turn.good, price: turn.price }];
+    const packs = turn.packs?.length === 1 ? [0] : round.chosen;
+    const goods: readonly Bought[] = turn.packs
+      ? packs.map((at) => ({ good: turn.good, ...turn.packs![at]! }))
+      : (turn.items ?? [{ good: turn.good, price: turn.price }]);
     return {
       outcome,
       pays: round.pays + 1,
@@ -935,11 +1071,16 @@ export class Market {
         ? { key: 'pocketIn', values: { amount: this.money(turn.pocket ?? 0) } }
         : outcome === 'putBack'
           ? { key: 'putBack', values: this.named(), lead: 'cheerNo' }
-          : turn.steps.includes('change') || turn.steps.includes('give')
-            ? { key: 'changeRight', values: { amount: this.written(changeDue(turn)) } }
-            : turn.steps.includes('left')
-              ? { key: 'stillLeft', values: { amount: this.money(purseTotal(turn) - turn.price) } }
-              : { key: 'bought', values: { good: this.goodLabel(turn.good) } },
+          : turn.packs
+            ? this.offerRight(turn)
+            : turn.steps.includes('change') || turn.steps.includes('give')
+              ? { key: 'changeRight', values: { amount: this.written(changeDue(turn)) } }
+              : turn.steps.includes('left')
+                ? {
+                    key: 'stillLeft',
+                    values: { amount: this.money(purseTotal(turn) - turn.price) },
+                  }
+                : { key: 'bought', values: { good: this.goodLabel(turn.good) } },
     );
     if (!round.golden && golden) this.status.set({ key: 'goldenStart' });
     // A short cheer only: the status line may name the change or what is left.
@@ -958,6 +1099,16 @@ export class Market {
       this.music.intensity(2);
     }
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
+  }
+
+  /** What the child has found out: the price of one, or the least the whole list can cost. */
+  private offerRight(turn: MarketTurn): Status {
+    if (turn.need) return { key: 'packsRight', values: { amount: this.money(turn.price) } };
+    const { price, count } = turn.packs![turn.best ?? 0]!;
+    return {
+      key: turn.packs!.length > 1 ? 'betterRight' : 'oneRight',
+      values: { amount: this.money(price / count), one: this.oneGood() },
+    };
   }
 
   protected advance() {

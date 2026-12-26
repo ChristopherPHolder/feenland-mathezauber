@@ -25,7 +25,16 @@ export interface MarketFrame {
    * More treats on the counter beside the main one (a two- or three-treat shopping list), each
    * with its own price tag. Empty on single-treat levels.
    */
-  readonly extras: readonly { readonly good: GoodId; readonly priceText: string }[];
+  readonly extras: readonly {
+    readonly good: GoodId;
+    readonly priceText: string;
+    /** This many of it in one pack. */
+    readonly count?: number;
+  }[];
+  /** The main treat comes as a pack of so many. */
+  readonly count?: number;
+  /** Several offers: which of them were bought. The others go back on the shelf. */
+  readonly chosen?: readonly number[];
   /** Nothing on the counter yet (Shop Day, before the child picks the order). */
   readonly empty?: boolean;
   /** Who stands behind the till: Olli (the hero shops) or the hero (Olli watches). */

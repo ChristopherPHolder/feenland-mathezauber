@@ -43,6 +43,7 @@ import { GOOD_IDS, GoodId } from './market-levels';
 import {
   buildCustomer,
   buildGood,
+  buildPack,
   buildBasket,
   buildMoney,
   buildOlli,
@@ -711,16 +712,15 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     // New treats on the counter for a new turn (or a new level card).
     const goods = frame.empty
       ? []
-      : [{ good: frame.good, priceText: frame.priceText }, ...frame.extras].slice(0, 3);
-    const key = `${frame.turn}|${goods.map((item) => item.good).join(',')}|${frame.big}|${frame.phase === 'intro' || frame.phase === 'complete'}`;
+      : [
+          { good: frame.good, priceText: frame.priceText, count: frame.count },
+          ...frame.extras,
+        ].slice(0, 3);
+    const key = `${frame.turn}|${goods.map((item) => item.good + (item.count ?? '')).join(',')}|${frame.big}|${frame.phase === 'intro' || frame.phase === 'complete'}`;
     const paidThisTurn = this.paidTurn === frame.turn && frame.phase !== 'intro';
     if (key !== this.goodKey && !(paidThisTurn && previous?.turn === frame.turn)) {
       this.goodKey = key;
-      this.placeGoods(
-        goods.map((item) => item.good),
-        frame.big,
-        previous ? Math.max(now, this.payAt + 0.95) : -10,
-      );
+      this.placeGoods(goods, frame.big, previous ? Math.max(now, this.payAt + 0.95) : -10);
       if (previous && previous.turn !== frame.turn) this.paidTurn = -1;
     }
     if (goods.length === 1) this.tag.setText(frame.priceText, frame.big);
@@ -770,14 +770,28 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     return { position, angle };
   }
 
-  private placeGoods(ids: readonly GoodId[], big: boolean, popAt: number) {
+  private placeGoods(
+    ids: readonly { readonly good: GoodId; readonly count?: number }[],
+    big: boolean,
+    popAt: number,
+  ) {
     for (const good of this.counterGoods) good.removeFromParent();
     const row = ids.length > 1 ? ROW_X[ids.length] : [GOOD_AT.x];
-    this.counterGoods = ids.map((id, index) => {
-      const good = buildGood(this.kit, id);
+    this.counterGoods = ids.map(({ good: id, count }, index) => {
+      const good = count
+        ? buildPack(this.kit, id, count, ids.length > 1 ? (ids.length > 2 ? 0.42 : 0.52) : 0.8)
+        : buildGood(this.kit, id);
       good.userData['id'] = id;
       good.position.set(row[index], GOOD_AT.y, GOOD_AT.z);
-      good.userData['size'] = ids.length === 1 ? (big ? 1.5 : 1.15) : big && !index ? 1.2 : 1;
+      good.userData['size'] = count
+        ? 1
+        : ids.length === 1
+          ? big
+            ? 1.5
+            : 1.15
+          : big && !index
+            ? 1.2
+            : 1;
       good.userData['popAt'] = popAt < 0 ? popAt : popAt + index * POP_STAGGER;
       good.scale.setScalar(popAt < 0 ? good.userData['size'] : 0.001);
       this.scene.add(good);
@@ -871,28 +885,30 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     const single = goods.length === 1;
     this.hopAt = now + PAY_SECONDS.landed;
     goods.forEach((good, index) => {
-      const start = putBack
+      // Of several offers only the ones that were bought go into the basket.
+      const back = putBack || (!!frame.chosen && !frame.chosen.includes(index));
+      const start = back
         ? now + 0.25 + index * 0.1
         : single
           ? now + PAY_SECONDS.lift
           : now + 0.45 + index * FLY_STAGGER;
-      const end = single ? now + PAY_SECONDS.landed : start + (putBack ? 0.85 : 0.7);
+      const end = single ? now + PAY_SECONDS.landed : start + (back ? 0.85 : 0.7);
       const id = good.userData['id'] as GoodId;
       this.flights.push({
         object: good,
         from: good.position.clone(),
-        to: putBack
+        to: back
           ? this.shelfSlots[0].clone().add(new Vector3((index - 1) * 0.15, 0, 0))
           : basket.clone(),
         scaleFrom: good.scale.x,
-        scaleTo: putBack ? 0 : 0.4,
+        scaleTo: back ? 0 : 0.4,
         start,
         end,
         lift: 0.9 + index * 0.1,
-        into: putBack ? undefined : till ? 'customer' : 'hero',
-        land: till && !putBack ? () => this.addToCustomerBasket(id) : undefined,
+        into: back ? undefined : till ? 'customer' : 'hero',
+        land: till && !back ? () => this.addToCustomerBasket(id) : undefined,
       });
-      if (!putBack) this.hopAt = Math.max(this.hopAt, end);
+      if (!back) this.hopAt = Math.max(this.hopAt, end);
     });
   }
 
