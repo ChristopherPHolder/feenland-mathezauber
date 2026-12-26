@@ -7,9 +7,9 @@ import {
   createRound,
   crossingOrder,
   encoreQuestion,
+  fromFewest,
   isMastered,
   makeQuestions,
-  meadowLevels,
   mixUp,
   meadowStage,
   meadowStages,
@@ -19,22 +19,30 @@ import {
   roundStars,
   sheetValues,
   tallyGroups,
+  timesPairs,
   twoStepTriples,
-} from './meadow-levels';
+} from './meadow-stages';
+import { meadowLevels } from './meadow-levels';
 
 describe('meadow levels', () => {
-  it('has twelve levels in four topics with stable ids, Ranger master last', () => {
-    expect(meadowLevels.map((level) => level.id)).toEqual([
-      ...Array.from({ length: 9 }, (_, i) => `meadow-${i + 1}`),
-      'meadow-11',
-      'meadow-12',
-      'meadow-10',
+  it('has twenty levels in four topics with stable ids, Ranger master last', () => {
+    expect(meadowLevels.map((level) => Number(level.id.replace('meadow-', '')))).toEqual([
+      1, 2, 13, 3, 4, 15, 14, 5, 6, 16, 7, 17, 8, 9, 18, 11, 12, 19, 20, 10,
     ]);
-    expect(new Set(meadowStages.map((stage) => stage.group)).size).toBe(4);
+    expect(new Set(meadowLevels.map((level) => level.group)).size).toBe(4);
+    expect(meadowStages.map((stage) => `meadow-${stage.stage}`)).toEqual(
+      meadowLevels.map((level) => level.id),
+    );
     expect(meadowStage('meadow-10')?.masteryStars).toBe(3);
-    expect(meadowStage('meadow-12')?.group).toBe('meadowQuestionTopic');
-    expect(meadowStage('meadow-13')).toBeUndefined();
+    expect(meadowStage('meadow-21')).toBeUndefined();
     expect(meadowStage('bakery-1')).toBeUndefined();
+  });
+
+  it('names the charts of each level for the skill report', () => {
+    meadowLevels.forEach((level, index) => {
+      const charts = new Set(meadowStages[index].sheets.map((plan) => plan.chart));
+      expect(new Set(level.skills)).toEqual(new Set(['data', ...charts]));
+    });
   });
 
   it('plays a round as two sheets with counting and a finished sheet to read', () => {
@@ -75,7 +83,7 @@ describe('meadow levels', () => {
     const random = seeded(1);
     let moths = 0;
     for (let i = 0; i < 60; i++) {
-      const round = createRound(meadowStages[4], random);
+      const round = createRound(meadowStage('meadow-5')!, random);
       expect(round).toHaveLength(3);
       const [first, , last] = round;
       expect(new Set(first.kinds).size).toBe(first.kinds.length);
@@ -286,6 +294,112 @@ describe('Fern’s mix-up and the two-step questions', () => {
   });
 });
 
+describe('the questions of levels 13 to 20', () => {
+  const rounds = (id: string) => {
+    const random = seeded(12);
+    return Array.from({ length: 40 }, () => createRound(meadowStage(id)!, random))
+      .flat()
+      .map((sheet) => ({
+        ...sheet,
+        questions: makeQuestions(sheet.plan.questions, sheet.values, random),
+      }));
+  };
+
+  it('always finds the question a level is about, on every sheet', () => {
+    for (const stage of meadowStages.filter(({ stage }) => stage > 12))
+      for (const sheet of rounds(`meadow-${stage.stage}`))
+        // A count goes by the child's own tally, so there Fern may have to ask "how many" instead.
+        if (!sheet.plan.count)
+          expect(sheet.questions.map((question) => question.kind)).toEqual(sheet.plan.questions);
+  });
+
+  it('puts the creatures in order and asks who lies between two others', () => {
+    expect(fromFewest([7, 2, 9, 4])).toEqual([1, 3, 0, 2]);
+    for (const { values, questions } of rounds('meadow-16'))
+      for (const question of questions.filter((q) => q.kind === 'who')) {
+        const between = values.filter(
+          (value) => value > values[question.a] && value < values[question.b],
+        );
+        expect(between).toEqual([values[question.answer]]);
+      }
+  });
+
+  it('has Fern say things that are true and things that are not', () => {
+    const claims = rounds('meadow-15').flatMap(({ values, questions }) =>
+      questions
+        .filter((q) => q.kind === 'claim')
+        .map((q) => {
+          const holds = q.b < 0 ? values[q.a] === q.n : values[q.a] > values[q.b];
+          expect(q.answer).toBe(holds ? 1 : 0);
+          if (q.b < 0) expect(q.n).toBeGreaterThan(1);
+          return q.answer;
+        }),
+    );
+    const share = claims.filter(Boolean).length / claims.length;
+    expect(share).toBeGreaterThan(0.38);
+    expect(share).toBeLessThan(0.62);
+  });
+
+  it('draws its line so that some go past it and some do not', () => {
+    for (const { values, questions } of rounds('meadow-18')) {
+      const past = questions.filter((q) => q.kind === 'past');
+      for (const question of past) {
+        expect(question.answer).toBe(values.filter((value) => value > question.n!).length);
+        expect(question.answer).toBeGreaterThan(0);
+        expect(question.answer).toBeLessThan(values.length);
+        expect(values).not.toContain(question.n);
+      }
+    }
+  });
+
+  it('hides one bar that the total gives away', () => {
+    for (const sheet of rounds('meadow-17').filter(({ plan }) => plan.leaf)) {
+      const [hidden] = sheet.questions;
+      const seen = sheet.values.filter((_, i) => i !== hidden.a).reduce((a, b) => a + b);
+      expect(hidden.kind).toBe('hidden');
+      expect(seen + hidden.answer).toBe(hidden.n);
+    }
+  });
+
+  it('asks for whole times and even shares only', () => {
+    expect(timesPairs([2, 6, 5])).toEqual([[1, 0]]);
+    for (const { values, questions } of rounds('meadow-19'))
+      for (const question of questions.filter((q) => q.kind === 'times')) {
+        expect(values[question.b] * question.answer).toBe(values[question.a]);
+        expect(question.answer).toBeGreaterThan(1);
+      }
+    for (const { values, questions } of rounds('meadow-20'))
+      for (const question of questions.filter((q) => q.kind === 'even'))
+        expect(question.answer * values.length).toBe(values.reduce((a, b) => a + b));
+  });
+
+  it('gives each a hint for the way, and another one like it after a slip', () => {
+    const values = [8, 4, 12, 6];
+    const random = seeded(2);
+    const hidden = { kind: 'hidden' as const, a: 1, b: -1, n: 30, answer: 4 };
+    expect(questionHelp(hidden, 'bar', 26, values)).toMatchObject({
+      key: 'helpHiddenAll',
+      highlight: [0, 2, 3],
+    });
+    expect(questionHelp(hidden, 'bar', 5, values).key).toBe('helpHidden');
+    const times = { kind: 'times' as const, a: 0, b: 1, answer: 2 };
+    expect(questionHelp(times, 'bar', 4, values).key).toBe('helpTimesGap');
+    expect(questionHelp(times, 'bar', 3, values).key).toBe('helpTimes');
+    const [who] = makeQuestions(['who'], values, random);
+    // The hint lights the two in the riddle, never the one it is about.
+    expect(questionHelp(who, 'bar', 0, values).highlight).not.toContain(who.answer);
+    for (const kind of ['who', 'claim', 'past', 'times'] as const)
+      for (let i = 0; i < 20; i++) {
+        const [missed] = makeQuestions([kind], values, random);
+        const encore = encoreQuestion(missed, values, random);
+        expect(encore.kind).toBe(kind);
+        expect(encore).not.toEqual(missed);
+      }
+    const order = { kind: 'order' as const, a: -1, b: -1, answer: 1 };
+    expect(['most', 'least']).toContain(encoreQuestion(order, values, random).kind);
+  });
+});
+
 describe('charts and scoring', () => {
   it('bundles tally marks in fives', () => {
     expect(tallyGroups(0)).toEqual([]);
@@ -302,9 +416,9 @@ describe('charts and scoring', () => {
   });
 
   it('labels the axis up to the next step of the scale', () => {
-    const plan = meadowStages[6].sheets[2];
+    const plan = meadowStage('meadow-7')!.sheets[2];
     expect(axisTop(plan)).toBe(40);
-    expect(axisTop(meadowStages[6].sheets[0], [11])).toBe(12);
+    expect(axisTop(meadowStage('meadow-7')!.sheets[0], [11])).toBe(12);
   });
 
   it('finds the bars that differ from the tally', () => {

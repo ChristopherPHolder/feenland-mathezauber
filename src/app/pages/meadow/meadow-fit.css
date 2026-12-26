@@ -7,7 +7,7 @@
   }
 }
 /* Not on a sideways phone: there the chart takes the meadow's place at full height. */
-@media (orientation: portrait), (min-height: 521px) {
+@media (orientation: portrait), (min-height: 641px) {
   .play-area:not([data-phase='count'], [data-chart='bar']) .draw-chart,
   .play-area:not([data-phase='count'], [data-chart='bar']) .read-chart {
     flex: 0 1 auto;
@@ -19,7 +19,7 @@
   }
 }
 /* Picture rows being drawn are as tall as the + and − stack beside them. */
-@media (orientation: portrait), (min-height: 521px) {
+@media (orientation: portrait), (min-height: 641px) {
   .play-area[data-phase='chart'][data-chart='picture'] .draw-chart {
     height: calc(var(--rows, 3) * 80px + 64px);
   }
@@ -112,7 +112,7 @@
 
 /* Sideways phones: a picture chart being drawn gets the wider half, so its pictures stay big
    next to the −, + and ½ buttons; the tally beside it needs less room. */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 640px) {
   .play-area[data-phase='chart'][data-chart='picture'] .controls {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   }
@@ -145,6 +145,17 @@
   .play-area[data-phase='ask'] .choices {
     grid-column: 2;
     grid-row: 2 / span 3;
+  }
+  .play-area[data-phase='ask'] .choices {
+    align-self: start;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .choices:has(.choice:nth-child(3)) .choice {
+    flex-direction: column;
+    gap: 0;
+    font-size: 15px;
   }
 }
 
@@ -183,5 +194,61 @@
     gap: 0;
     min-height: 64px;
     font-size: 16px;
+  }
+}
+
+/* Beside the meadow the number stands next to the question too, and a long hint fits below. */
+@media (orientation: landscape) and (min-height: 641px) {
+  .play-area[data-phase='ask'] .ask {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .play-area[data-phase='ask'] .ask > * {
+    grid-column: 1 / -1;
+  }
+  .play-area[data-phase='ask'] .ask .question:has(~ .entry) {
+    grid-area: 1 / 1;
+  }
+  .play-area[data-phase='ask'] .ask .entry {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+}
+
+/* Small phones: less of everything, and all of it on the screen. On the very smallest the card
+   scrolls. */
+@media (orientation: portrait) and (max-width: 400px) and (max-height: 660px) {
+  .play-area[data-chart='bar'][data-phase='ask'] .read-chart {
+    height: clamp(116px, 42dvh - 118px, 170px);
+    min-height: 0;
+  }
+  .question {
+    font-size: 15px;
+    padding: 4px 10px;
+  }
+  .play-area[data-phase='ask'] .status {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+}
+@media (orientation: portrait) and (max-height: 500px) {
+  .play-area[data-phase='ask'] .controls {
+    justify-content: start;
+    overflow-y: auto;
+  }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  .question {
+    font-size: 14px;
+  }
+  .play-area[data-phase='ask'] .ask .status {
+    font-size: 13px;
+  }
+  .choices:has(.choice:nth-child(3)) .choice {
+    min-height: 44px;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+  .choice app-meadow-critter {
+    font-size: 17px;
   }
 }

@@ -21,7 +21,7 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { framedProgress, FrameWalker, MeadowFrame, MeadowRoom, pathPoint } from './meadow-frame';
-import { pictureCount, tallyGroups } from './meadow-levels';
+import { pictureCount, tallyGroups } from './meadow-stages';
 import {
   buildCritter,
   buildFern,
@@ -81,6 +81,7 @@ interface ChartPart {
   target: number;
   /** When the bar last changed: its bloom opens anew. */
   changedAt: number;
+  readonly cover?: Group;
 }
 
 /**
@@ -257,6 +258,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     this.parts.forEach((part, index) => {
       const value = frame.values[index] ?? 0;
       part.glow.visible = frame.highlight.includes(index);
+      if (part.cover) part.cover.visible = frame.covered === index;
       if (frame.chart === 'bar') {
         const target = value / frame.top;
         if (target !== part.target) part.changedAt = this.elapsed;
@@ -365,7 +367,24 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
         }
         leaves.position.set(x, PLOT.bottom, 0.14);
         group.add(leaves);
-        Object.assign(part, { stem, flower, leaves });
+        // The leaf that hides one bar until its question is answered.
+        const cover = new Group();
+        const blade = new Mesh(new CircleGeometry(0.5, 28), paint('#58a94a'));
+        blade.scale.set(Math.min(0.85, slot * 0.9), height * 1.02, 1);
+        const vein = new Mesh(new BoxGeometry(0.04, height * 0.9, 0.01), paint('#cdeeb4'));
+        const mark = new TextLabel('?', { width: 96, height: 96, ink: '#fffaf0' });
+        this.labels.push(mark);
+        const sign = new Mesh(
+          new PlaneGeometry(0.6, 0.6),
+          new MeshBasicMaterial({ map: mark.texture, transparent: true }),
+        );
+        sign.position.z = 0.03;
+        vein.position.z = 0.01;
+        cover.add(blade, vein, sign);
+        cover.position.set(x, (PLOT.top + PLOT.bottom) / 2, 0.24);
+        cover.visible = false;
+        group.add(cover);
+        Object.assign(part, { stem, flower, leaves, cover });
       } else {
         const row = height / count;
         const y = PLOT.top - row * (index + 0.5);

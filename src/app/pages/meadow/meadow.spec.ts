@@ -8,7 +8,7 @@ import { CompletionService } from '../../core/completion';
 import { GameMusic } from '../../shared/game-music';
 import { Meadow } from './meadow';
 import type { CountState } from './meadow-count';
-import { Question, Sheet } from './meadow-levels';
+import { Question, Sheet } from './meadow-stages';
 import { meadowTranslations } from './meadow-messages';
 import { MeadowScores } from './meadow-scores';
 import { MeadowSounds } from './meadow-sounds';
@@ -105,7 +105,7 @@ function type(fixture: ComponentFixture<Meadow>, n: number) {
 function answer(fixture: ComponentFixture<Meadow>, wrong = false) {
   const round = internals(fixture).round();
   const question = round.questions[round.question];
-  if (question.kind === 'most' || question.kind === 'least') {
+  if (question.kind === 'most' || question.kind === 'least' || question.kind === 'who') {
     const choices = [...element(fixture).querySelectorAll<HTMLButtonElement>('.choice')];
     const pick = wrong ? (question.answer + 1) % choices.length : question.answer;
     choices[pick].click();
@@ -153,8 +153,8 @@ describe('The Meadow Count', () => {
   it('opens on a level card with every level, the pace choice and the field guide', () => {
     const fixture = setup('meadow-3');
     const pills = element(fixture).querySelectorAll('.ui-level');
-    expect(pills).toHaveLength(12);
-    expect(pills[2].getAttribute('aria-current')).toBe('page');
+    expect(pills).toHaveLength(20);
+    expect(pills[3].getAttribute('aria-current')).toBe('page');
     expect(element(fixture).querySelectorAll('.ui-pace-card input')).toHaveLength(4);
     expect(element(fixture).querySelectorAll('.sticker')).toHaveLength(7);
     expect(element(fixture).textContent).toContain(en.tip3);
@@ -305,6 +305,88 @@ describe('The Meadow Count', () => {
     answer(fixture);
     expect(internals(fixture).round().questions[1].answer).toBe(question.answer);
     expect(status(fixture)).toBe(en.rightAgain);
+  });
+
+  /** Goes straight to one of Fern's finished sheets, at the question with this kind. */
+  function readSheet(fixture: ComponentFixture<Meadow>, index: number, kind: Question['kind']) {
+    start(fixture);
+    finishCount(fixture, [8, 4, 6]);
+    (fixture.componentInstance as unknown as { startSheet(i: number): void }).startSheet(index);
+    const question = internals(fixture)
+      .round()
+      .questions.findIndex((q) => q.kind === kind);
+    expect(question).toBeGreaterThanOrEqual(0);
+    internals(fixture).round.update((r) => ({ ...r, question }));
+    fixture.detectChanges();
+    return internals(fixture).round();
+  }
+  const choices = (fixture: ComponentFixture<Meadow>) => [
+    ...element(fixture).querySelectorAll<HTMLButtonElement>('.choice'),
+  ];
+
+  it('puts the creatures in order, keeping the right ones after a slip', () => {
+    const fixture = setup('meadow-13');
+    const { values } = readSheet(fixture, 1, 'order');
+    const order = values.map((_, i) => i).sort((x, y) => values[x] - values[y]);
+    choices(fixture)[order[0]].click();
+    fixture.detectChanges();
+    expect(choices(fixture)[order[0]].querySelector('.place')!.textContent).toBe('1');
+    expect(choices(fixture)[order[0]].disabled).toBe(true);
+    expect(status(fixture)).toBe(en.orderNext);
+    choices(fixture)[order.at(-1)!].click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.helpOrder);
+    expect(element(fixture).querySelectorAll('.place')).toHaveLength(1);
+    for (const index of order.slice(1)) {
+      choices(fixture)[index].click();
+      fixture.detectChanges();
+    }
+    expect(status(fixture)).toBe(en.rightAgain);
+    advance(fixture, 1600);
+    expect(element(fixture).querySelector('.place')).toBeNull();
+  });
+
+  it('asks whether what Fern says is true, with two buttons', () => {
+    const fixture = setup('meadow-15');
+    const round = readSheet(fixture, 1, 'claim');
+    const claim = round.questions[round.question];
+    expect(choices(fixture).map((choice) => choice.textContent!.trim().slice(1))).toEqual([
+      en.claimTrue,
+      en.claimFalse,
+    ]);
+    choices(fixture)[claim.answer].click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelectorAll('.read-chart .lit').length).toBeGreaterThan(0);
+    element(fixture).ownerDocument.dispatchEvent(
+      new KeyboardEvent('keydown', { key: claim.answer ? '1' : '2' }),
+    );
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.rightAgain);
+  });
+
+  it('keeps the bar behind the leaf a secret until the answer is right', () => {
+    const fixture = setup('meadow-17');
+    const round = readSheet(fixture, 1, 'hidden');
+    const { a, answer: hidden, n } = round.questions[0];
+    const cell = () => element(fixture).querySelectorAll('.read-chart td')[a].textContent!.trim();
+    const frame = () =>
+      (
+        fixture.componentInstance as unknown as {
+          frame(): { covered: number; values: readonly number[] };
+        }
+      ).frame();
+    expect(element(fixture).querySelector('.question')!.textContent).toContain(String(n));
+    expect(element(fixture).querySelectorAll('.leaf')).toHaveLength(1);
+    expect(cell()).toBe(en.underLeaf);
+    expect(frame()).toMatchObject({ covered: a });
+    expect(frame().values[a]).toBe(0);
+    type(fixture, n! - hidden);
+    expect(cell()).toBe(en.underLeaf);
+    expect(status(fixture)).toBe(en.helpHiddenAll.replace('{n}', String(n)));
+    type(fixture, hidden);
+    expect(element(fixture).querySelector('.leaf')).toBeNull();
+    expect(cell()).toBe(String(hidden));
+    expect(frame()).toMatchObject({ covered: -1 });
   });
 
   it('asks one more question like a missed one at the end of the page', () => {

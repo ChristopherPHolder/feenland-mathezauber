@@ -609,6 +609,22 @@ export const curriculumFr: CurriculumMessages = {
   meadow12: 'Deux étapes',
   meadow12Help:
     'Combien de plus font deux animaux ensemble qu’un troisième ? Axes de 2 en 2, de 5 en 5 et de 10 en 10.',
+  meadow13: 'Du moins au plus',
+  meadow13Help: 'Touche les animaux dans l’ordre : des moins nombreux aux plus nombreux.',
+  meadow14: 'Grands troupeaux',
+  meadow14Help: 'Un dessin vaut 10 animaux, un demi-dessin en vaut 5.',
+  meadow15: 'Fern a-t-elle raison ?',
+  meadow15Help: 'Fern dit quelque chose sur le graphique. Est-ce vrai ou faux ?',
+  meadow16: 'Qui sommes-nous ?',
+  meadow16Help: 'Des devinettes : plus que les uns, moins que les autres.',
+  meadow17: 'Derrière la feuille',
+  meadow17Help: 'Une barre est cachée. Trouve-la grâce au nombre total d’animaux.',
+  meadow18: 'Au-delà de la ligne',
+  meadow18Help: 'Combien de sortes d’animaux sont plus de 10 ?',
+  meadow19: 'Combien de fois plus ?',
+  meadow19Help: 'Combien de fois la barre courte entre-t-elle dans la longue ?',
+  meadow20: 'Autant de chaque',
+  meadow20Help: 'Autant de chaque sorte, et autant en tout qu’avant.',
   // Mine de gemmes
   mineChapter: 'La mine de gemmes',
   mineChapterHelp:

@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { MeadowCritter } from './meadow-critter';
-import { ChartKind, pictureCount, Species, tallyGroups } from './meadow-levels';
+import { ChartKind, pictureCount, Species, tallyGroups } from './meadow-stages';
 import { meadowText, MeadowMessageKey } from './meadow-messages';
 
 export interface ChartChange {
@@ -48,6 +48,8 @@ export class MeadowChart {
   readonly gap = input(false);
   /** Rows the last check found off, to give them a little shake. */
   readonly wrong = input<readonly number[]>([]);
+  /** The bar behind the leaf: neither the picture nor the table says its number. */
+  readonly covered = input(-1);
   readonly change = output<ChartChange>();
 
   protected readonly name = computed(() =>
@@ -63,12 +65,14 @@ export class MeadowChart {
   );
   protected readonly rows = computed(() =>
     this.kinds().map((kind, index) => {
-      const value = this.values()[index] ?? 0;
+      const covered = index === this.covered();
+      const value = covered ? 0 : (this.values()[index] ?? 0);
       const pictures = pictureCount(value, this.scale());
       return {
         kind,
         index,
         value,
+        covered,
         label: this.t(kind),
         lit: this.highlight().includes(index),
         wrong: this.wrong().includes(index),

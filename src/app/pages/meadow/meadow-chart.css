@@ -156,7 +156,7 @@
 /* Drawing a picture row: + over −, and the ½ beside them, so the pictures keep the width. Not on a
    sideways phone, where height is short and the row keeps them side by side. The order in the
    page stays −, +, ½. */
-@media (orientation: portrait), (min-height: 521px) {
+@media (orientation: portrait), (min-height: 641px) {
   :host(.is-drawing) .row-tools {
     /* As tall as the rows allow, for small fingers. */
     --tool: clamp(28px, ((100cqh - 64px) / var(--rows, 4) - 14px) / 2, 42px);
@@ -365,10 +365,124 @@
   color: var(--amber-ink);
 }
 
+/* The leaf over a bar nobody has read yet. */
+.leaf {
+  position: absolute;
+  z-index: 1;
+  inset: 0 50% -4px auto;
+  width: min(92%, 84px);
+  height: calc(100% + 4px);
+  translate: 50% 0;
+  filter: drop-shadow(0 2px 2px #3b2a1c55);
+}
+.blade {
+  fill: #58a94a;
+  stroke: #2f6b2a;
+  stroke-width: 2;
+}
+.veins {
+  fill: none;
+  stroke: #cdeeb4;
+  stroke-width: 2;
+}
+.leaf-mark {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 1.5em;
+  border-radius: 50%;
+  background: #fffaf0;
+  font-size: clamp(18px, 7cqi, 28px);
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.covered .stem {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The wind takes it once the answer is right. */
+  .leaf-off {
+    animation: leaf-off 0.7s ease-in forwards;
+  }
+}
+:host-context(.calm-motion) .leaf-off {
+  animation: none;
+}
+@keyframes leaf-off {
+  to {
+    transform: translate(60px, -90px) rotate(70deg);
+    opacity: 0;
+  }
+}
+
+/* To read, every row and the key fit the board, however low it is: the rows share its height. */
+:host(:not(.is-drawing)) .plot {
+  --around: 60px;
+  --row: clamp(16px, (100cqh - var(--around)) / var(--rows, 4) - 6px, 40px);
+}
+:host(:not(.is-drawing)) .row {
+  min-height: var(--row);
+  padding-block: 0;
+}
+:host(:not(.is-drawing)) .pictures {
+  grid-template-columns: repeat(var(--slots, 10), minmax(0, calc(var(--row) - 2px)));
+  min-height: 0;
+}
+:host(:not(.is-drawing)) .bundle {
+  width: calc(var(--row) * 0.86);
+  height: calc(var(--row) * 0.76);
+}
+@container (max-height: 250px) {
+  :host(:not(.is-drawing)) .board,
+  :host(:not(.is-drawing)) .plot {
+    padding-block: 4px;
+  }
+  :host(:not(.is-drawing)) .plot {
+    --around: 42px;
+    gap: 0;
+  }
+  :host(:not(.is-drawing)) .rows {
+    gap: 2px;
+  }
+  :host(:not(.is-drawing)) .key {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  :host(:not(.is-drawing)) .who {
+    padding-block: 0;
+  }
+  :host(:not(.is-drawing)) .who app-meadow-critter {
+    font-size: calc(var(--row) * 0.62);
+  }
+}
+
+/* A tally has no key below it. */
+:host([data-chart='tally']:not(.is-drawing)) .plot {
+  --around: 24px;
+}
+
 /* A short chart with many numbers labels every other line; the lines all stay. */
 @container (max-height: 300px) {
   :host(.many-ticks) .tick:nth-child(even) {
     visibility: hidden;
+  }
+}
+@container (max-height: 200px) {
+  .tick:nth-child(even) {
+    visibility: hidden;
+  }
+}
+@container (max-height: 160px) {
+  :host(.many-ticks) .tick:not(:nth-child(4n + 1)) {
+    visibility: hidden;
+  }
+  .flower {
+    width: 22px;
   }
 }
 @container (max-height: 200px) {

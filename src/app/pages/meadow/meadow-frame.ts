@@ -1,4 +1,4 @@
-import type { ChartKind, Species, Visitor } from './meadow-levels';
+import type { ChartKind, Species, Visitor } from './meadow-stages';
 
 /** One creature on the path, as the 3D world and the flat meadow draw it. */
 export interface FrameWalker {
@@ -39,6 +39,8 @@ export interface MeadowFrame {
   readonly highlight: readonly number[];
   /** The gap marker between the two lit bars (how many more). */
   readonly gap: boolean;
+  /** The bar behind the leaf; -1 when none is. */
+  readonly covered: number;
   readonly fireflies: boolean;
   /** Counters the scenes turn into one-off moments. */
   readonly counted: number;

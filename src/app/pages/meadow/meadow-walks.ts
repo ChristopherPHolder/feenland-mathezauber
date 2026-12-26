@@ -1,5 +1,5 @@
 import { clamp01, smooth } from '../../shared/three/motion';
-import type { Visitor } from './meadow-levels';
+import type { Visitor } from './meadow-stages';
 
 /**
  * How each creature gets along the path. The page moves everyone at an even speed; here a hopper

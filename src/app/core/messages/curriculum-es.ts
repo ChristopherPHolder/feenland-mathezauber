@@ -598,6 +598,22 @@ export const curriculumEs: CurriculumMessages = {
   meadow12: 'Dos pasos',
   meadow12Help:
     '¿Cuántos más son dos animales juntos que un tercero? Ejes de 2 en 2, de 5 en 5 y de 10 en 10.',
+  meadow13: 'De menos a más',
+  meadow13Help: 'Toca los animales en orden: de los que menos hay a los que más hay.',
+  meadow14: 'Grandes rebaños',
+  meadow14Help: 'Un dibujo vale 10 animales y medio dibujo, 5.',
+  meadow15: '¿Tiene razón Fern?',
+  meadow15Help: 'Fern dice algo sobre la gráfica. ¿Es verdad o no?',
+  meadow16: '¿Quiénes somos?',
+  meadow16Help: 'Adivinanzas: más que unos y menos que otros.',
+  meadow17: 'Detrás de la hoja',
+  meadow17Help: 'Una barra está tapada. Averíguala con el total de animales.',
+  meadow18: 'Más allá de la línea',
+  meadow18Help: '¿De cuántas clases de animales hay más de 10?',
+  meadow19: '¿Cuántas veces cabe?',
+  meadow19Help: '¿Cuántas veces cabe la barra corta en la larga?',
+  meadow20: 'Todos iguales',
+  meadow20Help: 'Los mismos de cada clase y los mismos en total que antes.',
   // Mina de gemas
   mineChapter: 'La mina de gemas',
   mineChapterHelp:

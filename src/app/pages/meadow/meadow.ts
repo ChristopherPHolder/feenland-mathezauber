@@ -59,6 +59,7 @@ import {
   createRound,
   encoreQuestion,
   FIREFLY_STREAK,
+  fromFewest,
   Help,
   isMastered,
   makeQuestions,
@@ -74,9 +75,9 @@ import {
   Species,
   STICKERS,
   tallyGroups,
-  TOTAL_STAGES,
   Visitor,
-} from './meadow-levels';
+} from './meadow-stages';
+import { meadowLevels, TOTAL_STAGES } from './meadow-levels';
 import { meadowText, MeadowMessageKey } from './meadow-messages';
 import { MeadowScene } from './meadow-scene';
 import { MeadowScores } from './meadow-scores';
@@ -111,6 +112,8 @@ interface Round {
   /** This page already had its extra question. */
   readonly encored: boolean;
   readonly entry: string;
+  /** From the fewest to the most: the ones tapped so far, all of them right. */
+  readonly ordered: readonly number[];
   /** Slips on the current chart or question. */
   readonly slips: number;
   readonly help: Help | null;
@@ -158,6 +161,11 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
   picture: 'chartPicture',
   bar: 'chartBar',
 };
+
+const CLAIM_CHOICES: readonly { answer: number; sign: string; label: MeadowMessageKey }[] = [
+  { answer: 1, sign: '✓', label: 'claimTrue' },
+  { answer: 0, sign: '✗', label: 'claimFalse' },
+];
 
 @Component({
   selector: 'app-meadow',
@@ -253,7 +261,19 @@ export class Meadow {
   );
   protected readonly picking = computed(() => {
     const kind = this.question()?.kind;
-    return kind === 'most' || kind === 'least';
+    return kind === 'most' || kind === 'least' || kind === 'who' || kind === 'order';
+  });
+  private readonly typing = computed(() => !this.picking() && !this.judging());
+  /** Something Fern says: true or not? */
+  protected readonly judging = computed(() => this.question()?.kind === 'claim');
+  protected readonly claimChoices = CLAIM_CHOICES;
+  protected readonly example = computed(() => meadowLevels[this.position() - 1]?.example as string);
+  /** The leaf stays on its bar until the first question of the page is answered. */
+  protected readonly covered = computed(() => {
+    const round = this.round();
+    const question = this.question();
+    if (round.phase !== 'ask' || question?.kind !== 'hidden' || round.reward) return -1;
+    return question.a;
   });
   protected readonly mothFlying = computed(() => {
     const count = this.round().count;
@@ -289,7 +309,7 @@ export class Meadow {
       case 'chart':
         return 'chart';
       case 'ask':
-        return this.round().reward ? null : this.picking() ? 'choices' : 'pad';
+        return this.round().reward ? null : this.typing() ? 'pad' : 'choices';
       default:
         return 'next';
     }
@@ -310,12 +330,16 @@ export class Meadow {
         counted: walker.counted,
       })),
       kinds: this.kinds(),
-      values: phase === 'count' ? this.tally() : this.chartValues(),
+      values:
+        phase === 'count'
+          ? this.tally()
+          : this.chartValues().map((value, index) => (index === this.covered() ? 0 : value)),
       chart: phase === 'count' ? 'tally' : this.chartKind(),
       scale: this.plan().scale,
       top: this.top(),
       highlight: round.help?.highlight ?? round.wrong,
       gap: !!round.help?.gap,
+      covered: this.covered(),
       fireflies: this.fireflies(),
       counted: round.counters.counted,
       rights: round.counters.rights,
@@ -473,6 +497,7 @@ export class Meadow {
         missed: null,
         encored: false,
         entry: '',
+        ordered: [],
         slips: 0,
         help: null,
         wrong: [],
@@ -493,6 +518,7 @@ export class Meadow {
         missed: null,
         encored: false,
         entry: '',
+        ordered: [],
         slips: 0,
         help: null,
         wrong: [],
@@ -512,6 +538,7 @@ export class Meadow {
         missed: null,
         encored: false,
         entry: '',
+        ordered: [],
         slips: 0,
         help: null,
         wrong: [],
@@ -707,6 +734,7 @@ export class Meadow {
         questions: makeQuestions(plan.questions, this.round().values, this.random),
         question: 0,
         entry: '',
+        ordered: [],
         slips: 0,
         reward: null,
         wrong: [],
@@ -719,7 +747,7 @@ export class Meadow {
   // ---- Fern's questions ---------------------------------------------------------------------
 
   protected type(digit: number) {
-    if (this.phase() !== 'ask' || this.picking() || this.round().reward) return;
+    if (this.phase() !== 'ask' || !this.typing() || this.round().reward) return;
     const entry = this.round().entry;
     if (entry.length >= 3) return;
     this.patch({ entry: entry === '0' ? String(digit) : entry + digit });
@@ -732,13 +760,33 @@ export class Meadow {
 
   protected submit() {
     const round = this.round();
-    if (round.phase !== 'ask' || !round.entry || this.picking() || round.reward) return;
+    if (round.phase !== 'ask' || !round.entry || !this.typing() || round.reward) return;
     this.answer(Number(round.entry));
   }
 
   protected pick(index: number) {
     if (this.phase() !== 'ask' || !this.picking() || this.round().reward) return;
-    this.answer(index);
+    if (this.question()?.kind === 'order') this.place(index);
+    else this.answer(index);
+  }
+
+  /** The next one from the fewest to the most. The right ones stay, whatever comes after. */
+  private place(index: number) {
+    const round = this.round();
+    if (round.ordered.includes(index)) return;
+    const order = fromFewest(round.values);
+    if (order[round.ordered.length] !== index) return this.answer(-1);
+    const ordered = [...round.ordered, index];
+    this.patch({ ordered, help: null });
+    if (ordered.length === order.length) return this.answer(order[0]);
+    this.sounds.play('tick', ordered.length);
+    this.patch({ note: { key: 'orderNext' } });
+    this.focusAnswer();
+  }
+
+  protected judge(answer: number) {
+    if (this.phase() !== 'ask' || !this.judging() || this.round().reward) return;
+    this.answer(answer);
   }
 
   private answer(given: number) {
@@ -811,6 +859,7 @@ export class Meadow {
       this.patch({
         question: round.question + 1,
         entry: '',
+        ordered: [],
         slips: 0,
         help: null,
         reward: null,
@@ -827,6 +876,7 @@ export class Meadow {
         missed: null,
         encored: true,
         entry: '',
+        ordered: [],
         slips: 0,
         help: null,
         reward: null,
@@ -898,6 +948,7 @@ export class Meadow {
       pa: a ? this.plural(a) : '',
       pb: b ? this.plural(b) : '',
       pc: c ? this.plural(c) : '',
+      n: question.n === undefined ? '' : this.i.format(question.n),
     };
     const keys: Record<Question['kind'], MeadowMessageKey> = {
       howMany: 'qHowMany',
@@ -908,6 +959,13 @@ export class Meadow {
       total: 'qTotal',
       together: 'qTogether',
       fewer: 'qFewer',
+      order: 'qOrder',
+      who: 'qWho',
+      claim: question.b < 0 ? 'qClaimNumber' : 'qClaimMore',
+      past: 'qPast',
+      hidden: 'qHidden',
+      times: 'qTimes',
+      even: 'qEven',
     };
     return this.t(keys[question.kind], values);
   }
@@ -944,7 +1002,7 @@ export class Meadow {
       pb: name(question.b),
       pc: name(question.c),
       px: name(help.forgot),
-      n: this.plan().scale,
+      n: question.n === undefined ? this.plan().scale : this.i.format(question.n),
     });
   }
 
@@ -985,6 +1043,14 @@ export class Meadow {
       if (/^[1-5]$/.test(key) && Number(key) <= this.kinds().length) {
         event.preventDefault();
         this.pick(Number(key) - 1);
+      }
+      return;
+    }
+    if (this.judging()) {
+      const choice = CLAIM_CHOICES[Number(key) - 1];
+      if (choice) {
+        event.preventDefault();
+        this.judge(choice.answer);
       }
       return;
     }
@@ -1062,7 +1128,7 @@ export class Meadow {
   }
 
   private focusAnswer() {
-    this.focus(this.picking() ? '.choice' : 'ui-number-pad .key');
+    this.focus(this.typing() ? 'ui-number-pad .key' : '.choice');
   }
 
   private focus(selector: string) {
@@ -1091,6 +1157,7 @@ export class Meadow {
       missed: null,
       encored: false,
       entry: '',
+      ordered: [],
       slips: 0,
       help: null,
       wrong: [],
