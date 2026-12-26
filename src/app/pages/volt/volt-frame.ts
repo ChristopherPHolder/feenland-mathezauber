@@ -1,6 +1,7 @@
 import { type Cable, flow, type Foot, runs } from './volt-circuit';
-import { circuitNow, givenIn, looseFeet, planOf, type VoltPlay } from './volt-game';
-import { bowOf, cutIn, type Dot, lampsOf, middleOf, pathOf, type RoomCount, slipped, type Spot, switchesOf, wayOf } from './volt-plans'; // prettier-ignore
+import { circuitNow, givenIn, looseFeet, planOf, turnOf, type VoltPlay } from './volt-game';
+import { bowOf, cutIn, type Dot, houseOf, lampsOf, middleOf, pathOf, type RoomCount, slipped, type Spot, switchesOf, wayOf } from './volt-plans'; // prettier-ignore
+import { shining, type VoltTask } from './volt-stages';
 import { leads, type ThingId } from './volt-things';
 
 export interface Wire {
@@ -14,6 +15,8 @@ export interface Wire {
   readonly runs: -1 | 0 | 1;
 }
 export type Mood = 'waits' | 'glad' | 'sleeps' | 'grumpy';
+/** Light; sleep; a fan that turns with the clock, or against it. */
+export type Wish = 'light' | 'sleep' | 'with' | 'against';
 /**
  * Everything needed to draw one moment of the house. The house (in 3D or flat) and what lies over it
  * draw the same frame and decide nothing.
@@ -31,13 +34,23 @@ export interface VoltFrame {
     readonly state: 'whole' | 'broken' | 'gone';
     /** guess: somebody thinks that it is going to shine. */
     readonly marked: boolean;
+    /** guess: what was thought of it is right, now that the current is on. */
+    readonly wrong: boolean;
+    /** A fan instead of a lamp, and the way it turns now. */
+    readonly fan: boolean;
+    readonly turns: -1 | 0 | 1;
   }[];
-  readonly switches: readonly { readonly n: number; readonly closed: boolean }[];
+  readonly switches: readonly {
+    readonly n: number;
+    readonly closed: boolean;
+    /** It has two ways. */
+    readonly ways: boolean;
+  }[];
   readonly gap: { readonly thing: ThingId | null; readonly passes: boolean } | null;
   readonly residents: readonly {
     readonly n: number;
     readonly mood: Mood;
-    readonly wish: 'light' | 'sleep' | null;
+    readonly wish: Wish | null;
   }[];
   /** The battery gives current; it gets hot. */
   readonly on: boolean;
@@ -53,6 +66,8 @@ export interface VoltFrame {
     readonly struck: boolean;
     readonly right: boolean;
   }[];
+  /** hidden: the cables are inside the wall here. */
+  readonly covered: Dot | null;
   /** play; the current is on; everything is right; the next house comes; all of them shine. */
   readonly mood: 'play' | 'runs' | 'glad' | 'leaves' | 'party';
   readonly late: boolean;
@@ -67,7 +82,15 @@ export interface FrameMore {
   readonly late?: boolean;
 }
 /** In these the battery gives current from the start: the lamps show what is wrong. */
-const ALWAYS_ON: readonly string[] = ['gap', 'fault', 'where'];
+const ALWAYS_ON: readonly string[] = ['gap', 'fault', 'where', 'spare', 'hidden'];
+/** What somebody in room `n` wishes for. */
+function wishOf(task: VoltTask, n: number): Wish | null {
+  if (task.kind === 'press') return task.wish.includes(n) ? 'light' : 'sleep';
+  if (task.kind !== 'wire') return null;
+  if (task.goal === 'night') return n === 1 ? 'light' : null;
+  const turn = task.fans?.[n - 1];
+  return turn ? (turn > 0 ? 'with' : 'against') : null;
+}
 
 export function frameOf(play: VoltPlay, more: FrameMore): VoltFrame {
   const { task, solved, struck } = play;
@@ -75,11 +98,17 @@ export function frameOf(play: VoltPlay, more: FrameMore): VoltFrame {
   const plan = planOf(task);
   const on = run !== null || ALWAYS_ON.includes(task.kind);
   const circuit = circuitNow(play, run ?? undefined);
-  const { glow, short } = flow(circuit);
+  const { glow, short, turns } = flow(circuit);
+  const fans = task.kind === 'wire' ? task.fans : undefined;
+  const right = task.kind === 'guess' ? shining(task) : [];
   const party = mood === 'party';
   const shines = (n: number) => (party ? 1 : on ? glow[n]! : 0);
 
-  const whole: readonly Cable[] = task.kind === 'wire' ? play.cables : plan.cables;
+  /** Laid by somebody by hand: they hang from foot to foot. */
+  const loose = task.kind === 'wire' || task.kind === 'spare';
+  // What is inside the wall is to be seen once it is found out.
+  const whole: readonly Cable[] =
+    task.kind === 'wire' ? play.cables : task.kind === 'spare' ? task.cables : task.kind === 'hidden' && !solved ? [] : plan.cables; // prettier-ignore
   const broken = (n: number): 'cut' | 'loose' | null => {
     if (solved) return task.kind === 'guess' && task.cut === n ? 'cut' : null;
     if (task.kind === 'guess') return task.cut === n ? 'cut' : null;
@@ -90,19 +119,23 @@ export function frameOf(play: VoltPlay, more: FrameMore): VoltFrame {
   // The current is worked out for the cables that carry; the others are still.
   const flowing = on ? runs(circuit) : [];
   const given = givenIn(play);
-  const wires = whole.map((cable, n): Wire => {
-    const way = task.kind === 'wire' ? bowOf(plan, cable.a, cable.b) : wayOf(plan, plan.cables[n]!);
+  const wires = whole.flatMap((cable, n): readonly Wire[] => {
+    if (n === play.away) return [];
+    const way = loose ? bowOf(plan, cable.a, cable.b) : wayOf(plan, plan.cables[n]!);
     const how = broken(n);
     const at = circuit.cables.findIndex(({ a, b }) => a === cable.a && b === cable.b);
-    const round = task.kind === 'wire' ? 0 : 3;
+    const round = loose ? 0 : 3;
     const pieces = how === 'cut' ? cutIn(way) : [how === 'loose' ? slipped(way) : way];
-    return {
-      key: `${number} ${cable.a} ${cable.b}`,
-      pieces: pieces.map((one) => pathOf(one, round)),
-      ends: how === 'cut' ? [pieces[0]!.at(-1)!, pieces[1]![0]!] : how ? [pieces[0]!.at(-1)!] : [],
-      color: COLOURS[(task.kind === 'wire' && n >= given ? n + 2 : n) % COLOURS.length]!,
-      runs: at < 0 || how ? 0 : (flowing[at] ?? 0),
-    };
+    return [
+      {
+        key: `${number} ${cable.a} ${cable.b}`,
+        pieces: pieces.map((one) => pathOf(one, round)),
+        ends:
+          how === 'cut' ? [pieces[0]!.at(-1)!, pieces[1]![0]!] : how ? [pieces[0]!.at(-1)!] : [],
+        color: COLOURS[(task.kind === 'wire' && n >= given ? n + 2 : n) % COLOURS.length]!,
+        runs: at < 0 || how ? 0 : (flowing[at] ?? 0),
+      },
+    ];
   });
 
   return {
@@ -115,17 +148,24 @@ export function frameOf(play: VoltPlay, more: FrameMore): VoltFrame {
       glow: shines(n),
       state: circuit.out?.includes(n) ? (task.kind === 'fault' ? 'broken' : 'gone') : 'whole',
       marked: play.marked.includes(n),
+      wrong: play.marked.includes(n) !== right.includes(n),
+      fan: !!fans?.[n - 1],
+      turns: on && fans?.[n - 1] ? turnOf(turns[n]!) : 0,
     })),
     switches: switchesOf(plan).map((n) => ({
       n,
       closed: (task.kind === 'wire' && !run ? [] : circuit.closed).includes(n),
+      ways: !!plan.ways?.includes(n),
     })),
     gap: plan.gap ? { thing: play.inGap, passes: !!play.inGap && leads(play.inGap) } : null,
     residents: lampsOf(plan).map((n) => {
-      const wish = task.kind !== 'press' ? null : task.wish.includes(n) ? 'light' : 'sleep';
-      const shine = shines(n) > 0;
+      const wish = wishOf(task, n);
+      // Whoever has a fan is only glad when it turns the right way.
+      const turn = fans?.[n - 1];
+      const shine = shines(n) > 0 && (party || !turn || turnOf(turns[n]!) === turn);
       const asleep = wish === 'sleep' && !party;
-      return { n, wish: mood === 'play' ? wish : null, mood: asleep ? (shine ? 'grumpy' : 'sleeps') : shine ? 'glad' : 'waits' }; // prettier-ignore
+      const shown = mood === 'play' || (mood === 'runs' && !!turn);
+      return { n, wish: shown ? wish : null, mood: asleep ? (shine ? 'grumpy' : 'sleeps') : shine ? 'glad' : 'waits' }; // prettier-ignore
     }),
     on: on && !party ? true : party,
     hot: on && short,
@@ -142,6 +182,7 @@ export function frameOf(play: VoltPlay, more: FrameMore): VoltFrame {
             right: solved && n === task.at,
           }))
         : [],
+    covered: task.kind === 'hidden' && !solved ? [houseOf(plan.rooms).width / 2, 16] : null,
     mood,
     late,
   };

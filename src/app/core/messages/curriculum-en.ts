@@ -2036,6 +2036,18 @@ export const curriculumEn = {
   volt13Help: 'Light and sleep in the whole house.',
   volt14: 'The whole house',
   volt14Help: 'Everything you can do by now.',
+  volt15: 'Too hot!',
+  volt15Help: 'One cable is too many: take it away.',
+  volt16: 'The fan',
+  volt16Help: 'Forwards or backwards? The current decides.',
+  volt17: 'Bright or weak?',
+  volt17Help: 'Who has the battery to itself?',
+  volt18: 'Light on the stairs',
+  volt18Help: 'Switches with two ways: on at the bottom, off at the top.',
+  volt19: 'The night light',
+  volt19Help: 'One lamp always shines, the others have their switches.',
+  volt20: 'Inside the wall',
+  volt20Help: 'The cables are hidden. Try out how they run.',
 
   // The Music Box: how cogs turn each other
   cogChapter: 'The Music Box',

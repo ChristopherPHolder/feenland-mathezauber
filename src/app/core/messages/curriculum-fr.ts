@@ -2098,6 +2098,18 @@ export const curriculumFr: CurriculumMessages = {
   volt13Help: 'Lumière et sommeil dans toute la maison.',
   volt14: 'Toute la maison',
   volt14Help: 'Tout ce que tu sais déjà faire.',
+  volt15: 'Trop chaud !',
+  volt15Help: 'Il y a un câble en trop : enlève-le.',
+  volt16: 'Le ventilateur',
+  volt16Help: 'Dans un sens ou dans l’autre ? C’est le courant qui décide.',
+  volt17: 'Forte ou faible ?',
+  volt17Help: 'Quelle lampe a la pile pour elle seule ?',
+  volt18: 'Lumière dans l’escalier',
+  volt18Help: 'Des interrupteurs à deux chemins : allumer en bas, éteindre en haut.',
+  volt19: 'La veilleuse',
+  volt19Help: 'Une lampe brille toujours, les autres ont un interrupteur.',
+  volt20: 'Dans le mur',
+  volt20Help: 'Les câbles sont cachés. Trouve par où ils passent.',
 
   // La grande boîte à musique : comment les roues dentées s’entraînent
   cogChapter: 'La grande boîte à musique',

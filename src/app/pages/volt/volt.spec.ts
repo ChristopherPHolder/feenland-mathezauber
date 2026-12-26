@@ -80,8 +80,8 @@ function setup(id: string, pace = 'off') {
     fixture.detectChanges();
   };
   const foot = (name: Foot): Dot => {
-    const { rooms, spots } = planOf(play().task);
-    return footAt(houseOf(rooms), spots, name);
+    const { rooms, spots, ways } = planOf(play().task);
+    return footAt(houseOf(rooms), spots, name, ways);
   };
   const until = async (...phases: Round['phase'][]) => {
     for (let n = 0; n < 80 && !phases.includes(phase()); n++) await wait(250);
@@ -100,7 +100,8 @@ function setup(id: string, pace = 'off') {
     if (task.kind === 'press') for (const n of switchesFor(task)) spot(`s${n}`);
     if (task.kind === 'fault')
       spot(`${{ cable: 'c', lamp: 'l', switch: 's' }[task.fault.on]}${task.fault.n}`);
-    if (task.kind === 'where') spot(`c${task.at}`);
+    if (task.kind === 'where' || task.kind === 'spare') spot(`c${task.at}`);
+    if (task.kind === 'hidden') click(`.thing[data-plan="${task.plan}"]`);
     if (task.kind === 'gap')
       while (phase() === 'play') click(`.thing[data-id="${thingsFor(play())[0]}"]`);
     if (phase() === 'play') click('.power');
@@ -217,6 +218,46 @@ describe('The Dark Doll’s House', () => {
     house.spot('b+');
     house.key('Escape');
     expect(house.play().picked).toBeNull();
+  });
+
+  it('shows what comes of a cable that is taken away, and brings it back', async () => {
+    const house = setup('volt-15');
+    house.begin();
+    expect(house.game.frame().hot).toBe(true);
+    const { task } = house.play();
+    if (task.kind !== 'spare') throw new Error('spare');
+    house.spot(`c${(task.at + 1) % 3}`);
+    expect(house.phase()).toBe('runs');
+    expect(house.game.frame().wires).toHaveLength(2);
+    await house.until('play');
+    expect(house.game.frame().wires).toHaveLength(3);
+    await house.solve();
+    expect(house.game.round().clean).toEqual([false]);
+  });
+
+  it('tries out what is inside the wall before a plan is chosen', async () => {
+    const house = setup('volt-20');
+    house.begin();
+    expect(house.game.frame().wires).toEqual([]);
+    expect(house.all('.thing[data-plan]')).toHaveLength(2);
+    expect(house.all('.spot')[0]!.getAttribute('aria-label')).toBe(`Lamp 1: ${en.stateIn}`);
+    house.spot('l1');
+    expect(house.game.frame().lamps[0]!.state).toBe('gone');
+    expect(house.all('.spot')[0]!.getAttribute('aria-label')).toBe(`Lamp 1: ${en.stateOut}`);
+    const { task } = house.play();
+    if (task.kind !== 'hidden') throw new Error('hidden');
+    house.click(`.thing[data-plan="${task.cards.find((one) => one !== task.plan)}"]`);
+    expect(house.all('.thing.gone')).toHaveLength(1);
+    expect(house.text('.status')).toContain('something else');
+    await house.solve();
+    expect(house.game.round().clean).toEqual([false]);
+  });
+
+  it('stands in the row where it belongs, and goes on from there', () => {
+    const house = setup('volt-15');
+    expect(house.text('.ui-level[aria-current]')).toBe('6');
+    expect(house.all('.ui-level')).toHaveLength(20);
+    expect(house.text('#intro-title')).toBe('Too hot!');
   });
 
   it('blows the candle out when the time is up: only the bonus is gone', async () => {

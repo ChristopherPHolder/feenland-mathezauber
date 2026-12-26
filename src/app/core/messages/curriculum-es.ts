@@ -2053,6 +2053,18 @@ export const curriculumEs: CurriculumMessages = {
   volt13Help: 'Luz y sueño en toda la casa.',
   volt14: 'Toda la casa',
   volt14Help: 'Todo lo que ya sabes hacer.',
+  volt15: '¡Demasiado caliente!',
+  volt15Help: 'Sobra un cable: quítalo.',
+  volt16: 'El ventilador',
+  volt16Help: '¿Hacia un lado o hacia el otro? Lo decide la corriente.',
+  volt17: '¿Mucha luz o poca?',
+  volt17Help: '¿Quién tiene la pila para sí sola?',
+  volt18: 'Luz en la escalera',
+  volt18Help: 'Interruptores con dos caminos: encender abajo, apagar arriba.',
+  volt19: 'La luz de noche',
+  volt19Help: 'Una lámpara siempre brilla; las demás tienen interruptor.',
+  volt20: 'Dentro de la pared',
+  volt20Help: 'Los cables están escondidos. Averigua por dónde van.',
 
   // La gran caja de música: cómo se mueven las ruedas dentadas
   cogChapter: 'La gran caja de música',

@@ -6,7 +6,8 @@ import type { Cable, Foot } from './volt-circuit';
  */
 export type Dot = readonly [x: number, y: number];
 export type RoomCount = 1 | 2 | 4;
-export type Spot = 'left' | 'right' | 'upLeft' | 'upRight';
+/** In the cellar, on the wall upstairs, or in the only room of a small house. */
+export type Spot = 'left' | 'right' | 'upLeft' | 'upRight' | 'room';
 
 export interface House {
   readonly rooms: RoomCount;
@@ -42,6 +43,8 @@ export function roomBox({ rooms, width }: House, lamp: number): Box {
 
 const HALF_LAMP = 9;
 const HALF_SWITCH = 8;
+/** So far above and below its middle a switch with two ways has its two feet on one side. */
+export const WAY_APART = 5.5;
 /** The middle of a switch, and whether it stands upright. */
 export function switchAt(
   house: House,
@@ -56,6 +59,8 @@ export function switchAt(
       return { at: [width - side, CELLAR + 17], upright: false };
     case 'upLeft':
       return { at: [5, -15], upright: true };
+    case 'room':
+      return { at: [54, 17], upright: true };
     case 'upRight':
       return { at: [width - 5, -15], upright: true };
   }
@@ -67,8 +72,16 @@ export const lampAt = (house: House, lamp: number): Dot => {
 };
 export const batteryAt = ({ width }: House): Dot => [width / 2, CELLAR + 15];
 
+/** On which side of a switch with two ways its two feet are. */
+export const wayOut = (spot: Spot): 1 | -1 => (spot === 'right' ? -1 : 1);
+
 /** Where a foot is. */
-export function footAt(house: House, spots: readonly Spot[], foot: Foot): Dot {
+export function footAt(
+  house: House,
+  spots: readonly Spot[],
+  foot: Foot,
+  ways: readonly number[] = [],
+): Dot {
   const [x, y] = batteryAt(house);
   if (foot === 'b+') return [x, y - 10.5];
   if (foot === 'b-') return [x, y + 10.5];
@@ -85,6 +98,14 @@ export function footAt(house: House, spots: readonly Spot[], foot: Foot): Dot {
     return [lx + by * HALF_LAMP, ly];
   }
   const { at, upright } = switchAt(house, spots[n - 1]!);
+  if (ways.includes(n)) {
+    // In a room it hangs from its one foot; in the cellar its two ways lead towards the middle.
+    if (upright)
+      return foot[2] === 'c' ? [at[0], at[1] - HALF_SWITCH] : [at[0] - by * WAY_APART, at[1] + HALF_SWITCH]; // prettier-ignore
+    const out = wayOut(spots[n - 1]!);
+    if (foot[2] === 'c') return [at[0] - out * HALF_SWITCH, at[1]];
+    return [at[0] + out * HALF_SWITCH, at[1] + by * WAY_APART];
+  }
   // Upright, foot a is the lower one.
   return upright ? [at[0], at[1] - by * HALF_SWITCH] : [at[0] + by * HALF_SWITCH, at[1]];
 }
@@ -97,6 +118,8 @@ export interface Laid extends Cable {
 export interface Plan {
   readonly rooms: RoomCount;
   readonly spots: readonly Spot[];
+  /** The switches with two ways. */
+  readonly ways?: readonly number[];
   readonly gap?: true;
   readonly cables: readonly Laid[];
 }
@@ -288,7 +311,121 @@ export const FLOORS_4: Plan = {
     laid('l2b', 'l4b', [wall.right, 4], [wall.right, UP]),
   ],
 };
-export const PLANS = { ONE, ONE_SWITCH, ONE_BOTH, ONE_GAP, ROW_2, ROW_2_SWITCH, SIDE_2, SIDE_2_OWN, SIDE_2_ONE, SIDE_2_CROSSED, SIDE_2_MAIN, SIDE_4, SIDE_4_HALVES, SIDE_4_ALL, FLOORS_4 } as const satisfies Readonly<Record<string, Plan>>; // prettier-ignore
+/** One switch for both of them. */
+export const SIDE_2_SWITCH: Plan = {
+  rooms: 2,
+  spots: ['left'],
+  cables: [
+    laid('b+', 's1b', [33, CELLAR + 4.5], [33, ROW]),
+    laid('s1a', 'j1', [10, CELLAR - 2], [44, CELLAR - 2]),
+    laid('l1b', 'j1'),
+    laid('j1', 'l2a'),
+    laid('b-', 'l1a', [wall.left, FLOOR], [wall.left, 4]),
+    laid('b-', 'l2b', [wall.right, FLOOR], [wall.right, 4]),
+  ],
+};
+/** The switch is for the lamp on the left only. */
+export const SIDE_2_LEFT: Plan = {
+  rooms: 2,
+  spots: ['left'],
+  cables: [
+    ...MIDDLE,
+    laid('b-', 's1b', [33, FLOOR], [33, ROW]),
+    laid('s1a', 'l1a', [wall.left, ROW], [wall.left, 4]),
+    laid('b-', 'l2b', [wall.right, FLOOR], [wall.right, 4]),
+  ],
+};
+/** Two ways: the switch sends the current to the left or to the right. */
+export const TURN_2: Plan = {
+  rooms: 2,
+  spots: ['left'],
+  ways: [1],
+  cables: [
+    ...MIDDLE,
+    laid('b-', 's1c', [10, FLOOR]),
+    laid('s1a', 'l1a', [26, CELLAR + 3], [wall.left, CELLAR + 3], [wall.left, 4]),
+    laid('s1b', 'l2b', [31, ROW + WAY_APART], [31, CELLAR - 2], [wall.right, CELLAR - 2], [wall.right, 4]), // prettier-ignore
+  ],
+};
+/** One lamp and two switches with two ways, as on many stairs: each of them always changes the light. */
+export const STAIRS: Plan = {
+  rooms: 1,
+  spots: ['left', 'room'],
+  ways: [1, 2],
+  cables: [
+    laid('b-', 's1c', [4.5, FLOOR]),
+    laid('s1a', 's2a', [20.5, CELLAR - 2], [59.5, CELLAR - 2]),
+    laid('s1b', 's2b', [23.4, ROW + WAY_APART], [23.4, CELLAR + 1.8], [48.5, CELLAR + 1.8]),
+    laid('s2c', 'l1b', [54, 4]),
+    laid('b+', 'l1a', [wall.left - 1, CELLAR + 4.5], [wall.left - 1, 4]),
+  ],
+};
+/** The lamp on the left on the ground floor has the battery for itself; the other three are a row. */
+export const ALONE_LEFT: Plan = {
+  rooms: 4,
+  spots: [],
+  cables: [
+    ...MIDDLE,
+    laid('b-', 'l1a', [wall.left, FLOOR], [wall.left, 4]),
+    laid('l1a', 'l3a', [wall.left, 4], [wall.left, UP]),
+    laid('l3b', 'l4a'),
+    laid('l2b', 'l4b', [wall.right, 4], [wall.right, UP]),
+  ],
+};
+/** The same the other way round. */
+export const ALONE_RIGHT: Plan = {
+  rooms: 4,
+  spots: [],
+  cables: [
+    ...MIDDLE,
+    laid('b-', 'l2b', [wall.right, FLOOR], [wall.right, 4]),
+    laid('l2b', 'l4b', [wall.right, 4], [wall.right, UP]),
+    laid('l3b', 'l4a'),
+    laid('l1a', 'l3a', [wall.left, 4], [wall.left, UP]),
+  ],
+};
+/** Downstairs each has its own way, upstairs the two are a row. */
+export const ROW_ABOVE: Plan = {
+  rooms: 4,
+  spots: [],
+  cables: [
+    ...MIDDLE,
+    laid('b-', 'l1a', [wall.left, FLOOR], [wall.left, 4]),
+    laid('b-', 'l2b', [80.4, FLOOR], [80.4, 4]),
+    laid('l1a', 'l3a', [wall.left, 4], [wall.left, UP]),
+    laid('l3b', 'l4a'),
+    laid('b+', 'l4b', [wall.right, CELLAR + 4.5], [wall.right, UP]),
+  ],
+};
+/** Downstairs the two are a row, upstairs each has its own way. */
+export const ROW_BELOW: Plan = {
+  rooms: 4,
+  spots: [],
+  cables: [
+    laid('b-', 'l1a', [wall.left, FLOOR], [wall.left, 4]),
+    laid('l1b', 'l2a'),
+    laid('b+', 'l2b', [80.4, CELLAR + 4.5], [80.4, 4]),
+    laid('l1a', 'l3a', [wall.left, 4], [wall.left, UP]),
+    laid('b+', 'j2', [44, UP]),
+    laid('l3b', 'j2'),
+    laid('j2', 'l4a'),
+    laid('b-', 'l4b', [wall.right, FLOOR], [wall.right, UP]),
+  ],
+};
+/** Every side is a row, from downstairs to upstairs; the two rows lie side by side. */
+export const SIDES_4: Plan = {
+  rooms: 4,
+  spots: [],
+  cables: [
+    ...MIDDLE,
+    laid('l1a', 'l3a', [wall.left, 4], [wall.left, UP]),
+    laid('l3b', 'j2'),
+    laid('j2', 'l4a'),
+    laid('l2b', 'l4b', [wall.right, 4], [wall.right, UP]),
+    laid('b-', 'j2', [53.4, FLOOR], [53.4, UP + 7], [44, UP + 7]),
+  ],
+};
+export const PLANS = { ONE, ONE_SWITCH, ONE_BOTH, ONE_GAP, ROW_2, ROW_2_SWITCH, SIDE_2, SIDE_2_OWN, SIDE_2_ONE, SIDE_2_CROSSED, SIDE_2_MAIN, SIDE_4, SIDE_4_HALVES, SIDE_4_ALL, FLOORS_4, SIDE_2_SWITCH, SIDE_2_LEFT, TURN_2, STAIRS, ALONE_LEFT, ALONE_RIGHT, ROW_ABOVE, ROW_BELOW, SIDES_4 } as const satisfies Readonly<Record<string, Plan>>; // prettier-ignore
 export type PlanId = keyof typeof PLANS;
 
 export const lampsOf = ({ rooms }: Pick<Plan, 'rooms'>): readonly number[] =>
@@ -296,28 +433,36 @@ export const lampsOf = ({ rooms }: Pick<Plan, 'rooms'>): readonly number[] =>
 export const switchesOf = ({ spots }: Pick<Plan, 'spots'>): readonly number[] =>
   spots.map((_, n) => n + 1);
 /** All the feet a child can fix a cable to. */
-export const feetOf = (plan: Pick<Plan, 'rooms' | 'spots'>): readonly Foot[] => [
+export const feetOf = (plan: Pick<Plan, 'rooms' | 'spots' | 'ways'>): readonly Foot[] => [
   'b+',
   'b-',
   ...lampsOf(plan).flatMap((n) => [`l${n}a`, `l${n}b`]),
-  ...switchesOf(plan).flatMap((n) => [`s${n}a`, `s${n}b`]),
+  ...switchesOf(plan).flatMap((n) => [`s${n}a`, `s${n}b`, ...(plan.ways?.includes(n) ? [`s${n}c`] : [])]), // prettier-ignore
 ];
 
 // ---- How cables are drawn ------------------------------------------------------------------------------
 
 /** All corners of a cable that lies along the walls. */
-export const wayOf = (plan: Pick<Plan, 'rooms' | 'spots'>, { a, b, via }: Laid): readonly Dot[] => {
+export const wayOf = (
+  plan: Pick<Plan, 'rooms' | 'spots' | 'ways'>,
+  { a, b, via }: Laid,
+): readonly Dot[] => {
   const house = houseOf(plan.rooms);
-  return [footAt(house, plan.spots, a), ...(via ?? []), footAt(house, plan.spots, b)];
+  return [footAt(house, plan.spots, a, plan.ways), ...(via ?? []), footAt(house, plan.spots, b, plan.ways)]; // prettier-ignore
 };
 const far = ([x, y]: Dot, [a, b]: Dot) => Math.hypot(x - a, y - b);
 const between = ([x, y]: Dot, [a, b]: Dot, t: number): Dot => [x + (a - x) * t, y + (b - y) * t];
 
 /** The way a cable sticks out of its foot, for one that hangs loose between two feet. */
-function leaves(foot: Foot, spots: readonly Spot[]): Dot {
+function leaves(foot: Foot, spots: readonly Spot[], ways: readonly number[] = []): Dot {
   if (foot === 'b+') return [0, -1];
   if (foot === 'b-') return [0, 1];
   const by = foot.endsWith('a') ? -1 : 1;
+  const spot = foot[0] === 's' ? spots[Number(foot[1]) - 1]! : 'left';
+  if (foot[0] === 's' && ways.includes(Number(foot[1]))) {
+    if (spot === 'room') return [0, foot[2] === 'c' ? -1 : 1];
+    return [wayOut(spot) * (foot[2] === 'c' ? -1 : 1), 0];
+  }
   return foot[0] === 's' && spots[Number(foot[1]) - 1]!.startsWith('up') ? [0, -by] : [by, 0];
 }
 const STEPS = 24;
@@ -330,12 +475,16 @@ const bow = (from: Dot, c1: Dot, c2: Dot, to: Dot): readonly Dot[] =>
 /** So far beside its middle a cable goes round the battery, to be seen all the way. */
 const BESIDE = 10.5;
 /** A child's own cable: it hangs in a soft bow, as a list of dots close together. */
-export function bowOf(plan: Pick<Plan, 'rooms' | 'spots'>, a: Foot, b: Foot): readonly Dot[] {
+export function bowOf(
+  plan: Pick<Plan, 'rooms' | 'spots' | 'ways'>,
+  a: Foot,
+  b: Foot,
+): readonly Dot[] {
   // The way round the battery begins at its lower end.
   if (b === 'b-') return [...bowOf(plan, b, a)].reverse();
   const house = houseOf(plan.rooms);
-  const [from, to] = [footAt(house, plan.spots, a), footAt(house, plan.spots, b)];
-  const [out, back] = [leaves(a, plan.spots), leaves(b, plan.spots)];
+  const [from, to] = [footAt(house, plan.spots, a, plan.ways), footAt(house, plan.spots, b, plan.ways)]; // prettier-ignore
+  const [out, back] = [leaves(a, plan.spots, plan.ways), leaves(b, plan.spots, plan.ways)];
   const pull = Math.min(13, 4 + far(from, to) * 0.3);
   const c2: Dot = [to[0] + back[0] * pull, to[1] + back[1] * pull];
   let way: readonly Dot[];
@@ -353,6 +502,29 @@ export function bowOf(plan: Pick<Plan, 'rooms' | 'spots'>, a: Foot, b: Foot): re
     Math.max(1.5, Math.min(house.width - 1.5, x)),
     Math.min(house.bottom - 1.5, y),
   ]);
+}
+/**
+ * The place on one of these ways that is farthest from all the others, from the battery and from the
+ * lamps, and how much room there is round it.
+ */
+export function clearOf(
+  plan: Pick<Plan, 'rooms' | 'spots' | 'ways'>,
+  ways: readonly (readonly Dot[])[],
+  n: number,
+): { readonly at: Dot; readonly room: number } {
+  const house = houseOf(plan.rooms);
+  const [bx, by] = batteryAt(house);
+  const bulbs = lampsOf(plan).map((lamp) => lampAt(house, lamp));
+  let best = { at: ways[n]![0]!, room: -1 };
+  for (const at of ways[n]!) {
+    const room = Math.min(
+      ...ways.map((way, other) => (other === n ? Infinity : besides(way, at))),
+      Math.max(Math.abs(at[0] - bx) - 5, Math.abs(at[1] - by) - 8),
+      ...bulbs.map(([x, y]) => far(at, [x, y + 7]) - 3),
+    );
+    if (room > best.room) best = { at, room };
+  }
+  return best;
 }
 /** A line through these dots, with its corners rounded off. */
 export function pathOf(way: readonly Dot[], round = 3): string {

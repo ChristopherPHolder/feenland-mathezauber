@@ -1,6 +1,6 @@
 import type { Foot } from './volt-circuit';
 import { type Part, planOf, type VoltPlay } from './volt-game';
-import { besides, type Dot, feetOf, footAt, houseOf, lampAt, lampsOf, middleOf, roomBox, switchAt, switchesOf, wayOf } from './volt-plans'; // prettier-ignore
+import { besides, bowOf, clearOf, type Dot, feetOf, footAt, houseOf, lampAt, lampsOf, middleOf, roomBox, switchAt, switchesOf, wayOf } from './volt-plans'; // prettier-ignore
 
 /** What a finger can mean on the picture: a foot, a lamp or switch, a cable. */
 export type Target = { readonly on: 'foot'; readonly foot: Foot } | Part;
@@ -35,7 +35,7 @@ export function spotsOf(play: VoltPlay): readonly Spot[] {
     );
   switch (task.kind) {
     case 'wire':
-      return feetOf(plan).map((foot) => near(foot, { on: 'foot', foot }, footAt(house, plan.spots, foot), 10)); // prettier-ignore
+      return feetOf(plan).map((foot) => near(foot, { on: 'foot', foot }, footAt(house, plan.spots, foot, plan.ways), 10)); // prettier-ignore
     case 'press':
       return switches();
     case 'guess':
@@ -59,6 +59,21 @@ export function spotsOf(play: VoltPlay): readonly Spot[] {
           // Lamps and switches lie over the cables: they come first.
           return { key: `c${n}`, target: { on: 'cable', n }, at: middleOf(way), far: (dot) => besides(way, dot) + 3, reach: 9 }; // prettier-ignore
         }),
+      ];
+    case 'spare': {
+      const ways = task.cables.map(({ a, b }) => bowOf(plan, a, b));
+      return ways.map((way, n) => ({
+        key: `c${n}`,
+        target: { on: 'cable', n },
+        at: clearOf(plan, ways, n).at,
+        far: (dot) => besides(way, dot),
+        reach: 9,
+      }));
+    }
+    case 'hidden':
+      return [
+        ...lampsOf(plan).map((n) => near(`l${n}`, { on: 'lamp', n }, bulbOf(lampAt(house, n)), 10)),
+        ...switches(),
       ];
     case 'gap':
       return [];

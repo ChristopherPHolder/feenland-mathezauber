@@ -119,6 +119,54 @@ rect {
 .lever.open {
   transform: rotate(-38deg);
 }
+.lever.up {
+  transform: rotate(-19deg);
+}
+.lever.down {
+  transform: rotate(19deg);
+}
+.track {
+  stroke: #6b4a12;
+  stroke-width: 1.4;
+}
+.cage {
+  fill: #2a2147;
+  fill-opacity: 0.55;
+  stroke: #cfd6ee;
+  stroke-width: 0.9;
+}
+.cage.shines {
+  fill: #ffe14d;
+  fill-opacity: 0.55;
+}
+.blade {
+  fill: #8fd8ff;
+  stroke: #1f4d80;
+  stroke-width: 0.5;
+}
+.blade.first {
+  fill: #ff8fc4;
+}
+.hub {
+  fill: #fff;
+  stroke: #1f4d80;
+  stroke-width: 0.6;
+}
+.sweep,
+.round {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.round {
+  stroke: #4a4186;
+}
+.sweep-tip {
+  fill: #fff;
+}
+.round-tip {
+  fill: #4a4186;
+}
 .clip {
   fill: none;
   stroke: #ffcf70;
@@ -245,6 +293,12 @@ rect {
   .lever {
     transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
+  .blades.spins {
+    animation: spins 0.7s linear infinite;
+  }
+  .blades.back {
+    animation-direction: reverse;
+  }
   .foot.on,
   .ring {
     animation: beats 0.9s ease-in-out infinite;
@@ -266,6 +320,11 @@ rect {
 @keyframes flows {
   from {
     stroke-dashoffset: 6;
+  }
+}
+@keyframes spins {
+  to {
+    transform: rotate(360deg);
   }
 }
 @keyframes blinks {
@@ -311,6 +370,7 @@ rect {
 }
 :host-context(.calm-motion) .current,
 :host-context(.calm-motion) .eyes,
+:host-context(.calm-motion) .blades,
 :host-context(.calm-motion) .foot,
 :host-context(.calm-motion) .ring,
 :host-context(.calm-motion) .battery,

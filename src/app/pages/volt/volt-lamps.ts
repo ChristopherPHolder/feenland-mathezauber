@@ -2,12 +2,12 @@ import { Component, computed, input } from '@angular/core';
 import { ball, type Bit, box, curve, line, shape } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
 
-const [GLOW, HOT, STEEL, INK, WOOD] = ['#ffe27a', '#fff8d8', '#b9c6d8', '#3a2a55', '#c98f55'];
+const [GLOW, HOT, STEEL, INK, WOOD, WHITE] = ['#ffe27a', '#fff8d8', '#b9c6d8', '#3a2a55', '#c98f55', '#fffdf6']; // prettier-ignore
 const bulb = (x: number, y: number, size: number, color = GLOW!): readonly Bit[] => [
   ball(color, x, y, size, size),
   ball(HOT!, x - size * 0.16, y - size * 0.16, size * 0.36, size * 0.36),
 ];
-/** The lamps of the collection, one for every level, in a picture of 40 by 40 with its middle at 0. */
+/** The lamps of the collection, one for every level by the number in its id, in a picture of 40 by 40 with its middle at 0. */
 export const LAMPS: readonly (readonly Bit[])[] = [
   // Light bulb
   [
@@ -266,6 +266,87 @@ export const LAMPS: readonly (readonly Bit[])[] = [
     ...[[-10, 4, -4, 1], [-4, 1, 2, 5], [2, 5, 8, 2]].map(([a, b, c, d]) => line('#5a5f3a', [a!, b!], [c!, d!], 4)), // prettier-ignore
     ball('#fff', 8.4, 1.2, 1.4, 1.4),
     ...[[-5, -4, -3, -7], [-3, -7, -2, -4], [-2, -4, 0, -7]].map(([a, b, c, d]) => line('#fff48a', [a!, b!], [c!, d!], 1)), // prettier-ignore
+  ],
+  // Head torch
+  [
+    shape('#fff3b8', [
+      [-3, 2],
+      [3, 2],
+      [13, 18],
+      [-13, 18],
+    ]),
+    ...Array.from({ length: 8 }, (_, n) => line('#4aa7d8', [-16 + n * 4, -4 - Math.sin((n / 8) * Math.PI) * 5], [-12 + n * 4, -4 - Math.sin(((n + 1) / 8) * Math.PI) * 5], 3.4)), // prettier-ignore
+    box('#e2574c', 0, -6, 15, 12, { r: 3 }),
+    ball(INK!, 0, -5, 10, 10),
+    ...bulb(0, -5, 7.4),
+  ],
+  // Fridge light
+  [
+    box('#e9f1f6', -3, 0, 24, 36, { r: 2.4 }),
+    box('#bfe4f5', -3, 0, 20, 32, { r: 1.2 }),
+    ball(GLOW!, -3, -12.6, 9, 5),
+    ball(HOT!, -3, -13, 4, 2),
+    ...[-4, 5].map((y) => box('#f7fbff', -3, y, 20, 1.2, { r: 0.4 })),
+    box('#ffc93d', -8, -6.6, 7, 4, { r: 0.6 }),
+    ball('#e2574c', 3, -6.6, 4.4, 4.4),
+    box('#5fb77a', -7, 1.4, 4, 6, { r: 1 }),
+    ball('#ff9d4d', 1, 2.2, 5, 5),
+    box('#8b5cd6', -3, 11.6, 15, 6, { r: 1.2 }),
+    shape('#c9d8e2', [
+      [9, -18],
+      [17, -14],
+      [17, 14],
+      [9, 18],
+    ]),
+    line(INK!, [14.6, -4], [14.6, 4], 1.2),
+  ],
+  // Firefly
+  [
+    ball('#5f7d3a', 3, 12, 34, 5, { turn: -8 }),
+    ball('#ffe27a66', -7, 4, 21, 19),
+    ball(GLOW!, -6.6, 3.4, 13, 9.6, { turn: -24 }),
+    ball(HOT!, -8.4, 3, 5, 4),
+    ball('#6b4a2a', 2.4, -0.6, 12, 8, { turn: -24 }),
+    ball('#9bd0ee', -1, -8, 7, 13, { turn: -38 }),
+    ball('#c8e8f8', 4.6, -9, 6, 12, { turn: 8 }),
+    ball('#4a3322', 10.4, -4.4, 7.4, 7.4),
+    ball(WHITE!, 12, -5.4, 2.4, 2.8),
+    ball(INK!, 12.4, -5.2, 1.2, 1.5),
+    line('#4a3322', [11, -8], [13.6, -13], 0.9),
+    line('#4a3322', [12.4, -7.6], [16.4, -11], 0.9),
+  ],
+  // Stair light
+  [
+    ...[0, 1, 2, 3].map((n) => box(n % 2 ? '#c98f55' : '#d9a566', -12 + n * 8, 15 - n * 3, 8, 6 + n * 6, { r: 0.4 })), // prettier-ignore
+    line(STEEL!, [-4, -19], [-4, -12], 1.2),
+    shape('#e2574c', [
+      [-8, -12],
+      [0, -12],
+      [3, -6.6],
+      [-11, -6.6],
+    ]),
+    ...bulb(-4, -4.4, 6.4),
+    box(WHITE!, -14.4, 4, 4, 5.4, { r: 0.8 }),
+    box('#8493ab', -14.4, 3, 2, 2.2, { r: 0.4 }),
+    box(WHITE!, 13, -13, 4, 5.4, { r: 0.8 }),
+    box('#8493ab', 13, -12, 2, 2.2, { r: 0.4 }),
+  ],
+  // Night light
+  [
+    ball('#fff1b8', 0, 0, 27, 27),
+    ball('#3d3884', 6.4, -4.6, 22, 22),
+    ball(INK!, -8.6, 1, 1.7, 2.3),
+    line(INK!, [-9.4, 5.8], [-6, 6.8], 0.9),
+    ball('#ffb3a0', -9.6, 4, 2.6, 1.7),
+    ...[[8, -9, 3.4], [12.6, -1, 2.2], [3.4, -3.4, 2]].map(([x, y, r]) => ball(GLOW!, x!, y!, r!, r!)), // prettier-ignore
+    box(WHITE!, 1, 16, 14, 4, { r: 1.6 }),
+  ],
+  // Disco ball
+  [
+    line(STEEL!, [0, -19], [0, -13], 1.2),
+    ball('#8493ab', 0, 1, 27, 27),
+    ...[-9, -4.5, 0, 4.5, 9].flatMap((y, row) => [-9, -4.5, 0, 4.5, 9].filter((x) => x * x + y * y < 130).map((x, n) => box(['#e4ebf4', '#8fe3ff', '#ff9df0', '#ffe27a', '#b9c6d8'][(row * 2 + n) % 5]!, x, y + 1, 3.7, 3.7, { r: 0.5 }))), // prettier-ignore
+    ...[[-15, -12], [15, -10], [-15, 13], [14.6, 14]].map(([x, y]) => ball(GLOW!, x!, y!, 3, 3)), // prettier-ignore
   ],
 ];
 

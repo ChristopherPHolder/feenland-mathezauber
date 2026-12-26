@@ -993,31 +993,40 @@ A game about who lives on whom (issue #865), after board games in which a habita
 
 With the optional clock a hot day is on: the pool in front of the animals dries up to a puddle in cracked ground, and in the lands with water a beach comes out at the foot of every step. When the rain cloud arrives it fills everything up again, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
 
-### The Dark Doll's House: 14 levels (`pages/volt/volt-stages.ts`)
+### The Dark Doll's House: 20 levels (`pages/volt/volt-stages.ts`)
 
-| Level | Topic              | What there is to do                                                                      |
-| ----- | ------------------ | ---------------------------------------------------------------------------------------- |
-| 1     | Make light         | Close the circle: one lamp, then two; the first cable is there already                   |
-| 2     | What conducts?     | Put things into the gap: find one to three of three to five that let the current through |
-| 3     | Make light         | A switch that turns the light on and off, and two that both have to be closed            |
-| 4     | Follow the current | Will the lamp go on? A switch is open, or a cable is cut                                 |
-| 5     | Follow the current | Why is it dark? A cut cable, a loose end, a broken bulb or an open switch                |
-| 6     | What conducts?     | Two to four of five or six things                                                        |
-| 7     | Make light         | Two lamps with full strength: each with a way of its own; one of two switches is enough  |
-| 8     | Follow the current | Who wants light, and who sleeps? Find the switch of each room                            |
-| 9     | Follow the current | A bulb is missing: which lamps shine all the same?                                       |
-| 10    | What conducts?     | Find what stops the current                                                              |
-| 11    | Make light         | A switch for each lamp                                                                   |
-| 12    | Follow the current | A cable is broken inside: the dark rooms say which one                                   |
-| 13    | Follow the current | Four rooms with two to four switches                                                     |
-| 14    | Make light         | A bit of everything                                                                      |
+| Level | Id        | Topic              | What is new                                                                                                   |
+| ----- | --------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| 1     | `volt-1`  | Make light         | Close the circle: one lamp, then two; the first cable is there already                                        |
+| 2     | `volt-2`  | What conducts?     | Put things into the gap: find one to three of three to five that let the current through                      |
+| 3     | `volt-3`  | Make light         | A switch that turns the light on and off, and two that both have to be closed                                 |
+| 4     | `volt-4`  | Follow the current | Will the lamp go on? A switch is open, or a cable is cut                                                      |
+| 5     | `volt-5`  | Follow the current | Why is it dark? A cut cable, a loose end, a broken bulb or an open switch                                     |
+| 6     | `volt-15` | Follow the current | The battery gets hot: one cable is too many and has to go                                                     |
+| 7     | `volt-6`  | What conducts?     | Two to four of five or six things                                                                             |
+| 8     | `volt-7`  | Make light         | Two lamps with full strength: each with a way of its own; one of two switches is enough                       |
+| 9     | `volt-16` | Make light         | A fan turns the way the current goes: swap the cables and it turns the other way; two fans against each other |
+| 10    | `volt-8`  | Follow the current | Who wants light, and who sleeps? Find the switch of each room                                                 |
+| 11    | `volt-9`  | Follow the current | A bulb is missing: which lamps shine all the same?                                                            |
+| 12    | `volt-17` | Follow the current | Which lamps will be bright? Two in a row are weaker than one with a way of its own                            |
+| 13    | `volt-10` | What conducts?     | Find what stops the current                                                                                   |
+| 14    | `volt-11` | Make light         | A switch for each lamp                                                                                        |
+| 15    | `volt-18` | Make light         | Switches with two ways: this lamp or that one, and the stairs that have a switch at the top and at the bottom |
+| 16    | `volt-12` | Follow the current | A cable is broken inside: the dark rooms say which one                                                        |
+| 17    | `volt-19` | Make light         | The night light stays on whatever is pressed; then one main switch for the whole house                        |
+| 18    | `volt-13` | Follow the current | Four rooms with two to four switches                                                                          |
+| 19    | `volt-20` | Follow the current | The cables are inside the wall: unscrew a bulb, press a switch, and say which plan is the right one           |
+| 20    | `volt-14` | Make light         | A bit of everything                                                                                           |
 
 A game about simple electric circuits (issue #869), after building games in which a circuit is laid by hand ([Circuit Maze](https://legacy.thinkfun.com/products/circuit-maze/)). The houses, pictures and rules are our own. Circuits, conductors and switches are in the primary science lessons of several of our countries ([Forschermappe, Vorarlberg](https://vobs.at/fileadmin/user_upload/images/beitraege/VS-Forschermappe/Thema_Elektrizitaet_Lehrerinformation.pdf)). Young children often believe that one cable from the battery to the lamp is enough, or that the current is used up on its way ([Victoria](https://www.education.vic.gov.au/school/teachers/teachingresources/discipline/science/continuum/Pages/electriccircuit.aspx), [Glauert](https://discovery.ucl.ac.uk/1502790/1/Glauert2009How_children_understand1025.pdf)).
 
 - **The current is worked out, not looked up.** `volt-circuit.ts` solves every circuit a child can lay: how bright each lamp is, which way the current goes in each cable, and whether it runs back without a lamp. So whatever the child builds does what the real one would, and there is more than one right way.
 - **The current runs all the way round.** The dots move in the whole circle at the same speed, before the lamp and after it, against the idea that it is used up.
 - **The house is the answer.** Nobody says "wrong": the lamp stays dark, both shine weakly, a light stays on although the switch is open, somebody wakes up or the battery gets hot. The cables stay where they are, and the child changes something.
-- **Say it first, then see.** In levels 4 and 9 the child marks the rooms before the current is turned on.
+- **Say it first, then see.** In levels 4, 11 and 12 the child marks the rooms before the current is turned on.
+- **Lamps in a row are weaker, lamps with a way of their own are not.** All bulbs of the house are the same, so equal places in the circuit mean equally bright (`volt-circuit.spec.ts`).
+- **A hot battery is a mistake to look for, not a trick to copy.** The level about the cable too many asks for it to be taken away, and its tip says never to join + straight to −.
+- **Hidden cables can always be told apart.** For every set of plans `volt-game.spec.ts` proves that bulbs and switches are enough to find out which one it is.
 - **Things that conduct are clear cases.** A thing is of one material, and its name says so when the picture could mean both. Nothing is asked where grown-ups would argue, such as a pencil or a wet hand.
 - **Batteries, never a socket.** The line stands on every start page, and there is no socket in the house.
 - **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.

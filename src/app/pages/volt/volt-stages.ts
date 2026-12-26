@@ -1,15 +1,33 @@
+import { stagesFrom } from '../../core/level-cards';
+import type { MessageKey } from '../../core/messages';
 import { pick, type Random, shuffle } from '../../core/random';
-import { type Cable, type Circuit, lit, positions } from './volt-circuit';
-import { TOTAL_STAGES } from './volt-levels';
-import { lampsOf, type Plan, type PlanId, PLANS, type RoomCount, type Spot, switchesOf } from './volt-plans'; // prettier-ignore
+import { type Cable, type Circuit, flow, lit, positions } from './volt-circuit';
+import { voltLevels } from './volt-levels';
+import { bowOf, clearOf, feetOf, lampsOf, type Plan, type PlanId, PLANS, type RoomCount, type Spot, switchesOf } from './volt-plans'; // prettier-ignore
 import { LEADS, STOPS, type ThingId } from './volt-things';
 
 /**
  * What the lamps should do. `lit`: all of them shine; `bright`: with full strength; `switch`: the one
  * switch turns everything on and off; `own`: every lamp has its own; `both`: only when both are
- * closed; `either`: one is enough.
+ * closed; `either`: one is enough; `fan`: every fan turns the way it is wished; `choose`: a switch with
+ * two ways lights the one or the other; `stairs`: two of them, and each always changes the light;
+ * `night`: the first lamp always shines, the second has a switch; `main`: the first switch is for the
+ * whole house, the second for the second lamp.
  */
-export type WireGoal = 'lit' | 'bright' | 'switch' | 'own' | 'both' | 'either';
+export type WireGoal =
+  | 'lit'
+  | 'bright'
+  | 'switch'
+  | 'own'
+  | 'both'
+  | 'either'
+  | 'fan'
+  | 'choose'
+  | 'stairs'
+  | 'night'
+  | 'main';
+/** The way a fan is to turn: 1 with the clock, −1 against it; 0 is a lamp. */
+export type Turn = -1 | 0 | 1;
 interface WireSpec {
   readonly kind: 'wire';
   readonly rooms: RoomCount;
@@ -17,28 +35,43 @@ interface WireSpec {
   readonly goal: WireGoal;
   /** Cables that are there from the start and stay. */
   readonly given: readonly Cable[];
+  /** The switches with two ways. */
+  readonly ways?: readonly number[];
 }
 export type TaskSpec =
   | WireSpec
+  /** Fans in some of the rooms: each of these is a way they may be wished to turn. */
+  | (WireSpec & { readonly turns: readonly (readonly Turn[])[] })
   /** Lay things into the gap until all are found that lead, or that do not. */
   | { readonly kind: 'gap'; readonly want: 'leads' | 'stops'; readonly find: number; readonly of: number } // prettier-ignore
   /** Which lamps are going to shine? */
   | {
       readonly kind: 'guess';
       readonly plans: readonly PlanId[];
-      readonly by: 'cut' | 'switch' | 'out';
+      readonly by: 'cut' | 'switch' | 'out' | 'whole';
       readonly shine: 'all' | 'some' | 'none';
+      /** Only those count that shine with full strength. */
+      readonly bright?: true;
     }
   /** Something is wrong, and it is to be seen. */
   | { readonly kind: 'fault'; readonly plans: readonly PlanId[]; readonly how: FaultKind }
   /** A cable is broken inside. The lamps say which one. */
   | { readonly kind: 'where'; readonly plans: readonly PlanId[]; readonly marks: number }
   /** Some want light and some want to sleep. */
-  | { readonly kind: 'press'; readonly plan: PlanId };
+  | { readonly kind: 'press'; readonly plan: PlanId }
+  /** One cable is too many: with it the battery gets hot, or a lamp is left out. */
+  | { readonly kind: 'spare'; readonly from: readonly Whole[]; readonly does: 'hot' | 'dark' }
+  /** The cables are inside the wall. Trying things out says which plan is the right one. */
+  | { readonly kind: 'hidden'; readonly plans: readonly PlanId[] };
+/** A house that somebody has wired well. */
+export type Whole = Pick<WireSpec, 'rooms' | 'spots'> & { readonly cables: readonly Cable[] };
 export type FaultKind = 'cut' | 'loose' | 'broken' | 'open';
-export type FilmKind = 'wire' | 'switch' | 'side' | 'gap' | 'guess' | 'fault' | 'where' | 'press';
+export type FilmKind = 'wire' | 'switch' | 'side' | 'gap' | 'guess' | 'fault' | 'where' | 'press' | 'spare' | 'fan' | 'bright' | 'stairs' | 'night' | 'hidden'; // prettier-ignore
 export interface VoltStage {
+  /** The number in its id. Where the level stands in the row is another matter. */
   readonly stage: number;
+  readonly group: MessageKey;
+  readonly example: string;
   readonly film: FilmKind;
   readonly tasks: readonly TaskSpec[];
 }
@@ -50,10 +83,29 @@ const guess = (by: 'cut' | 'switch' | 'out', shine: 'all' | 'some' | 'none', ...
 const fault = (how: FaultKind, ...plans: readonly PlanId[]): TaskSpec => ({ kind: 'fault', how, plans }); // prettier-ignore
 const where = (marks: number, ...plans: readonly PlanId[]): TaskSpec => ({ kind: 'where', marks, plans }); // prettier-ignore
 const press = (plan: PlanId): TaskSpec => ({ kind: 'press', plan });
+const bright = (by: 'out' | 'whole', shine: 'all' | 'some' | 'none', ...plans: readonly PlanId[]): TaskSpec => ({ kind: 'guess', by, shine, plans, bright: true }); // prettier-ignore
+const hidden = (...plans: readonly PlanId[]): TaskSpec => ({ kind: 'hidden', plans });
+const fans = (spots: readonly Spot[], ...turns: readonly (readonly Turn[])[]): TaskSpec => ({ kind: 'wire', goal: 'fan', rooms: turns[0]!.length as RoomCount, spots, given: [], turns }); // prettier-ignore
+/** With switches that have two ways. */
+const turn = (goal: 'choose' | 'stairs', ...given: readonly Cable[]): TaskSpec =>
+  goal === 'choose'
+    ? { kind: 'wire', goal, rooms: 2, spots: LEFT, ways: [1], given }
+    : { kind: 'wire', goal, rooms: 1, spots: ['left', 'room'], ways: [1, 2], given };
+const whole = (rooms: RoomCount, spots: readonly Spot[], ...pairs: readonly string[]): Whole => ({
+  rooms,
+  spots,
+  cables: pairs.map((pair) => cable(...(pair.split(' ') as [string, string]))),
+});
 
 const LEFT: readonly Spot[] = ['left'];
+const RIGHT: readonly Spot[] = ['right'];
 const TWO: readonly Spot[] = ['left', 'right'];
-const STAGES: readonly Omit<VoltStage, 'stage'>[] = [
+const ONE_LAMP = whole(1, [], 'b- l1a', 'b+ l1b');
+const ONE_LAMP_SWITCH = whole(1, LEFT, 'b- s1b', 's1a l1a', 'b+ l1b');
+const TWO_IN_ROW = whole(2, [], 'b- l1a', 'l1b l2a', 'b+ l2b');
+const TWO_BESIDE = whole(2, [], 'b- l1a', 'b+ l1b', 'b+ l2a', 'b- l2b');
+/** What there is to do, by the number in the id. */
+const STAGES: readonly Omit<VoltStage, 'stage' | 'group' | 'example'>[] = [
   {
     film: 'wire',
     tasks: [
@@ -142,22 +194,86 @@ const STAGES: readonly Omit<VoltStage, 'stage'>[] = [
       wire('bright', 2),
       gap('stops', 2, 5),
       where(4, 'SIDE_4', 'FLOORS_4'),
-      press('SIDE_4_ALL'),
-      guess('out', 'some', 'FLOORS_4', 'SIDE_4'),
-      wire('own', 2, TWO),
+      hidden('SIDE_2_OWN', 'SIDE_2_CROSSED', 'SIDE_2_MAIN'),
+      bright('whole', 'some', 'ROW_ABOVE', 'ROW_BELOW'),
+      wire('main', 2, TWO),
+    ],
+  },
+  {
+    film: 'spare',
+    tasks: [
+      { kind: 'spare', does: 'hot', from: [ONE_LAMP] },
+      { kind: 'spare', does: 'hot', from: [ONE_LAMP_SWITCH] },
+      { kind: 'spare', does: 'hot', from: [TWO_IN_ROW] },
+      { kind: 'spare', does: 'dark', from: [TWO_IN_ROW] },
+      { kind: 'spare', does: 'hot', from: [TWO_BESIDE] },
+    ],
+  },
+  {
+    film: 'fan',
+    tasks: [
+      fans([], [1], [-1]),
+      fans([], [1], [-1]),
+      fans(LEFT, [1], [-1]),
+      fans([], [0, 1], [0, -1], [1, 0], [-1, 0]),
+      fans([], [1, -1], [-1, 1]),
+    ],
+  },
+  {
+    film: 'bright',
+    tasks: [
+      bright('whole', 'none', 'ROW_2'),
+      bright('whole', 'some', 'ALONE_LEFT', 'ALONE_RIGHT'),
+      bright('whole', 'some', 'ROW_ABOVE', 'ROW_BELOW'),
+      bright('whole', 'none', 'FLOORS_4', 'SIDES_4'),
+      bright('out', 'some', 'ALONE_LEFT', 'ALONE_RIGHT', 'ROW_ABOVE', 'ROW_BELOW'),
+      bright('whole', 'some', 'ROW_ABOVE', 'ROW_BELOW'),
+    ],
+  },
+  {
+    film: 'stairs',
+    tasks: [
+      guess('switch', 'none', 'STAIRS'),
+      press('TURN_2'),
+      guess('switch', 'all', 'STAIRS'),
+      turn('choose', cable('b-', 's1c'), cable('s1a', 'l1a')),
+      turn('stairs', cable('b-', 's1c'), cable('s1a', 's2a')),
+      turn('stairs'),
+    ],
+  },
+  {
+    film: 'night',
+    tasks: [
+      wire('night', 2, RIGHT, cable('b-', 'l1a'), cable('b+', 'l1b')),
+      wire('night', 2, RIGHT),
+      wire('main', 2, TWO, cable('b+', 's1b'), cable('b-', 'l1a'), cable('s1a', 'l1b')),
+      wire('main', 2, TWO, cable('b+', 's1b')),
+    ],
+  },
+  {
+    film: 'hidden',
+    tasks: [
+      hidden('ROW_2', 'SIDE_2'),
+      hidden('ROW_2_SWITCH', 'SIDE_2_SWITCH', 'SIDE_2_LEFT'),
+      hidden('SIDE_2_OWN', 'SIDE_2_CROSSED', 'SIDE_2_MAIN'),
+      hidden('FLOORS_4', 'SIDES_4'),
+      hidden('SIDE_2_OWN', 'SIDE_2_CROSSED', 'SIDE_2_MAIN'),
     ],
   },
 ];
-export const voltStages: readonly VoltStage[] = STAGES.map((one, n) => ({ ...one, stage: n + 1 }));
+/** Every level in the order of the row. */
+export const voltStages: readonly VoltStage[] = stagesFrom<VoltStage>(
+  voltLevels,
+  STAGES.map((one, n) => ({ ...one, stage: n + 1 })),
+);
 export const voltStage = (id: string | null | undefined): VoltStage | undefined =>
   voltStages.find(({ stage }) => id === `volt-${stage}`);
-if (voltStages.length !== TOTAL_STAGES) throw new Error('volt: levels and stages differ');
 
 export type Fault =
   | { readonly on: 'cable'; readonly n: number; readonly how: 'cut' | 'loose' }
   | { readonly on: 'lamp' | 'switch'; readonly n: number };
 export type VoltTask =
-  | WireSpec
+  | (WireSpec & { readonly fans?: readonly Turn[] })
   | { readonly kind: 'gap'; readonly want: 'leads' | 'stops'; readonly things: readonly ThingId[] }
   | {
       readonly kind: 'guess';
@@ -165,11 +281,21 @@ export type VoltTask =
       readonly closed: readonly number[];
       readonly out: readonly number[];
       readonly cut: number | null;
+      readonly bright?: true;
     }
   | { readonly kind: 'fault'; readonly plan: PlanId; readonly fault: Fault }
   /** `at` is one of the marked cables. */
   | { readonly kind: 'where'; readonly plan: PlanId; readonly marks: readonly number[]; readonly at: number } // prettier-ignore
-  | { readonly kind: 'press'; readonly plan: PlanId; readonly wish: readonly number[] };
+  /** `start`: the switches that are closed in the beginning. */
+  | {
+      readonly kind: 'press';
+      readonly plan: PlanId;
+      readonly wish: readonly number[];
+      readonly start?: readonly number[];
+    }
+  /** `at` is the cable too many. */
+  | (Whole & { readonly kind: 'spare'; readonly does: 'hot' | 'dark'; readonly at: number })
+  | { readonly kind: 'hidden'; readonly plan: PlanId; readonly cards: readonly PlanId[] };
 
 /** A plan with all its cables whole, as a circuit. */
 export const circuitOf = (
@@ -181,6 +307,7 @@ export const circuitOf = (
   switches: switchesOf(plan),
   cables: plan.cables,
   closed,
+  ...(plan.ways && { ways: plan.ways }),
   ...more,
 });
 export const without = (plan: Plan, cut: number | null): readonly Cable[] =>
@@ -195,8 +322,11 @@ function openTask(spec: TaskSpec, before: readonly VoltTask[], random: Random): 
     return pick(random, left.length ? left : all);
   };
   switch (spec.kind) {
-    case 'wire':
-      return spec;
+    case 'wire': {
+      if (!('turns' in spec)) return spec;
+      const { turns, ...rest } = spec;
+      return fresh(turns.map((fans) => ({ ...rest, fans })));
+    }
     case 'gap': {
       const [good, bad] = spec.want === 'leads' ? [LEADS, STOPS] : [STOPS, LEADS];
       const last = before.flatMap((task) => (task.kind === 'gap' ? task.things : []));
@@ -211,13 +341,15 @@ function openTask(spec: TaskSpec, before: readonly VoltTask[], random: Random): 
       const all = spec.plans.flatMap((id) => {
         const plan: Plan = PLANS[id];
         const [lamps, switches] = [lampsOf(plan), switchesOf(plan)];
-        const task = { kind: 'guess', plan: id, closed: switches, out: [], cut: null } as const;
+        const task = { kind: 'guess', plan: id, closed: switches, out: [], cut: null, ...(spec.bright && { bright: spec.bright }) } as const; // prettier-ignore
         const some =
-          spec.by === 'cut'
-            ? plan.cables.map((_, cut) => ({ ...task, cut }))
-            : spec.by === 'out'
-              ? lamps.map((n) => ({ ...task, out: [n] }))
-              : positions(switches).map((closed) => ({ ...task, closed }));
+          spec.by === 'whole'
+            ? [task]
+            : spec.by === 'cut'
+              ? plan.cables.map((_, cut) => ({ ...task, cut }))
+              : spec.by === 'out'
+                ? lamps.map((n) => ({ ...task, out: [n] }))
+                : positions(switches).map((closed) => ({ ...task, closed }));
         return some.filter((one) => {
           const { length } = shining(one);
           return spec.shine === 'all' ? length === lamps.length : spec.shine === 'none' ? !length : length && length < lamps.length; // prettier-ignore
@@ -267,20 +399,81 @@ function openTask(spec: TaskSpec, before: readonly VoltTask[], random: Random): 
     case 'press': {
       const plan: Plan = PLANS[spec.plan];
       const wishes = new Map<string, readonly number[]>();
+      // A switch with two ways may stand either way when the child comes.
+      const starts = plan.ways ? positions(switchesOf(plan)) : [[]];
       for (const closed of positions(switchesOf(plan))) {
         const wish = lit(circuitOf(plan, closed));
         // Somebody wants to sleep, unless there is only one room.
         if (wish.length && (plan.rooms === 1 || wish.length < plan.rooms)) wishes.set(wish.join(), wish); // prettier-ignore
       }
-      return fresh([...wishes.values()].map((wish) => ({ kind: 'press', plan: spec.plan, wish })));
+      const all = [...wishes.values()].flatMap(
+        (wish) =>
+        starts
+          .filter((start) => lit(circuitOf(plan, start)).join() !== wish.join())
+          .map((start) => ({ kind: 'press', plan: spec.plan, wish, ...(plan.ways && { start }) }) as const), // prettier-ignore
+      );
+      return fresh(all);
+    }
+    case 'spare':
+      return spareIn(pick(random, spec.from), spec.does, before, random);
+    case 'hidden': {
+      const cards = shuffle(random, spec.plans);
+      const left = cards.filter((id) => !before.some((task) => task.kind === 'hidden' && task.plan === id)); // prettier-ignore
+      return { kind: 'hidden', plan: pick(random, left.length ? left : cards), cards };
     }
   }
 }
-/** The lamps that shine in a guess. */
+/** What comes of a house when one of its cables is taken away. */
+export const isWell = (circuit: Circuit): boolean => {
+  const { glow, short } = flow(circuit);
+  return !short && circuit.lamps.every((n) => glow[n]! > 0);
+};
+/**
+ * A house with one cable too many. Only that one can be meant: with any other one gone, the battery
+ * still gets hot or a lamp is dark. And every cable has a place where a finger can only mean it.
+ */
+function spareIn(
+  base: Whole,
+  does: 'hot' | 'dark',
+  before: readonly VoltTask[],
+  random: Random,
+): VoltTask {
+  const plan: Plan = { ...base, cables: [] };
+  const feet = feetOf(plan);
+  const joined = (a: string, b: string) =>
+    base.cables.some((one) => (one.a === a && one.b === b) || (one.a === b && one.b === a));
+  const pairs = feet.flatMap((a, n) => feet.slice(n + 1).map((b) => cable(a, b)));
+  const good = shuffle(random, pairs).filter(({ a, b }) => {
+    if (joined(a, b)) return false;
+    const cables = [...base.cables, cable(a, b)];
+    const now = circuitOf(plan, undefined, { cables });
+    if (does === 'hot' ? !flow(now).short : flow(now).short || isWell(now)) return false;
+    return base.cables.every(
+      (_, gone) => !isWell({ ...now, cables: cables.filter((__, n) => n !== gone) }),
+    );
+  });
+  const clear = good.filter((extra) => {
+    const ways = [...base.cables, extra].map(({ a, b }) => bowOf(plan, a, b));
+    return ways.every((_, n) => clearOf(plan, ways, n).room >= CLEAR);
+  });
+  const used = before.flatMap((task) => (task.kind === 'spare' ? [task.cables[task.at]!] : []));
+  const extra = clear.find((one) => !used.some((was) => same(was, one))) ?? clear[0]!;
+  const cables = shuffle(random, [...base.cables, extra]);
+  return { ...base, kind: 'spare', does, cables, at: cables.indexOf(extra) };
+}
+/** So far from everything else there is a place on every cable, in units of the house. */
+const CLEAR = 5;
+
+/** The lamps that shine in a guess, or those that shine with full strength. */
 export function shining(task: Extract<VoltTask, { kind: 'guess' }>): readonly number[] {
   const plan: Plan = PLANS[task.plan];
-  return lit(circuitOf(plan, task.closed, { out: task.out, cables: without(plan, task.cut) }));
+  const now = circuitOf(plan, task.closed, { out: task.out, cables: without(plan, task.cut) });
+  if (!task.bright) return lit(now);
+  const { glow } = flow(now);
+  return now.lamps.filter((n) => glow[n]! >= FULL);
 }
+/** From here on a lamp shines with full strength. */
+export const FULL = 0.9;
 /** The rooms that are dark when this cable is broken. */
 export function darkBy(plan: Plan, cut: number): readonly number[] {
   const still = lit(circuitOf(plan, undefined, { cables: without(plan, cut) }));

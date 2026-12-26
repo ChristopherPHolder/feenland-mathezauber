@@ -16,6 +16,12 @@ const LAST: Readonly<Record<FilmKind, VoltMessageKey>> = {
   fault: 'capMended',
   where: 'capMended',
   press: 'capSleep',
+  spare: 'capCool',
+  fan: 'capFanRight',
+  bright: 'capSee',
+  stairs: 'capStairs',
+  night: 'capNight',
+  hidden: 'capPlan',
 };
 const KINDS = Object.keys(LAST) as FilmKind[];
 const en = voltTranslations.en;

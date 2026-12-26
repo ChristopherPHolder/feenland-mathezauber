@@ -1,6 +1,14 @@
 import { type Cable, type Circuit, flow, type Foot, lit, positions } from './volt-circuit';
-import { feetOf, lampsOf, type Laid, type Plan, PLANS, switchesOf } from './volt-plans';
-import { circuitOf, darkBy, shining, type VoltTask, type WireGoal, without } from './volt-stages';
+import {
+  feetOf,
+  lampsOf,
+  type Laid,
+  type Plan,
+  type PlanId,
+  PLANS,
+  switchesOf,
+} from './volt-plans';
+import { circuitOf, darkBy, FULL, shining, type VoltTask, type WireGoal, without } from './volt-stages'; // prettier-ignore
 import { leads, type ThingId } from './volt-things';
 
 /**
@@ -13,15 +21,19 @@ export interface VoltPlay {
   readonly cables: readonly Cable[];
   /** wire: a cable starts here and waits for its other end. */
   readonly picked: Foot | null;
-  /** press: the switches that are closed. */
+  /** press, hidden: the switches that are closed. */
   readonly closed: readonly number[];
   /** guess: the lamps that are marked. */
   readonly marked: readonly number[];
+  /** hidden: the bulbs that are screwed out. */
+  readonly outs: readonly number[];
+  /** spare: the cable that is taken away, to see what comes of it. */
+  readonly away: number | null;
   /** gap: what was tried, and what lies in the gap. */
   readonly tried: readonly ThingId[];
   readonly inGap: ThingId | null;
   /** Things and marks that are crossed out. */
-  readonly struck: readonly (ThingId | number)[];
+  readonly struck: readonly (ThingId | PlanId | number)[];
   readonly misses: number;
   readonly helped: boolean;
   readonly solved: boolean;
@@ -30,8 +42,15 @@ export const startPlay = (task: VoltTask): VoltPlay => ({
   task,
   cables: task.kind === 'wire' ? task.given : [],
   picked: null,
-  closed: [],
+  closed:
+    task.kind === 'press'
+      ? (task.start ?? [])
+      : task.kind === 'hidden'
+        ? switchesOf(PLANS[task.plan])
+        : [],
   marked: [],
+  outs: [],
+  away: null,
   tried: [],
   inGap: null,
   struck: [],
@@ -43,6 +62,8 @@ export const startPlay = (task: VoltTask): VoltPlay => ({
 export function planOf(task: VoltTask): Plan {
   switch (task.kind) {
     case 'wire':
+      return { rooms: task.rooms, spots: task.spots, cables: [], ...(task.ways && { ways: task.ways }) }; // prettier-ignore
+    case 'spare':
       return { rooms: task.rooms, spots: task.spots, cables: [] };
     case 'gap':
       return PLANS.ONE_GAP;
@@ -94,7 +115,12 @@ export const looseFeet = (play: VoltPlay): readonly Foot[] =>
 // ---- Switches and guesses --------------------------------------------------------------------------------
 
 export const flip = (play: VoltPlay, n: number): VoltPlay =>
-  play.task.kind === 'press' && !play.solved ? { ...play, closed: toggled(play.closed, n) } : play;
+  (play.task.kind === 'press' || play.task.kind === 'hidden') && !play.solved
+    ? { ...play, closed: toggled(play.closed, n) }
+    : play;
+/** hidden: a bulb is screwed out, or in again. */
+export const unscrew = (play: VoltPlay, lamp: number): VoltPlay =>
+  play.task.kind === 'hidden' && !play.solved ? { ...play, outs: toggled(play.outs, lamp) } : play;
 export const mark = (play: VoltPlay, lamp: number): VoltPlay =>
   play.task.kind === 'guess' && !play.solved
     ? { ...play, marked: toggled(play.marked, lamp) }
@@ -115,6 +141,10 @@ export function circuitNow(play: VoltPlay, closed?: readonly number[]): Circuit 
       return circuitOf(plan, task.closed, { out: task.out, cables: without(plan, task.cut) });
     case 'press':
       return circuitOf(plan, play.closed);
+    case 'hidden':
+      return circuitOf(plan, solved ? undefined : play.closed, { out: solved ? [] : play.outs });
+    case 'spare':
+      return circuitOf(plan, undefined, { cables: task.cables.filter((_, n) => n !== play.away) });
     case 'where':
       return circuitOf(plan, undefined, { cables: without(plan, solved ? null : task.at) });
     case 'fault': {
@@ -139,6 +169,7 @@ export function wanted(
     case 'lit':
     case 'bright':
       return lamps;
+    case 'fan':
     case 'switch':
     case 'both':
       return closed.length === switches.length ? lamps : [];
@@ -146,8 +177,19 @@ export function wanted(
       return closed.length ? lamps : [];
     case 'own':
       return closed;
+    case 'night':
+      return closed.length ? [1, 2] : [1];
+    case 'main':
+      return closed.includes(1) ? closed : [];
+    case 'choose':
+      return closed.length ? [2] : [1];
+    case 'stairs':
+      return closed.length % 2 ? [] : lamps;
   }
 }
+/** With two ways it does not matter which is which: then the other way round is right as well. */
+const wantedElse = (goal: WireGoal, closed: readonly number[]): readonly number[] =>
+  goal === 'choose' ? (closed.length ? [1] : [2]) : closed.length % 2 ? [1] : [];
 
 export type Result =
   | 'solved'
@@ -160,6 +202,13 @@ export type Result =
   | 'weak'
   | 'stays'
   | 'dies'
+  /** wire: a fan turns the wrong way; two ways, and they do not do what they should. */
+  | 'turns'
+  | 'ways'
+  /** spare: the battery is still hot; that one was needed. hidden: with this plan it would be otherwise. */
+  | 'still'
+  | 'needed'
+  | 'unlike'
   /** gap: it lets nothing through; it does let it through. */
   | 'blocks'
   | 'passes'
@@ -196,7 +245,31 @@ const SHOW: Readonly<Record<WireGoal, Outcome['shows']>> = {
   own: [[1], [2], [1, 2]],
   both: [[1], [2], [1, 2]],
   either: [[1], [2], [1, 2]],
+  fan: [[1], [], [1]],
+  choose: [[], [1], []],
+  stairs: [[], [1], [1, 2], [2], []],
+  night: [[1], [], [1]],
+  main: [[1, 2], [1], [2], [1, 2]],
 };
+/** With two ways: every position has to be right, or every one of them the other way round. */
+function tryWays(play: VoltPlay, goal: 'choose' | 'stairs'): Outcome {
+  const shows = SHOW[goal].slice(0, goal === 'choose' ? 2 : 4);
+  const seen = shows.map((closed) => ({ closed, now: circuitNow(play, closed) }));
+  const hot = seen.find(({ now }) => flow(now).short);
+  if (hot) return miss(play, 'short', [hot.closed]);
+  if (seen.every(({ now }) => !lit(now).length)) return miss(play, 'open', [shows[0]!]);
+  const plan = planOf(play.task);
+  const wrong =
+    [wanted, (_: WireGoal, __: unknown, closed: readonly number[]) => wantedElse(goal, closed)] // prettier-ignore
+      .map((wish) =>
+        seen.findIndex(({ closed, now }) => !same(lit(now), wish(goal, plan, closed))),
+      );
+  if (wrong.includes(-1)) return won(play, SHOW[goal]);
+  return miss(play, 'ways', shows.slice(0, Math.max(1, ...wrong) + 1));
+}
+
+/** Where the current comes in on the right, a fan turns with the clock. */
+export const turnOf = (through: -1 | 0 | 1): -1 | 0 | 1 => (through > 0 ? -1 : through < 0 ? 1 : 0);
 
 /** The current is turned on. */
 export function power(play: VoltPlay): Outcome {
@@ -204,14 +277,17 @@ export function power(play: VoltPlay): Outcome {
   if (play.solved) return nothing(play);
   switch (task.kind) {
     case 'wire': {
+      if (task.goal === 'choose' || task.goal === 'stairs') return tryWays(play, task.goal);
       const all = switchesOf(task);
-      const { glow, short } = flow(circuitNow(play, all));
+      const { glow, short, turns } = flow(circuitNow(play, all));
       const shine = lampsOf(task).filter((n) => glow[n]! > 0);
       if (short) return miss(play, 'short', [all]);
       if (!shine.length) return miss(play, 'open', [all]);
       if (shine.length < task.rooms) return miss(play, 'some', [all]);
-      if (task.goal === 'bright' && shine.some((n) => glow[n]! < 0.9))
+      if (task.goal === 'bright' && shine.some((n) => glow[n]! < FULL))
         return miss(play, 'weak', [all]);
+      if (task.fans?.some((wish, n) => wish && turnOf(turns[n + 1]!) !== wish))
+        return miss(play, 'turns', [all]);
       for (const closed of positions(all)) {
         const now = circuitNow(play, closed);
         const [is, should] = [lit(now), wanted(task.goal, task, closed)];
@@ -219,7 +295,7 @@ export function power(play: VoltPlay): Outcome {
         if (!same(is, should))
           return miss(play, is.some((n) => !should.includes(n)) ? 'stays' : 'dies', [all, closed]);
       }
-      return won(play, SHOW[task.goal]);
+      return won(play, all.length ? SHOW[task.goal] : [[]]);
     }
     case 'guess':
       return same(play.marked, shining(task))
@@ -258,9 +334,22 @@ export function inspect(play: VoltPlay, { on, n }: Part): Outcome {
   if (play.solved) return nothing(play);
   if (task.kind === 'fault')
     return task.fault.on === on && task.fault.n === n ? won(play) : miss(play, 'fine');
+  if (task.kind === 'spare') {
+    if (on !== 'cable') return nothing(play);
+    const without = { ...play, away: n };
+    if (n === task.at) return won(without);
+    const { short } = flow(circuitNow(without));
+    return miss(without, short ? 'still' : 'needed', [switchesOf(task)]);
+  }
   if (task.kind !== 'where' || on !== 'cable' || !task.marks.includes(n) || struck.includes(n))
     return nothing(play);
   return n === task.at ? won(play) : miss({ ...play, struck: [...struck, n] }, 'elsewhere');
+}
+/** hidden: this is how the cables run. */
+export function choose(play: VoltPlay, plan: PlanId): Outcome {
+  const { task, struck } = play;
+  if (task.kind !== 'hidden' || play.solved || struck.includes(plan)) return nothing(play);
+  return task.plan === plan ? won(play) : miss({ ...play, struck: [...struck, plan] }, 'unlike');
 }
 /** where: the rooms that would be dark if this mark were the broken one. */
 export const wouldBeDark = ({ task }: VoltPlay, n: number): readonly number[] =>
@@ -275,8 +364,12 @@ export function helpFor(play: VoltPlay): VoltPlay {
       ? [task.things.filter((one) => !goodOnes(play).includes(one)), task.things.filter((one) => !tried.includes(one) && !struck.includes(one)).length] // prettier-ignore
       : task.kind === 'where'
         ? [task.marks.filter((n) => n !== task.at), task.marks.length - struck.length]
-        : [[], 0];
-  const [away] = (wrong as readonly (ThingId | number)[]).filter((one) => !struck.includes(one));
+        : task.kind === 'hidden'
+          ? [task.cards.filter((one) => one !== task.plan), task.cards.length - struck.length]
+          : [[], 0];
+  const [away] = (wrong as readonly (ThingId | PlanId | number)[]).filter(
+    (one) => !struck.includes(one),
+  );
   const open = task.kind === 'gap' ? goodOnes(play).filter((one) => !tried.includes(one)).length : 1; // prettier-ignore
   // One wrong one always stays, or there is nothing left to think about.
   return away !== undefined && left > open + 1 ? { ...helped, struck: [...struck, away] } : helped;
@@ -321,6 +414,10 @@ const usual = (task: VoltTask): number => {
       return 25 + 5 * task.marks.length;
     case 'press':
       return 20 + 6 * PLANS[task.plan].spots.length;
+    case 'spare':
+      return 15 + 5 * task.cables.length;
+    case 'hidden':
+      return 25 + 5 * (PLANS[task.plan].spots.length + task.cards.length);
   }
 };
 export const taskSeconds = (pace: VoltPace, task: VoltTask): number =>
