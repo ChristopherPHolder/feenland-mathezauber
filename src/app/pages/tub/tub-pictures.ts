@@ -1,6 +1,6 @@
 import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
-import type { Piece } from './tub-boards';
-import { BANK, cellsOf, CUBE } from './tub-layout';
+import type { CargoLook, Piece } from './tub-boards';
+import { BANK, BOAT, cellsOf, CUBE, EMPTY, HULL, KILO } from './tub-layout';
 import type { CubeMade, StuffId } from './tub-stuff';
 
 /*
@@ -130,6 +130,40 @@ const PICTURES: Readonly<Record<StuffId, () => readonly Bit[]>> = {
     ball('#c9a0ea', -0.09, -0.33, 0.11, 0.09, { z: 0.17, deep: 0.05 }),
     line('#6b8a3a', [0, -0.45], [0.05, -0.58], 0.05, { z: 0, deep: 0.05 }),
   ],
+  egg: () => [
+    ball('#f3dcc0', 0, -0.3, 0.8, 0.6, { deep: 0.3 }),
+    ball('#fff6e8', -0.14, -0.42, 0.26, 0.14, { z: 0.2, deep: 0.08, turn: -12 }),
+    ...[[0.2, -0.26], [0.02, -0.16], [0.26, -0.4]].map(([x, y]) => ball('#c99b70', x!, y!, 0.05, 0.04, { z: 0.23, deep: 0.04 })), // prettier-ignore
+  ],
+  // With its lid on
+  pot: () => [
+    box('#4f8fd8', 0, -0.36, 1.16, 0.72, { r: 0.16, z: -0.48, deep: 0.96 }),
+    box('#8fc0f2', -0.34, -0.38, 0.14, 0.44, { r: 0.07, z: 0.47, deep: 0.03 }),
+    ...pair((side) => [box('#2b4f86', side * 0.68, -0.56, 0.26, 0.13, { r: 0.05, z: -0.1, deep: 0.2 })]), // prettier-ignore
+    box(STEEL2!, 0, -0.75, 1.24, 0.1, { r: 0.05, z: -0.5, deep: 1 }),
+    box(STEEL!, 0, -0.83, 0.9, 0.1, { r: 0.05, z: -0.36, deep: 0.72 }),
+    ball('#2b4f86', 0, -0.92, 0.2, 0.14, { z: 0, deep: 0.1 }),
+  ],
+  bowl: () => [
+    shape('#d8764e', curve([[-0.66, -0.5], [0.66, -0.5], [0.48, -0.16], [0.24, 0], [-0.24, 0], [-0.48, -0.16]], 3), { z: -0.42, deep: 0.84 }), // prettier-ignore
+    box('#f0a27a', 0, -0.48, 1.36, 0.1, { r: 0.05, z: -0.46, deep: 0.92 }),
+    ...[-0.36, -0.12, 0.12, 0.36].map((x) => ball('#fff0d8', x, -0.28, 0.12, 0.12, { z: 0.42, deep: 0.03 })), // prettier-ignore
+  ],
+  // Lying on its side, with a cork in it
+  bottle: () => [
+    box('#6fc39a', -0.18, -0.24, 0.94, 0.48, { r: 0.12, z: -0.24, deep: 0.48 }),
+    box('#6fc39a', 0.4, -0.24, 0.3, 0.2, { r: 0.05, z: -0.1, deep: 0.2 }),
+    box('#d9a870', 0.62, -0.24, 0.2, 0.17, { r: 0.04, z: -0.08, deep: 0.17 }),
+    box('#c8f0dc', -0.2, -0.37, 0.7, 0.07, { r: 0.03, z: 0.23, deep: 0.03 }),
+    box('#a8e2c6', -0.2, -0.2, 0.62, 0.16, { r: 0.07, z: 0.23, deep: 0.02 }),
+  ],
+  // A toy boat made of tin
+  tinboat: () => [
+    shape('#c3cede', [[-0.7, -0.42], [0.78, -0.42], [0.5, 0], [-0.56, 0]], { z: -0.3, deep: 0.6 }), // prettier-ignore
+    shape('#e8504a', [[-0.64, -0.2], [0.63, -0.2], [0.5, 0], [-0.56, 0]], { z: 0.3, deep: 0.03 }), // prettier-ignore
+    box(STEEL3!, 0.02, -0.41, 1.44, 0.07, { r: 0.03, z: -0.32, deep: 0.64 }),
+    ...[-0.36, 0, 0.36].map((x) => ball(STEEL2!, x, -0.3, 0.08, 0.08, { z: 0.3, deep: 0.03 })),
+  ],
 };
 export const stuffBits = (id: StuffId): readonly Bit[] => PICTURES[id]();
 
@@ -137,6 +171,7 @@ const CUBES: Readonly<Record<CubeMade, readonly [face: string, edge: string, shi
   stone: ['#9ba1b0', '#747a8b', '#c3c8d4'],
   iron: ['#5d6c86', '#3d495f', '#93a4c2'],
   gold: ['#f6bd2c', '#b97f0c', '#ffe48a'],
+  wood: ['#cf9356', '#8d5a28', '#efc693'],
 };
 /** A piece made of cubes, all in one; the lines between them can be counted. */
 export function pieceBits({ cubes, made }: Piece, flip = false): readonly Bit[] {
@@ -148,9 +183,84 @@ export function pieceBits({ cubes, made }: Piece, flip = false): readonly Bit[] 
       box(edge, x, y, CUBE * 0.985, CUBE * 0.985, { r: 0.08, z: -CUBE / 2, deep: CUBE * 0.9 }),
       box(face, x, y, CUBE * 0.84, CUBE * 0.84, { r: 0.08, z: CUBE * 0.38, deep: 0.08 }),
       line(shine, [x - CUBE * 0.27, y - CUBE * 0.28], [x + CUBE * 0.05, y - CUBE * 0.28], 0.07, { z: CUBE * 0.44, deep: 0.04 }), // prettier-ignore
+      // The rings of the tree
+      ...(made === 'wood'
+        ? [
+            [0.52, 0.4],
+            [0.3, 0.2],
+          ].flatMap(([wide, inner]) => [
+            ball(edge, x, y + CUBE * 0.06, CUBE * wide!, CUBE * wide! * 0.8, { z: CUBE * 0.47, deep: 0.05 }), // prettier-ignore
+            ball(face, x, y + CUBE * 0.06, CUBE * inner!, CUBE * inner! * 0.8, { z: CUBE * 0.48, deep: 0.06 }), // prettier-ignore
+          ])
+        : []),
     ];
   });
 }
+
+/** What the boat carries: a big crate, a barrel and a small chest. How big they are says nothing. */
+const CARGO: Readonly<Record<CargoLook, () => readonly Bit[]>> = {
+  crate: () => [
+    box('#a86c33', 0, -0.52, 1.08, 1.04, { r: 0.05, z: -0.4, deep: 0.78 }),
+    ...[-0.86, -0.52, -0.18].map((y) => box('#d49a5b', 0, y, 1, 0.29, { r: 0.03, z: 0.37, deep: 0.04 })), // prettier-ignore
+    ...pair((side) => [box('#8d5a28', side * 0.46, -0.52, 0.12, 1.04, { r: 0.03, z: 0.39, deep: 0.05 })]), // prettier-ignore
+  ],
+  barrel: () => [
+    box('#b5643a', 0, -0.47, 0.84, 0.94, { r: 0.24, z: -0.38, deep: 0.76 }),
+    ...[-0.8, -0.13].map((y) => box('#59627a', 0, y, 0.86, 0.1, { r: 0.03, z: -0.39, deep: 0.8 })), // prettier-ignore
+    ...[-0.24, 0.24].map((x) => line('#8a4423', [x, -0.72], [x, -0.2], 0.03, { z: 0.38, deep: 0.02 })), // prettier-ignore
+  ],
+  chest: () => [
+    box('#7a4a20', 0, -0.27, 0.92, 0.54, { r: 0.05, z: -0.3, deep: 0.6 }),
+    box('#9a6233', 0, -0.62, 0.96, 0.3, { r: 0.13, z: -0.32, deep: 0.64 }),
+    ...pair((side) => [box('#f2b930', side * 0.4, -0.38, 0.08, 0.76, { r: 0.03, z: 0.31, deep: 0.03 })]), // prettier-ignore
+    box('#f2b930', 0, -0.52, 0.16, 0.16, { r: 0.04, z: 0.32, deep: 0.04 }),
+  ],
+};
+/** Where the kilos are written: in the middle of it. */
+export const cargoSign: Readonly<Record<CargoLook, number>> = { crate: 0.46, barrel: 0.44, chest: 0.24 }; // prettier-ignore
+export const cargoBits = (look: CargoLook): readonly Bit[] => CARGO[look]();
+
+/** So far under the deck the water stands with so many kilos on board. */
+export const markOf = (kilos: number): number => HULL - EMPTY - kilos * KILO;
+/** The boat, with its deck at y = 0: a line for every kilo, and the red one it may go down to. */
+export function boatBits(goal: number): readonly Bit[] {
+  const side = (x: number, y: number): Corner => [x, y];
+  return [
+    shape('#3a6ea8', [side(-BOAT, 0), side(BOAT, 0), side(BOAT - 0.16, HULL), side(-BOAT + 0.16, HULL)], { z: -0.75, deep: 1.4 }), // prettier-ignore
+    shape('#5b93cf', [side(-BOAT + 0.1, 0.12), side(BOAT - 0.1, 0.12), side(BOAT - 0.24, HULL - 0.1), side(-BOAT + 0.24, HULL - 0.1)], { z: 0.62, deep: 0.05 }), // prettier-ignore
+    box('#f0c990', 0, 0.05, BOAT * 2 + 0.16, 0.14, { r: 0.06, z: -0.8, deep: 1.52 }),
+    line('#8d5a28', [-BOAT + 0.12, 0], [-BOAT + 0.12, -1.5], 0.08, { z: -0.6, deep: 0.08 }),
+    shape('#ff8a4c', [[-BOAT + 0.16, -1.48], [-BOAT + 0.95, -1.2], [-BOAT + 0.16, -0.94]], { z: -0.6, deep: 0.04 }), // prettier-ignore
+    ...Array.from({ length: goal }, (_, n) => {
+      const y = markOf(n);
+      return line('#ffffff', [-BOAT + 0.32, y], [-BOAT + (n % 5 ? 0.62 : 0.95), y], 0.045, { z: 0.68, deep: 0.02 }); // prettier-ignore
+    }),
+    line('#ffffff', [-BOAT + 0.32, markOf(goal)], [BOAT - 0.32, markOf(goal)], 0.13, { z: 0.67, deep: 0.02 }), // prettier-ignore
+    line('#e8304a', [-BOAT + 0.32, markOf(goal)], [BOAT - 0.32, markOf(goal)], 0.075, { z: 0.7, deep: 0.02 }), // prettier-ignore
+  ];
+}
+
+/** A leak: water comes up here, and nobody wants to sit in it. */
+export const leakBits = (): readonly Bit[] => [
+  ball('#58c4ee', 0, -0.03, 0.84, 0.14, { z: -0.3, deep: 0.6 }),
+  ...pair((side) => [
+    line('#8fdcf6', [side * 0.03, -0.05], [side * 0.12, -0.52], 0.09, { z: 0, deep: 0.08 }),
+    line('#8fdcf6', [side * 0.12, -0.52], [side * 0.26, -0.6], 0.09, { z: 0, deep: 0.08 }),
+    line('#8fdcf6', [side * 0.26, -0.6], [side * 0.34, -0.42], 0.08, { z: 0, deep: 0.08 }),
+    ball('#c8f0fb', side * 0.36, -0.26, 0.11, 0.14, { z: 0.02, deep: 0.06 }),
+  ]),
+  ball('#c8f0fb', 0, -0.72, 0.12, 0.15, { z: 0.02, deep: 0.06 }),
+];
+
+/** A heap of salt on the bottom, and the shaker it came from. */
+export const saltBits = (): readonly Bit[] => [
+  shape('#ffffff', curve([[-0.95, 0], [-0.55, -0.3], [-0.1, -0.52], [0.4, -0.34], [0.95, 0]], 3), { z: -0.7, deep: 1.1 }), // prettier-ignore
+  ...[[-0.5, -0.16], [-0.12, -0.3], [0.3, -0.14], [0.56, -0.1]].map(([x, y]) => box('#cfe6f5', x!, y!, 0.13, 0.13, { r: 0.02, turn: 30 + x! * 80, z: 0.4, deep: 0.05 })), // prettier-ignore
+  box('#e8f3fb', 0.1, -0.86, 0.5, 0.74, { r: 0.1, z: -0.25, deep: 0.5, turn: -14 }),
+  box('#3f9fe0', 0.09, -0.84, 0.51, 0.26, { r: 0.03, z: -0.24, deep: 0.52, turn: -14 }),
+  box('#8493ab', 0.01, -1.26, 0.52, 0.2, { r: 0.09, z: -0.26, deep: 0.52, turn: -14 }),
+  ...[-0.13, 0, 0.13].map((x) => ball('#3d495f', x, -1.27 + x * -0.25, 0.07, 0.07, { z: 0.26, deep: 0.03 })), // prettier-ignore
+];
 
 /** A golden soap dish hooked onto the edge of the bath; on the right one waits the cheese. */
 export const bankBits = (side: number): readonly Bit[] => [

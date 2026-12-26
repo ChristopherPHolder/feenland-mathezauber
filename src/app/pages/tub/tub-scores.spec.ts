@@ -8,12 +8,15 @@ describe('what The Bathtub Harbour keeps', () => {
   it('keeps the best round of every level, and its thing', () => {
     const scores = TestBed.inject(TubScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
-    expect(scores.best()).toEqual({ 'tub-3': 140, 'tub-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.finish('tub-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('tub-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('tub-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('tub-20', 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('tub-15', 5)).toEqual({ best: true, first: true });
+    expect(scores.finish('tub-5', 5)).toEqual({ best: true, first: true });
+    expect(scores.best()).toEqual({ 'tub-3': 140, 'tub-20': 0, 'tub-15': 5, 'tub-5': 5 });
+    // In the order of the levels, not of their numbers.
+    expect(scores.found()).toEqual(['tub-3', 'tub-15', 'tub-5', 'tub-20']);
   });
 
   it('reads only what it can trust', () => {

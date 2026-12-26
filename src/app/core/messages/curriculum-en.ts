@@ -2098,6 +2098,18 @@ export const curriculumEn = {
   tub13Help: 'Three or four, and none gets wet.',
   tub14: 'Harbour master',
   tub14Help: 'Everything the bath can teach.',
+  tub15: 'Heavy, but hollow',
+  tub15Help: 'Why does a pot float, and a metal ball does not?',
+  tub16: 'Salt in the water',
+  tub16Help: 'What sinks at home floats here.',
+  tub17: 'Wood in the glass',
+  tub17Help: 'It floats, and half of it looks out.',
+  tub18: 'Load the boat',
+  tub18Help: 'Every kilo pushes it a little deeper.',
+  tub19: 'Who fits here?',
+  tub19Help: 'One place is free, and four are waiting.',
+  tub20: 'One has to move',
+  tub20Help: 'Everybody is on board, but it is crooked.',
 
   // The Sunbeam Palace: how light travels
   rayChapter: 'The Sunbeam Palace',

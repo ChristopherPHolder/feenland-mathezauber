@@ -1,6 +1,6 @@
-import { type Board, cubesOf } from './tub-boards';
-import { type Happening, leans, type TubPlay } from './tub-game';
-import { BEFORE, CUBE, gapX, LINE, pack, type Point, SEAT, type Target, type TubLayout } from './tub-layout'; // prettier-ignore
+import { type Board, cubesOf, drySeats, type Piece } from './tub-boards';
+import { type Happening, leans, levelOf, onlyPlace, type TubPlay } from './tub-game';
+import { BEFORE, cellsHigh, CUBE, deckOf, gapX, HOLD, LINE, pack, type Point, SEAT, type Target, type TubLayout } from './tub-layout'; // prettier-ignore
 
 /** Where something is on its way to, or is already. */
 export type Goal =
@@ -8,8 +8,10 @@ export type Goal =
   | { readonly at: 'rack' }
   /** Up on the water, or down on the floor. */
   | { readonly at: 'float' | 'sink'; readonly x: number }
-  /** In the glass, on what is there already. */
-  | { readonly at: 'glass'; readonly x: number; readonly y: number; readonly flip: boolean }
+  /** In the glass, on what is there already; or, if it is made of wood, up on the water. */
+  | { readonly at: 'glass'; readonly x: number; readonly y: number; readonly flip: boolean; readonly swims?: true } // prettier-ignore
+  /** On the boat, on this place. */
+  | { readonly at: 'boat'; readonly place: number }
   | { readonly at: 'seat'; readonly seat: number };
 
 /**
@@ -22,6 +24,8 @@ export interface TubFrame {
   readonly board: Board;
   /** For every thing or piece; for a raft first the crew, then whoever sat there before. */
   readonly goals: readonly Goal[];
+  /** So many cubes are under water, or so many kilos on the boat. */
+  readonly level: number;
   /** Pieces that lie in the glass from the start. */
   readonly start: readonly Extract<Goal, { at: 'glass' }>[];
   /** How much heavier the right side of the raft is. */
@@ -43,16 +47,20 @@ export interface FrameMore {
 }
 
 /** Left lower corner of a piece in the glass; the glass's own middle is at 0. */
-const lying = (
-  pieces: readonly { readonly cubes: 1 | 2 | 3 | 4 }[],
-): readonly Extract<Goal, { at: 'glass' }>[] =>
-  // prettier-ignore
-  pack(pieces as Parameters<typeof pack>[0]).map(({ column, row, flip }, n) => ({
-    at: 'glass',
-    x: (column - 1) * CUBE + (pieces[n]!.cubes > 1 ? CUBE : CUBE / 2),
+function lying(pieces: readonly Piece[]): readonly Extract<Goal, { at: 'glass' }>[] {
+  const down = pieces.filter(({ made }) => made !== 'wood');
+  const lies = pack(down).map(({ column, row, flip }, n) => ({
+    at: 'glass' as const,
+    x: (column - 1) * CUBE + (down[n]!.cubes > 1 ? CUBE : CUBE / 2),
     y: row * CUBE,
     flip,
   }));
+  return pieces.map((piece) =>
+    piece.made === 'wood'
+      ? { at: 'glass', x: 0, y: 0, flip: false, swims: true }
+      : lies[down.indexOf(piece)]!,
+  );
+}
 
 export function frameOf(play: TubPlay, more: FrameMore): TubFrame {
   const { board, landed, lost, inside, seats, hold, last, shown, solved } = play;
@@ -68,6 +76,11 @@ export function frameOf(play: TubPlay, more: FrameMore): TubFrame {
       // Several in one gap lie side by side.
       const same = lost.slice(0, at).filter(({ gap: one }) => one === lost[at]!.gap).length;
       return { at: wrong, x: gapX(lost[at]!.gap, board.gaps) + [0, 0.62, -0.62, 0.3][same % 4]! };
+    });
+  else if (board.kind === 'load')
+    goals = board.cargo.map((_, n): Goal => {
+      const k = inside.indexOf(n);
+      return k < 0 ? { at: 'rack' } : { at: 'boat', place: board.start.length + k };
     });
   else if (board.kind === 'rise') {
     const lies = lying([...board.start, ...inside.map((n) => board.pieces[n]!)]);
@@ -85,6 +98,7 @@ export function frameOf(play: TubPlay, more: FrameMore): TubFrame {
     number: more.number,
     board,
     goals,
+    level: levelOf(play),
     start,
     lean: leans(play),
     last,
@@ -97,8 +111,9 @@ export function frameOf(play: TubPlay, more: FrameMore): TubFrame {
 }
 
 /** Where a piece that is one too many would come to lie. */
-export function overGoal(frame: TubFrame): Extract<Goal, { at: 'glass' }> | null {
+export function overGoal(frame: TubFrame): Extract<Goal, { at: 'glass' | 'boat' }> | null {
   const { board, last, goals } = frame;
+  if (board.kind === 'load') return { at: 'boat', place: board.start.length + goals.filter(({ at }) => at === 'boat').length }; // prettier-ignore
   if (board.kind !== 'rise') return null;
   const inside = goals.flatMap((goal, n) => (goal.at === 'glass' ? [{ n, y: goal.y }] : [])).sort((a, b) => a.y - b.y); // prettier-ignore
   return lying([...board.start, ...inside.map(({ n }) => board.pieces[n]!), board.pieces[last.who]!]).at(-1)!; // prettier-ignore
@@ -114,7 +129,7 @@ export function targetsOf(play: TubPlay, at: TubLayout): readonly Target[] {
   const up = (point: Point, by: number) => ({ x: point.x, y: point.y + by });
   if (board.kind === 'raft') {
     const taken = [...board.aboard.map(({ seat }) => seat), ...seats];
-    const places = Array.from({ length: board.seats * 2 }, (_, n) => (n < board.seats ? n - board.seats : n - board.seats + 1)); // prettier-ignore
+    const places = onlyPlace(board) === null ? drySeats(board) : [];
     return [
       ...seats.flatMap((seat, n): Target[] => (seat === null ? [{ kind: 'rack', n, ...up(at.rack[n]!, 0.65) }] : [{ kind: 'rider', n, x: seat * SEAT, y: 1 }])), // prettier-ignore
       ...(hold === null ? [] : places.flatMap((seat): Target[] => (taken.includes(seat) ? [] : [{ kind: 'seat', n: seat, x: seat * SEAT, y: 0.75 }]))), // prettier-ignore
@@ -123,10 +138,14 @@ export function targetsOf(play: TubPlay, at: TubLayout): readonly Target[] {
   const gone = [...landed, ...inside, ...lost.map(({ thing }) => thing)];
   const rack = at.rack.flatMap((point, n): Target[] => (gone.includes(n) ? [] : [{ kind: 'rack', n, ...up(point, 0.65) }])); // prettier-ignore
   if (board.kind === 'hop') return rack;
+  if (board.kind === 'load') {
+    const deck = deckOf(levelOf(play));
+    return [...rack, ...inside.map((n, k): Target => ({ kind: 'inside', n, x: HOLD[board.start.length + k]!, y: deck + 0.45 }))]; // prettier-ignore
+  }
   const { goals } = frameOf(play, { number: 0 });
   return [
     ...rack,
-    ...goals.flatMap((goal, n): Target[] => (goal.at === 'glass' ? [{ kind: 'inside', n, x: at.glass + goal.x, y: goal.y + (board.pieces[n]!.cubes > 2 ? CUBE : CUBE / 2) }] : [])), // prettier-ignore
+    ...goals.flatMap((goal, n): Target[] => (goal.at === 'glass' ? [{ kind: 'inside', n, x: at.glass + goal.x, y: goal.swims ? waterIn(levelOf(play)) : goal.y + (cellsHigh(board.pieces[n]!.cubes) * CUBE) / 2 }] : [])), // prettier-ignore
   ];
 }
 
@@ -146,7 +165,7 @@ export const SPILLS = FALL + 1.1;
 /** How long there is something to see before it is clear that it worked. */
 export function watchSeconds(board: Board): number {
   if (board.kind === 'hop') return board.wants === 'float' ? SETS_OFF + (board.gaps + 1) * HOP + 0.15 : 2.6; // prettier-ignore
-  return board.kind === 'rise' ? 2.3 : 1.7;
+  return board.kind === 'rise' ? 2.3 : board.kind === 'load' ? 2.1 : 1.7;
 }
 /** Nobody can tap while something goes wrong that has to be seen. */
 export const pauseSeconds = (what: Happening['what']): number =>

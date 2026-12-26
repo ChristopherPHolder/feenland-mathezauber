@@ -10,13 +10,13 @@ import {
   mouseBits,
   sharkBits,
 } from './tub-animals';
-import { kilosOf } from './tub-boards';
+import { type Cargo, drySeats, kilosOf } from './tub-boards';
 import { type TubFrame } from './tub-frame';
 import { FOAM, foamAt, foamGone, foamHeap } from './tub-foam';
-import { BEFORE, CUBE, DECK, GLASS, LINE, SEAT, type TubLayout } from './tub-layout';
+import { BEFORE, BOAT, CUBE, DECK, GLASS, HOLD, LINE, SEAT, type TubLayout } from './tub-layout';
 import { LOOK } from './tub-look';
 import { Tub } from './tub-motion';
-import { bankBits, pieceBits, stuffBits } from './tub-pictures';
+import { bankBits, boatBits, cargoBits, cargoSign, leakBits, markOf, pieceBits, saltBits, stuffBits } from './tub-pictures'; // prettier-ignore
 import { weightOf } from './tub-stuff';
 
 const DEG = 180 / Math.PI;
@@ -126,6 +126,9 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
                 r="0.13"
                 [attr.fill]="seat.open ? '#fff3b0' : look.wood3"
               />
+              @if (seat.wet) {
+                <g [attr.transform]="'translate(' + seat.x + ' 0)'"><g [appBits]="leak"></g></g>
+              }
               @if (seat.open) {
                 <ellipse [attr.cx]="seat.x" cy="-0.04" rx="0.42" ry="0.12" class="ring" />
               }
@@ -219,6 +222,7 @@ export class TubScene {
   protected readonly glassHalf = GLASS / 2 + 0.08;
   protected readonly shark = sharkBits();
   protected readonly hat = hatBits();
+  protected readonly leak = leakBits();
 
   private readonly motion = inject(MotionPreference);
   private readonly tub = new Tub();
@@ -319,7 +323,7 @@ export class TubScene {
   protected readonly mother = computed(() => duckBits(this.frame().solved ? 'glad' : 'waits', false)); // prettier-ignore
   protected readonly raft = computed(() => {
     this.tick();
-    const { board, hold, goals } = this.frame();
+    const { board, hold, goals, solved } = this.frame();
     if (board.kind !== 'raft') return null;
     const y = -(DECK + this.tub.water.at(0, this.motion.calm()) * 0.7);
     return {
@@ -327,8 +331,9 @@ export class TubScene {
       half: board.seats * SEAT + 0.62,
       seats: Array.from({ length: board.seats * 2 }, (_, n) => {
         const seat = n < board.seats ? n - board.seats : n - board.seats + 1;
-        const open = hold !== null && !goals.some((goal) => goal.at === 'seat' && goal.seat === seat); // prettier-ignore
-        return { n: seat, x: seat * SEAT, open };
+        const open = (hold !== null || (!!board.take && !solved)) && !goals.some((goal) => goal.at === 'seat' && goal.seat === seat); // prettier-ignore
+        const wet = !drySeats(board).includes(seat);
+        return { n: seat, x: seat * SEAT, open: open && !wet, wet };
       }),
     };
   });
@@ -346,11 +351,12 @@ export class TubScene {
   protected readonly things = computed(() => {
     this.tick();
     const { board, hold, start } = this.frame();
-    const { glass, half } = this.layout();
+    const { glass, half, floor } = this.layout();
     const { bodies, hero } = this.tub;
     const feels: Feels = hero.mood === 'oh' ? 'oh' : hero.mood === 'waits' ? 'waits' : 'glad';
     const at = (x: number, y: number, turn = 0) => `translate(${round(x)} ${round(-y)}) rotate(${round(turn * DEG)})`; // prettier-ignore
     const plain = { says: '', tag: '', wide: 0.5, held: false };
+    const cargo = <T extends object>({ kilos, look }: Cargo, one: T) => ({ ...one, bits: cargoBits(look), says: `${kilos} kg`, wide: 0.92, tag: `translate(0 ${-cargoSign[look]})` }); // prettier-ignore
     const all = bodies.map((body, n) => {
       const one = { ...plain, key: `${n}`, at: at(body.x, body.y, body.turn) };
       if (board.kind === 'hop') return { ...one, bits: stuffBits(board.things[n]!) };
@@ -359,6 +365,7 @@ export class TubScene {
         const tag = `translate(0 ${piece.cubes > 2 ? -CUBE : -CUBE / 2})`;
         return { ...one, bits: pieceBits(piece, body.flip), says: board.kilos ? `${kilosOf(piece)} kg` : '', wide: 1.05, tag }; // prettier-ignore
       }
+      if (board.kind === 'load') return cargo(board.cargo[n]!, one);
       const who = board.crew[n] ?? board.aboard[n - board.crew.length]!.who;
       const wet = body.phase === 'water' || (body.phase === 'arc' && body.goal.at === 'float');
       return { ...one, bits: crewBits(who, wet ? 'oh' : feels === 'oh' ? 'oh' : feels), says: `${weightOf(who)}`, tag: 'translate(0 -0.100)', wide: 0.42, held: hold === n }; // prettier-ignore
@@ -369,12 +376,19 @@ export class TubScene {
       at: at(glass + goal.x, goal.y),
       bits: board.kind === 'rise' ? pieceBits(board.start[n]!, goal.flip) : [],
     }));
-    const bits = board.kind === 'rise' ? duckBits(feels) : board.kind === 'raft' || board.wants === 'float' ? mouseBits(feels) : crabBits(feels); // prettier-ignore
+    const bits = board.kind === 'rise' ? duckBits(feels) : board.kind === 'hop' && board.wants === 'sink' ? crabBits(feels) : mouseBits(feels); // prettier-ignore
     const me = { ...plain, key: 'hero', at: at(hero.x, hero.y, hero.turn), bits };
+    if (board.kind === 'load') {
+      const deck = this.tub.deck + this.tub.water.at(0, this.motion.calm()) * 0.5;
+      const boat = { ...plain, key: 'boat', at: at(0, deck), bits: boatBits(board.goal), says: `${board.goal} kg`, wide: 0.95, tag: `translate(${BOAT - 0.8} ${markOf(board.goal)})` }; // prettier-ignore
+      const there = board.start.map((one, n) => cargo(one, { ...plain, key: `start ${n}`, at: at(HOLD[n]!, deck) })); // prettier-ignore
+      return [boat, ...there, ...all, me];
+    }
     const banks =
       board.kind === 'hop' && board.wants === 'float'
         ? [-1, 1].map((side) => ({ ...plain, key: `bank ${side}`, at: at(side * (half - 0.72), 0), bits: bankBits(side) })) // prettier-ignore
         : [];
+    if (board.kind === 'hop' && board.salt) banks.push({ ...plain, key: 'salt', at: at(half - 1.1, floor), bits: saltBits() }); // prettier-ignore
     return [...banks, ...before, ...all, me];
   });
 }

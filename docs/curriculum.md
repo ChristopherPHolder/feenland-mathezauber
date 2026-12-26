@@ -1026,30 +1026,36 @@ A game about cogs (issue #887), after building sets and gear puzzles that exist 
 
 With the optional clock two big candles beside the machine burn down: the wax gets shorter, drips run, and their light on the wooden floor shrinks. Then the box plays in the dark, and only the bonus is gone.
 
-### The Bathtub Harbour: 14 levels (`pages/tub/tub-stages.ts`)
+### The Bathtub Harbour: 20 levels (`pages/tub/tub-stages.ts`)
 
-| Level | Topic           | What is new                                                        |
-| ----- | --------------- | ------------------------------------------------------------------ |
-| 1     | Float or sink?  | Two or three things that float make a way for the mouse            |
-| 2     | Float or sink?  | The same shape twice, of two materials                             |
-| 3     | Float or sink?  | The crab wants what sinks                                          |
-| 4     | Float or sink?  | A big pumpkin floats, a small grape does not: size does not decide |
-| 5     | Float or sink?  | A bit of everything, for the mouse and for the crab                |
-| 6     | The water rises | One piece lifts the water by as many lines as it has cubes         |
-| 7     | The water rises | Two pieces together                                                |
-| 8     | The water rises | Kilos are written on the pieces, and they make no difference       |
-| 9     | The water rises | Something lies in the glass already, or three pieces are needed    |
-| 10    | On the raft     | The same animal, or another one, on the other side                 |
-| 11    | On the raft     | Up to three animals sit there already                              |
-| 12    | On the raft     | Two animals find their places                                      |
-| 13    | On the raft     | Three or four, in an order in which the raft never tips over       |
-| 14    | On the raft     | A bit of everything                                                |
+| Level | Topic           | What is new                                                                        |
+| ----- | --------------- | ---------------------------------------------------------------------------------- |
+| 1     | Float or sink?  | Two or three things that float make a way for the mouse                            |
+| 2     | Float or sink?  | The same shape twice, of two materials                                             |
+| 3     | Float or sink?  | The crab wants what sinks                                                          |
+| 4     | Float or sink?  | A big pumpkin floats, a small grape does not: size does not decide                 |
+| 5     | Float or sink?  | Heavy, but hollow: a pot of iron floats, a ball of iron sinks (`tub-15`)           |
+| 6     | Float or sink?  | A bit of everything, for the mouse and for the crab                                |
+| 7     | Float or sink?  | Salt in the water: the egg, the potato and the grape float now (`tub-16`)          |
+| 8     | The water rises | One piece lifts the water by as many lines as it has cubes                         |
+| 9     | The water rises | Two pieces together                                                                |
+| 10    | The water rises | Kilos are written on the pieces, and they make no difference                       |
+| 11    | The water rises | Something lies in the glass already, or three pieces are needed                    |
+| 12    | The water rises | Wood floats and half of it looks out: two wooden cubes are one line (`tub-17`)     |
+| 13    | The water rises | A boat goes down one line for every kilo, however big the load is (`tub-18`)       |
+| 14    | On the raft     | The same animal, or another one, on the other side                                 |
+| 15    | On the raft     | Up to three animals sit there already                                              |
+| 16    | On the raft     | The place is given, and one of four animals fits: the other places leak (`tub-19`) |
+| 17    | On the raft     | Two animals find their places                                                      |
+| 18    | On the raft     | Three or four, in an order in which the raft never tips over                       |
+| 19    | On the raft     | Everybody is on board and it is crooked: one of them has to move (`tub-20`)        |
+| 20    | On the raft     | A bit of everything                                                                |
 
 A game about floating, displacement and balance (issue #891). Balancing animals on something that rocks is known from wooden games such as [Riff Raff](https://www.majorfun.com/riff-raff/); water that rises with what goes in is as old as the fable of the crow and the jug. The bath, everybody in it, the levels and all rules around them are our own.
 
-- **Material before size.** The teaching units of the [University of Münster](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue1_information.pdf) let second-graders find out that neither size nor weight nor shape decides whether a full body floats, but what it is made of. So the same shapes appear in two materials, and big things that float lie beside small ones that sink. Hollow things (ships, bowls) are left out: they are the unit’s next step.
-- **How much water makes way.** [The same units](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue2_information.pdf) go on to the water that is pushed aside: it depends on how big a thing is, not on how heavy. Every cube has edges of ten centimetres and weighs what such a cube of stone, iron or gold weighs, in whole kilos; and a glass two cubes wide shows it line by line.
-- **Balance is weight times distance.** The mouse weighs 1, the hedgehog 2, the cat 3 and the pig 4; the places are 1, 2 and 3 away from the mast (`leanOf`). `raftWays` proves that every round has an order in which nobody gets wet.
+- **Material before size.** The teaching units of the [University of Münster](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue1_information.pdf) let second-graders find out that neither size nor weight nor shape decides whether a full body floats, but what it is made of. So the same shapes appear in two materials, and big things that float lie beside small ones that sink. Hollow things are the unit’s next step and have a level of their own (`tub-15`): there every shape appears once full and once with air in it. In salt water (`tub-16`) only things float that really do so there, the egg, the potato and the grape.
+- **How much water makes way.** [The same units](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue2_information.pdf) go on to the water that is pushed aside: it depends on how big a thing is, not on how heavy. Every cube has edges of ten centimetres and weighs what such a cube of stone, iron or gold weighs, in whole kilos; and a glass two cubes wide shows it line by line. What floats pushes away only as much as it weighs: wood of half the weight of water lifts it by half its cubes, and a boat goes down line by line with every kilo. That is why the kilos count in `tub-18` and not in `tub-8`, and its film shows it.
+- **Balance is weight times distance.** The mouse weighs 1, the hedgehog 2, the cat 3 and the pig 4; the places are 1, 2 and 3 away from the mast (`leanOf`). `raftWays` proves that every round has an order in which nobody gets wet; with one free place exactly one animal fits, and with everybody on board there is always one move that does it.
 - **The water answers.** Nothing is just marked wrong: things sink, the ledge gets wet, the raft tips over, and everybody climbs out again.
 - **No help shows the answer.** It says something about every thing, line or place, never about one of them (`tub.spec.ts`).
 

@@ -2115,6 +2115,18 @@ export const curriculumEs: CurriculumMessages = {
   tub13Help: 'Tres o cuatro, y nadie se moja.',
   tub14: 'Jefe del puerto',
   tub14Help: 'Todo lo que enseña la bañera.',
+  tub15: 'Pesado, pero hueco',
+  tub15Help: '¿Por qué flota una olla y una bola de metal no?',
+  tub16: 'Sal en el agua',
+  tub16Help: 'Lo que en casa se hunde, aquí flota.',
+  tub17: 'Madera en el vaso',
+  tub17Help: 'Flota, y la mitad queda fuera.',
+  tub18: 'Carga el barco',
+  tub18Help: 'Cada kilo lo hunde un poquito más.',
+  tub19: '¿Quién va aquí?',
+  tub19Help: 'Hay un sitio libre y cuatro esperan.',
+  tub20: 'Uno tiene que moverse',
+  tub20Help: 'Están todos a bordo, pero está torcida.',
 
   // El palacio del rayo de sol: cómo viaja la luz
   rayChapter: 'El palacio del rayo de sol',

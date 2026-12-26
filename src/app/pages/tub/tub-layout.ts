@@ -22,6 +22,15 @@ export const BEFORE = 1.7;
 export const BANK = 0.42;
 /** The deck of the raft over the water. */
 export const DECK = 0.34;
+/** The boat: half its length, how high its side is, how deep it lies empty, and by how much one kilo more pushes it down. */
+export const BOAT = 2.25;
+export const HULL = 1.9;
+export const EMPTY = 0.3;
+export const KILO = 0.14;
+/** The deck over the water, with so many kilos on it. */
+export const deckOf = (kilos: number): number => HULL - EMPTY - kilos * KILO;
+/** Where the cargo stands, one beside the other. */
+export const HOLD: readonly number[] = [-0.65, 0.48, 1.61];
 const ROW = 1.8;
 const WALL = 0.34;
 
@@ -61,7 +70,13 @@ interface Shape {
   readonly most: number;
   readonly rows: number;
 }
-const each = (n: number, rows: number) => Math.ceil(n / rows);
+const each = (n: number, rows: number) => (rows ? Math.ceil(n / rows) : 0);
+/** So many wait on the shelves. */
+function waiting(board: Board): number {
+  if (board.kind === 'hop') return board.things.length;
+  if (board.kind === 'rise') return board.pieces.length;
+  return board.kind === 'load' ? board.cargo.length : board.from ? 0 : board.crew.length;
+}
 
 export function tubLayout(
   w: number,
@@ -73,16 +88,19 @@ export function tubLayout(
   const height = h || 480;
   const head = timed ? 54 : 6;
   const free = height - head - 4;
-  const things = board.kind === 'hop' ? board.things.length : board.kind === 'rise' ? board.pieces.length : board.crew.length; // prettier-ignore
+  const things = waiting(board);
   const shape = (rows: number): Shape => {
     const row = (each(things, rows) * 1.5) / 2 + 0.2;
     if (board.kind === 'hop') return { half: Math.max((board.gaps * GAP) / 2 + 1.5, row), air: 2.2 + rows * ROW, deep: 2.5, most: 5, rows }; // prettier-ignore
     if (board.kind === 'raft') return { half: Math.max(board.seats * SEAT + 1.35, row), air: 2.5 + rows * ROW, deep: 1.8, most: 4.2, rows }; // prettier-ignore
-    return { half: 4.5, air: ledgeOf(Math.max(board.goal, 5)) + 1.25, deep: 1.15, most: 1.7, rows };
+    if (board.kind === 'load') return { half: Math.max(BOAT + 1.05, row), air: deckOf(0) + 1.42 + rows * ROW, deep: 2.2, most: 4, rows }; // prettier-ignore
+    // On a block of wood the duck sits higher.
+    const block = board.pieces.some(({ made }) => made === 'wood') ? 0.75 : 0;
+    return { half: 4.5, air: ledgeOf(Math.max(board.goal, 5)) + 1.25 + block, deep: 1.15, most: 1.7, rows }; // prettier-ignore
   };
   const unitOf = ({ half, air, deep }: Shape) =>
     Math.min(width / (half * 2 + WALL * 2 + 0.3), free / (air + deep + 0.5), 76);
-  const [one, two] = [shape(1), shape(2)];
+  const [one, two] = [shape(things ? 1 : 0), shape(2)];
   const best = board.kind !== 'rise' && things > 3 && unitOf(two) > unitOf(one) * 1.04 ? two : one;
   const unit = unitOf(best);
   const { half, air, most, rows } = best;

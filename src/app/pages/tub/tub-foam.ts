@@ -43,9 +43,9 @@ export function foamTop(at: TubLayout, board: Board, x: number): number {
     const full = x > at.glass ? at.ledge - BEHIND - 0.45 : 3.1 + 1.3 * soft((-x - 4.2) / 2);
     return 0.35 + (full - 0.35) * clear;
   }
-  // Up to the lowest shelf, and beside the shelves higher.
-  const low = Math.min(...shelves.map(({ y }) => y));
-  const wide = Math.max(...shelves.map(({ to }) => to));
+  // Up to the lowest shelf, and beside the shelves higher. Without a shelf up to everybody's ears.
+  const low = Math.min(3.2, ...shelves.map(({ y }) => y));
+  const wide = Math.max(0, ...shelves.map(({ to }) => to));
   const beside = Math.min(top - 1.4, low + 1.5);
   const over = soft((Math.abs(x) - wide - 0.1) / 0.9);
   const out = 1 - 0.75 * soft((Math.abs(x) - half - 0.2) / 0.8);

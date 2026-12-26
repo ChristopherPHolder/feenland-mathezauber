@@ -23,14 +23,14 @@ import {
   mouseBits,
   sharkBits,
 } from './tub-animals';
-import { type Board, kilosOf } from './tub-boards';
+import { type Board, type Cargo, drySeats, kilosOf } from './tub-boards';
 import type { TubFrame } from './tub-frame';
 import { BEHIND, foamGone } from './tub-foam';
 import { FoamHeap } from './tub-foam-heap';
-import { BEFORE, CUBE, DECK, GLASS, LINE, SEAT, tubLayout, type TubLayout } from './tub-layout';
+import { BEFORE, BOAT, CUBE, DECK, GLASS, HOLD, LINE, SEAT, tubLayout, type TubLayout } from './tub-layout'; // prettier-ignore
 import { LOOK } from './tub-look';
 import { type Happens, Tub } from './tub-motion';
-import { bankBits, pieceBits, stuffBits } from './tub-pictures';
+import { bankBits, boatBits, cargoBits, cargoSign, leakBits, markOf, pieceBits, saltBits, stuffBits } from './tub-pictures'; // prettier-ignore
 import { BACK, buildBath, buildBoard, buildFloor, buildGlass, buildLedge, buildMat, buildRaft, buildShelf, buildTap, buildWall, FEET, FRONT, WALL } from './tub-props'; // prettier-ignore
 import { Water } from './tub-sheets';
 import { weightOf } from './tub-stuff';
@@ -88,6 +88,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
   private hero?: Doll;
   private mother?: Doll;
   private raft?: Group;
+  private boat?: Group;
   private rings: { readonly mesh: Mesh; readonly x: number }[] = [];
   private at?: TubLayout;
   private state?: TubState;
@@ -173,7 +174,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
     bath.clear();
     for (const water of this.waters.splice(0)) water.dispose();
     this.rings = [];
-    this.raft = undefined;
+    this.raft = this.boat = undefined;
     this.mother = undefined;
     const wide = Math.ceil(width / unit / 2) * 2 + 4;
     const [high, deep] = [Math.ceil(top) + 4, Math.floor(floor - FEET) - 1];
@@ -201,6 +202,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
       bath.add(tap);
       this.waters.push(new Water({ from: -half, to: half, floor, back: BACK, front: FRONT }));
       if (board.kind === 'raft') this.deck(board);
+      else if (board.kind === 'load') this.load(board);
       else this.gaps(at, board);
     }
     for (const water of this.waters) bath.add(...water.sheets);
@@ -233,6 +235,11 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
   private gaps({ gaps, floor, half }: TubLayout, board: Extract<Board, { kind: 'hop' }>) {
     const floats = board.wants === 'float';
     for (const x of gaps) this.ring(x, floats ? 0.06 : floor + 0.06, 0, 0.62, this.bath);
+    if (board.salt) {
+      const heap = made(this.kit, 'salt', saltBits, true);
+      heap.position.set(half - 1.1, floor + 0.02, -0.45);
+      this.bath.add(heap);
+    }
     if (!floats) return;
     for (const side of [-1, 1]) {
       const bank = made(this.kit, `bank ${side}`, () => bankBits(side), true);
@@ -240,12 +247,37 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
       this.bath.add(bank);
     }
   }
-  private deck({ seats }: Extract<Board, { kind: 'raft' }>) {
+  private deck(board: Extract<Board, { kind: 'raft' }>) {
+    const { seats, wet } = board;
     const raft = new Group();
     raft.add(this.baked(`raft ${seats}`, () => buildRaft(this.kit, seats)));
-    for (let seat = -seats; seat <= seats; seat++) if (seat) this.ring(seat * SEAT, 0.1, 0, 0.5, raft); // prettier-ignore
+    for (const seat of drySeats(board)) this.ring(seat * SEAT, 0.1, 0, 0.5, raft);
+    for (const seat of wet ?? []) {
+      const leak = made(this.kit, 'leak', leakBits);
+      leak.position.set(seat * SEAT, 0.06, 0.1);
+      raft.add(leak);
+    }
     this.raft = raft;
     this.bath.add(raft);
+  }
+  /** The boat with its lines, and whatever is on it from the start. */
+  private load({ goal, start }: Extract<Board, { kind: 'load' }>) {
+    const boat = new Group();
+    boat.add(made(this.kit, `boat ${goal}`, () => boatBits(goal), true));
+    this.says(boat, `${goal} kg`, 0.95, -markOf(goal), 0.8, BOAT - 0.8);
+    start.forEach((one, n) => {
+      const cargo = this.cargo(one);
+      cargo.position.x = HOLD[n]!;
+      boat.add(cargo);
+    });
+    this.boat = boat;
+    this.bath.add(boat);
+  }
+  private cargo({ kilos, look }: Cargo): Group {
+    const group = new Group();
+    group.add(made(this.kit, `cargo ${look}`, () => cargoBits(look), true));
+    this.says(group, `${kilos} kg`, 0.92, cargoSign[look], 0.6);
+    return group;
   }
   /** The big glass on its board, the lines on it, and the step where the mother waits. */
   private glass(
@@ -314,6 +346,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
       if (board.kilos) this.says(group, `${kilosOf(piece)} kg`, 1.15, piece.cubes > 2 ? CUBE : CUBE / 2, 0.62); // prettier-ignore
       return { group, sides, bubbles: 0 };
     }
+    if (board.kind === 'load') return { group: this.cargo(board.cargo[n]!), bubbles: 0 };
     const who = board.crew[n] ?? board.aboard[n - board.crew.length]!.who;
     const doll = this.doll(who, (feels) => crewBits(who, feels));
     group.add(doll.group);
@@ -321,12 +354,12 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
     return { group, doll, bubbles: 0 };
   }
   /** A number on a white sign. */
-  private says(into: Group, text: string, wide: number, y: number, z: number) {
+  private says(into: Group, text: string, wide: number, y: number, z: number, x = 0) {
     const width = Math.round(wide * 220);
     const material = this.kit.label(`says ${text}`, text, { width, height: 104, ink: LOOK.ink, fill: '#ffffff', radius: 0.5 }); // prettier-ignore
     const mesh = new Mesh(this.kit.plane, material);
     mesh.scale.set(wide, 0.47, 1);
-    mesh.position.set(0, y, z);
+    mesh.position.set(x, y, z);
     mesh.renderOrder = 8;
     into.add(mesh);
   }
@@ -385,6 +418,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
       this.raft.position.y = DECK + tub.water.at(0, calm) * 0.7;
       this.raft.rotation.z = -tub.lean;
     }
+    if (this.boat) this.boat.position.y = tub.deck + tub.water.at(0, calm) * 0.5;
     this.mark(frame, t);
     this.foam.update(foamGone(frame, evening), dt, t, calm);
     this.swim(board, evening, frame.late, dt, t);
@@ -401,7 +435,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
   }
   /** Rings where something may go. */
   private mark({ board, goals, solved, hold }: TubFrame, t: number) {
-    if (board.kind === 'rise') return;
+    if (board.kind === 'rise' || board.kind === 'load') return;
     let first = true;
     this.rings.forEach(({ mesh, x }) => {
       const taken = goals.some((goal) =>
@@ -409,7 +443,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
           ? goal.at === 'seat' && Math.abs(goal.seat * SEAT - x) < 0.01
           : goal.at === (board.wants === 'float' ? 'float' : 'sink') && Math.abs(goal.x - x) < 0.01,
       );
-      const open = !solved && !taken && (board.kind === 'raft' ? hold !== null : board.wants === 'sink' || first); // prettier-ignore
+      const open = !solved && !taken && (board.kind === 'raft' ? hold !== null || !!board.take : board.wants === 'sink' || first); // prettier-ignore
       if (open) first = false;
       mesh.visible = open;
       mesh.scale.setScalar((board.kind === 'raft' ? 0.5 : 0.62) + (this.calm ? 0 : Math.sin(t * 4 + x) * 0.04)); // prettier-ignore

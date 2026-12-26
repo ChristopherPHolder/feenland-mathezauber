@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { HopBoard, RaftBoard, RiseBoard } from './tub-boards';
+import type { HopBoard, LoadBoard, RaftBoard, RiseBoard } from './tub-boards';
 import { choose, drop, helpFor, isClean, leans, levelOf, roundSeconds, sit, starsFor, startPlay, takeOut } from './tub-game'; // prettier-ignore
 
 const crossing: HopBoard = { kind: 'hop', wants: 'float', gaps: 2, things: ['nail', 'log', 'cork', 'rock'] }; // prettier-ignore
@@ -70,6 +70,63 @@ describe('the raft', () => {
     expect(sit(play, 1)).toBe(play);
     expect(choose(startPlay(raft), 1).hold).toBe(1);
     expect(choose(play, 7)).toBe(play);
+  });
+});
+
+describe('salt, wood and a boat', () => {
+  it('an egg is a stepping stone in salty water only', () => {
+    const plain: HopBoard = { kind: 'hop', wants: 'float', gaps: 1, things: ['egg', 'cork'] };
+    expect(drop(startPlay(plain), 0)).toMatchObject({ misses: 1, landed: [] });
+    expect(drop(startPlay({ ...plain, salt: true }), 0)).toMatchObject({ misses: 0, solved: true });
+  });
+  it('four wooden cubes lift the water by two lines', () => {
+    const wooden: RiseBoard = { ...glass, goal: 4, pieces: [{ cubes: 4, made: 'wood' }, { cubes: 2, made: 'gold' }] }; // prettier-ignore
+    const play = drop(startPlay(wooden), 0);
+    expect(levelOf(play)).toBe(2);
+    expect(drop(play, 1).solved).toBe(true);
+  });
+  it('the boat counts kilos: too many come back, and too few can be taken off', () => {
+    const boat: LoadBoard = { kind: 'load', goal: 7, start: [], take: 2, cargo: [{ kilos: 1, look: 'crate' }, { kilos: 3, look: 'chest' }, { kilos: 4, look: 'barrel' }, { kilos: 5, look: 'barrel' }] }; // prettier-ignore
+    const three = drop(startPlay(boat), 1);
+    expect(levelOf(three)).toBe(3);
+    expect(drop(three, 2)).toMatchObject({ solved: true, misses: 0 });
+    expect(drop(three, 3)).toMatchObject({ inside: [1], misses: 1, last: { what: 'over' } });
+    const low = drop(three, 0);
+    expect(low).toMatchObject({ solved: false, misses: 1, last: { what: 'low' } });
+    expect(takeOut(low, 0).inside).toEqual([1]);
+    expect(roundSeconds('normal', boat)).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('somebody has to be found', () => {
+  const one: RaftBoard = { ...raft, aboard: [{ who: 'pig', seat: -1 }], crew: ['mouse', 'hedgehog', 'cat', 'pig'], take: 1, wet: [-3, -2, 1, 3] }; // prettier-ignore
+  it('goes to the only free place at once, and the next one takes its place', () => {
+    const start = startPlay(one);
+    expect(start.hold).toBeNull();
+    const light = choose(start, 0);
+    expect(light).toMatchObject({ seats: [2, null, null, null], misses: 1, solved: false });
+    expect(sit({ ...start, hold: 1 }, 1)).toMatchObject({ seats: [null, null, null, null] });
+    expect(choose(light, 1)).toMatchObject({ seats: [null, 2, null, null], solved: true });
+  });
+  it('two places: who comes too many sends the last one back', () => {
+    const two: RaftBoard = { ...one, aboard: [{ who: 'pig', seat: -1 }], take: 2, wet: [-3, -2, 3] }; // prettier-ignore
+    const first = sit(choose(startPlay(two), 0), 1);
+    expect(first).toMatchObject({ seats: [1, null, null, null], hold: null });
+    const crooked = sit(choose(first, 3), 2);
+    expect(crooked).toMatchObject({ misses: 1, last: { what: 'tips' } });
+    const wrong = sit(choose(first, 2), 2);
+    expect(wrong).toMatchObject({ misses: 1, last: { what: 'leans' } });
+    expect(choose(wrong, 1)).toMatchObject({ seats: [1, null, null, null], hold: 1 });
+  });
+  it('one has to move: it stays until it is shown a place', () => {
+    const all: RaftBoard = { ...raft, from: [-1, 1] };
+    const start = startPlay(all);
+    expect(start).toMatchObject({ seats: [-1, 1], hold: null });
+    const held = choose(start, 1);
+    expect(held).toMatchObject({ seats: [-1, 1], hold: 1 });
+    expect(sit(held, 2)).toMatchObject({ seats: [-1, 2], solved: true, misses: 0 });
+    expect(sit(held, 3)).toMatchObject({ seats: [-1, 3], solved: false, misses: 1, hold: null });
+    expect(sit(choose(start, 0), -3)).toMatchObject({ seats: [-1, 1], last: { what: 'tips' } });
   });
 });
 

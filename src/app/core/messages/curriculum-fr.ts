@@ -2160,6 +2160,18 @@ export const curriculumFr: CurriculumMessages = {
   tub13Help: 'Trois ou quatre, et personne n’est mouillé.',
   tub14: 'Chef du port',
   tub14Help: 'Tout ce que la baignoire t’apprend.',
+  tub15: 'Lourd, mais creux',
+  tub15Help: 'Pourquoi une casserole flotte et pas une boule en métal ?',
+  tub16: 'Du sel dans l’eau',
+  tub16Help: 'Ce qui coule à la maison flotte ici.',
+  tub17: 'Du bois dans le verre',
+  tub17Help: 'Il flotte, et la moitié dépasse.',
+  tub18: 'Charge le bateau',
+  tub18Help: 'Chaque kilo l’enfonce un peu plus.',
+  tub19: 'Qui va là ?',
+  tub19Help: 'Une place est libre, et quatre attendent.',
+  tub20: 'Un seul doit bouger',
+  tub20Help: 'Tout le monde est à bord, mais ça penche.',
 
   // Le palais du rayon de soleil : comment la lumière se déplace
   rayChapter: 'Le palais du rayon de soleil',

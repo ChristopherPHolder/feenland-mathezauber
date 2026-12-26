@@ -2127,6 +2127,18 @@ export const curriculumDe: CurriculumMessages = {
   tub13Help: 'Drei oder vier, und keiner wird nass.',
   tub14: 'Hafenmeister',
   tub14Help: 'Alles, was die Wanne dir beibringt.',
+  tub15: 'Schwer, aber hohl',
+  tub15Help: 'Warum schwimmt ein Topf, eine Metallkugel aber nicht?',
+  tub16: 'Salz im Wasser',
+  tub16Help: 'Was zu Hause untergeht, schwimmt hier.',
+  tub17: 'Holz im Glas',
+  tub17Help: 'Es schwimmt, und die Hälfte schaut heraus.',
+  tub18: 'Das Boot beladen',
+  tub18Help: 'Jedes Kilo drückt es ein bisschen tiefer.',
+  tub19: 'Wer passt hierhin?',
+  tub19Help: 'Ein Platz ist frei, und vier warten.',
+  tub20: 'Einer muss rücken',
+  tub20Help: 'Alle sind an Bord, aber es ist schief.',
 
   // Der Sonnenstrahl-Palast: wie Licht sich ausbreitet
   rayChapter: 'Der Sonnenstrahl-Palast',

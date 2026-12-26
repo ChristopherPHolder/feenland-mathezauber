@@ -1,8 +1,8 @@
-import type { Rider } from './tub-boards';
+import { kilosIn, type Rider, underOf } from './tub-boards';
 import { CLIMBS, FALL, goalCubes, type Goal, HOP, overGoal, SETS_OFF, SPILLS, TIPS, type TubFrame, waterIn } from './tub-frame'; // prettier-ignore
 import { ridersOf } from './tub-game';
-import { BANK, cellsHigh, CUBE, DECK, GLASS, SEAT, type TubLayout } from './tub-layout';
-import { STUFF, weightOf } from './tub-stuff';
+import { BANK, BOAT, cellsHigh, CUBE, DECK, deckOf, GLASS, HOLD, SEAT, type TubLayout } from './tub-layout'; // prettier-ignore
+import { STUFF, swims, weightOf } from './tub-stuff';
 import { Surface } from './tub-water';
 
 export type Mood = 'waits' | 'hops' | 'glad' | 'oh';
@@ -13,7 +13,7 @@ export interface Body {
   turn: number;
   flip: boolean;
   goal: Goal;
-  /** On its place; through the air; in the water; on the raft; and in the water, but not for long. */
+  /** On its place; through the air; in the water; on the raft or the boat; and in the water, but not for long. */
   phase: 'rest' | 'arc' | 'water' | 'seat' | 'swims';
   readonly from: { x: number; y: number };
   readonly to: { x: number; y: number };
@@ -47,9 +47,12 @@ export class Tub {
   level = 0;
   /** The raft leans to the right. */
   lean = 0;
+  /** The deck of the boat over the water: every kilo pushes it down. */
+  deck = 0;
   readonly hero = { x: 0, y: 0, turn: 0, mood: 'waits' as Mood, right: true };
   readonly happened: Happens[] = [];
   private leanSpeed = 0;
+  private deckSpeed = 0;
   private frame?: TubFrame;
   private at?: TubLayout;
   private calm = false;
@@ -82,6 +85,9 @@ export class Tub {
       });
       this.level = this.wanted();
       this.lean = frame.lean * LEAN;
+      this.deck = this.deckWanted();
+      this.deckSpeed = 0;
+      this.bodies.forEach((body, n) => this.settle(body, n));
       this.seen = frame.last.n;
       if (frame.solved) this.solvedFor = 99;
       this.move(0);
@@ -109,6 +115,8 @@ export class Tub {
     if (calm) {
       this.level = this.wanted();
       this.lean = frame.lean * LEAN;
+      this.deck = this.deckWanted();
+      this.bodies.forEach((body, n) => this.settle(body, n));
       this.water.still();
       if (frame.solved) this.solvedFor = 99;
       this.move(0);
@@ -125,18 +133,35 @@ export class Tub {
     body.turn = 0;
     body.speed = 0;
     body.flip = body.goal.at === 'glass' && body.goal.flip;
-    body.phase = body.goal.at === 'rack' ? 'rest' : body.goal.at === 'seat' ? 'seat' : 'water';
+    const { at } = body.goal;
+    body.phase = at === 'rack' ? 'rest' : at === 'seat' || at === 'boat' ? 'seat' : 'water';
   }
   private end(goal: Goal, n: number): { x: number; y: number } {
     const { rack, floor, glass } = this.at!;
     if (goal.at === 'rack') return rack[n] ?? { x: 0, y: 0 };
     if (goal.at === 'seat') return this.onRaft(goal.seat);
-    if (goal.at === 'glass') return { x: glass + goal.x, y: goal.y };
+    if (goal.at === 'boat') return this.onBoat(goal.place);
+    if (goal.at === 'glass') return { x: glass + goal.x, y: goal.swims ? this.level - this.half(n) : goal.y }; // prettier-ignore
     return { x: goal.x, y: goal.at === 'sink' ? floor : -this.draft(n) };
   }
   private draft(n: number): number {
     const { board } = this.frame!;
-    return board.kind === 'hop' ? STUFF[board.things[n]!].draft : 0;
+    return board.kind === 'hop' ? swims(board.things[n]!).draft : 0;
+  }
+  /** Half as high as the piece is: so deep a wooden one lies in the water. */
+  private half(n: number): number {
+    const { board } = this.frame!;
+    return board.kind === 'rise' ? (cellsHigh(board.pieces[n]!.cubes) * CUBE) / 2 : 0;
+  }
+  private onBoat(place: number) {
+    return { x: HOLD[place]!, y: this.deck + this.water.at(0, this.calm) * 0.5 };
+  }
+  /** Every kilo that stands on the boat pushes it down; if it is far too much, water runs over the deck. */
+  private deckWanted(): number {
+    const { board } = this.frame!;
+    if (board.kind !== 'load') return 0;
+    const there = this.bodies.flatMap(({ goal, phase }, n) => (goal.at === 'boat' && phase !== 'arc' ? [board.cargo[n]!] : [])); // prettier-ignore
+    return Math.max(-0.22, deckOf(kilosIn([...board.start, ...there])));
   }
   private onRaft(seat: number) {
     const x = seat * SEAT;
@@ -154,7 +179,7 @@ export class Tub {
     if (goal.at === 'glass') end.y = Math.max(end.y, this.level - 0.2);
     Object.assign(body.to, end);
     const over = goal.at === 'glass' ? this.at!.ledge + 0.9 : 0;
-    body.lift = Math.max(goal.at === 'seat' || goal.at === 'rack' ? 0.6 : 0.35, over - Math.max(body.y, end.y)); // prettier-ignore
+    body.lift = Math.max(goal.at === 'seat' || goal.at === 'boat' || goal.at === 'rack' ? 0.6 : 0.35, over - Math.max(body.y, end.y)); // prettier-ignore
   }
   private tips(riders: readonly (number | null)[]) {
     const board = this.frame!.board;
@@ -211,7 +236,13 @@ export class Tub {
     if (!spill) return;
     spill.t += dt;
     const { ledge, glass } = this.at!;
-    if (!spill.wet && this.level > ledge + 0.12) {
+    const boat = this.frame!.board.kind === 'load';
+    if (boat && !spill.wet && this.deck < 0.05) {
+      spill.wet = true;
+      this.water.splash(0, 1.6, 1.4);
+      for (const side of [-1, 1]) this.happened.push({ what: 'wet', x: side * BOAT, y: 0, power: 1 }); // prettier-ignore
+    }
+    if (!boat && !spill.wet && this.level > ledge + 0.12) {
       spill.wet = true;
       this.happened.push({ what: 'wet', x: glass + GLASS / 2 + 0.3, y: ledge, power: 1 });
     }
@@ -231,6 +262,14 @@ export class Tub {
     if (board.kind === 'rise') {
       const wants = this.wanted();
       this.level += calm ? wants - this.level : (wants - this.level) * Math.min(1, dt * 9);
+    }
+    if (board.kind === 'load') {
+      const wants = this.deckWanted();
+      if (calm) this.deck = wants;
+      else {
+        this.deckSpeed += ((wants - this.deck) * 34 - this.deckSpeed * 6) * dt;
+        this.deck += this.deckSpeed * dt;
+      }
     }
     // The raft leans to the heavier side, once whoever makes it heavy sits there.
     if (board.kind === 'raft' && !calm) {
@@ -254,8 +293,11 @@ export class Tub {
     let cubes = goalCubes(frame);
     this.bodies.forEach((body, n) => {
       if (body.goal.at !== 'glass') return;
-      const { cubes: many } = board.pieces[n]!;
-      cubes += body.phase === 'arc' ? 0 : many * clamp01((this.level - body.y + (this.calm ? 99 : 0)) / (cellsHigh(many) * CUBE)); // prettier-ignore
+      const piece = board.pieces[n]!;
+      if (!this.calm && body.phase === 'arc') return;
+      // Wood pushes away what it weighs, however it bobs.
+      if (this.calm || body.goal.swims) return void (cubes += underOf(piece));
+      cubes += piece.cubes * clamp01((this.level - body.y) / (cellsHigh(piece.cubes) * CUBE));
     });
     return waterIn(cubes);
   }
@@ -266,7 +308,8 @@ export class Tub {
       body.t += dt;
       const p = clamp01(body.t / body.time);
       if (goal.at === 'seat') Object.assign(body.to, this.onRaft(goal.seat));
-      const falls = goal.at !== 'rack' && goal.at !== 'seat';
+      if (goal.at === 'boat') Object.assign(body.to, this.onBoat(goal.place));
+      const falls = goal.at !== 'rack' && goal.at !== 'seat' && goal.at !== 'boat';
       const down = falls ? p * p : p;
       body.x = body.from.x + (body.to.x - body.from.x) * (falls ? 1 - (1 - p) ** 1.6 : p);
       body.y = body.from.y + (body.to.y - body.from.y) * down + body.lift * 4 * p * (1 - p);
@@ -276,6 +319,12 @@ export class Tub {
       if (p < 1) return;
       if (goal.at === 'rack') return void Object.assign(body, body.to, { phase: 'rest' });
       if (goal.at === 'seat') return void (body.phase = 'seat');
+      if (goal.at === 'boat') {
+        body.phase = 'seat';
+        for (const side of [-1, 1]) this.water.splash(side * BOAT, this.powerOf(n) * 1.3, 0.5);
+        for (const side of [-1, 1]) this.happened.push({ what: 'splash', x: side * BOAT, y: 0, power: 0.1 }); // prettier-ignore
+        return;
+      }
       body.phase = 'water';
       body.speed = goal.at === 'glass' ? -2.4 : -4.2;
       this.splash(body.x, goal.at === 'glass' ? this.level : 0, this.powerOf(n));
@@ -286,7 +335,15 @@ export class Tub {
       body.turn = this.lean;
       return;
     }
+    if (body.phase === 'seat' && goal.at === 'boat') return void Object.assign(body, this.onBoat(goal.place), { turn: 0 }); // prettier-ignore
     if (body.phase !== 'water' || calm) return;
+    if (goal.at === 'glass' && goal.swims) {
+      // Wood comes up again, and half of it looks out. It makes way for what falls in, as the duck does.
+      body.speed += ((this.level + water.at(at!.glass) * 0.5 - this.half(n) + this.jump * 1.3 - body.y) * 60 - body.speed * 6) * dt; // prettier-ignore
+      body.y += body.speed * dt;
+      body.x += (at!.glass + goal.x - body.x) * Math.min(1, dt * 8);
+      return;
+    }
     if (goal.at === 'float') {
       const swims = this.frame!.board.kind === 'raft';
       const draft = swims ? 0.45 : this.draft(n);
@@ -316,6 +373,7 @@ export class Tub {
     const { board } = this.frame!;
     if (board.kind === 'hop') return 0.35 + STUFF[board.things[n]!].size * 0.24;
     if (board.kind === 'rise') return 0.3 + (board.pieces[n]?.cubes ?? 1) * 0.13;
+    if (board.kind === 'load') return 0.3 + (board.cargo[n]?.kilos ?? 1) * 0.08;
     return 0.75;
   }
 
@@ -335,7 +393,10 @@ export class Tub {
     if (board.kind === 'rise') {
       const { glass, ledge } = at;
       const p = solved ? clamp01((solvedFor - 1.35) / 0.55) : 0;
-      const swims = { x: glass, y: this.level + water.at(glass, calm) - 0.16 };
+      // On a block of wood it sits on top.
+      const block = bodies.find(({ goal, phase }) => goal.at === 'glass' && goal.swims && phase === 'water'); // prettier-ignore
+      const top = block ? block.y + this.half(bodies.indexOf(block)) * 2 - 0.04 : -9;
+      const swims = { x: glass, y: Math.max(this.level + water.at(glass, calm) - 0.16, top) };
       // It jumps up a little when something falls in under it.
       const comes = bodies.some(({ phase, goal, t }) => phase === 'arc' && goal.at === 'glass' && t > 0.12); // prettier-ignore
       const up = comes ? 1 : 0;
@@ -353,6 +414,11 @@ export class Tub {
       Object.assign(hero, { x: deck.x, y: deck.y + joy, turn: this.lean });
       return;
     }
+    if (board.kind === 'load') {
+      // The captain at the back of the boat.
+      Object.assign(hero, { x: -BOAT + 0.62, y: this.deck + water.at(0, calm) * 0.5 + joy });
+      return;
+    }
     if (board.wants === 'sink') {
       hero.x = -half + 0.95 + (glad && !calm ? (1 - Math.cos(time * 4)) * 0.3 : 0);
       hero.y = at.floor + joy * 0.6;
@@ -363,7 +429,7 @@ export class Tub {
       ...at.gaps.map((x, gap) => {
         const body = bodies.find(({ goal }) => goal.at === 'float' && Math.abs(goal.x - at.gaps[gap]!) < 0.01); // prettier-ignore
         const n = body ? bodies.indexOf(body) : -1;
-        const stuff = n < 0 ? null : STUFF[board.things[n]!];
+        const stuff = n < 0 ? null : swims(board.things[n]!);
         return { x, y: body && stuff ? body.y + stuff.draft + stuff.top : 0, body };
       }),
       { x: half - 0.7, y: BANK },

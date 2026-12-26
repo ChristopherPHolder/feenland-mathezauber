@@ -1,5 +1,5 @@
 /** What a thing is made of decides whether it floats: not how big it is, how heavy, or its shape. */
-export type Made = 'wood' | 'cork' | 'wax' | 'ice' | 'airy' | 'metal' | 'stone' | 'glass' | 'clay' | 'full'; // prettier-ignore
+export type Made = 'wood' | 'cork' | 'wax' | 'ice' | 'airy' | 'hollow' | 'metal' | 'stone' | 'glass' | 'clay' | 'full' | 'egg'; // prettier-ignore
 export const FLOATS: Readonly<Record<Made, boolean>> = {
   wood: true,
   cork: true,
@@ -7,13 +7,18 @@ export const FLOATS: Readonly<Record<Made, boolean>> = {
   ice: true,
   /** Fruit with a lot of air inside. */
   airy: true,
+  /** Metal, clay or glass, but with a lot of air inside and nowhere for the water to come in. */
+  hollow: true,
   metal: false,
   stone: false,
   glass: false,
   clay: false,
   /** Fruit without. */
   full: false,
+  egg: false,
 };
+/** Only a little heavier than plain water: very salty water carries these. */
+const SALTED: readonly Made[] = ['full', 'egg'];
 
 export interface Stuff {
   readonly made: Made;
@@ -23,8 +28,11 @@ export interface Stuff {
   readonly top: number;
   /** How far it is under water while it floats. */
   readonly draft: number;
+  /** The same two for whatever floats only in salty water. */
+  readonly salty?: Swims;
 }
-const stuff = (made: Made, size: 1 | 2 | 3, top: number, draft = 0): Stuff => ({ made, size, top, draft }); // prettier-ignore
+export type Swims = Pick<Stuff, 'top' | 'draft'>;
+const stuff = (made: Made, size: 1 | 2 | 3, top: number, draft = 0, salty?: Swims): Stuff => ({ made, size, top, draft, ...(salty ? { salty } : {}) }); // prettier-ignore
 
 /** Everything that may lie on the shelf. */
 export const STUFF = {
@@ -47,12 +55,23 @@ export const STUFF = {
   rock: stuff('stone', 3, 1.1),
   marble: stuff('glass', 1, 0.5),
   brick: stuff('clay', 3, 0.7),
-  potato: stuff('full', 2, 0.6),
-  grape: stuff('full', 1, 0.42),
+  potato: stuff('full', 2, 0.6, 0, { top: 0.12, draft: 0.5 }),
+  grape: stuff('full', 1, 0.42, 0, { top: 0.09, draft: 0.36 }),
+  egg: stuff('egg', 1, 0.6, 0, { top: 0.14, draft: 0.46 }),
+  pot: stuff('hollow', 3, 0.44, 0.5),
+  bowl: stuff('hollow', 2, 0.2, 0.3),
+  bottle: stuff('hollow', 2, 0.24, 0.24),
+  tinboat: stuff('hollow', 2, 0.24, 0.2),
 } as const satisfies Readonly<Record<string, Stuff>>;
 export type StuffId = keyof typeof STUFF;
 export const STUFF_IDS = Object.keys(STUFF) as readonly StuffId[];
-export const floats = (id: StuffId): boolean => FLOATS[STUFF[id].made];
+const lookUp = (id: StuffId): Stuff => STUFF[id];
+export const floats = (id: StuffId, salt = false): boolean =>
+  FLOATS[STUFF[id].made] || (salt && SALTED.includes(STUFF[id].made));
+/** What sinks in the tap water of the other baths, and floats in the salty one. */
+export const saltedOnly = (id: StuffId): boolean => floats(id, true) && !floats(id);
+/** How it lies in the water while it floats. */
+export const swims = (id: StuffId): Swims => lookUp(id).salty ?? lookUp(id);
 
 /** The same thing twice, made of something that floats and of something that does not. */
 export const TWINS: readonly (readonly [floats: StuffId, sinks: StuffId])[] = [
@@ -62,9 +81,16 @@ export const TWINS: readonly (readonly [floats: StuffId, sinks: StuffId])[] = [
   ['iceblock', 'brick'],
   ['apple', 'potato'],
 ];
+/** The same stuff twice: once with air inside, once full. */
+export const HOLLOWS: readonly (readonly [floats: StuffId, sinks: StuffId])[] = [
+  ['pot', 'ironball'],
+  ['bottle', 'marble'],
+  ['bowl', 'brick'],
+  ['tinboat', 'metalspoon'],
+];
 
-/** What a cube with edges of ten centimetres weighs, in whole kilos. */
-export const CUBE_KILOS = { stone: 3, iron: 8, gold: 19 } as const;
+/** What a cube with edges of ten centimetres weighs, in kilos. */
+export const CUBE_KILOS = { stone: 3, iron: 8, gold: 19, wood: 0.5 } as const;
 export type CubeMade = keyof typeof CUBE_KILOS;
 
 /** Who goes on the raft, and how heavy they are. */

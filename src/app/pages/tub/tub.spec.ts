@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { BathtubHarbour } from './tub';
-import { type Board, cubesOf, raftWays } from './tub-boards';
+import { type Board, cubesOf, loadsOf, movesOf, raftWays } from './tub-boards';
 import type { TubFrame } from './tub-frame';
 import type { TubPlay } from './tub-game';
 import type { Point, TubLayout } from './tub-layout';
@@ -92,7 +92,7 @@ function setup(id: string, pace = 'off') {
     if (board.kind === 'hop')
       for (const n of board.things.keys()) {
         if (play().solved || play().landed.includes(n)) continue;
-        if (floats(board.things[n]!) === (board.wants === 'float')) spot(`rack ${n}`);
+        if (floats(board.things[n]!, board.salt) === (board.wants === 'float')) spot(`rack ${n}`);
       }
     else if (board.kind === 'rise') {
       for (const n of inside) spot(`inside ${n}`);
@@ -100,11 +100,19 @@ function setup(id: string, pace = 'off') {
       const sets = Array.from({ length: 2 ** all.length }, (_, bits) => all.filter((n) => (bits >> n) & 1)); // prettier-ignore
       const right = sets.find((some) => some.length === board.take && cubesOf([...board.start, ...some.map((n) => board.pieces[n]!)]) === board.goal)!; // prettier-ignore
       for (const n of right) spot(`rack ${n}`);
+    } else if (board.kind === 'load') {
+      for (const n of inside) spot(`inside ${n}`);
+      for (const n of loadsOf(board)[0]!) spot(`rack ${n}`);
+    } else if (board.from) {
+      const [move] = movesOf(board);
+      spot(`rider ${move!.crew}`);
+      spot(`seat ${move!.seat}`);
     } else {
       play().seats.forEach((seat, n) => seat !== null && spot(`rider ${n}`));
       for (const { crew, seat } of raftWays(board, 1)[0]!) {
         if (play().hold !== crew) spot(`rack ${crew}`);
-        spot(`seat ${seat}`);
+        // Where there is only one place it sits there already.
+        if (play().seats[crew] === null) spot(`seat ${seat}`);
       }
     }
   };
@@ -209,6 +217,10 @@ describe('The Bathtub Harbour', () => {
     ['tub-1', 'made'],
     ['tub-7', 'lines'],
     ['tub-11', 'places'],
+    ['tub-15', 'made'],
+    ['tub-16', 'made'],
+    ['tub-17', 'lines'],
+    ['tub-20', 'places'],
   ])('%s: help shows something, but never the answer', (id) => {
     const page = setup(id);
     page.begin();
@@ -225,7 +237,7 @@ describe('The Bathtub Harbour', () => {
   });
 
   it('has a name for everything that can be reached with the keys', () => {
-    for (const id of ['tub-5', 'tub-13']) {
+    for (const id of ['tub-5', 'tub-13', 'tub-17', 'tub-18', 'tub-19', 'tub-20']) {
       const page = setup(id);
       page.begin();
       const names = page.all('.spot').map((one) => one.getAttribute('aria-label')!);

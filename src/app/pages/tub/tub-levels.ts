@@ -1,34 +1,49 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { levelsFrom } from '../../core/level-cards';
 
 // The level list is in the start bundle, for the catalog. What the rounds of every level are like
 // is in `tub-stages.ts`, which loads with the game.
 
-const CARDS: readonly (readonly [group: MessageKey, example: string])[] = [
-  ['tubFloatTopic', '🪵 🪨 ?'],
-  ['tubFloatTopic', '🥄 = 🥄 ?'],
-  ['tubFloatTopic', '🦀 🔑'],
-  ['tubFloatTopic', '🎃 🍇 ?'],
-  ['tubFloatTopic', '🐭 🦀 ?'],
-  ['tubRiseTopic', '💧 ↑'],
-  ['tubRiseTopic', '💧 ↑ ↑'],
-  ['tubRiseTopic', '3 kg ? 8 kg'],
-  ['tubRiseTopic', '💧 + 3'],
-  ['tubRaftTopic', '🐱 ⛵ 🐱'],
-  ['tubRaftTopic', '🐷 ⛵ 🐭'],
-  ['tubRaftTopic', '🐭 🦔 ⛵'],
-  ['tubRaftTopic', '🐭 🐱 🐷 ⛵'],
-  ['tubRaftTopic', '🛁 🦆'],
-];
-export const TOTAL_STAGES = CARDS.length;
-
-/** The game's levels in the catalog. */
-export const tubLevels: readonly Level[] = CARDS.map(([group, example], index) => ({
-  id: `tub-${index + 1}`,
-  title: `tub${index + 1}` as MessageKey,
-  description: `tub${index + 1}Help` as MessageKey,
-  skills: ['floating'],
-  format: 'bathtub',
-  group,
-  example,
-}));
+/** The game's levels in the catalog, in the order they are played. */
+export const tubLevels = levelsFrom(
+  'tub',
+  'bathtub',
+  [
+    [
+      'tubFloatTopic',
+      [
+        [1, '🪵 🪨 ?'],
+        [2, '🥄 = 🥄 ?'],
+        [3, '🦀 🔑'],
+        [4, '🎃 🍇 ?'],
+        [15, '🍲 🍾 ?'],
+        [5, '🐭 🦀 ?'],
+        [16, '🧂 🥚 ↑'],
+      ],
+    ],
+    [
+      'tubRiseTopic',
+      [
+        [6, '💧 ↑'],
+        [7, '💧 ↑ ↑'],
+        [8, '3 kg ? 8 kg'],
+        [9, '💧 + 3'],
+        [17, '🪵 🪵 = 💧 ↑'],
+        [18, '🚢 2 kg + 5 kg'],
+      ],
+    ],
+    [
+      'tubRaftTopic',
+      [
+        [10, '🐱 ⛵ 🐱'],
+        [11, '🐷 ⛵ 🐭'],
+        [19, '🐭 🦔 🐱 🐷 ?'],
+        [12, '🐭 🦔 ⛵'],
+        [13, '🐭 🐱 🐷 ⛵'],
+        [20, '🐭 ⛵ ↔'],
+        [14, '🛁 🦆'],
+      ],
+    ],
+  ],
+  () => ['floating'],
+);
+export const TOTAL_STAGES = tubLevels.length;

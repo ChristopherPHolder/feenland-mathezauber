@@ -38,7 +38,7 @@ type Shot =
   | { readonly says: TubMessageKey; readonly drops: number }
   | { readonly says: TubMessageKey; readonly out: number }
   /** It takes an animal and shows it its place. */
-  | { readonly says: TubMessageKey; readonly crew: number; readonly seat: number };
+  | { readonly says: TubMessageKey; readonly crew: number; readonly seat?: number; readonly next?: TubMessageKey }; // prettier-ignore
 interface Film {
   readonly board: Board;
   readonly shots: readonly Shot[];
@@ -68,6 +68,19 @@ export const FILMS: Readonly<Record<FilmKind, Film>> = {
       { says: 'capComes', drops: 2 },
     ],
   },
+  hollow: {
+    board: { kind: 'hop', wants: 'float', gaps: 1, things: ['ironball', 'pot'] },
+    shots: [{ says: 'capSame2' }, { says: 'capSolid', drops: 0 }, { says: 'capHollow', drops: 1 }],
+  },
+  salt: {
+    board: { kind: 'hop', wants: 'float', gaps: 2, things: ['egg', 'pebble', 'potato'], salt: true }, // prettier-ignore
+    shots: [
+      { says: 'capSalt' },
+      { says: 'capEgg', drops: 0 },
+      { says: 'capStill', drops: 1 },
+      { says: 'capPotato', drops: 2 },
+    ],
+  },
   rise: {
     board: { kind: 'rise', goal: 3, start: [], take: 1, kilos: false, pieces: [{ cubes: 1, made: 'gold' }, { cubes: 3, made: 'stone' }] }, // prettier-ignore
     shots: [
@@ -94,6 +107,29 @@ export const FILMS: Readonly<Record<FilmKind, Film>> = {
       { says: 'capOut', out: 0 },
       { says: 'capBig', drops: 1 },
     ],
+  },
+  wood: {
+    board: { kind: 'rise', goal: 3, start: [], take: 2, kilos: false, pieces: [{ cubes: 2, made: 'wood' }, { cubes: 2, made: 'stone' }, { cubes: 4, made: 'iron' }] }, // prettier-ignore
+    shots: [{ says: 'capWooden', drops: 0 }, { says: 'capHalf' }, { says: 'capTwoMore', drops: 1 }],
+  },
+  load: {
+    board: { kind: 'load', goal: 7, start: [], take: 2, cargo: [{ kilos: 3, look: 'crate' }, { kilos: 1, look: 'barrel' }, { kilos: 4, look: 'chest' }] }, // prettier-ignore
+    shots: [{ says: 'capBoat' }, { says: 'capKilo', drops: 0 }, { says: 'capSum', drops: 2 }],
+  },
+  pick: {
+    board: { kind: 'raft', seats: 2, aboard: [{ who: 'pig', seat: -1 }], crew: ['mouse', 'hedgehog', 'cat'], limit: 4, take: 1, wet: [-2, 1] }, // prettier-ignore
+    shots: [{ says: 'capFree' }, { says: 'capLight', crew: 0 }, { says: 'capFits', crew: 1 }],
+  },
+  move: {
+    board: {
+      kind: 'raft',
+      seats: 2,
+      aboard: [],
+      crew: ['pig', 'hedgehog'],
+      limit: 4,
+      from: [-1, 1],
+    },
+    shots: [{ says: 'capCrooked' }, { says: 'capWho', crew: 1, seat: 2, next: 'capStep' }],
   },
   raft: {
     board: { kind: 'raft', seats: 2, aboard: [{ who: 'hedgehog', seat: -1 }], crew: ['mouse'], limit: 4 }, // prettier-ignore
@@ -138,13 +174,15 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
       play = takeOut(play, shot.out);
       show(says, 1100);
     } else if ('crew' in shot) {
-      const { crew, seat } = shot;
+      const { crew, seat, next = says } = shot;
       const sits = play.seats[crew] ?? null;
       show(says, 900, sits === null ? waits(crew) : { x: sits * SEAT, y: 0.8 });
       play = choose(play, crew);
-      show(says, 900, { x: seat * SEAT, y: 0.35 });
-      play = sit(play, seat);
-      show(says, after());
+      if (seat !== undefined) {
+        show(next, 900, { x: seat * SEAT, y: 0.35 });
+        play = sit(play, seat);
+      }
+      show(next, after());
     } else show(says, shot.ms ?? 2300);
   }
   show('capDone', 3000);
