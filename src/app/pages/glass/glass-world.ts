@@ -19,7 +19,6 @@ import {
   MeshStandardMaterial,
   OctahedronGeometry,
   PlaneGeometry,
-  RepeatWrapping,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
@@ -35,6 +34,7 @@ import { GlassArt, GlassFrame, GLASS, paintArt, RAINBOW, trackInset } from './gl
 import { outlineBox, parseOutline, Tower } from './glass-shapes';
 
 import { Kiln } from './glass-kiln';
+import { GlassRoom, ROOM_DARK } from './glass-room';
 import { buildShelves } from './glass-shelves';
 import { buildIris } from './iris-model';
 import { SOLID_DISTANCE, SolidModels } from './solid-models';
@@ -51,7 +51,7 @@ const TABLE_TOP = 0.9;
 const FLOOR_Z = 1.7;
 /** Where the window sits on the canvas: its middle, and how much of the canvas it may fill. */
 const WINDOW_AIM = { x: 0.5, y: 0.38, w: 0.92, h: 0.7 };
-const TOWER_AIM = { x: 0.5, y: 0.5, w: 0.78, h: 0.8 };
+const TOWER_AIM = { x: 0.5, y: 0.52, w: 0.78, h: 0.72 };
 /** How big the kiln stands in the room. */
 const KILN_SIZE = 0.62;
 /** The light of a warm room, and of one whose fire has gone out. */
@@ -70,8 +70,8 @@ interface View {
 }
 
 /**
- * The Glass Workshop in 3D, drawn from the game's plain frame and deciding nothing. A plaster
- * wall holds the window being glazed (the game's own board sits in front of it), the floor
+ * The Glass Workshop in 3D, drawn from the game's plain frame and deciding nothing. A plum
+ * stone wall holds the window being glazed (the game's own board sits in front of it), the floor
  * catches coloured sunlight through each window once it is fired, the kiln's fire
  * burns down with the time, Iris the glass fairy hovers by the bench and the customer waits on the other
  * side. Finished showpieces hang beside the window. For towers the camera swings down to the
@@ -93,6 +93,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly patchTexture: CanvasTexture;
   private readonly kiln = new Kiln();
   private readonly kit = new Kit();
+  private readonly room = new GlassRoom(this.kit);
   /** Slot 0 is the light of the kiln's fire. */
   private readonly fx = new ParticleSystem({ capacity: 130, pinned: 1 });
   private readonly breath = new Color('#e8f3ff');
@@ -102,6 +103,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly iris = buildIris();
   private readonly irisHome = new Vector3();
   private customerGroup = new Group();
+  private readonly customerHome = new Vector3();
   private customerKind: Customer | null = null;
   private readonly galleryGroup = new Group();
   private galleryKey = '';
@@ -170,29 +172,12 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private solids: SolidModels | null = null;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
-    super(canvas, host, { fov: ROOM_FOV, background: '#efe2cf' });
+    super(canvas, host, { fov: ROOM_FOV, background: ROOM_DARK });
     this.fill.intensity = 1.5;
     this.sun.position.set(3, 9, 8);
     this.sun.intensity = 2;
 
-    // The room: a plaster wall, a skirting board and a plank floor.
-    const wall = new Mesh(
-      new PlaneGeometry(40, 14),
-      new MeshStandardMaterial({ color: '#efe2cf', roughness: 0.95 }),
-    );
-    wall.position.set(0, 7, 0);
-    const skirting = new Mesh(
-      new BoxGeometry(40, 0.3, 0.12),
-      new MeshStandardMaterial({ color: '#8c6239' }),
-    );
-    skirting.position.set(0, 0.15, 0.06);
-    const floor = new Mesh(
-      new PlaneGeometry(40, 20),
-      new MeshStandardMaterial({ map: plankTexture(), roughness: 0.85 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0, 10);
-    this.scene.add(wall, skirting, floor, buildShelves(this.kit));
+    this.scene.add(this.room.root, buildShelves(this.kit));
 
     // The window: lead frame, a bright sky behind clear glass, a sill and a little lunette.
     const lead = new MeshStandardMaterial({ color: '#4a3a62', roughness: 0.5 });
@@ -264,12 +249,12 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.scene.add(this.galleryGroup);
 
     // The turntable on its little table, for towers.
-    const wood = new MeshStandardMaterial({ color: '#9b6f45', roughness: 0.8 });
+    const wood = new MeshStandardMaterial({ color: '#d8a468', roughness: 0.7 });
     const top = new Mesh(new CylinderGeometry(2.6, 2.6, 0.14, 40), wood);
     top.position.y = TABLE_TOP - 0.07;
     const leg = new Mesh(new CylinderGeometry(0.25, 0.4, TABLE_TOP - 0.14, 14), wood);
     leg.position.y = (TABLE_TOP - 0.14) / 2;
-    this.table.add(top, leg);
+    this.table.add(top, leg, inlay(this.kit));
     this.plate = new Mesh(
       new BoxGeometry(1, 0.14, 1),
       new MeshStandardMaterial({ color: '#d9cdb4', roughness: 0.7 }),
@@ -326,6 +311,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     }
     if (previous?.task !== frame.task) {
       this.sunlight = 0;
+      this.room.throwLight(null);
       this.turnAngle = this.turnTarget = 0;
       this.lastTurn = 0;
     }
@@ -341,8 +327,10 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     if (this.fires.take(frame.fires)) {
       this.firedAt = this.elapsed;
       this.kiln.fire();
-      if (frame.art && frame.mode === 'window')
+      if (frame.art && frame.mode === 'window') {
         paintArt(this.patchContext(), frame.art, 256, 256, frame.rainbow, true);
+        this.room.throwLight(frame.art, frame.rainbow);
+      }
       this.patchTexture.needsUpdate = true;
       this.burst(
         frame.mode === 'solid'
@@ -608,14 +596,19 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     );
     if (tower) {
       const side = Math.hypot(tower.w, tower.d) / 2 + 0.9;
-      this.irisHome.set(TABLE.x - side, TABLE_TOP + 0.75, TABLE.z + 0.2);
-      this.customerGroup.position.set(TABLE.x + side + 0.5, 0, TABLE.z - 0.4);
+      // Both stay in the picture on a narrow phone, however wide the plate is.
+      const edge = distance * Math.tan((ROOM_FOV / 2) * DEG) * this.camera.aspect;
+      this.irisHome.set(TABLE.x - Math.min(side, edge - 0.55), TABLE_TOP + 0.75, TABLE.z + 0.2);
+      // The customer waits on the table: behind it, only the top of a crown would show.
+      this.customerHome.set(TABLE.x + Math.min(side, edge - 0.45), TABLE_TOP, TABLE.z + 0.5);
       this.kiln.root.position.set(TABLE.x + side * 0.72, TABLE_TOP, TABLE.z - 1.9);
     } else {
       this.irisHome.set(-reach, 1.15, FLOOR_Z);
-      this.customerGroup.position.set(reach, 0, this.standingZ(target, pitch, distance));
+      this.customerHome.set(reach, 0, this.standingZ(target, pitch, distance));
       this.kiln.root.position.set(reach * 0.42, 0.45, 0.8);
     }
+    this.customerGroup.position.copy(this.customerHome);
+    this.customerGroup.scale.setScalar(tower ? 0.6 : 0.78);
     this.iris.root.position.copy(this.irisHome);
     this.iris.root.scale.setScalar(1);
     this.iris.root.visible = true;
@@ -761,6 +754,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.windowGroup.rotation.z = calm ? 0 : shake(t, this.clinkAt, 0.3, 0.004);
 
     this.burn(frame, dt, t);
+    this.room.update({ shining: frame.fired, cold: this.cold, calm }, dt, t);
 
     const fired = t - this.firedAt;
     this.iris.root.position.y = this.irisHome.y + (calm ? 0 : Math.sin(t * 2.1) * 0.06);
@@ -773,7 +767,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
 
     // The customer bobs, and hops for joy at each fired window.
     const hop = fired < 0.8 && !calm ? Math.sin((fired / 0.8) * Math.PI) * 0.4 : 0;
-    this.customerGroup.position.y = hop;
+    this.customerGroup.position.y = this.customerHome.y + hop;
     this.customerGroup.rotation.z = calm ? 0 : Math.sin(t * 1.6) * 0.03;
 
     // The turntable turns a quarter at a time; new cubes drop onto it and bounce.
@@ -881,6 +875,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
 
   override dispose() {
     this.fx.dispose();
+    this.room.dispose();
     this.kit.dispose();
     this.solids?.dispose();
     this.patchTexture.dispose();
@@ -963,6 +958,26 @@ function artRatio(art: GlassArt | null, frame: GlassFrame): number {
   return frame.mode === 'tower' ? 1 : 1;
 }
 
+/** A ring of coloured glass set into the table top, with a dark edge round the whole table. */
+function inlay(kit: Kit): Mesh {
+  return kit.bake('glass-inlay', () => {
+    const group = new Group();
+    const count = 40;
+    for (let n = 0; n < count; n++) {
+      const angle = (n / count) * Math.PI * 2;
+      const tile = new Mesh(new BoxGeometry(0.29, 0.02, 0.17), kit.mat(GLASS[1 + ((n * 2) % 5)]));
+      tile.position.set(Math.sin(angle) * 2.22, TABLE_TOP + 0.002, Math.cos(angle) * 2.22);
+      tile.rotation.y = angle;
+      group.add(tile);
+    }
+    const edge = new Mesh(new TorusGeometry(2.6, 0.075, 8, 48), kit.mat('#8a5a33'));
+    edge.rotation.x = Math.PI / 2;
+    edge.position.y = TABLE_TOP - 0.07;
+    group.add(edge);
+    return group;
+  });
+}
+
 /** Eight corners of an upright box around a point, for framing the tower. */
 function boxCorners(x: number, z: number, r: number, y0: number, y1: number): Vector3[] {
   const corners: Vector3[] = [];
@@ -985,27 +1000,6 @@ function shaftGeometry(top: number[][], bottom: number[][]): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   return geometry;
-}
-
-function plankTexture(): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const c = canvas.getContext('2d');
-  if (c) {
-    for (let i = 0; i < 8; i++) {
-      c.fillStyle = i % 2 ? '#b98a5b' : '#b2814f';
-      c.fillRect(0, i * 32, 256, 32);
-      c.fillStyle = '#8f6239';
-      c.fillRect(0, i * 32 + 30, 256, 2);
-      c.fillRect(((i * 97) % 200) + 20, i * 32, 2, 30);
-    }
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(10, 5);
-  return texture;
 }
 
 /** A little crystal tower drawn flat, for the gallery. */
@@ -1216,6 +1210,5 @@ function buildCustomer(kind: Customer): Group {
     eyes(0.92, 0.36, 0.17, 0.12);
   }
   group.rotation.y = -0.35;
-  group.scale.setScalar(0.78);
   return group;
 }
