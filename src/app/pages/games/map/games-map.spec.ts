@@ -91,7 +91,7 @@ describe('Games map', () => {
       await h.fixture.whenStable();
       hrefs.add(page(h).querySelector('.panel a.primary')!.getAttribute('href')!);
     }
-    expect(hrefs.size).toBe(11);
+    expect(hrefs.size).toBe(20);
     expect([...hrefs].every((href) => href.startsWith('/adventure/number-wall?level='))).toBe(true);
   }, 20_000);
 

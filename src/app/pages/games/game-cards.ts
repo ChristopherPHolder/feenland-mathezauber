@@ -11,12 +11,7 @@ import {
   LessonGameInfo,
   suggestedGame,
 } from '../../core/schoolbook/lesson-games';
-import {
-  levelPosition,
-  levels as wallLevels,
-  rulesFor,
-  WallLevel,
-} from '../number-wall/number-wall';
+import { groupOf, levelPosition, levels as wallLevels, WallLevel } from '../number-wall/wall-cards';
 import { NumberWallStore } from '../number-wall/number-wall-store';
 
 /** One level as a card on the hub: everything the template shows, worked out up front. */
@@ -179,7 +174,7 @@ export class GameCards {
     return wallLevels.map((level) => ({
       // Level 1 keeps the catalog id, so older links to the walls still land on a card.
       id: level === 1 ? wall.id : `${wall.id}-${level}`,
-      level: { ...wall, group: rulesFor(level).group },
+      level: { ...wall, group: groupOf(level) },
       link: ['/adventure', wall.id],
       query: { level },
       number: levelPosition(level),

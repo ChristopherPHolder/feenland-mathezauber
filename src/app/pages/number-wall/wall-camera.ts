@@ -3,6 +3,8 @@ import { BRICK } from './wall-models';
 
 export const WALL_FOV = 40;
 export const WALL_PITCH = 0.24;
+/** Boxes lower than this, in pixels, show the wall and little else. */
+const STRIP = 140;
 const FOV = WALL_FOV;
 const PITCH = WALL_PITCH;
 
@@ -51,8 +53,12 @@ export function wallCameraFrame(
     ...boxCorners(-towerX - 0.05, -towerX + 0.95, towerTop + 1.7, towerTop + 3.3, -0.3, -0.2),
     ...boxCorners(-half - 0.95, -half + 0.65, wallTop - 0.5, wallTop + 0.8, 1.1, 1.1),
   ];
-  const distance = fitCamera(whole, 0.9);
-  const lookY = centreOn(whole, distance) + groundDrop(whole);
+  // The smallest phones leave a strip: the numbers come first there, so the towers may run off
+  // the top, and the wall stays under the troll's track.
+  const strip = height < STRIP;
+  const shown = strip ? wall : whole;
+  const distance = fitCamera(shown, strip ? 0.64 : 0.9);
+  const lookY = centreOn(shown, distance) + groundDrop(shown);
   return { distance, lookX, lookY };
 
   /**

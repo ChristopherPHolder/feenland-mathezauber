@@ -1,0 +1,118 @@
+/* What the newer kinds of wall look like: blue times walls, loose bricks, twins, the crown and
+   the sign with the wanted number. */
+/* The times signs push the bricks of a blue wall apart. */
+:host(.is-times) {
+  --wall-half: calc(
+    (var(--cols) * var(--brick-w) + (var(--cols) - 1) * (var(--gap) + var(--brick-h) * 0.3)) / 2
+  );
+}
+button.brick {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+}
+/* Keeps a low brick easy to hit on a phone. */
+button.brick::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+:host(.is-times) .brick:not(.open):not(.filled):not(.golden) {
+  border-color: #4a78b5;
+  background: linear-gradient(#e8f2ff, #b7d4f8);
+  box-shadow:
+    inset 0 -5px 0 #94b9e6,
+    inset 0 3px 0 #f6faff,
+    0 4px 0 #34598c;
+}
+.brick.loose {
+  border-color: #b8651f;
+  background: linear-gradient(#ffe9d0, #ffc58c);
+  box-shadow:
+    inset 0 -5px 0 #ee9f58,
+    inset 0 3px 0 #fff4e6,
+    0 4px 0 #8f4a10;
+  transition: translate 0.2s ease-out;
+}
+/* Picked up: the next brick tapped changes places with it. */
+.brick.loose.selected {
+  translate: 0 -14%;
+  border-color: var(--pink);
+  box-shadow:
+    0 0 0 calc(var(--brick-h) * 0.08) #c918602e,
+    0 calc(var(--brick-h) * 0.16) 0 #8f4a1055;
+}
+/* Twins: the same violet and a bow each. */
+.brick.twin {
+  position: relative;
+  border-color: #7b46c4;
+}
+.brick.open.twin {
+  background: #f6efff;
+  color: #6a2fb0;
+  box-shadow: 0 4px 0 #b9a0dc;
+}
+.brick.open.twin.selected {
+  background: #eadcff;
+  box-shadow:
+    0 0 0 calc(var(--brick-h) * 0.08) #7b46c42e,
+    0 4px 0 #4f2590;
+}
+.bow,
+.crown {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.bow {
+  top: calc(var(--brick-h) * -0.24);
+  width: calc(var(--brick-h) * 0.62);
+  fill: #a86bf0;
+  stroke: #5b2b9c;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.crown {
+  bottom: calc(100% - 4px);
+  width: calc(var(--brick-h) * 0.95);
+  fill: #ffcf3a;
+  stroke: #8a6100;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.brick:has(.crown) {
+  position: relative;
+}
+/* The number wanted at the top, on a wooden sign over the wall. */
+.wish {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  min-width: calc(var(--brick-h) * 1.3);
+  height: calc(var(--brick-h) * 0.82);
+  margin-bottom: calc(var(--brick-h) * 0.2);
+  padding-inline: calc(var(--brick-h) * 0.2);
+  border: 3px solid #8a6100;
+  border-radius: calc(var(--brick-h) * 0.16);
+  background: linear-gradient(#ffe69a, #ffcf4a);
+  color: var(--ink);
+  font-size: calc(var(--brick-h) * 0.5);
+  font-weight: 600;
+  line-height: 1;
+}
+.wish::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  border: calc(var(--brick-h) * 0.15) solid transparent;
+  border-top-color: #8a6100;
+  border-bottom: 0;
+}
+.plus.is-equal {
+  color: #6a2fb0;
+}

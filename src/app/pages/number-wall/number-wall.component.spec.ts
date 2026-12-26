@@ -7,7 +7,17 @@ import { GameAudio } from '../../shared/game-audio';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { NumberWallStore } from './number-wall-store';
-import { slipFor } from './number-wall';
+import {
+  BrickId,
+  fewestSwaps,
+  levelPosition,
+  nextBrick,
+  slipFor,
+  swapped,
+  valueOf,
+  Wall,
+  WallLevel,
+} from './number-wall';
 import { recordedRounds } from '../../testing/recorded-rounds';
 
 describe('Number wall game', () => {
@@ -51,9 +61,9 @@ describe('Number wall game', () => {
       phase: () => string;
     };
     expect([wall.chosen(), wall.phase()]).toEqual([4, 'intro']);
-    expect(element.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim()).toBe('7');
+    expect(element.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim()).toBe('8');
     expect(element.querySelector('ui-game-bar')?.textContent).toContain(
-      'Level 7 of 11 · Two missing bricks',
+      'Level 8 of 20 · Two missing bricks',
     );
     // The school book's "next in the book" from wall level 4 to level 10 changes only the query.
     query.next(convertToParamMap({ level: 10 }));
@@ -143,7 +153,7 @@ describe('Number wall game', () => {
   it('opens every level from the level row, films its step and remembers the troll speed', () => {
     const { fixture, element } = setup('en', { newPlayer: true });
     const pills = element.querySelectorAll<HTMLButtonElement>('.ui-level');
-    expect(pills).toHaveLength(11);
+    expect(pills).toHaveLength(20);
     expect(element.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim()).toBe('1');
     expect(element.querySelector('h2')?.textContent).toBe('Tiny walls');
     expect(element.querySelector('.film')?.getAttribute('data-kind')).toBe('up');
@@ -151,10 +161,26 @@ describe('Number wall game', () => {
     fixture.detectChanges();
     expect(element.querySelector('h2')?.textContent).toBe('A bottom brick is missing');
     expect(element.querySelector('.film')?.getAttribute('data-kind')).toBe('down');
-    expect(element.querySelector('ui-game-bar')?.textContent).toContain('Level 3 of 11');
-    pills[10]!.click();
+    expect(element.querySelector('ui-game-bar')?.textContent).toContain('Level 3 of 20');
+    pills[7]!.click();
     fixture.detectChanges();
     expect(element.querySelector('.film')?.getAttribute('data-kind')).toBe('start');
+    // Every new kind of wall has a film of its own.
+    const films = [12, 14, 15, 16, 17, 18, 19, 20].map((level) => {
+      pills[levelPosition(level as WallLevel) - 1]!.click();
+      fixture.detectChanges();
+      return element.querySelector('.film')?.getAttribute('data-kind');
+    });
+    expect(films).toEqual([
+      'twins',
+      'hundred',
+      'wrong',
+      'order',
+      'times',
+      'timesTall',
+      'start',
+      'master',
+    ]);
     // Four paces in radio cards; a new player starts without the troll.
     const radios = [...element.querySelectorAll<HTMLInputElement>('input[name="wall-pace"]')];
     expect(radios).toHaveLength(4);
@@ -233,7 +259,7 @@ describe('Number wall game', () => {
     'accepts 100 without checking its prefix with the %s',
     (input) => {
       const { fixture, click, key, status, play } = setup();
-      play(4);
+      play(5);
       fixture.componentInstance['walls'].set([
         { level: 6, rows: [[40, 60], [100]], missing: [{ row: 1, col: 0 }] },
       ]);
@@ -472,7 +498,7 @@ describe('Number wall game', () => {
 
   it('lets the child find where to start, and costs nothing for a brick that cannot be known yet', () => {
     const { fixture, element, click, key, status, openBricks, gems, play } = setup();
-    play(7);
+    play(8);
     const game = fixture.componentInstance;
     // The first find-where-to-start level opens with the film; keys rest until it closes.
     expect(element.querySelector('ui-coach-dialog app-wall-start-demo')).toBeTruthy();
@@ -534,7 +560,7 @@ describe('Number wall game', () => {
     // The film was seen on an earlier visit, so the wall opens straight away.
     localStorage.setItem('feenland.number-wall.start-demo', 'true');
     const { fixture, element, key, status, openBricks, answerFor, play } = setup('de');
-    play(7);
+    play(8);
     expect(element.querySelector('.troll')).toBeNull();
     expect(openBricks()).toHaveLength(2);
     const second = openBricks().find((brick) => brick.getAttribute('aria-pressed') === 'false')!;
@@ -554,7 +580,7 @@ describe('Number wall game', () => {
   it('opens the where-to-start film from the ? button and holds the troll while it plays', () => {
     localStorage.setItem('feenland.number-wall.start-demo', 'true');
     const { fixture, element, click, wait, play } = setup();
-    play(7);
+    play(8);
     const game = fixture.componentInstance;
     expect(element.querySelector('ui-coach-dialog')).toBeNull();
     wait(1000);
@@ -661,5 +687,247 @@ describe('Number wall game', () => {
     expect(fixture.componentInstance['fixUpNext']()).toBe(false);
     click('You earned a star!');
     expect(fixture.componentInstance['phase']()).toBe('summary');
+  });
+
+  describe('the newer kinds of wall', () => {
+    /** Opens a level with a wall of its kind that never changes, the film seen before. */
+    function open(level: WallLevel, wall: Omit<Wall, 'level'>) {
+      localStorage.setItem(
+        'feenland.number-wall.films',
+        JSON.stringify(['twins', 'hundred', 'wrong', 'order', 'times', 'timesTall']),
+      );
+      const game = setup();
+      game.play(levelPosition(level));
+      const component = game.fixture.componentInstance;
+      component['walls'].set([{ level, ...wall }]);
+      component['beginWall']();
+      game.fixture.detectChanges();
+      const brick = ({ row, col }: BrickId) =>
+        game.element.querySelector<HTMLButtonElement>(
+          `.brick[data-row="${row}"][data-col="${col}"]`,
+        )!;
+      const tap = (row: number, col: number) => {
+        brick({ row, col }).click();
+        game.fixture.detectChanges();
+      };
+      return { ...game, component, brick, tap };
+    }
+    const top = { row: 2, col: 0 };
+
+    it('opens a film once for each new kind of wall, also in the middle of a level', () => {
+      const { fixture, element, click, play } = setup();
+      play(levelPosition(20));
+      const game = fixture.componentInstance;
+      const film = () =>
+        element.querySelector('ui-coach-dialog .film')?.getAttribute('data-kind') ?? undefined;
+      expect(film()).toBe('twins');
+      expect(element.querySelector('ui-coach-dialog h2')?.textContent).not.toContain('start');
+      click('Let’s build!');
+      expect(film()).toBeUndefined();
+      const seen: (string | undefined)[] = [];
+      for (let wall = 1; wall < 5; wall++) {
+        game['wallIndex'].set(wall);
+        game['beginWall']();
+        fixture.detectChanges();
+        seen.push(film());
+        if (game['coaching']()) click('Let’s build!');
+      }
+      expect(seen).toEqual(['wrong', 'order', 'timesTall', 'start']);
+      game['start'](20);
+      fixture.detectChanges();
+      expect(film()).toBeUndefined();
+      expect(JSON.parse(localStorage.getItem('feenland.number-wall.films')!)).toEqual([
+        'twins',
+        'wrong',
+        'order',
+        'timesTall',
+      ]);
+    });
+
+    it('fills both twins with one number, and keeps what was typed when the other is tapped', () => {
+      const twins = [
+        { row: 0, col: 0 },
+        { row: 0, col: 1 },
+      ] as const;
+      const { component, element, key, status, tap, openBricks } = open(12, {
+        rows: [[7, 7], [14]],
+        missing: twins,
+        twins,
+      });
+      expect(status()).toBe('These two are twins: the same number twice. Which number is it?');
+      expect(element.querySelectorAll('.brick.twin .bow')).toHaveLength(2);
+      expect(openBricks().map((brick) => brick.getAttribute('aria-pressed'))).toEqual([
+        'true',
+        'true',
+      ]);
+      // The number of both together is a slip with help of its own.
+      for (const digit of ['1', '4', 'Enter']) key(digit);
+      expect(status()).toBe('14 is both twins together. How much does one of them have?');
+      expect(element.querySelectorAll('.brick.wobble')).toHaveLength(2);
+      key('7');
+      tap(0, 1);
+      // The other twin is the same answer: what was typed stays, on both.
+      expect(openBricks().map((brick) => brick.textContent?.trim())).toEqual(['7', '7']);
+      key('Enter');
+      expect(status()).toContain('Wall built!');
+      expect(element.querySelectorAll('app-wall-scene .brick.filled')).toHaveLength(2);
+      expect(component['totalBricks']()).toBe(1);
+    });
+
+    it('asks for the wrong brick, helps without naming it, and then takes the right number', () => {
+      const { component, element, key, status, tap, brick, typeNumber, wait } = open(15, {
+        rows: [[3, 2, 4], [5, 6], [11]],
+        missing: [{ row: 1, col: 0 }],
+        wrong: 8,
+      });
+      expect(status()).toMatch(/^The troll has swapped one brick\./);
+      expect(element.querySelectorAll('button.brick')).toHaveLength(6);
+      expect(brick({ row: 1, col: 0 }).textContent?.trim()).toBe('8');
+      expect(element.querySelectorAll('.pad .key:enabled')).toHaveLength(0);
+      key('5');
+      expect(component['entry']()).toBe('');
+      expect(element.querySelector('.status.nudge')).toBeTruthy();
+      tap(0, 2);
+      expect(status()).toMatch(/That brick is right\. Look for two bricks/);
+      expect(brick({ row: 0, col: 2 }).classList).toContain('wobble');
+      wait(600);
+      tap(0, 1);
+      expect(status()).toBe('Something is wrong here: 3 + 2 is not 8. Check these three bricks.');
+      expect(element.querySelectorAll('.brick.pair')).toHaveLength(3);
+      tap(1, 0);
+      expect(status()).toBe('Found it! Which number belongs there?');
+      expect(brick({ row: 1, col: 0 }).textContent?.trim()).toBe('?');
+      typeNumber(5);
+      expect(status()).toContain('Wall built!');
+      // Two answers: finding it went wrong once, the number was right.
+      expect(component['totalBricks']()).toBe(2);
+      expect([...component['brickTries'].values()]).toEqual([false, true]);
+    });
+
+    it('swaps loose bricks until the wanted number is at the top, whatever the order', () => {
+      const { component, element, status, tap, brick } = open(16, {
+        rows: [[2, 5, 4], [7, 9], [16]],
+        missing: [],
+        start: [5, 2, 4],
+      });
+      const now = () => element.querySelector('app-wall-wish .now .number')?.textContent?.trim();
+      expect(status()).toBe('Swap the loose bricks until 16 is at the top. Tap the first one.');
+      expect(element.querySelector('.pad')).toBeNull();
+      expect(element.querySelector('app-wall-scene .wish')?.textContent).toBe('16');
+      expect([brick(top).textContent?.trim(), now()]).toEqual(['13', '13']);
+      // The same brick again puts it down.
+      tap(0, 0);
+      expect(brick({ row: 0, col: 0 }).getAttribute('aria-pressed')).toBe('true');
+      expect(status()).toBe('And now the brick it should change places with.');
+      tap(0, 0);
+      expect(brick({ row: 0, col: 0 }).getAttribute('aria-pressed')).toBe('false');
+      // Outer bricks count once each, so this swap changes nothing at the top.
+      const swap = () => {
+        tap(0, 0);
+        tap(0, 2);
+      };
+      swap();
+      expect(status()).toBe('Now 13 is at the top. You want 16.');
+      expect(sound.effect).not.toHaveBeenCalledWith('wrong');
+      swap();
+      expect(status()).toMatch(/^Trick: the brick in the middle counts twice/);
+      // 4 5 2 also makes 16: any order that shows the wanted number is right.
+      swap();
+      tap(0, 1);
+      tap(0, 2);
+      expect(component['order']()).toEqual([4, 5, 2]);
+      expect(status()).toMatch(/^Yes! 16 is at the top\. \+2 gems!/);
+      expect(element.querySelectorAll('app-wall-scene .brick.filled')).toHaveLength(3);
+      expect([...component['brickTries'].values()]).toEqual([false]);
+    });
+
+    it('works with times on a blue wall and knows adding as a slip', () => {
+      const { fixture, element, status, typeNumber, component } = open(17, {
+        rows: [[6, 7], [42]],
+        missing: [{ row: 1, col: 0 }],
+        times: true,
+      });
+      expect(status()).toBe('Blue wall, so it is times! Which number is missing?');
+      expect(element.querySelector('app-wall-scene')?.classList).toContain('is-times');
+      expect(element.querySelector('.wall .plus')?.textContent).toBe('×');
+      expect(element.querySelector('.dock-rule .rule')?.textContent).toContain('multiplied');
+      typeNumber(13);
+      expect(status()).toBe('That is 6 + 7. On a blue wall you work out 6 × 7.');
+      typeNumber(42);
+      expect(status()).toContain('Wall built!');
+      component['walls'].set([
+        { level: 17, rows: [[6, 7], [42]], missing: [{ row: 0, col: 1 }], times: true },
+      ]);
+      component['beginWall']();
+      fixture.detectChanges();
+      typeNumber(8);
+      typeNumber(5);
+      expect(status()).toBe('Trick: 6 × ? = 42. Or share: 42 ÷ 6.');
+    });
+
+    it('gives long walls more troll time and tells the 3D castle what to draw', () => {
+      const { component, wait, tap } = open(16, {
+        rows: [[2, 5, 4], [7, 9], [16]],
+        missing: [],
+        start: [5, 2, 4],
+      });
+      const frame = () => component['frame']();
+      // Three loose bricks are worth three gaps: 40 seconds, and 20 more for each after the first.
+      wait(79_000);
+      expect(frame().bonks).toBe(0);
+      wait(1_500);
+      expect(frame().bonks).toBe(1);
+      expect(frame().marks).toMatchObject({ taps: 'bottom', wish: 16, times: false });
+      expect(frame().rows).toEqual([[5, 2, 4], [7, 6], [13]]);
+      const { swaps } = frame();
+      tap(0, 0);
+      expect(frame().marks?.picked).toEqual([{ row: 0, col: 0 }]);
+      tap(0, 1);
+      expect(frame()).toMatchObject({ swap: [0, 1], swaps: swaps + 1, built: true });
+      expect(frame().marks?.taps).toBe('gaps');
+    });
+
+    it.each([12, 13, 14, 15, 16, 17, 18, 19, 20] as const)(
+      'can be built to the last wall without a mistake: level %i',
+      (level) => {
+        localStorage.setItem('feenland.number-wall.start-demo', 'true');
+        const rounds = recordedRounds();
+        const { fixture, click, key, element, play } = setup();
+        play(levelPosition(level));
+        const game = fixture.componentInstance;
+        const last = game['walls']().length - 1;
+        for (let index = 0; index <= last; index++) {
+          if (game['coaching']()) click('Let’s build!');
+          const wall = game['wall']()!;
+          if (wall.wrong !== undefined) game['select'](wall.missing[0]!);
+          for (let turn = 0; turn < 6 && !game['built'](); turn++) {
+            if (wall.start) {
+              const wish = wall.rows.at(-1)![0]!;
+              const pairs = wall.start.flatMap((_, a) =>
+                wall.start!.slice(a + 1).map((_, b) => [a, a + 1 + b] as const),
+              );
+              const left = (order: readonly number[]) => fewestSwaps(order, wish) ?? 9;
+              const now = left(game['order']());
+              const [a, b] = pairs.find(([a, b]) => left(swapped(game['order'](), a, b)) < now)!;
+              game['select']({ row: 0, col: a });
+              game['select']({ row: 0, col: b });
+              continue;
+            }
+            const brick = game['selected']() ?? nextBrick(wall, game['filled']())!;
+            game['select'](brick);
+            for (const digit of String(valueOf(wall, brick))) key(digit);
+            key('Enter');
+          }
+          fixture.detectChanges();
+          expect(game['built'](), JSON.stringify(wall)).toBe(true);
+          click(index < last ? 'Next wall' : 'You earned a star!');
+        }
+        expect(element.querySelectorAll('.star-row ui-icon.earned')).toHaveLength(3);
+        const [round] = rounds();
+        expect(round).toMatchObject({ stars: 3, mistakes: 0 });
+        expect(game['firstTry']()).toBe(game['totalBricks']());
+        expect(round!.correct).toBe(game['totalBricks']());
+      },
+    );
   });
 });

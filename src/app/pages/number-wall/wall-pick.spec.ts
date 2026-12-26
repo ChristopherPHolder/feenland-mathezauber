@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LocaleService } from '../../core/locale';
-import { BrickId, Wall } from './number-wall';
+import { BrickId, Taps, Wall } from './number-wall';
 import { BrickRect, pairFor } from './wall-frame';
 import { WallPick } from './wall-pick';
 
@@ -31,6 +31,7 @@ const rect = (row: number, col: number, build = 1): BrickRect => ({
     [rects]="rects()"
     [filled]="filled()"
     [selected]="selected()"
+    [taps]="taps()"
     entry="1"
     [trollProgress]="0.42"
     (select)="picked.set($event)"
@@ -41,6 +42,7 @@ class Harness {
   readonly rects = signal<readonly BrickRect[]>([]);
   readonly filled = signal<readonly BrickId[]>([]);
   readonly selected = signal<BrickId | undefined>({ row: 0, col: 1 });
+  readonly taps = signal<Taps>('gaps');
   readonly picked = signal<BrickId | undefined>(undefined);
 }
 
@@ -75,6 +77,33 @@ describe('WallPick', () => {
     expect(element.querySelectorAll('.spot')).toHaveLength(6);
     element.querySelector<HTMLButtonElement>('button.spot')!.click();
     expect(fixture.componentInstance.picked()).toEqual({ row: 2, col: 0 });
+  });
+
+  it('offers every brick while one of them is wrong, and the loose ones in the bottom row', () => {
+    const { fixture, element } = setup();
+    const harness = fixture.componentInstance;
+    const buttons = () => [...element.querySelectorAll<HTMLButtonElement>('button.spot')];
+    harness.selected.set(undefined);
+    harness.taps.set('all');
+    fixture.detectChanges();
+    expect(buttons()).toHaveLength(6);
+    // Tapping a brick there says it is wrong: that is no toggle.
+    expect(buttons().at(-1)!.getAttribute('aria-pressed')).toBeNull();
+    expect(buttons().at(-1)!.getAttribute('aria-label')).toBe('Brick with 5, row 3, brick 3');
+    harness.taps.set('bottom');
+    harness.filled.set(wall.missing);
+    harness.selected.set({ row: 0, col: 2 });
+    fixture.detectChanges();
+    expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Loose brick with 3, place 1 of 3',
+      'Loose brick with 4, place 2 of 3',
+      'Loose brick with 5, place 3 of 3',
+    ]);
+    expect(buttons().map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'false',
+      'true',
+    ]);
   });
 
   it('stops offering a brick once it is filled', () => {

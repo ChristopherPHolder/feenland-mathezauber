@@ -1,13 +1,15 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
-import { BrickId, isMissing, sameBrick, valueOf, Wall } from './number-wall';
-import { BrickRect } from './wall-frame';
-import { wallText } from './wall-text';
+import { BrickId, canTap, isMissing, sameBrick, Taps, Wall } from './number-wall';
+import { BrickRect, hasBrick } from './wall-frame';
+import { brickLabel } from './wall-label';
+import { WallKey, wallText } from './wall-text';
 
 /**
  * Lies over the 3D castle and keeps it usable without the canvas: a real, transparent button
- * over every open brick (keyboard, screen readers and taps all land on it), an invisible
- * label over every brick that already shows its number, and the troll's progress.
+ * over every brick that can be tapped (keyboard, screen readers and taps all land on it): the
+ * gaps, every brick while one of them is wrong, or the loose ones at the bottom. An invisible
+ * label lies over every brick that already shows its number, and the troll's progress.
  */
 @Component({
   selector: 'app-wall-pick',
@@ -24,7 +26,7 @@ import { wallText } from './wall-text';
           [style.height.%]="spot.rect.h"
           [attr.data-row]="spot.rect.row"
           [attr.data-col]="spot.rect.col"
-          [attr.aria-pressed]="spot.selected"
+          [attr.aria-pressed]="taps() === 'all' ? null : spot.selected"
           [attr.aria-label]="spot.label"
           (click)="select.emit({ row: spot.rect.row, col: spot.rect.col })"
         ></button>
@@ -93,6 +95,10 @@ export class WallPick {
   readonly rects = input<readonly BrickRect[]>([]);
   readonly filled = input<readonly BrickId[]>([]);
   readonly selected = input<BrickId | undefined>(undefined);
+  /** What can be tapped on this wall right now. */
+  readonly taps = input<Taps>('gaps');
+  /** The selected brick and its twin. */
+  readonly picked = input<readonly BrickId[]>([]);
   readonly entry = input('');
   readonly trollProgress = input<number | undefined>(undefined);
   readonly select = output<BrickId>();
@@ -109,12 +115,14 @@ export class WallPick {
         )
         .map((rect) => {
           const brick = { row: rect.row, col: rect.col };
-          const open = isMissing(wall, brick) && !this.filled().some((f) => sameBrick(f, brick));
-          const isSelected = open && !!selected && sameBrick(selected, brick);
-          const label = open
-            ? this.t('wallBrickEmpty', { r: wall.rows.length - brick.row, c: brick.col + 1 }) +
-              (isSelected && this.entry() ? ' · ' + this.t('wallEntry', { n: this.entry() }) : '')
-            : this.t('wallBrickValue', { n: valueOf(wall, brick) });
+          const gap = isMissing(wall, brick) && !hasBrick(this.filled(), brick);
+          const open = canTap(this.taps(), brick, gap);
+          const isSelected =
+            open && ((!!selected && sameBrick(selected, brick)) || hasBrick(this.picked(), brick));
+          const label = brickLabel(this.i, wall, brick, this.taps(), {
+            gap,
+            entry: isSelected ? this.entry() : '',
+          });
           return { key: `${rect.row}-${rect.col}`, rect, open, selected: isSelected, label };
         })
         // Read top row first, like the wall is built up.
@@ -123,7 +131,7 @@ export class WallPick {
   });
   protected readonly trollPercent = computed(() => Math.round((this.trollProgress() ?? 0) * 100));
 
-  protected t(key: Parameters<typeof wallText>[1], params?: Record<string, string | number>) {
+  protected t(key: WallKey, params?: Record<string, string | number>) {
     return wallText(this.i, key, params);
   }
 }

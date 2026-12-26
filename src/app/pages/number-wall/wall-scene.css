@@ -38,6 +38,16 @@
 :host(.four-rows) {
   --brick-h: clamp(34px, min(13cqh, 9cqw), 100px);
 }
+:host(.five-rows) {
+  --brick-h: clamp(28px, min(10.4cqh, 9cqw), 84px);
+}
+/* A crown, or the sign with the wanted number, needs a row of its own over the wall. */
+:host(.has-hat) {
+  --brick-h: clamp(38px, min(14cqh, 12cqw), 104px);
+}
+:host(.has-hat.four-rows) {
+  --brick-h: clamp(32px, min(11cqh, 9cqw), 88px);
+}
 :host(.danger) {
   --sky-top: #f2b99a;
   --sky-bottom: #fde6d6;

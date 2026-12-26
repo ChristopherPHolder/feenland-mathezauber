@@ -228,7 +228,6 @@
 .status.happy ui-icon {
   color: var(--star-ink);
 }
-/* The rule as a tiny wall: which two bricks go together, never what they make. */
 .status.hint {
   background: var(--success-ground);
 }
@@ -251,38 +250,6 @@
     outline: 3px solid var(--pink);
   }
 }
-.hint-wall {
-  flex: none;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-}
-.hint-row {
-  display: flex;
-  align-items: center;
-}
-.hint-brick {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 20px;
-  border: 2px solid var(--brick-filled);
-  border-radius: 5px;
-  background: #f0fbea;
-  font-size: 14px;
-  line-height: 1;
-}
-.hint-brick.ask {
-  border: 2px dashed var(--pink);
-  background: var(--paper);
-  color: var(--pink);
-}
-.hint-plus {
-  width: 14px;
-  text-align: center;
-  font-size: 16px;
-  color: var(--brick-filled);
-}
 .pad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -297,6 +264,10 @@
   font-size: 30px;
   font-weight: 600;
   box-shadow: 0 4px 0 #c6d6e0;
+}
+/* The wrong brick is tapped on the wall first: the keys wait until it is found. */
+.pad.is-resting {
+  opacity: 0.45;
 }
 .key svg {
   width: 32px;
@@ -365,6 +336,7 @@ app-wall-reward {
     gap: 14px 18px;
   }
   .pad,
+  .wish,
   .next {
     grid-column: 2;
     grid-row: 1 / span 4;
@@ -570,6 +542,14 @@ app-wall-reward {
 @media (orientation: portrait) and (min-height: 761px) and (min-width: 700px) {
   .play-area {
     --card-room: 392px;
+  }
+}
+/* The smallest phones: a thin track, so it never lies over the wall. */
+@media (max-height: 520px) and (orientation: portrait) {
+  app-wall-troll-track {
+    --size: 20px;
+    top: 0;
+    padding: 0 6px 0 4px;
   }
 }
 @media (max-width: 340px) {

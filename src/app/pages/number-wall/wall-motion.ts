@@ -165,3 +165,18 @@ export function rippleHop(age: number, delay: number): number {
   if (local < 0 || local > 0.34) return 0;
   return Math.sin((Math.PI * local) / 0.34) * 0.13;
 }
+
+/** Seconds two loose bricks take to change places. */
+export const SWAP = 0.55;
+
+/**
+ * A loose brick on its way to its new place, as offsets from it: `from` is how far away it comes
+ * from. One of the two flies high in front, the other passes low behind it, so they never touch.
+ */
+export function swapPose(age: number, from: number, calm = false) {
+  if (calm || age < 0 || age >= SWAP) return { x: 0, y: 0, z: 0 };
+  const k = smooth(age / SWAP);
+  const arc = Math.sin(Math.PI * k);
+  const high = from < 0;
+  return { x: from * (1 - k), y: arc * (high ? 0.55 : 0.1), z: arc * (high ? 1.9 : 0.95) };
+}

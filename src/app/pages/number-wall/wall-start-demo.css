@@ -1,6 +1,7 @@
-/* A small wall of fixed bricks so the finger can find each one: bricks 60×42 with 6px gaps,
-   rows at 0, 48 and 96px, and the bottom row starting at 0, 66 and 132px. Selectors are spelled
-   out instead of using :is(), which the compiler scopes as a deeper match. */
+/* A small wall of fixed bricks so the finger can find each one: bricks 60×42 with 6px gaps, on
+   a film three bricks wide. Every brick knows its row from the bottom (--row) and how many
+   bricks it sits from the left (--x). Selectors are spelled out instead of using :is(), which
+   the compiler scopes as a deeper match. */
 :host {
   display: grid;
   justify-items: center;
@@ -8,17 +9,23 @@
   color: var(--ink);
 }
 .film {
+  --hat: 0px;
   position: relative;
   width: 192px;
-  height: 160px;
+  height: calc(var(--rows) * 48px + 24px + var(--hat));
+}
+.has-hat {
+  --hat: 34px;
 }
 .wall {
-  position: relative;
-  width: 192px;
-  height: 138px;
+  position: absolute;
+  inset: auto 0 30px;
+  height: 42px;
 }
 .brick {
   position: absolute;
+  bottom: calc(var(--row) * 48px);
+  left: calc(var(--x) * 66px);
   display: grid;
   place-items: center;
   width: 60px;
@@ -29,84 +36,116 @@
   font-size: 22px;
   font-weight: 600;
   transition:
+    left 0.5s ease-in-out,
     background 0.3s,
     border-color 0.3s,
     box-shadow 0.3s,
     transform 0.3s;
 }
-.top {
-  top: 0;
-  left: 66px;
+/* Times walls are blue, like in the game. */
+.is-times .brick:not(.gap):not(.found) {
+  border-color: #4a78b5;
+  background: linear-gradient(#e8f2ff, #b7d4f8);
 }
-.mid-left {
-  top: 48px;
-  left: 33px;
+.brick.loose {
+  border-color: #b86a1f;
+  background: linear-gradient(#fff0dc, #ffcf96);
 }
-.mid-right {
-  top: 48px;
-  left: 99px;
-}
-.left {
-  top: 96px;
-  left: 0;
-}
-.middle {
-  top: 96px;
-  left: 66px;
-}
-.right {
-  top: 96px;
-  left: 132px;
-}
-.gap {
+.brick.gap {
   border-style: dashed;
   border-color: var(--pink);
   background: var(--paper);
   color: var(--pink);
 }
-
-/* Shot 1: the left gap shakes its head; its missing neighbour blinks pink. */
-[data-step='1'] .left {
+.brick.found {
+  border-color: var(--brick-filled);
+  background: linear-gradient(#f0fbea, #cfeec3);
+}
+/* A brick that cannot be found yet shakes its head; the neighbour it misses blinks pink. */
+.brick.no {
   animation: shake-head 0.45s ease-in-out 3;
 }
-[data-step='1'] .middle {
+.brick.want {
   box-shadow: 0 0 0 4px #f7c6d9;
 }
-/* Shot 2: the middle gap is picked; the brick above it and its neighbour light up. */
-[data-step='2'] .middle,
-[data-step='4'] .left {
-  border-color: var(--gold-deep);
-  box-shadow: 0 0 0 4px var(--gold);
+.brick.done {
+  box-shadow: 0 0 0 3px var(--gold);
 }
-[data-step='2'] .mid-right,
-[data-step='2'] .right,
-[data-step='4'] .mid-left,
-[data-step='4'] .middle {
+/* The bricks that help are ringed in green, the picked one in gold. */
+.film .brick.lit {
   border-color: var(--brick-filled);
   box-shadow: 0 0 0 4px #9fdc8c;
 }
-/* Shots 3 to 5: found bricks turn green and pop in. */
-[data-step='3'] .middle,
-[data-step='4'] .middle,
-[data-step='5'] .middle,
-[data-step='5'] .left {
-  border-style: solid;
-  border-color: var(--brick-filled);
-  background: linear-gradient(#f0fbea, #cfeec3);
-  color: var(--ink);
+.film .brick.pick {
+  z-index: 1;
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 4px var(--gold);
 }
-[data-step='3'] .middle,
-[data-step='5'] .left {
+.brick.loose.pick {
+  transform: translateY(-7px);
+}
+.brick.pop {
   animation: pop-in 0.4s ease-out;
 }
-[data-step='5'] .brick {
-  box-shadow: 0 0 0 3px var(--gold);
+.sign {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--row) * 48px + 9px);
+  left: calc(var(--x) * 66px + 18px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--violet);
+  color: var(--paper);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+.bow,
+.crown {
+  position: absolute;
+  left: 50%;
+  width: 26px;
+  translate: -50% 0;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.bow {
+  top: -12px;
+  fill: #b48be0;
+  stroke: var(--violet);
+}
+.crown {
+  top: -22px;
+  width: 34px;
+  fill: var(--gold);
+  stroke: var(--gold-deep);
+}
+/* The sign over the wall with the number the child wants at the top. */
+.wish {
+  position: absolute;
+  bottom: calc(var(--row) * 48px + 1px);
+  left: 50%;
+  min-width: 46px;
+  padding: 2px 10px;
+  translate: -50% 0;
+  border: 3px solid var(--gold-deep);
+  border-radius: 10px;
+  background: var(--gold);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
 }
 
+/* The fingertip sits about 20px in from the svg's left edge. */
 .finger {
   position: absolute;
-  top: 128px;
-  left: 168px;
+  z-index: 3;
+  bottom: calc(var(--row) * 48px - 34px);
+  left: calc(var(--x) * 66px + 12px);
   width: 40px;
   fill: var(--paper);
   stroke: var(--ink);
@@ -115,86 +154,13 @@
   filter: drop-shadow(0 3px 3px #17255540);
   opacity: 0;
   transition:
-    top 0.6s ease-in-out,
+    bottom 0.6s ease-in-out,
     left 0.6s ease-in-out,
     opacity 0.3s;
 }
-/* The fingertip sits about 20px in from the svg's left edge. */
-[data-step='1'] .finger,
-[data-step='4'] .finger {
-  top: 122px;
-  left: 10px;
+.finger.is-on {
   opacity: 1;
-}
-[data-step='2'] .finger,
-[data-step='3'] .finger {
-  top: 122px;
-  left: 76px;
-  opacity: 1;
-}
-[data-step='3'] .finger,
-[data-step='5'] .finger {
-  animation: tap 0.4s ease-in-out;
-}
-[data-step='5'] .finger {
-  opacity: 0;
-}
-
-/* The up and down films: the top two rows with one gap. The finger taps the gap, the bricks
-   it needs light up green, and it fills. */
-.film[data-kind='up'],
-.film[data-kind='down'] {
-  height: 112px;
-}
-.film[data-kind='up'] .wall,
-.film[data-kind='down'] .wall {
-  height: 90px;
-}
-.film[data-kind='up'][data-step='1'] .finger,
-.film[data-kind='up'][data-step='2'] .finger {
-  top: 26px;
-  left: 76px;
-  opacity: 1;
-}
-.film[data-kind='down'][data-step='1'] .finger,
-.film[data-kind='down'][data-step='2'] .finger {
-  top: 74px;
-  left: 109px;
-  opacity: 1;
-}
-.film[data-kind='up'][data-step='1'] .finger,
-.film[data-kind='down'][data-step='1'] .finger {
   animation: tap 0.4s ease-in-out 0.6s;
-}
-.film[data-kind='up'][data-step='3'] .finger,
-.film[data-kind='down'][data-step='3'] .finger {
-  opacity: 0;
-}
-.film[data-kind='up'][data-step='1'] .top,
-.film[data-kind='up'][data-step='2'] .top,
-.film[data-kind='down'][data-step='1'] .mid-right,
-.film[data-kind='down'][data-step='2'] .mid-right {
-  border-color: var(--gold-deep);
-  box-shadow: 0 0 0 4px var(--gold);
-}
-.film[data-kind='up'][data-step='2'] .mid-left,
-.film[data-kind='up'][data-step='2'] .mid-right,
-.film[data-kind='down'][data-step='2'] .top,
-.film[data-kind='down'][data-step='2'] .mid-left {
-  border-color: var(--brick-filled);
-  box-shadow: 0 0 0 4px #9fdc8c;
-}
-.film[data-kind='up'][data-step='3'] .brick,
-.film[data-kind='down'][data-step='3'] .brick {
-  box-shadow: 0 0 0 3px var(--gold);
-}
-.film[data-kind='up'][data-step='3'] .top,
-.film[data-kind='down'][data-step='3'] .mid-right {
-  border-style: solid;
-  border-color: var(--brick-filled);
-  background: linear-gradient(#f0fbea, #cfeec3);
-  color: var(--ink);
-  animation: pop-in 0.4s ease-out;
 }
 
 @keyframes shake-head {

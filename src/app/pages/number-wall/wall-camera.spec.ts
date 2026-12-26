@@ -10,7 +10,7 @@ function corners(box: Box3): Vector3[] {
 }
 
 describe('Magic walls camera framing', () => {
-  for (const rows of [2, 3, 4]) {
+  for (const rows of [2, 3, 4, 5]) {
     for (const [width, height] of [
       [358, 220],
       [343, 180],
@@ -92,4 +92,31 @@ describe('Magic walls camera framing', () => {
       });
     }
   }
+
+  it('gives a very low box to the bricks, clear of the troll track over them', () => {
+    const castle = new Castle(5, 5);
+    const { distance, lookX, lookY } = wallCameraFrame(
+      320,
+      117,
+      5,
+      castle.halfWidth,
+      castle.towerX,
+      castle.towerTop,
+    );
+    const camera = new PerspectiveCamera(WALL_FOV, 320 / 117, 0.1, 200);
+    camera.position.set(
+      lookX,
+      lookY + distance * Math.sin(WALL_PITCH),
+      distance * Math.cos(WALL_PITCH),
+    );
+    camera.lookAt(lookX, lookY, 0);
+    camera.updateMatrixWorld();
+    const top = new Vector3(0, BRICK.base + 5 * BRICK.rise, BRICK.d / 2).project(camera).y;
+    const ground = new Vector3(0, 0, BRICK.d / 2).project(camera).y;
+    expect(top).toBeLessThan(0.5);
+    expect(ground).toBeGreaterThan(-1);
+    // Each of the five rows gets at least a tenth of the box.
+    expect((top - ground) / 2).toBeGreaterThan(0.5);
+    disposeTree(castle.group);
+  });
 });

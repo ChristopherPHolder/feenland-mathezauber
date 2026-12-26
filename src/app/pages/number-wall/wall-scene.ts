@@ -11,15 +11,16 @@ import { NgOptimizedImage } from '@angular/common';
 import { LocaleService } from '../../core/locale';
 import {
   BrickId,
-  canWorkOut,
+  canTap,
   isMissing,
   sameBrick,
   valueOf,
   Wall,
   WALLS_PER_WORLD,
 } from './number-wall';
-import { pairFor } from './wall-frame';
-import { wallText } from './wall-text';
+import { hasBrick, WallMarks } from './wall-frame';
+import { brickLabel } from './wall-label';
+import { WallKey, wallText } from './wall-text';
 import { WallTroll } from './wall-troll';
 /**
  * The castle scene: bricks, the fairy, the growing towers, and the troll marching down the
@@ -29,11 +30,14 @@ import { WallTroll } from './wall-troll';
   selector: 'app-wall-scene',
   imports: [NgOptimizedImage, WallTroll],
   templateUrl: './wall-scene.html',
-  styleUrls: ['./wall-scene.css', './wall-scene-motion.css'],
+  styleUrls: ['./wall-scene.css', './wall-scene-kinds.css', './wall-scene-motion.css'],
   host: {
     '[class.celebrating]': 'built()',
     '[class.three-rows]': 'wall().rows.length === 3',
     '[class.four-rows]': 'wall().rows.length === 4',
+    '[class.five-rows]': 'wall().rows.length === 5',
+    '[class.is-times]': '!!marks()?.times',
+    '[class.has-hat]': '!!marks()?.crown || marks()?.wish !== undefined',
     '[style.--cols]': 'wall().rows[0]?.length ?? 2',
     // Towers grow on the same scale whether a level has four walls or eight.
     '[style.--built]': '(wallsDone() * 5) / total()',
@@ -50,6 +54,8 @@ export class WallScene {
   readonly selected = input<BrickId | undefined>(undefined);
   readonly justFilled = input<BrickId | undefined>(undefined);
   readonly entry = input('');
+  /** What this kind of wall shows besides its numbers. */
+  readonly marks = input<WallMarks | undefined>(undefined);
   readonly wobbling = input(false);
   readonly built = input(false);
   readonly wallsDone = input(0);
@@ -93,71 +99,57 @@ export class WallScene {
     });
   }
 
-  protected readonly rows = computed(() =>
-    this.wall()
-      .rows.map((row, rowIndex) => ({ rowIndex, cols: row.map((_, col) => col) }))
-      .reverse(),
-  );
+  /** The wall from the top row down, each brick with everything its picture needs. */
+  protected readonly rows = computed(() => {
+    const wall = this.wall();
+    return wall.rows
+      .map((row, rowIndex) => ({
+        rowIndex,
+        cells: row.map((_, col) => this.cell(wall, { row: rowIndex, col })),
+      }))
+      .reverse();
+  });
   protected readonly confetti = ['✦', '★', '✦', '✧', '★', '✦'];
   protected readonly gems = [0, 1, 2];
   /** The sparkle burst that puts the troll to sleep when fairy dust lands on him. */
   protected readonly frost = ['✨', '❄️', '✨', '⭐', '❄️', '✨', '⭐', '✨'];
   protected readonly crackList = computed(() => [1, 2].slice(0, Math.min(2, this.cracks())));
-  /** The left brick of the pair that makes (or completes) the glowing brick. */
-  private readonly pair = computed<BrickId | undefined>(() => {
-    const brick = this.selected();
-    if (!brick || !canWorkOut(this.wall(), brick, this.filled())) return undefined;
-    return pairFor(this.wall(), brick, this.filled());
-  });
-  /** A plus sign sits between the two bricks a child should add right now. */
-  protected plusBefore(brick: BrickId): boolean {
-    const pair = this.pair();
-    return !!pair && pair.row === brick.row && pair.col + 1 === brick.col;
-  }
-  /** Both bricks of that pair pulse together so the child sees what to add. */
-  protected isPair(brick: BrickId): boolean {
-    const pair = this.pair();
-    return (
-      !!pair && pair.row === brick.row && (pair.col === brick.col || pair.col + 1 === brick.col)
-    );
+  private cell(wall: Wall, brick: BrickId) {
+    const marks = this.marks();
+    const taps = marks?.taps ?? 'gaps';
+    const filled = hasBrick(this.filled(), brick);
+    const gap = isMissing(wall, brick) && !filled;
+    const selected = this.selected();
+    const picked =
+      (!!selected && sameBrick(selected, brick)) || hasBrick(marks?.picked ?? [], brick);
+    const just = this.justFilled();
+    return {
+      brick,
+      gap,
+      filled,
+      picked,
+      tap: canTap(taps, brick, gap),
+      loose: taps === 'bottom' && brick.row === 0,
+      /** A toggle picks a gap or a loose brick; a wrong brick is simply tapped. */
+      pressed: taps === 'all' ? null : picked,
+      golden: hasBrick(this.golden(), brick),
+      lit: hasBrick(marks?.lit ?? [], brick),
+      twin: hasBrick(marks?.twins ?? [], brick),
+      shaking: this.wobbling() && hasBrick(marks?.shaking ?? [], brick),
+      crown: !!marks?.crown && brick.row === wall.rows.length - 1,
+      sparkle: !!just && sameBrick(just, brick),
+      /** The sign in the mortar to its left. */
+      sign: marks?.signs.find(({ row, col }) => row === brick.row && col + 1 === brick.col),
+      text: gap ? (picked && this.entry()) || '?' : this.i.format(valueOf(wall, brick)),
+      label: brickLabel(this.i, wall, brick, taps, { gap, entry: picked ? this.entry() : '' }),
+    };
   }
   protected readonly trollPercent = computed(() => Math.round((this.trollProgress() ?? 0) * 100));
   /** The troll is nearly at the wall and awake. */
   protected readonly danger = computed(
     () => (this.trollProgress() ?? 0) > 0.7 && !this.trollAsleep(),
   );
-  protected isOpen(brick: BrickId): boolean {
-    return isMissing(this.wall(), brick) && !this.isFilled(brick);
-  }
-  protected isFilled(brick: BrickId): boolean {
-    return this.filled().some((f) => sameBrick(f, brick));
-  }
-  protected isGolden(brick: BrickId): boolean {
-    return this.golden().some((g) => sameBrick(g, brick));
-  }
-  protected isSelected(brick: BrickId): boolean {
-    const selected = this.selected();
-    return !!selected && sameBrick(selected, brick);
-  }
-  protected isJustFilled(brick: BrickId): boolean {
-    const just = this.justFilled();
-    return !!just && sameBrick(just, brick);
-  }
-  protected value(brick: BrickId): number {
-    return valueOf(this.wall(), brick);
-  }
-  protected emptyLabel(brick: BrickId): string {
-    return (
-      wallText(this.i, 'wallBrickEmpty', {
-        r: this.wall().rows.length - brick.row,
-        c: brick.col + 1,
-      }) +
-      (this.isSelected(brick) && this.entry()
-        ? ' · ' + wallText(this.i, 'wallEntry', { n: this.entry() })
-        : '')
-    );
-  }
-  protected t(key: Parameters<typeof wallText>[1], params?: Record<string, string | number>) {
+  protected t(key: WallKey, params?: Record<string, string | number>) {
     return wallText(this.i, key, params);
   }
 }
