@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [detail]="t('level', { n: place(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -21,18 +21,20 @@
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.place, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.place }}</a
           >
         }
       </ui-level-row>
       <div class="intro-grid">
-        <div class="intro-demo"><app-lake-demo [sign]="demoSign()" /></div>
+        <div class="intro-demo">
+          <app-lake-demo [sign]="demoSign()" [shape]="shape()" [need]="board().need" />
+        </div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
           <div class="trick-card">
-            <h3>{{ t('trickTitle') }}</h3>
+            <h3>{{ t('trickTitle') }}<app-lake-goal [shape]="shape()" [need]="board().need" /></h3>
             <p>{{ t(tipKey(stage().stage)) }}</p>
           </div>
           @if (best() > 0) {
@@ -101,7 +103,7 @@
         <ul class="lights">
           @for (spot of lights(); track spot.id) {
             <li class="light">
-              <span aria-hidden="true">{{ spot.stage }}</span>
+              <span aria-hidden="true">{{ spot.place }}</span>
               <span class="faces" aria-hidden="true">
                 @for (rival of rivals; track rival) {
                   <i [class.is-lit]="spot.beaten.includes(rival)" [attr.data-rival]="rival"></i>
@@ -279,6 +281,7 @@
               [style.top.px]="pad.y"
               [style.width.px]="pad.width"
               [style.height.px]="pad.height"
+              [attr.data-pad]="pad.pad"
               [attr.aria-label]="pad.label"
               [attr.aria-disabled]="pad.owner !== null || pad.struck || !open() ? 'true' : null"
               (click)="tapPad(pad.pad)"
@@ -301,15 +304,8 @@
           }
           @if (banner()) {
             <p class="banner" aria-hidden="true">
-              <span class="row-icon">
-                @for (star of starSlots; track star) {
-                  <i class="lamp-dot is-lit"></i>
-                }
-                @if (stage().need === 4) {
-                  <i class="lamp-dot is-lit"></i>
-                }
-              </span>
-              {{ t('goal', { n: stage().need }) }}
+              <app-lake-goal [shape]="shape()" [need]="board().need" />
+              {{ goalText() }}
             </p>
           }
           @if (childWon()) {
@@ -322,8 +318,17 @@
           }
         </div>
       </section>
-      <div class="controls stage-card" [attr.data-guide]="nextTap()">
-        <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
+      <div
+        class="controls stage-card"
+        [class.is-four]="stones().length === 4"
+        [attr.data-guide]="nextTap()"
+      >
+        <p class="status" role="status" aria-live="polite" aria-atomic="true">
+          @if (!match().end) {
+            <app-lake-goal [shape]="shape()" [need]="board().need" />
+          }
+          {{ statusText() }}
+        </p>
         @if (match().end) {
           <div class="after">
             <button type="button" class="button primary" (click)="goOn()">
@@ -353,7 +358,7 @@
     </div>
     @if (coachOpen()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
-        <app-lake-demo [sign]="plan().sign" />
+        <app-lake-demo [sign]="plan().sign" [shape]="shape()" [need]="board().need" />
       </ui-coach-dialog>
     }
   }

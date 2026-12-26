@@ -179,14 +179,12 @@
 .board.timed .banner {
   top: 54px;
 }
-.row-icon {
-  display: flex;
-  gap: 4px;
+.banner app-lake-goal {
+  block-size: 1.7em;
 }
-.banner .lamp-dot {
-  width: 18px;
-  height: 21px;
-  border-radius: 6px 6px 8px 8px;
+.status app-lake-goal {
+  margin-inline-end: 6px;
+  vertical-align: middle;
 }
 .controls {
   display: flex;
@@ -261,6 +259,9 @@
   }
   app-lake-desk {
     --cols: 3;
+  }
+  .is-four app-lake-desk {
+    --cols: 4;
   }
   .after {
     flex: none;

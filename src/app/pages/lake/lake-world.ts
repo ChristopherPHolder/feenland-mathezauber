@@ -43,6 +43,7 @@ import {
   makeJetty,
   makePad,
   makeReeds,
+  makeRock,
   nightWater,
   Ripples,
   SIDE_COLORS,
@@ -60,6 +61,8 @@ const DARK = new Color('#7f7fb4');
 interface PadView {
   readonly root: Group;
   readonly leaf: Mesh;
+  /** A rock: it lies still, and no lantern ever stands on it. */
+  readonly rock: boolean;
   readonly x: number;
   readonly z: number;
   lantern: Mesh | null;
@@ -160,7 +163,7 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       if (!this.calm) this.gust();
     }
     this.isOut = out;
-    const key = `${frame.lake} ${frame.cols}x${frame.rows} ${frame.guest}`;
+    const key = `${frame.lake} ${frame.cols}x${frame.rows} ${frame.rocks.join()} ${frame.guest}`;
     if (key !== this.lakeKey) {
       this.lakeKey = key;
       this.build(frame);
@@ -208,7 +211,8 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       const { x, z } = padSpot(this.at.grid, index);
       const root = new Group();
       root.position.set(x, 0, z);
-      const leaf = makePad(kit, index * 7 + rows);
+      const rock = frame.rocks.includes(index);
+      const leaf = rock ? makeRock(kit, index) : makePad(kit, index * 7 + rows);
       // The notch looks another way on every pad, always clear of the number.
       leaf.rotation.y = ((index * 5) % 8) * (Math.PI / 4) + 0.4;
       root.add(leaf);
@@ -216,6 +220,7 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
       const pad: PadView = {
         root,
         leaf,
+        rock,
         x,
         z,
         lantern: null,
@@ -361,6 +366,10 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
     const { root, lantern, x, z } = pad;
     const born = calm ? 1 : clamp01((t - this.bornAt - index * 0.022) / 0.4);
     root.scale.setScalar(Math.max(0.001, easeOutBack(born)));
+    if (pad.rock) {
+      fx.pin(index, 0, 0, 0, 0, this.wild, 0);
+      return;
+    }
     const bob = calm ? 0 : Math.sin(t * 1.3 + index * 1.9) * 0.018;
     const slip = t - pad.slipAt;
     const landed = t - pad.landsAt;

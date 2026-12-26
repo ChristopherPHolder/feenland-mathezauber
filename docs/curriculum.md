@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 859 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 868 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -47,7 +47,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Calendar House    | 6 visitors and the big feast, plus up to 2 kinds again                                               | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                                                                      |
 | Dragon Meadows        | 4–7 dragons and the big order, plus up to 2 kinds again                                              | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
 | The Riddle Express    | 4–6 riddles, the last one the big one, plus up to 2 kinds again                                      | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
-| The Lantern Lake      | up to 3 lakes (level 10: one big one), about 9 lanterns of the child's                               | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace)                                                 |
+| The Lantern Lake      | up to 3 lakes (one big one on three levels), about 9 lanterns of the child's                         | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace)                                                 |
 | The Penguin Ferry     | 4–5 crowds and the special passenger's, plus up to 2 kinds again                                     | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
 | The Flying Carpets    | 4–6 carpets, the last one the special one, plus up to 2 kinds again                                  | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
 | The Deep Dive         | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again                      | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
@@ -529,14 +529,17 @@ After a miss the passenger whose clue is not kept speaks up again. The lamp says
 
 A riddle that needed more than one try brings another of its kind back before the last stop (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The station clock gives a riddle time by its clues and looks, and when it runs out only the bonus of 15 points is gone. Every journey builds a piece of the child's railway line (two with three stars), 24 pieces from the first station to the terminus.
 
-### The Lantern Lake: 11 levels (`pages/lake/lake-stages.ts`)
+### The Lantern Lake: 20 levels (`pages/lake/lake-stages.ts`)
 
-| Topic        | Levels, easiest first                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------- |
-| Up to ten    | 1–3 plus 1–3 · 1–5 plus 1–5 · the difference of two numbers up to 9                                     |
-| Up to twenty | 4–9 plus 4–9 · 11–16 minus 3–8 · two-digit numbers plus whole tens                                      |
-| Times tables | times 2, 5 and 10 · times 2 to 5 · times 6 to 9                                                         |
-| Lake masters | the whole table on one 6 × 6 lake, four in a row · one lake each of plus, minus and times (three stars) |
+| Topic           | Levels, easiest first                                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Up to ten       | 1–3 plus 1–3 · 1–5 plus 1–5 · the same, but three in a corner win · the difference of two numbers up to 9 · the same with two rocks in the lake                                                  |
+| Up to twenty    | 4–9 plus 4–9 · 11–16 minus 3–8 · 4–9 plus 4–9 on a 5 × 5 lake, four in a row or in a square                                                                                                      |
+| Up to a hundred | two-digit numbers plus whole tens · minus whole tens, with rocks · 28 + 6 over the next ten, corners win · two-digit plus two-digit, without crossing                                            |
+| Times tables    | times 2, 5 and 10 · times 2 to 5 · times 6 to 9 · sharing, 24 ÷ 4                                                                                                                                |
+| Lake masters    | the whole table on one 6 × 6 lake, four in a row · 6 × 40 on a 5 × 5 lake, rows and squares · rocks, corners and three signs in one match · one lake each of plus, minus and times (three stars) |
+
+Nine levels came in December 2026 (issue #908). Their addresses are `lake-12` to `lake-20`, but they stand where they belong by difficulty (`LAKE_ORDER`), and every level shows its place, not its address. What wins (`shape`: a row, a corner, or a row and a square) is drawn as small lamps on the start card, over the desk and in the film, which ends with that very shape. Squares alone were tried and dropped: half the lakes ended in a tie.
 
 The first strategy game (issue #764), after the paper game in which two markers share a row of numbers. Each side has a firefly on a number. On a turn a side moves only its own; the two numbers make a sum, difference or product, and a lantern goes on a pad with it. Three in a row win a lake, and who wins two of three lakes wins the match. So a child works out many sums backwards ("I need the 8, and the other one sits on 3") without being asked to.
 

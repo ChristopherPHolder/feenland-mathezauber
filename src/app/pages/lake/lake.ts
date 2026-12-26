@@ -37,10 +37,11 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { whenSceneShows } from '../../shared/three/scene-loading';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
-import { other, type Side } from './lake-board';
+import { other, ROCK, shapeOf, type Side } from './lake-board';
 import { LakeDemo } from './lake-demo';
-import { LakeDesk } from './lake-desk';
+import { LakeDesk, signText } from './lake-desk';
 import { FLIGHT, type LakeFrame } from './lake-frame';
+import { LakeGoal } from './lake-goal';
 import { GUIDE_KEY, GUIDED_LANTERNS, IDLE_GUIDE } from './lake-guide';
 import { layoutFor, padBox } from './lake-layout';
 import type { LakeSign } from './lake-levels';
@@ -96,6 +97,7 @@ const REST = FLIGHT * 1000 + 550;
 const WIND = 1700;
 const BANNER_TIME = 2400;
 const HURRY_SECONDS = 5;
+const NO_ROCKS: readonly number[] = [];
 
 /**
  * The Lantern Lake: a level is a match of up to three small lakes. Two fireflies sit on numbers;
@@ -113,6 +115,7 @@ const HURRY_SECONDS = 5;
     Icon,
     LakeDemo,
     LakeDesk,
+    LakeGoal,
     LakeScene,
     LevelRow,
     LevelWinnings,
@@ -146,12 +149,15 @@ export class LanternLake {
   protected readonly sides: readonly Side[] = [0, 1];
   protected readonly stage = computed(() => lakeStage(this.params()?.get('id')) ?? lakeStages[0]!);
   protected readonly levelId = computed(() => `lake-${this.stage().stage}`);
-  protected readonly levelLinks = lakeStages.map(({ stage }) => ({
+  protected readonly levelLinks = lakeStages.map(({ stage }, index) => ({
     stage,
+    place: index + 1,
     id: `lake-${stage}`,
     route: ['/adventure', `lake-${stage}`],
   }));
-  protected readonly nextLink = computed(() => this.levelLinks[this.stage().stage]?.route ?? null);
+  /** Which level it is, counted from 1. Its address keeps an older number. */
+  protected readonly place = computed(() => lakeStages.indexOf(this.stage()) + 1);
+  protected readonly nextLink = computed(() => this.levelLinks[this.place()]?.route ?? null);
 
   private readonly rival = saved(RIVAL_KEY, parseRival, { format: 'text' });
   /** A friend is here only today: tomorrow the child would play both sides alone, for nothing. */
@@ -247,7 +253,7 @@ export class LanternLake {
   );
   protected readonly signText = computed(() => {
     const { sign } = this.plan();
-    return sign === '×' ? this.i.t('timesSign') : sign;
+    return signText(this.i, sign);
   });
   protected readonly flyLabel = computed(() => (stone: number) => this.t('flyTo', { n: stone }));
   protected readonly demoSign = computed<LakeSign>(() => this.stage().plans[0]!.sign);
@@ -267,15 +273,25 @@ export class LanternLake {
     read: ElementRef,
   });
   protected readonly size = signal({ width: 0, height: 0 });
+  /** The lake being played: one level may have different ones. */
+  protected readonly board = computed(() => this.match().lake.stage);
+  /** What wins here. */
+  protected readonly shape = computed(() => this.board().shape ?? 'row');
+  protected readonly goalText = computed(() =>
+    this.t(({ row: 'goal', corner: 'goalCorner', square: 'goalSquare' } as const)[this.shape()], {
+      n: this.board().need,
+    }),
+  );
   private readonly at = computed(() => {
-    const { cols, rows } = this.stage();
+    const { cols, rows } = this.board();
     return layoutFor(this.size().width, this.size().height, { cols, rows }, this.timed());
   });
   protected readonly pads = computed(() => {
     const { lake, struck, end } = this.match();
     const line = end && end.winner !== null ? end.line : [];
     const at = this.at();
-    return lake.pads.map((value, pad) => {
+    return lake.pads.flatMap((value, pad) => {
+      if (value === ROCK) return [];
       const owner = lake.owners[pad]!;
       const box = padBox(at, pad, owner !== null);
       return {
@@ -311,6 +327,7 @@ export class LanternLake {
       cols: lake.stage.cols,
       rows: lake.stage.rows,
       owners: lake.owners,
+      rocks: lake.stage.rocks ?? NO_ROCKS,
       turn: lake.turn,
       perch: [perch(0), perch(1)],
       flying: match.picked !== null,
@@ -590,11 +607,14 @@ export class LanternLake {
     this.stopTimers();
     if (!matchOver(match)) {
       this.spark.set(null);
+      const goal = this.goalText();
       this.match.set(nextLake(match));
       this.solved.set(null);
       this.note.set(null);
       this.busy.set(true);
       this.sounds.play('start');
+      // One lake of a level may be won in another way than the one before.
+      if (this.goalText() !== goal) this.showBanner();
       this.later(700, () => this.beginTurn());
       this.focus('app-lake-desk .stone');
       return;
@@ -619,12 +639,14 @@ export class LanternLake {
   /** The rule that helps with this sum, never what it makes. */
   private hintFor({ lake, picked }: Match): LakeMessageKey {
     const { sign } = lake.plan;
-    if (sign === '×') return 'hintTimes';
+    if (sign === '÷') return 'hintShare';
     const waits = lake.at[other(lake.turn)] ?? 0;
     const small = Math.min(picked ?? 0, waits);
     const big = Math.max(picked ?? 0, waits);
+    if (sign === '×') return big > 10 && big % 10 === 0 ? 'hintTimesTens' : 'hintTimes';
+    if (sign === '−' && small > 9) return 'hintTensBack';
     if (sign === '−') return big > 10 && big % 10 < small && small < 10 ? 'hintBack' : 'hintMinus';
-    if (big > 9) return 'hintTens';
+    if (big > 9) return small < 10 && (big % 10) + small > 10 ? 'hintCross' : 'hintTens';
     return small + big > 10 ? 'hintTen' : 'hintPlus';
   }
 
@@ -634,10 +656,16 @@ export class LanternLake {
     const { end } = match;
     const [, name] = this.names();
     if (end && end.winner === null) return this.t('lakeTie');
-    if (end)
+    if (end && end.winner !== null) {
+      const form = this.t(
+        ({ row: 'formRow', corner: 'formCorner', square: 'formSquare' } as const)[
+          shapeOf(end.line)
+        ],
+      );
       return this.friends()
-        ? this.t(end.winner === 0 ? 'lakeSun' : 'lakeMoon')
-        : this.t(end.winner === 0 ? 'lakeWon' : 'lakeLost', { name });
+        ? this.t(end.winner === 0 ? 'lakeSun' : 'lakeMoon', { form })
+        : this.t(end.winner === 0 ? 'lakeWon' : 'lakeLost', { form, name });
+    }
     if (!this.friends() && this.deskSide() === 1) return this.t('thinks', { name });
     if (match.picked !== null || this.solved()) return this.t('place');
     if (this.friends()) return this.t(this.turn() === 0 ? 'pickSun' : 'pickMoon');
@@ -664,18 +692,18 @@ export class LanternLake {
   /** The lights in the child's sky: one spot per level with up to three lights. */
   protected readonly lights = computed(() => {
     const lights = this.scores.lights();
-    return this.levelLinks.map(({ id, stage }) => {
+    return this.levelLinks.map(({ id, place }) => {
       const beaten = lights[id] ?? [];
       return {
         id,
-        stage,
+        place,
         beaten,
         label: beaten.length
           ? this.t('lightSpot', {
-              n: stage,
+              n: place,
               who: beaten.map((rival) => this.t(rival)).join(', '),
             })
-          : this.t('lightNone', { n: stage }),
+          : this.t('lightNone', { n: place }),
       };
     });
   });
@@ -684,11 +712,12 @@ export class LanternLake {
 
   /** The arrow keys walk over the pads. */
   protected onPadKey(event: KeyboardEvent, pad: number) {
-    const { cols } = this.stage();
+    const { cols } = this.board();
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[event.key];
     if (step === undefined) return;
-    const buttons = this.host.nativeElement.querySelectorAll<HTMLElement>('.pad');
-    const next = buttons[pad + step];
+    let to = pad + step;
+    while (this.board().rocks?.includes(to)) to += step;
+    const next = this.host.nativeElement.querySelector<HTMLElement>(`[data-pad="${to}"]`);
     if (!next) return;
     event.preventDefault();
     next.focus({ preventScroll: true });

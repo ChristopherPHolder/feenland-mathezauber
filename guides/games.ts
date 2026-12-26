@@ -409,7 +409,7 @@ export const GAMES: readonly GuideGame[] = [
   game(
     'lake-1',
     'lakeChapter',
-    ['Der Laternensee', 'The Lantern Lake', 'Le lac aux lanternes', 'El Lago de los Faroles'],
+    ['Der Laternensee', 'The Lantern Lake', 'Le lac aux lanternes', 'El Lago de los Farolillos'],
     [
       'Rechnen und vorausdenken: drei in einer Reihe',
       'sums and strategy: three in a row',

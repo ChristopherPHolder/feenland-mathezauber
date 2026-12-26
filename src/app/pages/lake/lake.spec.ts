@@ -270,4 +270,46 @@ describe('the Lantern Lake', () => {
     expect(document.activeElement).toBe(pads[5]);
     lake.page.remove();
   });
+
+  it('leaves the rocks out, and the arrow keys jump over them', () => {
+    const lake = setup('lake-13');
+    lake.click('.start-dock .button');
+    expect(lake.all('.pad')).toHaveLength(18);
+    expect(lake.game.frame().rocks).toEqual([6, 13]);
+    document.body.append(lake.page);
+    const pad = (index: number) => lake.page.querySelector<HTMLElement>(`[data-pad="${index}"]`)!;
+    pad(5).focus();
+    pad(5).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(pad(7));
+    lake.page.remove();
+  });
+
+  it('says what wins on this lake, and what has won', async () => {
+    const lake = setup('lake-12');
+    lake.click('.start-dock .button');
+    expect(lake.text('.banner')).toBe(en.goalCorner);
+    for (let n = 0; n < 30 && !lake.game.match().end; n++) {
+      lake.ready();
+      if (!lake.game.match().end) lake.turn();
+      await Promise.resolve();
+    }
+    expect(lake.text('.status')).toMatch(/^A corner of (suns|moons)!/);
+  });
+
+  it('counts its levels in the order they are played, whatever their address says', () => {
+    const lake = setup('lake-12');
+    expect(lake.text('[aria-current="page"]')).toBe('3');
+    expect(lake.all('.ui-level').map((link) => link.textContent!.trim())).toEqual(
+      Array.from({ length: 20 }, (_, n) => String(n + 1)),
+    );
+  });
+
+  it('puts the bigger number first before the flight too, when it is the other one', () => {
+    const lake = setup('lake-15');
+    lake.click('.start-dock .button');
+    const waits = String(lake.game.match().lake.at[1]);
+    expect(lake.all('.part').map((part) => part.textContent!.trim())).toEqual([waits, '']);
+    lake.flyTo(20);
+    expect(lake.all('.part').map((part) => part.textContent!.trim())).toEqual([waits, '20']);
+  });
 });

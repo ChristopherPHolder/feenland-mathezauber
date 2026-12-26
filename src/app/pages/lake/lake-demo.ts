@@ -16,12 +16,13 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
 import { make, type Owner, type Side } from './lake-board';
-import { LakeDesk } from './lake-desk';
+import { LakeDesk, signText } from './lake-desk';
 import type { LakeFrame } from './lake-frame';
 import { layoutFor, padBox } from './lake-layout';
 import type { LakeSign } from './lake-levels';
 import { lakeText, type LakeMessageKey } from './lake-messages';
 import { LakeScene } from './lake-scene';
+import type { LakeBoard, LakeShape } from './lake-stages';
 
 /** The film's small lake: made-up numbers, the same moves for every sign. */
 export interface DemoLake {
@@ -51,9 +52,31 @@ export const DEMO_LAKES: Readonly<Record<LakeSign, DemoLake>> = {
     flights: [4, 2, 5],
     start: 3,
   },
+  '÷': {
+    stones: [2, 3, 4, 6, 12, 24],
+    pads: [3, 6, 8, 2, 4, 3, 4, 12, 6, 2, 8, 3],
+    flights: [12, 2, 24],
+    start: 3,
+  },
 };
-/** The pads the three lanterns go on; with the sun that lies there already they make a row. */
-export const DEMO_PADS = [6, 1, 7] as const;
+/** What wins on a lake: its shape, and how many lanterns it takes. */
+export type DemoGoal = Pick<LakeBoard, 'shape' | 'need'>;
+/** The pads the first two lanterns go on, the sun's and the moon's. */
+const FIRST = [6, 1] as const;
+/** The suns there from the start, and the pad where the last one makes the shape whole. */
+function demoShape({ shape = 'row', need }: DemoGoal) {
+  if (shape === 'corner') return { there: [5], last: 10 } as const;
+  if (shape === 'square') return { there: [5, 9], last: 10 } as const;
+  return { there: need === 4 ? [4, 5] : [5], last: 7 } as const;
+}
+/** The pads the three lanterns go on, one after the other. */
+export const demoPads = (goal: DemoGoal) => [...FIRST, demoShape(goal).last] as const;
+/** The numbers on the film's lake: the last lantern's is where this shape needs it. */
+export function demoNumbers(sign: LakeSign, goal: DemoGoal): readonly number[] {
+  const { pads } = DEMO_LAKES[sign];
+  const { last } = demoShape(goal);
+  return pads.map((value, pad) => (pad === last ? pads[7]! : pad === 7 ? pads[last]! : value));
+}
 const GRID = { cols: 4, rows: 3 } as const;
 
 /** One picture of the film. */
@@ -72,14 +95,16 @@ export interface DemoStep {
 }
 
 /** The film's pictures. The last one is where it rests. */
-export function demoSteps(sign: LakeSign): readonly DemoStep[] {
+export function demoSteps(sign: LakeSign, goal: DemoGoal): readonly DemoStep[] {
   const { stones, flights, start } = DEMO_LAKES[sign];
   const [a, b, c] = flights;
+  const { there } = demoShape(goal);
+  const flown = demoPads(goal);
   const lanterns = (done: number): readonly Owner[] =>
     Array.from({ length: 12 }, (_, pad) => {
-      if (pad === 5) return 0;
+      if (there.some((one) => one === pad)) return 0;
       if (pad === 2) return 1;
-      const at = DEMO_PADS.indexOf(pad as 6);
+      const at = flown.findIndex((one) => one === pad);
       return at >= 0 && at < done ? ((at % 2) as Side) : null;
     });
   const tap = (stone: number) => ({ stone: stones.indexOf(stone) });
@@ -97,7 +122,7 @@ export function demoSteps(sign: LakeSign): readonly DemoStep[] {
   return [
     { ...first, caption: 'capFly', ms: 1700, finger: 'rest' },
     { ...first, caption: 'capFly', ms: 1500, picked: a, finger: tap(a) },
-    { ...first, caption: 'capSum', ms: 2100, picked: a, finger: { pad: DEMO_PADS[0] } },
+    { ...first, caption: 'capSum', ms: 2100, picked: a, finger: { pad: flown[0] } },
     {
       ...first,
       caption: 'capLight',
@@ -105,7 +130,7 @@ export function demoSteps(sign: LakeSign): readonly DemoStep[] {
       picked: a,
       value: make(sign, a, start),
       owners: lanterns(1),
-      finger: { pad: DEMO_PADS[0] },
+      finger: { pad: flown[0] },
     },
     { ...moon, caption: 'capThem', ms: 1300, picked: b, owners: lanterns(1), finger: 'rest' },
     {
@@ -117,11 +142,11 @@ export function demoSteps(sign: LakeSign): readonly DemoStep[] {
       owners: lanterns(2),
       finger: 'rest',
     },
-    { ...last, caption: 'capAhead', ms: 2300, finger: { pad: DEMO_PADS[2] } },
+    { ...last, caption: 'capAhead', ms: 2300, finger: { pad: flown[2] } },
     { ...last, caption: 'capAhead', ms: 1500, picked: c, finger: tap(c) },
     {
       ...last,
-      caption: 'capRow',
+      caption: capOf(goal),
       ms: 3000,
       picked: c,
       value: make(sign, b, c),
@@ -132,13 +157,20 @@ export function demoSteps(sign: LakeSign): readonly DemoStep[] {
   ];
 }
 
+function capOf({ shape = 'row', need }: DemoGoal): LakeMessageKey {
+  if (shape === 'row') return need === 4 ? 'capRow4' : 'capRow';
+  return shape === 'corner' ? 'capCorner' : 'capSquare';
+}
+
 /** The film's own units: laid out for this size and scaled to the box it gets. */
 export const STAGE = { width: 420, height: 200, lake: 244 } as const;
 
-export function demoFrame(step: DemoStep): LakeFrame {
+export function demoFrame(step: DemoStep, goal: DemoGoal): LakeFrame {
+  const { there, last } = demoShape(goal);
   return {
     lake: 0,
     ...GRID,
+    rocks: [],
     owners: step.owners,
     turn: step.side,
     perch: [null, null],
@@ -147,7 +179,7 @@ export function demoFrame(step: DemoStep): LakeFrame {
     placed: 0,
     slips: 0,
     slipPad: null,
-    line: step.won ? [5, 6, 7] : null,
+    line: step.won ? [...there, FIRST[0], last] : null,
     winner: step.won ? 0 : null,
     guest: 'frog',
     mood: 'wait',
@@ -172,7 +204,7 @@ export function demoFrame(step: DemoStep): LakeFrame {
           @for (pad of pads(); track $index) {
             <span
               class="number"
-              [class.is-gone]="step().won && $index > 4 && $index < 8"
+              [class.is-gone]="frame().line?.includes($index)"
               [style.left.px]="pad.x"
               [style.top.px]="pad.y"
               >{{ pad.value }}</span
@@ -218,13 +250,14 @@ export class LakeDemo {
   private readonly motion = inject(MotionPreference);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly sign = input.required<LakeSign>();
+  readonly shape = input<LakeShape>('row');
+  readonly need = input(3);
+  private readonly goal = computed<DemoGoal>(() => ({ shape: this.shape(), need: this.need() }));
 
   protected readonly stage = STAGE;
   protected readonly lake = computed(() => DEMO_LAKES[this.sign()]);
-  protected readonly steps = computed(() => demoSteps(this.sign()));
-  protected readonly signText = computed(() =>
-    this.sign() === '×' ? this.i.t('timesSign') : this.sign(),
-  );
+  protected readonly steps = computed(() => demoSteps(this.sign(), this.goal()));
+  protected readonly signText = computed(() => signText(this.i, this.sign()));
 
   private readonly reduced = signal(false);
   protected readonly calm = computed(() => this.motion.calm() || this.reduced());
@@ -238,11 +271,11 @@ export class LakeDemo {
     Math.min(this.calm() ? this.still() : this.player.step(), this.steps().length - 1),
   );
   protected readonly step = computed(() => this.steps()[this.shown()]!);
-  protected readonly frame = computed(() => demoFrame(this.step()));
+  protected readonly frame = computed(() => demoFrame(this.step(), this.goal()));
 
   private readonly at = layoutFor(STAGE.lake, STAGE.height, GRID);
   protected readonly pads = computed(() =>
-    this.lake().pads.map((value, pad) => ({
+    demoNumbers(this.sign(), this.goal()).map((value, pad) => ({
       value,
       ...padBox(this.at, pad, this.step().owners[pad] !== null).label,
     })),

@@ -12,16 +12,20 @@ import {
   openLake,
   type Owner,
   play,
+  ROCK,
+  shapeOf,
   sumOf,
   wind,
   wonLine,
 } from './lake-board';
-import { LAKE_CARDS } from './lake-levels';
+import { LAKE_ORDER, TOTAL_STAGES } from './lake-levels';
 import { MINDS, think } from './lake-mind';
-import { lakeStages } from './lake-stages';
+import { lakeBoard, lakeStage, lakeStages } from './lake-stages';
 
 const small = lakeStages[0]!;
-const everyPlan = lakeStages.flatMap((stage) => stage.plans.map((plan) => ({ stage, plan })));
+const everyPlan = lakeStages.flatMap((stage) =>
+  stage.plans.map((plan, index) => ({ stage: lakeBoard(stage, index), plan })),
+);
 
 describe('the board of the Lantern Lake', () => {
   it('makes numbers from two others, with minus the bigger one first', () => {
@@ -30,6 +34,8 @@ describe('the board of the Lantern Lake', () => {
     expect(make('×', 4, 3)).toBe(12);
     expect(sumOf('−', 3, 9)).toEqual([9, 3]);
     expect(sumOf('+', 3, 9)).toEqual([3, 9]);
+    expect(make('÷', 4, 24)).toBe(6);
+    expect(sumOf('÷', 4, 24)).toEqual([24, 4]);
   });
 
   it('knows every row across, down and slanted', () => {
@@ -37,6 +43,20 @@ describe('the board of the Lantern Lake', () => {
     expect(linesOf(small)).toHaveLength(24);
     expect(linesOf({ cols: 6, rows: 6, need: 4 })).toHaveLength(18 + 18 + 9 + 9);
     for (const line of linesOf(small)) expect(new Set(line).size).toBe(3);
+  });
+
+  it('knows corners, squares, and rocks that no row goes through', () => {
+    // Nine blocks of four, and in each of them any three.
+    const corners = linesOf({ cols: 4, rows: 4, need: 3, shape: 'corner' });
+    expect(corners).toHaveLength(36);
+    expect(new Set(corners.map((line) => line.join())).size).toBe(36);
+    for (const line of corners) expect(shapeOf(line)).toBe('corner');
+    const wide = linesOf({ cols: 5, rows: 5, need: 4, shape: 'square' });
+    expect(wide.filter((line) => shapeOf(line) === 'row')).toHaveLength(10 + 10 + 4 + 4);
+    expect(wide.filter((line) => shapeOf(line) === 'square')).toHaveLength(16);
+    const rocks = [6, 13];
+    for (const line of linesOf({ cols: 5, rows: 4, need: 3, rocks }))
+      expect(line.some((pad) => rocks.includes(pad))).toBe(false);
   });
 
   it('sees a finished row, and when nobody can make one any more', () => {
@@ -56,7 +76,10 @@ describe('the board of the Lantern Lake', () => {
         const pads = dealPads(stage, plan, seeded(seed));
         expect(pads).toHaveLength(stage.cols * stage.rows);
         const ways = numbersOf(plan);
-        for (const pad of pads) expect(ways.has(pad)).toBe(true);
+        pads.forEach((value, pad) => {
+          if (stage.rocks?.includes(pad)) expect(value).toBe(ROCK);
+          else expect(ways.has(value)).toBe(true);
+        });
         // Never a 0: a lantern always stands for something.
         expect(Math.min(...ways.keys())).toBeGreaterThanOrEqual(0);
       }
@@ -90,13 +113,31 @@ describe('the board of the Lantern Lake', () => {
 
   it('keeps every sum inside its level', () => {
     const range = (stage: number) =>
-      lakeStages[stage - 1]!.plans.flatMap((plan) => [...numbersOf(plan).keys()]);
-    for (const stage of [1, 2, 3]) expect(Math.max(...range(stage))).toBeLessThanOrEqual(10);
-    expect(Math.max(...range(4))).toBeLessThanOrEqual(20);
-    expect(Math.max(...range(6))).toBeLessThanOrEqual(100);
+      lakeStage(`lake-${stage}`)!.plans.flatMap((plan) => [...numbersOf(plan).keys()]);
+    for (const stage of [1, 2, 3, 12, 13])
+      expect(Math.max(...range(stage))).toBeLessThanOrEqual(10);
+    for (const stage of [4, 5, 14]) expect(Math.max(...range(stage))).toBeLessThanOrEqual(20);
+    for (const stage of [6, 15, 16, 17, 18])
+      expect(Math.max(...range(stage))).toBeLessThanOrEqual(100);
     // Only tens are added in the level of the whole tens.
-    for (const { stones } of lakeStages[5]!.plans)
-      expect(stones.some((side) => side.every((n) => n % 10 === 0))).toBe(true);
-    expect(LAKE_CARDS).toHaveLength(lakeStages.length);
+    for (const id of ['lake-6', 'lake-15'])
+      for (const { stones } of lakeStage(id)!.plans)
+        expect(stones.some((side) => side.every((n) => n % 10 === 0))).toBe(true);
+    // Everything that is shared comes out without a rest, and tens and ones add up apart.
+    for (const { plan } of everyPlan)
+      if (plan.sign === '÷')
+        for (const value of numbersOf(plan).keys()) expect(Number.isInteger(value)).toBe(true);
+    for (const { stones } of lakeStage('lake-17')!.plans)
+      for (const a of stones[0])
+        for (const b of stones[1]) expect((a % 10) + (b % 10)).toBeLessThan(10);
+  });
+
+  it('has a lake for every level, the last one three kinds of sums', () => {
+    expect([...LAKE_ORDER].sort((a, b) => a - b)).toEqual(
+      Array.from({ length: TOTAL_STAGES }, (_, n) => n + 1),
+    );
+    expect(TOTAL_STAGES).toBeGreaterThanOrEqual(20);
+    expect(lakeStages.map(({ stage }) => stage)).toEqual(LAKE_ORDER);
+    expect(new Set(lakeStages.at(-1)!.plans.map(({ sign }) => sign)).size).toBe(3);
   });
 });

@@ -41,7 +41,12 @@ let nextId = 0;
             [attr.rx]="pad.rx"
             [attr.ry]="pad.ry"
           />
-          <path class="leaf" [attr.d]="pad.leaf" />
+          @if (pad.rock) {
+            <path class="rock" [attr.d]="pad.rock" />
+            <path class="moss" [attr.d]="pad.moss" />
+          } @else {
+            <path class="leaf" [attr.d]="pad.leaf" />
+          }
           @if (pad.owner === 0) {
             <circle
               class="glow sun"
@@ -167,6 +172,15 @@ let nextId = 0;
       stroke: #4f9a5a;
       stroke-width: 2;
       stroke-linejoin: round;
+    }
+    .rock {
+      fill: #bdb9c2;
+      stroke: #6d6878;
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+    .moss {
+      fill: #6fae78;
     }
     .is-slip .leaf {
       fill: #7fb78a;
@@ -316,7 +330,7 @@ export class LakeScene {
   });
   protected readonly pads = computed(() => {
     const at = this.at();
-    const { owners, line, slipPad } = this.frame();
+    const { owners, line, slipPad, rocks } = this.frame();
     return owners.map((owner, index) => {
       const spot = padSpot(at.grid, index);
       const { x, y, near } = project(at, spot.x, 0, spot.z);
@@ -336,6 +350,10 @@ export class LakeScene {
         up,
         slip: slipPad === index && owner === null,
         line: !!line?.includes(index),
+        rock: rocks.includes(index)
+          ? `M${x - rx * 0.86} ${y + ry * 0.4}q${-rx * 0.06} ${-ry * 1.1} ${rx * 0.5} ${-ry * 1.35}q${rx * 0.44} ${-ry * 0.3} ${rx * 0.76} ${ry * 0.12}q${rx * 0.5} ${ry * 0.5} ${rx * 0.46} ${ry * 1.23}q${-rx * 0.86} ${ry * 0.6} ${-rx * 1.72} 0z`
+          : null,
+        moss: `M${x - rx * 0.36} ${y - ry * 0.95}q${rx * 0.44} ${-ry * 0.3} ${rx * 0.76} ${ry * 0.12}q${-rx * 0.1} ${ry * 0.6} ${-rx * 0.4} ${ry * 0.34}q${-rx * 0.3} ${ry * 0.3} ${-rx * 0.36} ${-ry * 0.46}z`,
         leaf: `M${rim(turn, 0.55)}L${rim(turn + 0.16)}A${rx} ${ry} 0 1 1 ${rim(turn - 0.16)}Z`,
         rays: Array.from({ length: 10 }, (_, n) => {
           const angle = (n / 10) * Math.PI * 2;
