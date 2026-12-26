@@ -137,8 +137,8 @@ describe('the treasure lock game', () => {
     const fixture = setup('treasure-lock-4');
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain(en.nines);
-    expect(element.textContent).toContain('Level 4 of 9');
-    expect(element.querySelectorAll('.ui-level').length).toBe(9);
+    expect(element.textContent).toContain('Level 6 of 20');
+    expect(element.querySelectorAll('.ui-level').length).toBe(20);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
@@ -275,23 +275,15 @@ describe('the treasure lock game', () => {
   it('numbers a slotted-in level by its place and greys out halving on odd numbers', () => {
     const fixture = setup('treasure-lock-8');
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Level 7 of 9');
+    expect(element.textContent).toContain('Level 13 of 20');
     expect(element.textContent).toContain(en.halving);
     const pills = [...element.querySelectorAll<HTMLAnchorElement>('.ui-level')];
-    expect(pills.map((pill) => pill.textContent!.trim())).toEqual([
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-      '6',
-      '7',
-      '8',
-      '9',
-    ]);
-    expect(pills[6].getAttribute('href')).toBe('/adventure/treasure-lock-8');
-    expect(pills[6].getAttribute('aria-current')).toBe('page');
-    expect(pills[7].getAttribute('href')).toBe('/adventure/treasure-lock-7');
+    expect(pills.map((pill) => pill.textContent!.trim())).toEqual(
+      Array.from({ length: 20 }, (_, index) => String(index + 1)),
+    );
+    expect(pills[12].getAttribute('href')).toBe('/adventure/treasure-lock-8');
+    expect(pills[12].getAttribute('aria-current')).toBe('page');
+    expect(pills[13].getAttribute('href')).toBe('/adventure/treasure-lock-16');
     start(fixture);
     expect([...element.querySelectorAll('.spell')].map((b) => b.textContent!.trim())).toEqual([
       '÷2',
@@ -332,10 +324,37 @@ describe('the treasure lock game', () => {
     expect(spellButton(fixture, '÷2').disabled).toBe(false);
   });
 
-  it('plays the double-and-halve level to the end and offers no next level', () => {
-    const fixture = setup('treasure-lock-9');
+  it('says which ÷ spell cannot split a number, and into how many parts', () => {
+    const fixture = setup('treasure-lock-19');
+    start(fixture);
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Level 9 of 9');
+    internals(fixture).round.update((round) => ({ ...round, stepByStep: true, value: 40 }));
+    fixture.detectChanges();
+    expect(spellButton(fixture, '÷3').disabled).toBe(true);
+    expect(element.querySelector('.halve-note')!.textContent).toContain(
+      '40 can’t be shared into 3',
+    );
+    expect(spellButton(fixture, '÷3').getAttribute('aria-describedby')).toBe('halve-note');
+    expect(spellButton(fixture, '÷2').disabled).toBe(false);
+    expect(spellButton(fixture, '÷2').getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it.each([10, 14, 16, 17, 18, 19])('opens all six chests of the new level %i', (stage) => {
+    const fixture = setup(`treasure-lock-${stage}`);
+    start(fixture);
+    const element = fixture.nativeElement as HTMLElement;
+    for (let chest = 0; chest < 6; chest++) {
+      solve(fixture);
+      element.querySelector<HTMLButtonElement>('.lock-actions .primary')!.click();
+      fixture.detectChanges();
+    }
+    expect(element.querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
+  });
+
+  it('plays the last level to the end and offers no next level', () => {
+    const fixture = setup('treasure-lock-20');
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Level 20 of 20');
     start(fixture);
     for (let chest = 0; chest < 6; chest++) {
       solve(fixture);
@@ -346,7 +365,7 @@ describe('the treasure lock game', () => {
     expect(element.querySelector('.outcome a.primary')).toBeNull();
   });
 
-  it('sends the slotted-in halving level on to the treasure master', () => {
+  it('sends the slotted-in halving level on to the dragon hops', () => {
     const fixture = setup('treasure-lock-8');
     start(fixture);
     const element = fixture.nativeElement as HTMLElement;
@@ -356,7 +375,7 @@ describe('the treasure lock game', () => {
       fixture.detectChanges();
     }
     expect(element.querySelector('.outcome a.primary')!.getAttribute('href')).toBe(
-      '/adventure/treasure-lock-7',
+      '/adventure/treasure-lock-16',
     );
   });
 

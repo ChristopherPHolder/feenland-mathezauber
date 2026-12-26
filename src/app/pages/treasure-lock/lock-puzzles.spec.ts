@@ -68,14 +68,14 @@ describe('treasure lock puzzles', () => {
           for (const step of bestPath(lock, seeded(seed))) {
             const ways = lock.spells.filter((spell) => cast(value, spell, lock.max) === step);
             expect(ways.length).toBeGreaterThan(0);
-            for (const spell of ways) if (spell.op === '÷') expect(value % 2).toBe(0);
+            for (const spell of ways) if (spell.op === '÷') expect(value % spell.n).toBe(0);
             value = step;
           }
         }
   });
 
   it('keeps halving levels to locks where ÷2 is part of the best way', () => {
-    for (const id of ['treasure-lock-8', 'treasure-lock-9']) {
+    for (const id of ['treasure-lock-8', 'treasure-lock-9', 'treasure-lock-19']) {
       const stage = lockStage(id)!;
       const without = stage.spells.filter((spell) => spell.op !== '÷');
       for (let seed = 1; seed <= 40; seed++)
@@ -188,15 +188,17 @@ describe('treasure lock puzzles', () => {
       lockStages.map((stage) => `treasure-lock-${stage.stage}`),
     );
     expect(lockStage('treasure-lock-9')?.trick).toBe('doubleHalve');
-    expect(lockStage('treasure-lock-10')).toBeUndefined();
+    expect(lockStage('treasure-lock-21')).toBeUndefined();
     expect(lockStage('treasure-lock-')).toBeUndefined();
   });
 
   it('slots new levels in by difficulty without renumbering their ids', () => {
-    expect(lockStages.map((stage) => stage.stage)).toEqual([1, 2, 3, 4, 5, 6, 8, 7, 9]);
-    expect(lockPosition(lockStage('treasure-lock-8')!)).toBe(7);
-    expect(lockPosition(lockStage('treasure-lock-7')!)).toBe(8);
-    expect(lockPosition(lockStage('treasure-lock-9')!)).toBe(9);
+    expect(lockStages.map((stage) => stage.stage)).toEqual([
+      1, 2, 10, 11, 3, 4, 5, 12, 13, 14, 15, 6, 8, 16, 7, 18, 9, 17, 19, 20,
+    ]);
+    expect(lockPosition(lockStage('treasure-lock-8')!)).toBe(13);
+    expect(lockPosition(lockStage('treasure-lock-7')!)).toBe(15);
+    expect(lockPosition(lockStage('treasure-lock-20')!)).toBe(20);
     expect(new Set(lockStages.map((stage) => stage.stage)).size).toBe(lockStages.length);
   });
 
@@ -291,7 +293,7 @@ describe('treasure lock puzzles', () => {
     expect(lockKeys(4, 4, 5)).toBe(1);
     expect(scrollSize(4)).toBe(6);
     expect(lockStages.filter((stage) => stage.plan).map((stage) => stage.stage)).toEqual([
-      6, 8, 7, 9,
+      6, 8, 16, 7, 18, 9, 17, 19, 20,
     ]);
   });
 });

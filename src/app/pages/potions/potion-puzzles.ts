@@ -19,6 +19,14 @@ export interface PotionStage extends PotionCard {
   readonly max: number;
   /** Spells the level is about: no recipe without them may brew the potion. */
   readonly needs?: readonly PotionOp[];
+  /** Every one of the needed spells has to be used, not only one of them. */
+  readonly needsEach?: boolean;
+  /** Every spell can be cast one time only in a potion, then its candle is out. */
+  readonly once?: boolean;
+  /** A spell that has to be used twice: one alone never brews the potion. */
+  readonly twice?: PotionOp;
+  /** The stages this one takes its potions from: every potion of a round is of another kind. */
+  readonly mixed?: readonly number[];
   /** Picks the numbers on the bottles. */
   readonly draw: (random: Random, count: number) => number[];
   /** Potions the trick is about; others are skipped. */
@@ -65,6 +73,28 @@ function sharing(random: Random, count: number) {
   return shuffle(random, values);
 }
 
+/** Fives and tens: 15, 35, 40. */
+const fives = (random: Random, count: number) =>
+  Array.from({ length: count }, () => 5 * int(random, 1, 10));
+
+/** Two numbers to multiply, one that shares their product evenly, and more to multiply with. */
+function timesAndShare(random: Random, count: number) {
+  const a = int(random, 2, 9);
+  const b = int(random, 2, 9);
+  const divisors = [2, 3, 4, 5, 6, 8, 9].filter((n) => (a * b) % n === 0 && a * b > n);
+  const values = [a, b, pick(random, divisors.length ? divisors : [a])];
+  while (values.length < count) values.push(int(random, 2, 5));
+  return shuffle(random, values);
+}
+
+/** A number to share, its share-out number and one to multiply with, plus small bottles. */
+function shareAndTimes(random: Random, count: number) {
+  const parts = int(random, 2, 6);
+  const values = [parts * int(random, 2, 9), parts, int(random, 3, 9)];
+  while (values.length < count) values.push(int(random, 1, 9));
+  return shuffle(random, values);
+}
+
 export const potionStages: readonly PotionStage[] = [
   {
     ...card(1),
@@ -86,6 +116,16 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(1, 10),
   },
   {
+    ...card(9),
+    bottles: 4,
+    bigBottles: 5,
+    ops: ['+', '−'],
+    targets: [5, 30],
+    max: 30,
+    needs: ['−'],
+    draw: numbers(1, 12),
+  },
+  {
     ...card(3),
     bottles: 3,
     bigBottles: 4,
@@ -97,6 +137,38 @@ export const potionStages: readonly PotionStage[] = [
     fits: (_, target) => target % 10 === 0,
   },
   {
+    ...card(10),
+    bottles: 3,
+    bigBottles: 4,
+    ops: ['+', '−'],
+    targets: [10, 95],
+    max: 100,
+    needs: ['−'],
+    draw: fives,
+  },
+  {
+    ...card(11),
+    bottles: 3,
+    bigBottles: 4,
+    ops: ['+', '−'],
+    targets: [11, 99],
+    max: 100,
+    needs: ['−'],
+    draw: numbers(11, 58),
+    fits: (_, target) => target % 10 !== 0,
+  },
+  {
+    ...card(12),
+    bottles: 5,
+    bigBottles: 5,
+    ops: ['+', '−'],
+    targets: [10, 40],
+    bigTargets: [40, 80],
+    max: 100,
+    needs: ['−'],
+    draw: numbers(3, 24),
+  },
+  {
     ...card(4),
     bottles: 3,
     bigBottles: 4,
@@ -105,6 +177,18 @@ export const potionStages: readonly PotionStage[] = [
     bigTargets: [20, 80],
     max: 100,
     needs: ['×'],
+    draw: numbers(2, 10),
+  },
+  {
+    ...card(13),
+    bottles: 3,
+    bigBottles: 4,
+    ops: ['−', '×'],
+    targets: [8, 50],
+    bigTargets: [20, 80],
+    max: 100,
+    needs: ['−', '×'],
+    needsEach: true,
     draw: numbers(2, 10),
   },
   {
@@ -119,6 +203,29 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(1, 9),
   },
   {
+    ...card(14),
+    bottles: 4,
+    bigBottles: 4,
+    ops: ['+', '−', '×'],
+    targets: [20, 60],
+    bigTargets: [60, 99],
+    max: 100,
+    needs: ['×'],
+    twice: '×',
+    draw: numbers(2, 9),
+  },
+  {
+    ...card(15),
+    bottles: 4,
+    bigBottles: 4,
+    ops: ['+', '−', '×'],
+    targets: [10, 60],
+    bigTargets: [50, 99],
+    max: 100,
+    once: true,
+    draw: numbers(2, 10),
+  },
+  {
     ...card(6),
     bottles: 3,
     bigBottles: 4,
@@ -127,6 +234,28 @@ export const potionStages: readonly PotionStage[] = [
     max: 100,
     needs: ['÷'],
     draw: sharing,
+  },
+  {
+    ...card(16),
+    bottles: 3,
+    bigBottles: 4,
+    ops: ['−', '÷'],
+    targets: [1, 20],
+    max: 100,
+    needs: ['−', '÷'],
+    needsEach: true,
+    draw: sharing,
+  },
+  {
+    ...card(17),
+    bottles: 4,
+    bigBottles: 4,
+    ops: ['×', '÷'],
+    targets: [4, 60],
+    max: 100,
+    needs: ['×', '÷'],
+    needsEach: true,
+    draw: timesAndShare,
   },
   {
     ...card(7),
@@ -140,6 +269,18 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(1, 10),
   },
   {
+    ...card(18),
+    bottles: 4,
+    bigBottles: 4,
+    ops: ['−', '×', '÷'],
+    targets: [5, 40],
+    bigTargets: [30, 80],
+    max: 100,
+    needs: ['×', '÷'],
+    needsEach: true,
+    draw: shareAndTimes,
+  },
+  {
     ...card(8),
     bottles: 5,
     bigBottles: 5,
@@ -148,6 +289,27 @@ export const potionStages: readonly PotionStage[] = [
     bigTargets: [50, 99],
     max: 100,
     needs: ['×', '÷'],
+    draw: numbers(1, 10),
+  },
+  {
+    ...card(19),
+    bottles: 5,
+    bigBottles: 5,
+    ops: ALL_OPS,
+    targets: [10, 60],
+    bigTargets: [40, 99],
+    max: 100,
+    once: true,
+    draw: shareAndTimes,
+  },
+  {
+    ...card(20),
+    bottles: 4,
+    bigBottles: 5,
+    ops: ALL_OPS,
+    targets: [2, 99],
+    max: 100,
+    mixed: [11, 14, 17, 15, 18, 19],
     draw: numbers(1, 10),
   },
 ];
@@ -197,34 +359,39 @@ export interface MixStep {
 
 /**
  * A recipe that mixes every bottle into exactly `target`, or null when there is none.
- * Tries every pair of bottles with every spell, so it also proves a potion can be brewed.
+ * Tries every pair of bottles with every spell, so it also proves a potion can be brewed. The
+ * spells in `once` can be cast one time only.
  */
 export function solve(
   values: readonly number[],
   target: number,
   ops: readonly PotionOp[],
   max: number,
+  once: readonly PotionOp[] = [],
 ): MixStep[] | null {
   const dead = new Set<string>();
-  const search = (bottles: readonly number[]): MixStep[] | null => {
+  const search = (bottles: readonly number[], left: readonly PotionOp[]): MixStep[] | null => {
     if (bottles.length === 1) return bottles[0] === target ? [] : null;
-    const key = [...bottles].sort((x, y) => x - y).join(',');
+    const key = `${[...bottles].sort((x, y) => x - y).join(',')}${left.join('')}`;
     if (dead.has(key)) return null;
     for (let i = 0; i < bottles.length; i++)
       for (let j = 0; j < bottles.length; j++) {
         if (i === j) continue;
-        for (const op of ops) {
+        for (const op of left) {
           const result = mix(bottles[i], op, bottles[j], max);
           if (result === null) continue;
           const rest = bottles.filter((_, index) => index !== i && index !== j);
-          const recipe = search([...rest, result]);
+          const recipe = search(
+            [...rest, result],
+            once.includes(op) ? left.filter((o) => o !== op) : left,
+          );
           if (recipe) return [{ a: bottles[i], op, b: bottles[j], result }, ...recipe];
         }
       }
     dead.add(key);
     return null;
   };
-  return search(values);
+  return search(values, ops);
 }
 
 /**
@@ -237,23 +404,49 @@ function tableFact(a: number, op: PotionOp, b: number): boolean {
   return true;
 }
 
-/** Mixes the bottles in a random order with random spells: the result is a potion that brews. */
+/**
+ * Mixes the bottles in a random order with random spells: the result is a potion that brews. A
+ * level that needs each of its spells casts every one of them.
+ */
 function brewAtRandom(
   values: readonly number[],
-  ops: readonly PotionOp[],
-  max: number,
+  { ops, max, needs, needsEach, once }: PotionStage,
   random: Random,
 ): number | null {
   let bottles = [...values];
+  const due = once ? shuffle(random, ops) : needsEach && needs ? shuffle(random, needs) : [];
   while (bottles.length > 1) {
     const i = int(random, 0, bottles.length - 1);
     const j = (i + int(random, 1, bottles.length - 1)) % bottles.length;
-    const op = pick(random, ops);
+    const op = due.pop() ?? pick(random, ops);
     const result = mix(bottles[i], op, bottles[j], max);
     if (result === null || !tableFact(bottles[i], op, bottles[j])) return null;
     bottles = [...bottles.filter((_, index) => index !== i && index !== j), result];
   }
   return bottles[0];
+}
+
+/** Whether the bottles only make the potion with the spells the level is about. */
+export function needsItsSpells(
+  stage: PotionStage,
+  values: readonly number[],
+  target: number,
+): boolean {
+  const { needs, needsEach, twice, ops, max } = stage;
+  // Spells that burn out are all used up in the end, so none can be missing.
+  if (stage.once) return true;
+  if (twice && solve(values, target, ops, max, [twice])) return false;
+  if (!needs) return true;
+  const missing = needsEach ? needs.map((op) => [op]) : [needs];
+  return missing.every(
+    (left) =>
+      !solve(
+        values,
+        target,
+        ops.filter((op) => !left.includes(op)),
+        max,
+      ),
+  );
 }
 
 /** One potion to brew: every bottle must be mixed in, and the last one must be `target`. */
@@ -262,6 +455,10 @@ export interface PotionPuzzle {
   readonly target: number;
   readonly ops: readonly PotionOp[];
   readonly max: number;
+  /** Spells burn out: each one works one time. */
+  readonly once?: boolean;
+  /** The stage it comes from, in a mixed round. */
+  readonly from?: number;
 }
 
 /**
@@ -276,10 +473,9 @@ export function createPotion(
 ): PotionPuzzle {
   const count = options.big ? stage.bigBottles : stage.bottles;
   const [low, high] = (options.big && stage.bigTargets) || stage.targets;
-  const without = stage.ops.filter((op) => !stage.needs?.includes(op));
-  for (let attempt = 0; attempt < 2000; attempt++) {
+  for (let attempt = 0; attempt < 6000; attempt++) {
     const values = stage.draw(random, count);
-    const target = brewAtRandom(values, stage.ops, stage.max, random);
+    const target = brewAtRandom(values, stage, random);
     if (
       target === null ||
       target < low ||
@@ -288,10 +484,10 @@ export function createPotion(
       // Late on, a target may come back with other bottles rather than fail.
       (attempt < 1500 && options.avoid?.includes(target)) ||
       !(stage.fits?.(values, target) ?? true) ||
-      (stage.needs && solve(values, target, without, stage.max))
+      !needsItsSpells(stage, values, target)
     )
       continue;
-    return { values, target, ops: stage.ops, max: stage.max };
+    return { values, target, ops: stage.ops, max: stage.max, ...(stage.once && { once: true }) };
   }
   throw new Error(`No potion fits stage ${stage.stage}`);
 }
@@ -311,11 +507,16 @@ export function encorePotion(
   avoid: readonly number[] = [],
   random: Random = Math.random,
 ): PotionPuzzle {
+  const kind = missed.from && potionStages.find((other) => other.stage === missed.from);
+  if (kind)
+    return {
+      ...encorePotion(kind, { ...missed, from: undefined }, avoid, random),
+      from: missed.from,
+    };
   const [low, high] = stage.targets;
-  const without = stage.ops.filter((op) => !stage.needs?.includes(op));
   const values = missed.values;
   for (let attempt = 0; attempt < 600; attempt++) {
-    const target = brewAtRandom(values, stage.ops, stage.max, random);
+    const target = brewAtRandom(values, stage, random);
     if (
       target === null ||
       target < low ||
@@ -323,7 +524,7 @@ export function encorePotion(
       target === missed.target ||
       values.includes(target) ||
       !(stage.fits?.(values, target) ?? true) ||
-      (stage.needs && solve(values, target, without, stage.max))
+      !needsItsSpells(stage, values, target)
     )
       continue;
     return { ...missed, values: shuffle(random, values), target };
@@ -334,14 +535,16 @@ export function encorePotion(
 /** Six potions with the big cauldron last and no potion twice. */
 export function createRound(stage: PotionStage, random: Random = Math.random): PotionPuzzle[] {
   const potions: PotionPuzzle[] = [];
-  for (let index = 0; index < ROUND_LENGTH; index++)
-    potions.push(
-      createPotion(
-        stage,
-        { big: index === ROUND_LENGTH - 1, avoid: potions.map((potion) => potion.target) },
-        random,
-      ),
+  for (let index = 0; index < ROUND_LENGTH; index++) {
+    const from = stage.mixed?.[index];
+    const kind = potionStages.find((other) => other.stage === from) ?? stage;
+    const potion = createPotion(
+      kind,
+      { big: index === ROUND_LENGTH - 1, avoid: potions.map((other) => other.target) },
+      random,
     );
+    potions.push(from ? { ...potion, from } : potion);
+  }
   return potions;
 }
 

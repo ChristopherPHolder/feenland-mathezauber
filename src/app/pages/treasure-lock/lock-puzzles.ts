@@ -28,6 +28,7 @@ const plus = (n: number): Spell => ({ op: '+', n });
 const minus = (n: number): Spell => ({ op: '−', n });
 const times = (n: number): Spell => ({ op: '×', n });
 const half: Spell = { op: '÷', n: 2 };
+const third: Spell = { op: '÷', n: 3 };
 const ones = (target: number) => target % 10;
 
 /**
@@ -53,6 +54,7 @@ function halvingHelps(start: number, max: number, spells: readonly Spell[]) {
 
 const halvingBackSpells = [half, minus(1), plus(1)];
 const doubleHalveSpells = [times(2), half, plus(10), minus(1)];
+const thirdSpells = [third, half, plus(10), minus(1)];
 
 export const lockStages: readonly LockStage[] = [
   {
@@ -69,6 +71,22 @@ export const lockStages: readonly LockStage[] = [
     start: 0,
     spells: [plus(2), plus(3)],
     par: [3, 5],
+    thorns: 0,
+  },
+  {
+    ...card(10),
+    max: 20,
+    start: 20,
+    spells: [minus(5), minus(1), plus(1)],
+    par: [2, 4],
+    thorns: 0,
+  },
+  {
+    ...card(11),
+    max: 20,
+    start: 0,
+    spells: [plus(4), minus(1)],
+    par: [3, 6],
     thorns: 0,
   },
   {
@@ -98,6 +116,38 @@ export const lockStages: readonly LockStage[] = [
     thorns: 1,
   },
   {
+    ...card(12),
+    max: 100,
+    start: 0,
+    spells: [plus(20), plus(5), plus(1), minus(1)],
+    par: [3, 6],
+    thorns: 1,
+  },
+  {
+    ...card(13),
+    max: 100,
+    start: 45,
+    spells: [plus(10), minus(10), plus(1), minus(1)],
+    par: [4, 6],
+    thorns: 3,
+  },
+  {
+    ...card(14),
+    max: 100,
+    start: 0,
+    spells: [plus(25), minus(10)],
+    par: [3, 6],
+    thorns: 0,
+  },
+  {
+    ...card(15),
+    max: 100,
+    start: 0,
+    spells: [plus(9), plus(11), minus(10)],
+    par: [3, 6],
+    thorns: 1,
+  },
+  {
     ...card(6),
     max: 40,
     start: 1,
@@ -118,6 +168,16 @@ export const lockStages: readonly LockStage[] = [
     fits: halvingHelps(40, 50, halvingBackSpells),
   },
   {
+    ...card(16),
+    max: 60,
+    start: 1,
+    spells: [times(3), plus(1), minus(1)],
+    par: [3, 5],
+    thorns: 0,
+    plan: true,
+    fits: (target) => target >= 8,
+  },
+  {
     ...card(7),
     max: 100,
     start: 0,
@@ -125,6 +185,16 @@ export const lockStages: readonly LockStage[] = [
     par: [4, 6],
     thorns: 2,
     plan: true,
+  },
+  {
+    ...card(18),
+    max: 100,
+    start: 0,
+    spells: [times(10), plus(1), minus(1)],
+    par: [3, 6],
+    thorns: 1,
+    plan: true,
+    fits: (target) => target >= 12,
   },
   {
     ...card(9),
@@ -135,6 +205,34 @@ export const lockStages: readonly LockStage[] = [
     thorns: 2,
     plan: true,
     fits: halvingHelps(40, 100, doubleHalveSpells),
+  },
+  {
+    ...card(17),
+    max: 100,
+    start: 7,
+    spells: [times(2), minus(5)],
+    par: [3, 6],
+    thorns: 1,
+    plan: true,
+  },
+  {
+    ...card(19),
+    max: 100,
+    start: 90,
+    spells: thirdSpells,
+    par: [3, 5],
+    thorns: 2,
+    plan: true,
+    fits: halvingHelps(90, 100, thirdSpells),
+  },
+  {
+    ...card(20),
+    max: 100,
+    start: 0,
+    spells: [plus(25), times(2), minus(10), plus(1)],
+    par: [4, 6],
+    thorns: 5,
+    plan: true,
   },
 ];
 
