@@ -31,7 +31,8 @@ import {
 } from './popup-game';
 import { hasRiddle, RIDDLERS, RIDDLES } from './popup-riddles';
 import { openBook, type PopupPage, popupStages } from './popup-stages';
-import { alike, spell, wordsIn } from './popup-words';
+import { spell, wordsIn } from '../../shared/toys/toy-words';
+import { alike } from './popup-words';
 
 const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr'];
 const slot = (text: string, x: number, y: number, down = false): Slot => ({

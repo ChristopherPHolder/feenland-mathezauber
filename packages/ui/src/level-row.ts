@@ -9,6 +9,8 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
  *   a button, and shows in the app pink.
  * - The row wraps into balanced lines (17 levels become 9 + 8, never 15 + 2) and stays one line
  *   when they all fit.
+ * - From seventeen levels on they are a little smaller where the screen is low, so a game with twenty
+ *   levels needs no more room than one with fourteen.
  * - A level may carry a small badge in its corner: project an element with the class
  *   `ui-level-badge` inside it (Magic Walls' gold star).
  * - A game may tint the ring of the other levels with `--ui-level-ring`, and the hover fill with
@@ -149,6 +151,34 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
         --ui-level-gap: 4px;
         margin: calc(var(--ui-level-gap) / 2);
         font-size: 15px;
+      }
+    }
+    /*
+     * More than sixteen levels: on a low screen they shrink a little and so stay on one line of up to
+     * twenty, or on two lines of ten on a small phone held upright.
+     */
+    @media (max-height: 800px) and (orientation: landscape) {
+      .ui-level-lines:has(> .ui-level:nth-child(17)) > .ui-level {
+        --ui-level-gap: 4px;
+        --ui-level-size: clamp(27px, calc(100cqi / 20 - 4.2px), 44px);
+        margin: 2px;
+        font-size: max(14px, calc(var(--ui-level-size) * 0.42));
+      }
+    }
+    @media (max-height: 360px) and (orientation: landscape) {
+      .ui-level-lines:has(> .ui-level:nth-child(17)) > .ui-level {
+        --ui-level-gap: 3px;
+        --ui-level-size: clamp(22px, calc(100cqi / 20 - 3.2px), 32px);
+        margin: 1.5px;
+        font-size: 13px;
+      }
+    }
+    @media (max-height: 700px) and (max-width: 520px) {
+      .ui-level-lines:has(> .ui-level:nth-child(17)) > .ui-level {
+        --ui-level-gap: 4px;
+        --ui-level-size: clamp(26px, calc(100cqi / 10 - 4.2px), 38px);
+        margin: 2px;
+        font-size: max(14px, calc(var(--ui-level-size) * 0.42));
       }
     }
   `,

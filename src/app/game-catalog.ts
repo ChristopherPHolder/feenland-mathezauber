@@ -99,6 +99,8 @@ import { paintLevels } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';
 import { mazeLevels } from './pages/maze/maze-levels';
 import { MazeScores } from './pages/maze/maze-scores';
+import { agentLevels } from './pages/agent/agent-levels';
+import { AgentScores } from './pages/agent/agent-scores';
 import { farmLevels } from './pages/farm/farm-levels';
 import { FarmScores } from './pages/farm/farm-scores';
 import { hotelLevels } from './pages/hotel/hotel-levels';
@@ -532,6 +534,13 @@ export const worlds: readonly World[] = [
         levels: popupLevels,
       },
       {
+        id: 'agent-chameleon',
+        title: 'agentChapter',
+        description: 'agentChapterHelp',
+        emblem: '🦎',
+        levels: agentLevels,
+      },
+      {
         id: 'xray-clinic',
         title: 'xrayChapter',
         description: 'xrayChapterHelp',
@@ -663,6 +672,7 @@ export function provideLevelBests(): Provider {
       inject(PaintScores).best,
       inject(MazeScores).best,
       inject(FarmScores).best,
+      inject(AgentScores).best,
       inject(RayScores).best,
       inject(CogScores).best,
       inject(TubScores).best,

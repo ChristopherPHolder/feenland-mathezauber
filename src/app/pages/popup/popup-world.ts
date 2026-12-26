@@ -20,7 +20,7 @@ import { Kit } from '../../shared/three/toy-kit';
 import type { ToyId } from '../../shared/toys/toy-list';
 import { blotBits, cupBits, headBits, markBits, partBits, pencilBits } from './popup-bits';
 import type { Cell } from './popup-cross';
-import { cutout, loadSheet } from './popup-cutout';
+import { cutout, loadSheet } from '../../shared/toys/toy-cutout';
 import {
   type CellView,
   FLIPS,

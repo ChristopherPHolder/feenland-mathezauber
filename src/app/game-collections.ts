@@ -65,6 +65,8 @@ import { TOTAL_STAGES as PAINT_POTS } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';
 import { TOTAL_STAGES as LIBRARY_BOOKS } from './pages/maze/maze-levels';
 import { MazeScores } from './pages/maze/maze-scores';
+import { TOTAL_STAGES as AGENT_PRIZES } from './pages/agent/agent-levels';
+import { AgentScores } from './pages/agent/agent-scores';
 import { TOTAL_STAGES as FARM_PRIZES } from './pages/farm/farm-levels';
 import { FarmScores } from './pages/farm/farm-scores';
 import { TOTAL_STAGES as HOTEL_GUESTS } from './pages/hotel/hotel-levels';
@@ -133,6 +135,7 @@ export function gameCollections(): readonly GameCollection[] {
   const paint = inject(PaintScores);
   const maze = inject(MazeScores);
   const farm = inject(FarmScores);
+  const agent = inject(AgentScores);
   const ray = inject(RayScores);
   const cog = inject(CogScores);
   const tub = inject(TubScores);
@@ -218,6 +221,7 @@ export function gameCollections(): readonly GameCollection[] {
     'wet-paint': { have: () => paint.found().length, total: PAINT_POTS },
     'wandering-library': { have: () => maze.found().length, total: LIBRARY_BOOKS },
     'growing-farm': { have: () => farm.found().length, total: FARM_PRIZES },
+    'agent-chameleon': { have: () => agent.found().length, total: AGENT_PRIZES },
     'ghost-hotel': { have: () => hotel.found().length, total: HOTEL_GUESTS },
     'time-museum': { have: () => museum.found().length, total: MUSEUM_BONES },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },

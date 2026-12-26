@@ -833,6 +833,40 @@ import { Component, input } from '@angular/core';
         />
       </svg>
     }
+    @case ('agent-chameleon') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#3b3a6b" />
+        <circle cx="32" cy="35" r="24" fill="#e8b04a" />
+        <circle cx="32" cy="35" r="20" fill="#fff8e4" />
+        <path
+          d="M32 15v6M32 49v6M12 35h6M46 35h6M18 21l4 4M42 45l4 4M46 21l-4 4M22 45l-4 4"
+          stroke="#bd8427"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+        <path
+          d="M17 41a6 6 0 1 0 6-6"
+          fill="none"
+          stroke="#6cc04a"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
+        <ellipse cx="31" cy="38" rx="12" ry="9" fill="#6cc04a" />
+        <path d="M26 45v6M36 45v6" stroke="#4e9d33" stroke-width="4.500" stroke-linecap="round" />
+        <path d="M34 22q14-5 17 9 0 8-9 8-9-1-12-7z" fill="#6cc04a" />
+        <path d="M27 18l19-6 1 5-20 6z" fill="#2a2140" />
+        <path d="M31 16l2-9 9-2 3 7z" fill="#2a2140" />
+        <circle cx="42" cy="26" r="5.500" fill="#fff" />
+        <circle cx="43.500" cy="26" r="2.700" fill="#2a2140" />
+        <path
+          d="M43 35q4 1 7-2"
+          fill="none"
+          stroke="#2a2140"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    }
     @case ('growing-farm') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#bfe8f7" />

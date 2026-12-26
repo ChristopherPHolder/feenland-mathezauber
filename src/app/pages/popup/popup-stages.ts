@@ -15,7 +15,8 @@ import {
 } from './popup-cross';
 import { TOTAL_STAGES } from './popup-levels';
 import { hasRiddle } from './popup-riddles';
-import { alike, type Word, wordsIn } from './popup-words';
+import { type Word, wordsIn } from '../../shared/toys/toy-words';
+import { alike } from './popup-words';
 
 /**
  * write: the words are missing, letter for letter. mend: they are there, and one letter in each is
