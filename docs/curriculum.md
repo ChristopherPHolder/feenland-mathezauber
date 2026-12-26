@@ -1145,7 +1145,7 @@ A game about light (issue #881), after puzzles with a laser and mirrors that exi
 - **Colours have signs.** Red is a ball, blue a square on its tip, green a triangle, so nobody needs to tell red from green.
 - **No help shows the answer.** It shows the way that light takes now, piece by piece; when guessing at most half of it.
 
-With the optional clock the sun goes down. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
+With the optional clock the sun goes down, and the shadow of the palace wall with its towers creeps over the hedges and through the hall. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
 
 ### Wet Paint!: 20 levels (`pages/paint/paint-stages.ts`)
 
