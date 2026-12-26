@@ -258,6 +258,7 @@ export class XrayClinic {
       warm: play.helped && (kind === 'things' || kind === 'crack') ? warmth(play, light) : null,
       wrong,
       tired: late,
+      sleepy: phase === 'play' || late ? 1 - this.awake() : 0,
       mood:
         phase === 'done' ? 'glad' : phase === 'turn' ? 'leaves' : phase === 'party' ? 'party' : 'play', // prettier-ignore
       guests: phase === 'party' ? [...new Set(tasks.map(({ patient }) => patient))].slice(-4) : [],
@@ -267,8 +268,8 @@ export class XrayClinic {
     xrayLayout(this.size().width, this.size().height, needsOf(this.frame(), this.tracked())),
   );
   protected readonly view = computed<XrayState>(() => {
-    const { near, mood, tired } = this.frame();
-    return { near, mood, tired, timed: this.tracked() };
+    const { near, mood, tired, sleepy, light } = this.frame();
+    return { near, mood, tired, sleepy, light, timed: this.tracked() };
   });
   protected readonly loadWorld = earlyWorld<XrayState>(() =>
     import('./xray-world').then((m) => m.XrayWorld),
@@ -458,7 +459,8 @@ export class XrayClinic {
     this.pace.set(pace);
     if (this.started() && pace === 'off') {
       this.clock.clear();
-      this.patch({ late: false });
+      // What was said about the rest does not count any more.
+      if (this.round().late) this.patch({ late: false, said: null });
     }
   }
 

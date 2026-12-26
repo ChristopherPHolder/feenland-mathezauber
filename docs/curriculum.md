@@ -911,7 +911,7 @@ The first game about the body (issue #860), after doctor kits and see-through bo
 - **Only facts that last.** No disputed numbers, and nobody bleeds, cries or gets a needle.
 - **What can be tapped is drawn there.** `xray-bodies.spec.ts` checks the places of all bones and organs, that cracks lie on bones and that things in a tummy lie side by side.
 
-The doctor is a firefly. With the optional clock it gets tired, and its light gets smaller until it has to rest. That costs the bonus and not the star. Every level adds an X-ray photo with something true about that body to the child's collection.
+The doctor is a firefly. With the optional clock it gets tired: its lids droop, it sinks lower and lower, and its light on the wall gets smaller until it sits down on its cushion and has to rest. That costs the bonus and not the star. Every level adds an X-ray photo with something true about that body to the child's collection.
 
 ### The Little Wilderness: 14 levels (`pages/wild/wild-stages.ts`)
 

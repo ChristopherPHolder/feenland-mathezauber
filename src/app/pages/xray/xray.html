@@ -223,7 +223,7 @@
       <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
         <div class="board stage-box" [class.timed]="timed()" [style.--beads]="beads().length">
           <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
-            <app-xray-scene [layout]="layout()" />
+            <app-xray-scene [layout]="layout()" [frame]="frame()" />
           </app-three-stage>
           <app-xray-patient class="scene" [frame]="frame()" [layout]="layout()" />
           @if (round().phase !== 'party') {

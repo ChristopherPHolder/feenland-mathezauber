@@ -1,6 +1,10 @@
 import { Component, computed, input } from '@angular/core';
-import { FLOOR, type XrayLayout } from './xray-layout';
+import type { XrayFrame } from './xray-frame';
+import { FLOOR, toScreen, type XrayLayout } from './xray-layout';
 import { ROOM } from './xray-looks';
+import { roomDark, wallLight } from './xray-sleepy';
+
+let scenes = 0;
 
 /** The clinic without WebGL: the same room, drawn flat. The patient is drawn over it. */
 @Component({
@@ -49,6 +53,22 @@ import { ROOM } from './xray-looks';
         [attr.ry]="5 * at.scale"
         [attr.fill]="look.podium"
       />
+      @if (evening(); as evening) {
+        <defs>
+          <radialGradient
+            [attr.id]="id"
+            gradientUnits="userSpaceOnUse"
+            [attr.cx]="evening.x"
+            [attr.cy]="evening.y"
+            [attr.r]="evening.r"
+          >
+            <stop offset="0" stop-color="#ffe38a" stop-opacity="0.35" />
+            <stop offset="0.45" stop-color="#123244" stop-opacity="0" />
+            <stop offset="1" stop-color="#123244" [attr.stop-opacity]="evening.dark" />
+          </radialGradient>
+        </defs>
+        <rect [attr.width]="at.width" [attr.height]="at.height" [attr.fill]="'url(#' + id + ')'" />
+      }
     </svg>
   `,
   styles: `
@@ -62,6 +82,21 @@ import { ROOM } from './xray-looks';
 })
 export class XrayScene {
   readonly layout = input.required<XrayLayout>();
+  /** With it the room gets darker round the light of the tired doctor. */
+  readonly frame = input<XrayFrame | null>(null);
+  protected readonly id = `xray-evening-${++scenes}`;
+  protected readonly evening = computed(() => {
+    const frame = this.frame();
+    if (!frame?.sleepy) return null;
+    const at = this.layout();
+    const [x, y] = toScreen(at, frame.light.at);
+    return {
+      x,
+      y,
+      r: Math.hypot(at.width, at.height) * wallLight(frame.sleepy),
+      dark: roomDark(frame.sleepy) * 0.9,
+    };
+  });
   protected readonly look = ROOM;
   protected readonly room = computed(() => {
     const { width, height, left, top, scale } = this.layout();

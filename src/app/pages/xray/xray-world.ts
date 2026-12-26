@@ -11,18 +11,23 @@ import {
 import { made, solid } from '../../shared/bits/bits-solid';
 import { roundRect } from '../../shared/three/heap';
 import { aimFarCamera } from '../../shared/three/far-camera';
+import { LightPool } from '../../shared/three/light-pool';
 import { approach } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
+import { followGone } from '../../shared/three/time-gone';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import type { XrayFrame } from './xray-frame';
-import { FLOOR, xrayLayout } from './xray-layout';
+import { FLOOR, toScreen, xrayLayout, type XrayLayout } from './xray-layout';
 import { ROOM } from './xray-looks';
+import { roomDark, wallLight } from './xray-sleepy';
 import { chartBits, cloudBits, lampBits, plantBits, shelfBits, windowBits } from './xray-room';
 
 /** What the room has to know: the patient itself is drawn over it, sharp to the pixel. */
-export type XrayState = Pick<XrayFrame, 'near' | 'mood' | 'tired'> & { readonly timed: boolean };
+export type XrayState = Pick<XrayFrame, 'near' | 'mood' | 'tired' | 'sleepy' | 'light'> & {
+  readonly timed: boolean;
+};
 
 /** So many units of the patient's sheet are one unit of the room. */
 const SHEET = 10;
@@ -47,6 +52,11 @@ export class XrayWorld extends Stage implements StateWorld<XrayState> {
   private readonly wallGoal = new Color(ROOM.wall);
   private readonly spray = new ParticleSystem({ capacity: 220 });
   private readonly sky = new HemisphereLight('#ffffff', '#e9d3b4', 1.7);
+  /** The light of the doctor on the wall: the more tired it is, the smaller. */
+  private readonly pool = new LightPool({ dark: '#0c2a3a', warm: '#ffe38a', soft: 0.6 });
+  private readonly lit = { x: 0, y: 0 };
+  private at?: XrayLayout;
+  private sleepy = 0;
   private state?: XrayState;
   private sized = false;
   private needs = '';
@@ -85,7 +95,7 @@ export class XrayWorld extends Stage implements StateWorld<XrayState> {
     this.cloud = made(kit, 'cloud', () => cloudBits);
     this.lamp = made(kit, 'lamp', () => lampBits);
     this.plant = made(kit, 'plant', () => plantBits, true);
-    scene.add(this.sky, this.room, this.spray);
+    scene.add(this.sky, this.room, this.spray, this.pool);
   }
 
   protected override layout() {
@@ -111,6 +121,8 @@ export class XrayWorld extends Stage implements StateWorld<XrayState> {
     const { width, height, kit, room, around, cloud, lamp, plant } = this;
     this.needs = keyOf(state);
     const at = xrayLayout(width, height, state);
+    this.at = at;
+    this.pool.around = around;
     const scale = at.scale * SHEET;
     const cx = at.left + 60 * at.scale;
     const cy = at.top + FLOOR * at.scale;
@@ -224,6 +236,7 @@ export class XrayWorld extends Stage implements StateWorld<XrayState> {
     this.sun.intensity = 1.9 * this.bright;
     this.sky.intensity = 1.7 * this.bright;
     this.wall.color.copy(this.wallGoal);
+    this.evening(state, dt, t);
     if (!calm) {
       cloud.position.x = this.around3.cloudAt + Math.sin(t * 0.16) * 0.8 * cloud.scale.x;
       plant.rotation.z = Math.sin(t * 0.9) * 0.025;
@@ -247,9 +260,26 @@ export class XrayWorld extends Stage implements StateWorld<XrayState> {
     spray.update(dt);
   }
 
+  /** The room gets dark round the light of the tired doctor. The patient is drawn over it. */
+  private evening({ sleepy: goal, light }: XrayState, dt: number, t: number) {
+    const { at, pool, lit, calm } = this;
+    this.sleepy = followGone(this.sleepy, goal, dt, calm);
+    const { sleepy } = this;
+    if (!at) return;
+    const [x, y] = toScreen(at, light.at);
+    const fresh = calm || !pool.visible;
+    lit.x = fresh ? x : approach(lit.x, x, 9, dt);
+    lit.y = fresh ? y : approach(lit.y, y, 9, dt);
+    const breath = calm ? 1 : 1 + Math.sin(t * 2.2) * 0.02;
+    pool.light(0, lit.x, lit.y, Math.hypot(at.width, at.height) * wallLight(sleepy) * breath);
+    pool.shine(roomDark(sleepy) * 1.15, Math.min(0.3, sleepy * 2));
+  }
+
   override dispose() {
     super.dispose();
     this.spray.dispose();
+    this.pool.geometry.dispose();
+    this.pool.material.dispose();
     this.shade.dispose();
     this.glow.dispose();
     this.wall.dispose();
