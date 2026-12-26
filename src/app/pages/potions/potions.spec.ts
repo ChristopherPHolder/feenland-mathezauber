@@ -101,7 +101,8 @@ function brew(fixture: ComponentFixture<Potions>) {
   const values = internals(fixture)
     .round()
     .bottles.map((item) => item.value);
-  for (const step of solve(values, potion.target, potion.ops, potion.max)!)
+  const once = potion.once ? potion.ops : [];
+  for (const step of solve(values, potion.target, potion.ops, potion.max, once)!)
     pour(fixture, step.a, step.op, step.b);
 }
 
@@ -137,14 +138,16 @@ describe('the potion cauldron', () => {
       const rounds = recordedRounds();
       const fixture = setup(`potion-${stage.stage}`);
       expect(element(fixture).textContent).toContain(en[stage.trick]);
-      expect(element(fixture).textContent).toContain(`Level ${stage.stage} of 8`);
-      expect(element(fixture).querySelectorAll('.ui-level').length).toBe(8);
+      expect(element(fixture).textContent).toContain(
+        `Level ${potionStages.indexOf(stage) + 1} of 20`,
+      );
+      expect(element(fixture).querySelectorAll('.ui-level').length).toBe(20);
       const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
       start(fixture);
       expect(TestBed.inject(ProgressService).progress().explored).toContain('tens');
       expect(
         [...element(fixture).querySelectorAll('.spell')].map((b) => b.textContent!.trim()),
-      ).toEqual(stage.ops);
+      ).toEqual(internals(fixture).potion().ops);
       for (let potion = 0; potion < 6; potion++) {
         brew(fixture);
         expect(status(fixture)).toContain(en.brewedPerfect);
@@ -164,6 +167,25 @@ describe('the potion cauldron', () => {
       expect(TestBed.inject(PotionScores).best()[`potion-${stage.stage}`]).toBeGreaterThan(0);
     },
   );
+
+  it('burns out a spell once it was cast, on the levels where each works only once', () => {
+    const fixture = setup('potion-15');
+    start(fixture);
+    usePotion(fixture, [4, 9, 8, 3], 41);
+    expect(element(fixture).querySelector('.task-line')!.textContent).toContain(en.pickOnce);
+    pour(fixture, 4, '×', 9);
+    bottle(fixture, 36).click();
+    fixture.detectChanges();
+    expect(spell(fixture, '×').disabled).toBe(true);
+    expect(spell(fixture, '×').title).toBe(en.spellOut);
+    expect(spell(fixture, '+').disabled).toBe(false);
+    // Undo lights the candle again.
+    element(fixture).querySelector<HTMLButtonElement>('.undo')!.click();
+    fixture.detectChanges();
+    bottle(fixture, 4).click();
+    fixture.detectChanges();
+    expect(spell(fixture, '×').disabled).toBe(false);
+  });
 
   it('says what to brew and what to tap next, for everyone to see', () => {
     const fixture = setup('potion-1');

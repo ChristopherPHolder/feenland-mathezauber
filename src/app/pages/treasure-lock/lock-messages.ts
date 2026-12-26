@@ -21,6 +21,17 @@ const en = {
   mixed: 'Mix your tricks: tens, doubles and one little step to finish.',
   doubleHalve:
     'Halving undoes doubling: half of 18 is 9. Can’t reach the keyhole? Hop to its double, then halve.',
+  backFives: 'Going down from 20? Hop back the fives first, then fix it with one little step.',
+  overshoot: 'Can’t land on it? Hop past the keyhole with +4, then step back.',
+  bigHops: 'Longest hops first: twenties, then a five, then the ones.',
+  quarters: '+25 is a quarter of the way to 100. Hop past the keyhole, then come back in tens.',
+  nearTens: '+9 is a ten less one, +11 is a ten and one more. Count the tens first, then the ones.',
+  triples:
+    '×3 is a dragon hop: 2 becomes 6, and 6 becomes 18. Get close, then take one little step.',
+  timesTen: '×10 turns ones into tens: 3 becomes 30. Make the tens as little ones first.',
+  doubleBack: 'There is no + here. Double until you are past the keyhole, then hop back in fives.',
+  thirds:
+    '÷3 shares into three equal parts: 90 becomes 30. Shrink first, then fix it with little steps.',
   hintLead: 'Pip remembers the trick:',
   start: 'Open the treasure',
   paceTitle: 'Do you want an hourglass?',
@@ -50,6 +61,7 @@ const en = {
   spellsLabel: 'Hop spells',
   hopLabel: 'Hop {spell}',
   tooFar: 'Too far: Pip would fall off the dial.',
+  cannotShare: '{n} can’t be shared into {parts} equal parts.',
   cannotHalve: '{n} is odd: it can’t be split into two equal halves.',
   startAgain: 'Back to the start',
   ready: 'Pick a hop spell!',
@@ -144,6 +156,21 @@ const de: Messages = {
   mixed: 'Misch deine Tricks: Zehner, Verdoppeln und ein kleiner Schritt zum Schluss.',
   doubleHalve:
     'Halbieren macht Verdoppeln rückgängig: Die Hälfte von 18 ist 9. Kommst du nicht zum Schlüsselloch? Hüpf zum Doppelten und halbiere.',
+  backFives: 'Von 20 nach unten? Hüpf zuerst die Fünfer zurück, dann noch ein kleiner Schritt.',
+  overshoot:
+    'Du triffst nicht genau? Hüpf mit +4 über das Schlüsselloch hinaus und geh dann zurück.',
+  bigHops: 'Die weitesten Hüpfer zuerst: Zwanziger, dann ein Fünfer, dann die Einer.',
+  quarters:
+    '+25 ist ein Viertel vom Weg bis 100. Hüpf über das Schlüsselloch hinaus und in Zehnern zurück.',
+  nearTens:
+    '+9 ist ein Zehner minus eins, +11 ein Zehner plus eins. Zähl zuerst die Zehner, dann die Einer.',
+  triples:
+    '×3 ist ein Drachenhüpfer: Aus 2 wird 6, aus 6 wird 18. Komm nah heran, dann ein kleiner Schritt.',
+  timesTen: '×10 macht aus Einern Zehner: Aus 3 wird 30. Mach die Zehner zuerst als kleine Einer.',
+  doubleBack:
+    'Hier gibt es kein +. Verdopple, bis du über dem Schlüsselloch bist, dann hüpf in Fünfern zurück.',
+  thirds:
+    '÷3 teilt in drei gleiche Teile: Aus 90 wird 30. Mach die Zahl zuerst klein, dann kleine Schritte.',
   hintLead: 'Pip erinnert sich an den Trick:',
   start: 'Schatz öffnen',
   paceTitle: 'Möchtest du eine Sanduhr?',
@@ -173,6 +200,7 @@ const de: Messages = {
   spellsLabel: 'Hüpfzauber',
   hopLabel: 'Hüpf {spell}',
   tooFar: 'Zu weit: Pip würde vom Rad fallen.',
+  cannotShare: '{n} kann man nicht in {parts} gleiche Teile teilen.',
   cannotHalve: '{n} ist ungerade: Das kann man nicht in zwei gleiche Hälften teilen.',
   startAgain: 'Zurück zum Anfang',
   ready: 'Wähle einen Hüpfzauber!',
@@ -267,6 +295,21 @@ const es: Messages = {
   mixed: 'Mezcla tus trucos: decenas, dobles y un pasito para terminar.',
   doubleHalve:
     'La mitad deshace el doble: la mitad de 18 es 9. ¿No llegas a la cerradura? Salta a su doble y haz la mitad.',
+  backFives: '¿Bajas desde 20? Retrocede primero de cinco en cinco y luego ajusta con un pasito.',
+  overshoot: '¿No caes justo? Pásate de la cerradura con +4 y luego retrocede.',
+  bigHops: 'Primero los saltos más largos: veintes, luego un cinco y después las unidades.',
+  quarters:
+    '+25 es un cuarto del camino hasta 100. Pásate de la cerradura y vuelve de diez en diez.',
+  nearTens:
+    '+9 es una decena menos uno y +11 una decena más uno. Cuenta primero las decenas y luego las unidades.',
+  triples:
+    '×3 es un salto de dragón: 2 se convierte en 6, y 6 en 18. Acércate y luego da un pasito.',
+  timesTen:
+    '×10 convierte unidades en decenas: 3 pasa a ser 30. Prepara primero las decenas como unidades.',
+  doubleBack:
+    'Aquí no hay +. Duplica hasta pasarte de la cerradura y luego retrocede de cinco en cinco.',
+  thirds:
+    '÷3 reparte en tres partes iguales: 90 pasa a ser 30. Primero hazlo pequeño y luego da pasitos.',
   hintLead: 'Pip recuerda el truco:',
   start: 'Abrir el tesoro',
   paceTitle: '¿Quieres un reloj de arena?',
@@ -296,6 +339,7 @@ const es: Messages = {
   spellsLabel: 'Hechizos de salto',
   hopLabel: 'Saltar {spell}',
   tooFar: 'Demasiado lejos: Pip se caería del disco.',
+  cannotShare: '{n} no se puede repartir en {parts} partes iguales.',
   cannotHalve: '{n} es impar: no se puede partir en dos mitades iguales.',
   startAgain: 'Volver al inicio',
   ready: '¡Elige un hechizo de salto!',
@@ -387,6 +431,21 @@ const fr: Messages = {
   mixed: 'Mélange tes astuces : dizaines, doubles et un petit pas pour finir.',
   doubleHalve:
     'La moitié défait le double : la moitié de 18 est 9. Tu n’arrives pas à la serrure ? Saute jusqu’à son double, puis prends la moitié.',
+  backFives:
+    'Tu descends depuis 20 ? Recule d’abord de cinq en cinq, puis corrige avec un petit pas.',
+  overshoot: 'Tu ne tombes pas juste ? Dépasse la serrure avec +4, puis recule.',
+  bigHops: 'Les plus longs sauts d’abord : des vingt, puis un cinq, puis les unités.',
+  quarters:
+    '+25, c’est un quart du chemin jusqu’à 100. Dépasse la serrure, puis reviens de dix en dix.',
+  nearTens:
+    '+9, c’est une dizaine moins un, +11 une dizaine plus un. Compte d’abord les dizaines, puis les unités.',
+  triples:
+    '×3, c’est un saut de dragon : 2 devient 6, et 6 devient 18. Approche-toi, puis fais un petit pas.',
+  timesTen:
+    '×10 change les unités en dizaines : 3 devient 30. Prépare d’abord les dizaines en unités.',
+  doubleBack: 'Ici, pas de +. Double jusqu’à dépasser la serrure, puis recule de cinq en cinq.',
+  thirds:
+    '÷3 partage en trois parts égales : 90 devient 30. Rapetisse d’abord, puis fais de petits pas.',
   hintLead: 'Pip se souvient de l’astuce :',
   start: 'Ouvrir le trésor',
   paceTitle: 'Veux-tu un sablier ?',
@@ -416,6 +475,7 @@ const fr: Messages = {
   spellsLabel: 'Sorts de saut',
   hopLabel: 'Sauter {spell}',
   tooFar: 'Trop loin : Pip tomberait du cadran.',
+  cannotShare: 'On ne peut pas partager {n} en {parts} parts égales.',
   cannotHalve: '{n} est impair : on ne peut pas le couper en deux moitiés égales.',
   startAgain: 'Retour au départ',
   ready: 'Choisis un sort de saut !',

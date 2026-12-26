@@ -293,6 +293,11 @@ export class Potions {
     this.roundPotionStars().reduce((sum, n) => sum + n, 0),
   );
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
+  /** The trick Olli whispers: in a mixed round, the one for this kind of potion. */
+  protected readonly trick = computed(
+    () =>
+      potionStages.find((stage) => stage.stage === this.potion().from)?.trick ?? this.stage().trick,
+  );
   /** After two fizzles Olli reminds the child of the level's trick, never of a recipe. */
   protected readonly showHint = computed(() => this.round().fizzles >= 2);
   /** What the reward card over the cauldron shows while a brewed potion stands ready. */
@@ -485,11 +490,20 @@ export class Potions {
 
   protected chooseOp(op: PotionOp) {
     const round = this.round();
-    if (!this.ready() || round.picked === null) return;
+    if (!this.ready() || round.picked === null || this.burnedOut(op)) return;
     this.armIdle();
     this.round.set({ ...round, op: round.op === op ? null : op });
     this.status.set(null);
     if (round.op !== op) this.sounds.play('spell');
+  }
+
+  /** On levels where every spell works one time only: the ones this potion has not used yet. */
+  private spellsLeft(round: Round): readonly PotionOp[] {
+    const { ops, once } = this.potion();
+    return once ? ops.filter((op) => !round.steps.some((step) => step.op === op)) : ops;
+  }
+  protected burnedOut(op: PotionOp): boolean {
+    return !this.spellsLeft(this.round()).includes(op);
   }
 
   private pour(round: Round, firstId: number, op: PotionOp, secondId: number) {
@@ -516,8 +530,9 @@ export class Potions {
     const recipe = solve(
       updated.bottles.map((bottle) => bottle.value),
       potion.target,
-      potion.ops,
+      this.spellsLeft(updated),
       potion.max,
+      potion.once ? potion.ops : [],
     );
     const outcome = recipe === null ? 'fizzle' : updated.bottles.length > 1 ? 'mixed' : 'brewed';
     this.lastMix.set({ a: step.a, op, b: step.b, r: result, outcome });
@@ -767,7 +782,7 @@ export class Potions {
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select')) return;
     const op = OP_KEYS[event.key.toLowerCase()];
-    if (op && this.potion().ops.includes(op)) {
+    if (op && this.potion().ops.includes(op) && !this.burnedOut(op)) {
       event.preventDefault();
       this.chooseOp(op);
       return;
@@ -796,7 +811,7 @@ export class Potions {
   protected stepText() {
     const round = this.round();
     const first = this.first();
-    if (!first) return this.t('pickFirst');
+    if (!first) return this.t(this.potion().once && !round.steps.length ? 'pickOnce' : 'pickFirst');
     if (round.op === null) return this.t('pickSpell', { n: first.value });
     return this.t('pickSecond', { n: first.value, op: this.sign(round.op) });
   }

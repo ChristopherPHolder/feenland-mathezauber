@@ -17,6 +17,14 @@ const en = {
   master: 'Start with the big spells, × and ÷. Use + and − to finish.',
   backwards:
     'Work backwards from the cauldron. Which bottle could go in last? A 31 potion could be 30 + 1: then make 30 from the other bottles.',
+  noPlus: 'There is no + here. Make a number a bit too big first, then take away the rest.',
+  twice: 'Multiply two bottles, then multiply the other two. Mix those two big bottles at the end.',
+  timesShare:
+    'Only × and ÷ today. Multiply first to get a number the last bottle can share out evenly.',
+  everySpell:
+    'Every spell works only once, then its candle is out. Plan where each one goes before you pour.',
+  surprise:
+    'Every potion is a new kind. Look at the spells first: they tell you which trick helps.',
   hintLead: 'Olli whispers a trick:',
   start: 'Brew a potion',
   paceTitle: 'Do you want an hourglass?',
@@ -47,6 +55,8 @@ const en = {
   '×': 'times',
   '÷': 'shared by',
   pickFirst: 'Pick a bottle to pour first.',
+  pickOnce: 'Each spell works only once. Pick a bottle.',
+  spellOut: 'This spell is used up.',
   pickSpell: 'Now pick a spell for {n}.',
   pickSecond: 'Which bottle goes in? {n} {op} …',
   mixed: '{a} {op} {b} makes {r}.',
@@ -124,6 +134,16 @@ const de: Messages = {
   master: 'Fang mit den großen Zaubern an, × und :. Mit + und − machst du es fertig.',
   backwards:
     'Rechne vom Kessel rückwärts. Welche Flasche kommt zuletzt dazu? Ein 31er-Trank könnte 30 + 1 sein: Dann mach 30 aus den anderen Flaschen.',
+  noPlus:
+    'Hier gibt es kein +. Mach zuerst eine Zahl, die etwas zu groß ist, dann nimm den Rest weg.',
+  twice:
+    'Nimm zwei Flaschen mal und dann die anderen zwei auch. Misch zum Schluss die beiden großen.',
+  timesShare:
+    'Heute gibt es nur × und :. Rechne zuerst mal, bis sich die Zahl durch die letzte Flasche teilen lässt.',
+  everySpell:
+    'Jeder Zauber wirkt nur einmal, dann ist seine Kerze aus. Überleg vor dem Gießen, wohin jeder gehört.',
+  surprise:
+    'Jeder Trank ist von einer anderen Sorte. Schau zuerst auf die Zauber: Sie verraten dir, welcher Trick hilft.',
   hintLead: 'Olli flüstert einen Trick:',
   start: 'Trank brauen',
   paceTitle: 'Möchtest du eine Sanduhr?',
@@ -154,6 +174,8 @@ const de: Messages = {
   '×': 'mal',
   '÷': 'geteilt durch',
   pickFirst: 'Wähl eine Flasche, die du zuerst ausgießt.',
+  pickOnce: 'Jeder Zauber wirkt nur einmal. Wähl eine Flasche.',
+  spellOut: 'Dieser Zauber ist verbraucht.',
   pickSpell: 'Jetzt wähl einen Zauber für {n}.',
   pickSecond: 'Welche Flasche kommt dazu? {n} {op} …',
   mixed: '{a} {op} {b} ergibt {r}.',
@@ -228,6 +250,13 @@ const es: Messages = {
   master: 'Empieza con los hechizos grandes, × y ÷. Termina con + y −.',
   backwards:
     'Piensa hacia atrás desde el caldero. ¿Qué botella va la última? Una poción de 31 puede ser 30 + 1: entonces haz 30 con las otras botellas.',
+  noPlus: 'Aquí no hay +. Haz primero un número un poco más grande y luego quita lo que sobra.',
+  twice: 'Multiplica dos botellas y después las otras dos. Al final, mezcla las dos grandes.',
+  timesShare:
+    'Hoy solo hay × y ÷. Multiplica primero hasta tener un número que la última botella pueda repartir justo.',
+  everySpell:
+    'Cada hechizo funciona una sola vez y luego se apaga su vela. Piensa dónde va cada uno antes de verter.',
+  surprise: 'Cada poción es de otro tipo. Mira primero los hechizos: te dicen qué truco ayuda.',
   hintLead: 'Olli te susurra un truco:',
   start: 'Preparar una poción',
   paceTitle: '¿Quieres un reloj de arena?',
@@ -258,6 +287,8 @@ const es: Messages = {
   '×': 'por',
   '÷': 'entre',
   pickFirst: 'Elige la botella que viertes primero.',
+  pickOnce: 'Cada hechizo funciona una sola vez. Elige una botella.',
+  spellOut: 'Este hechizo ya está gastado.',
   pickSpell: 'Ahora elige un hechizo para {n}.',
   pickSecond: '¿Qué botella añades? {n} {op} …',
   mixed: '{a} {op} {b} da {r}.',
@@ -332,6 +363,14 @@ const fr: Messages = {
   master: 'Commence par les grands sorts, × et :. Termine avec + et −.',
   backwards:
     'Pars du chaudron et remonte. Quelle fiole va en dernier ? Une potion de 31 peut être 30 + 1 : alors fais 30 avec les autres fioles.',
+  noPlus: 'Ici, pas de +. Fais d’abord un nombre un peu trop grand, puis enlève le reste.',
+  twice: 'Multiplie deux fioles, puis les deux autres. À la fin, mélange les deux grandes.',
+  timesShare:
+    'Aujourd’hui, seulement × et :. Multiplie d’abord pour avoir un nombre que la dernière fiole partage sans reste.',
+  everySpell:
+    'Chaque sort ne marche qu’une fois, puis sa bougie s’éteint. Réfléchis où va chacun avant de verser.',
+  surprise:
+    'Chaque potion est d’une autre sorte. Regarde d’abord les sorts : ils te disent quelle astuce aide.',
   hintLead: 'Olli te souffle une astuce :',
   start: 'Préparer une potion',
   paceTitle: 'Veux-tu un sablier ?',
@@ -362,6 +401,8 @@ const fr: Messages = {
   '×': 'fois',
   '÷': 'divisé par',
   pickFirst: 'Choisis la fiole à verser en premier.',
+  pickOnce: 'Chaque sort ne marche qu’une fois. Choisis une fiole.',
+  spellOut: 'Ce sort est déjà utilisé.',
   pickSpell: 'Choisis maintenant un sort pour {n}.',
   pickSecond: 'Quelle fiole ajouter ? {n} {op} …',
   mixed: '{a} {op} {b} donne {r}.',

@@ -172,11 +172,18 @@
     0 1px 0 #4b2c78,
     inset 0 0 0 4px var(--gold);
 }
-.spells[disabled] .spell {
+.spells[disabled] .spell,
+.spell[disabled] {
   background: #d6d1e4;
   color: #4c4766;
   box-shadow: none;
   cursor: not-allowed;
+}
+/* A used-up spell on the levels where each one works only once: its candle is out */
+.spells .spell[disabled] {
+  opacity: 0.55;
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
 }
 .bottle:focus-visible,
 .spell:focus-visible {

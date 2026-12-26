@@ -131,7 +131,7 @@ app-potion-shelf {
   background: var(--sun);
   clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%);
 }
-[data-guide='spell'] .spell {
+[data-guide='spell'] .spell:not([disabled]) {
   box-shadow:
     0 5px 0 #4b2c78,
     0 0 0 4px var(--sun);
@@ -143,7 +143,7 @@ app-potion-shelf {
 @media (prefers-reduced-motion: no-preference) {
   [data-guide='bottle'] .bottle::after,
   [data-guide='second'] .bottle:not([disabled], .picked)::after,
-  [data-guide='spell'] .spell {
+  [data-guide='spell'] .spell:not([disabled]) {
     animation: tap-me 1.6s ease-in-out infinite;
   }
   .slot.next {

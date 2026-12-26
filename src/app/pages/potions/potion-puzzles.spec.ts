@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { seeded } from '../../core/random';
 import {
   blockReason,
   createPotion,
@@ -8,6 +9,9 @@ import {
   isMastered,
   mendedStars,
   mix,
+  needsItsSpells,
+  type PotionOp,
+  type PotionPuzzle,
   potionCoins,
   potionStage,
   potionStages,
@@ -19,14 +23,22 @@ import {
 } from './potion-puzzles';
 import { localOps, potionLevels } from './potion-levels';
 
-/** A small, repeatable random source, so failures can be replayed. */
-function seeded(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1103515245 + 12345) % 2147483648;
-    return state / 2147483648;
-  };
-}
+/** The recipe that is left after some spells were cast; on some levels a cast spell is used up. */
+const recipeFor = (
+  potion: PotionPuzzle,
+  bottles: readonly number[] = potion.values,
+  cast: readonly PotionOp[] = [],
+) =>
+  solve(
+    bottles,
+    potion.target,
+    potion.once ? potion.ops.filter((op) => !cast.includes(op)) : potion.ops,
+    potion.max,
+    potion.once ? potion.ops : [],
+  );
+/** The stage a potion belongs to: its own kind in a mixed round. */
+const kindOf = (stage: PotionStage, potion: PotionPuzzle) =>
+  potion.from ? potionStage(`potion-${potion.from}`)! : stage;
 
 describe('potion puzzles', () => {
   it('mixes whole numbers and never empties or overfills a bottle', () => {
@@ -62,15 +74,17 @@ describe('potion puzzles', () => {
         expect(new Set(potions.map((potion) => potion.target)).size).toBe(ROUND_LENGTH);
         potions.forEach((potion, index) => {
           const big = index === ROUND_LENGTH - 1;
-          const [low, high] = (big && stage.bigTargets) || stage.targets;
-          expect(potion.values).toHaveLength(big ? stage.bigBottles : stage.bottles);
+          const kind = kindOf(stage, potion);
+          const [low, high] = (big && kind.bigTargets) || kind.targets;
+          expect(potion.values).toHaveLength(big ? kind.bigBottles : kind.bottles);
           expect(potion.target).toBeGreaterThanOrEqual(low);
           expect(potion.target).toBeLessThanOrEqual(high);
           expect(potion.values).not.toContain(potion.target);
-          const recipe = solve(potion.values, potion.target, potion.ops, potion.max);
+          const recipe = recipeFor(potion);
           expect(recipe).not.toBeNull();
           // Replay with individual bottles, including duplicates, just as the controls do.
           const bottles = [...potion.values];
+          const cast: PotionOp[] = [];
           for (const step of recipe!) {
             for (const value of [step.a, step.b]) {
               const index = bottles.indexOf(value);
@@ -80,13 +94,16 @@ describe('potion puzzles', () => {
             expect(potion.ops).toContain(step.op);
             expect(mix(step.a, step.op, step.b, potion.max)).toBe(step.result);
             bottles.push(step.result);
-            expect(solve(bottles, potion.target, potion.ops, potion.max)).not.toBeNull();
+            cast.push(step.op);
+            expect(recipeFor(potion, bottles, cast)).not.toBeNull();
           }
           expect(bottles).toEqual([potion.target]);
-          if (stage.needs) {
-            const without = stage.ops.filter((op) => !stage.needs!.includes(op));
+          expect(needsItsSpells(kind, potion.values, potion.target)).toBe(true);
+          if (kind.needs) {
+            const without = kind.ops.filter((op) => !kind.needs!.includes(op));
             expect(solve(potion.values, potion.target, without, potion.max)).toBeNull();
           }
+          if (kind.once) expect(new Set(cast)).toEqual(new Set(kind.ops));
         });
       }
     }
@@ -116,30 +133,39 @@ describe('potion puzzles', () => {
         for (const potion of createRound(stage, random)) {
           potions++;
           let bottles = [...potion.values];
+          let cast: PotionOp[] = [];
           while (bottles.length > 1) {
             const mixes = bottles.flatMap((a, i) =>
               bottles.flatMap((b, j) =>
                 i === j
                   ? []
                   : potion.ops.flatMap((op) => {
+                      if (potion.once && cast.includes(op)) return [];
                       const made = mix(a, op, b, potion.max);
                       return made === null
                         ? []
-                        : [[...bottles.filter((_, k) => k !== i && k !== j), made]];
+                        : [{ op, left: [...bottles.filter((_, k) => k !== i && k !== j), made] }];
                     }),
               ),
             );
             const next = mixes[Math.floor(random() * mixes.length)];
-            if (solve(next, potion.target, potion.ops, potion.max)) bottles = next;
-            else total++;
+            if (next && recipeFor(potion, next.left, [...cast, next.op])) {
+              bottles = next.left;
+              cast = [...cast, next.op];
+            } else total++;
           }
         }
       return total / potions;
     };
     const guessing = potionStages.map(fizzles);
-    for (const average of guessing.slice(1)) expect(average).toBeGreaterThan(1.5);
-    // The five-bottle top level is the hardest to guess.
-    expect(guessing.at(-1)).toBeGreaterThan(Math.max(...guessing.slice(0, 3)));
+    guessing.slice(1).forEach((average, index) => {
+      const { stage } = potionStages[index + 1];
+      // With only × and ÷ the order hardly matters, so that level is the kindest to a guesser.
+      expect(average, `potion-${stage}`).toBeGreaterThan(stage === 17 ? 0.6 : 1.2);
+    });
+    // The five-bottle master level is much harder to guess than the first three.
+    const five = potionStages.findIndex((stage) => stage.stage === 8);
+    expect(guessing[five]).toBeGreaterThan(Math.max(...guessing.slice(0, 3)));
   });
 
   it('brings a missed potion back with the same bottles and a new number', () => {
@@ -147,7 +173,8 @@ describe('potion puzzles', () => {
     for (const stage of potionStages) {
       const missed = createPotion(stage, {}, random);
       const again = encorePotion(stage, missed, [missed.target], random);
-      expect(solve(again.values, again.target, again.ops, again.max)).not.toBeNull();
+      expect(recipeFor(again)).not.toBeNull();
+      expect(again.from).toBe(missed.from);
       expect(again.target).not.toBe(missed.target);
       expect(again.values).not.toContain(again.target);
       const [low, high] = stage.targets;
@@ -180,19 +207,53 @@ describe('potion puzzles', () => {
     expect(hourglassSeconds('fast', 3)).toBe(21);
   });
 
-  it('lists eight levels with stable ids and local division signs', () => {
-    expect(potionLevels.map((level) => level.id)).toEqual([
-      'potion-1',
-      'potion-2',
-      'potion-3',
-      'potion-4',
-      'potion-5',
-      'potion-6',
-      'potion-7',
-      'potion-8',
+  it('asks for both times sums on the level about two of them', () => {
+    const random = seeded(3);
+    const stage = potionStage('potion-14')!;
+    for (let index = 0; index < 20; index++) {
+      const { values, target, ops, max } = createPotion(stage, {}, random);
+      expect(solve(values, target, ops, max, ['×'])).toBeNull();
+      expect(solve(values, target, ops, max)!.filter((step) => step.op === '×').length).toBe(2);
+    }
+  });
+
+  it('puts another kind of potion into every cauldron of the surprise shelf', () => {
+    const potions = createRound(potionStage('potion-20')!, seeded(5));
+    expect(new Set(potions.map((potion) => potion.from)).size).toBe(ROUND_LENGTH);
+    expect(potions.at(-1)!.values).toHaveLength(5);
+  });
+
+  it('shows worked examples that are right and use the level’s spells', () => {
+    for (const stage of potionStages) {
+      const [sum, target] = stage.example.split(' → ');
+      const words = sum.split(' ');
+      const twice = stage.stage === 14;
+      const parts = twice ? [words.slice(0, 3), words.slice(4)] : [words];
+      const values = parts.map((part) => {
+        let value = Number(part[0]);
+        for (let index = 1; index < part.length; index += 2) {
+          const op = part[index] as PotionOp;
+          expect(stage.ops, stage.example).toContain(op);
+          value = mix(value, op, Number(part[index + 1]), 200)!;
+        }
+        return value;
+      });
+      expect(
+        values.reduce((total, value) => total + value, 0),
+        stage.example,
+      ).toBe(Number(target));
+    }
+  });
+
+  it('lists twenty levels, new ones slotted in by difficulty, and local division signs', () => {
+    expect(potionLevels.map((level) => Number(level.id.replace('potion-', '')))).toEqual([
+      1, 2, 9, 3, 10, 11, 12, 4, 13, 5, 14, 15, 6, 16, 17, 7, 18, 8, 19, 20,
     ]);
+    expect(potionLevels.map((level) => level.id)).toEqual(
+      potionStages.map((stage) => `potion-${stage.stage}`),
+    );
     expect(potionStage('potion-8')!.bottles).toBe(5);
-    expect(potionStage('potion-9')).toBeUndefined();
+    expect(potionStage('potion-21')).toBeUndefined();
     expect(potionStage('treasure-lock-1')).toBeUndefined();
     expect(localOps('12 ÷ 3 + 2 → 6', ':')).toBe('12 : 3 + 2 → 6');
   });

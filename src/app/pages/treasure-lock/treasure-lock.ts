@@ -265,13 +265,13 @@ export class TreasureLock {
   protected readonly stars = computed(() => roundStars(this.round().keys));
   protected readonly keysWon = computed(() => this.round().keys.reduce((sum, n) => sum + n, 0));
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  /** Pip sits on an odd number and the lock has a halving spell: say why ÷2 is greyed out. */
+  /** Pip sits on a number the lock's ÷ spell cannot split: say why it is greyed out. */
   protected readonly halveNote = computed(() => {
     const round = this.round();
-    const halving = this.lock().spells.find((spell) => unsplittable(round.value, spell));
-    return halving && round.phase === 'ready' && !this.planning()
-      ? this.t('cannotHalve', { n: round.value })
-      : '';
+    const spell = this.lock().spells.find((item) => unsplittable(round.value, item));
+    return spell && round.phase === 'ready' && !this.planning()
+      ? { spell, text: this.unevenText(round.value, spell) }
+      : null;
   });
   /**
    * Pip has hopped where no spell gets it to the keyhole any more: past it with only + spells,
@@ -399,7 +399,12 @@ export class TreasureLock {
   protected blockedText(spell: Spell) {
     if (this.canCast(spell)) return '';
     const value = this.round().value;
-    return unsplittable(value, spell) ? this.t('cannotHalve', { n: value }) : this.t('tooFar');
+    return unsplittable(value, spell) ? this.unevenText(value, spell) : this.t('tooFar');
+  }
+  private unevenText(n: number, spell: Spell) {
+    return spell.n === 2
+      ? this.t('cannotHalve', { n })
+      : this.t('cannotShare', { n, parts: spell.n });
   }
   protected readonly paceOptions = computed(() =>
     this.paces.map((option) => ({

@@ -359,7 +359,7 @@
               [attr.aria-label]="
                 t(planning() ? 'addLabel' : 'hopLabel', { spell: spellText(spell) })
               "
-              [attr.aria-describedby]="spell.op === '÷' && halveNote() ? 'halve-note' : null"
+              [attr.aria-describedby]="halveNote()?.spell === spell ? 'halve-note' : null"
               [title]="blockedText(spell)"
               (click)="tapSpell(spell)"
             >
@@ -368,7 +368,7 @@
           }
         </fieldset>
         @if (halveNote(); as note) {
-          <p id="halve-note" class="halve-note">{{ note }}</p>
+          <p id="halve-note" class="halve-note">{{ note.text }}</p>
         }
         <div class="lock-actions" [class.plan-actions]="planning()">
           @if (round().phase === 'opened') {

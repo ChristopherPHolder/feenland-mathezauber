@@ -265,7 +265,7 @@
           </p>
           @if (showHint() && round().phase === 'ready') {
             <p class="hint">
-              <strong>{{ t('hintLead') }}</strong> {{ t(stage().trick) }}
+              <strong>{{ t('hintLead') }}</strong> {{ t(trick()) }}
             </p>
           }
         </div>
@@ -282,6 +282,8 @@
               [attr.data-op]="op"
               [attr.aria-pressed]="round().op === op"
               [attr.aria-label]="t(op)"
+              [disabled]="burnedOut(op)"
+              [title]="burnedOut(op) ? t('spellOut') : ''"
               (click)="chooseOp(op)"
             >
               {{ sign(op) }}
