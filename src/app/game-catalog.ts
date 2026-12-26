@@ -87,6 +87,8 @@ import { xrayLevels } from './pages/xray/xray-levels';
 import { XrayScores } from './pages/xray/xray-scores';
 import { wildLevels } from './pages/wild/wild-levels';
 import { WildScores } from './pages/wild/wild-scores';
+import { voltLevels } from './pages/volt/volt-levels';
+import { VoltScores } from './pages/volt/volt-scores';
 import { snowLevels } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
@@ -506,6 +508,13 @@ export const worlds: readonly World[] = [
         emblem: '🦊',
         levels: wildLevels,
       },
+      {
+        id: 'dark-dollhouse',
+        title: 'voltChapter',
+        description: 'voltChapterHelp',
+        emblem: '💡',
+        levels: voltLevels,
+      },
     ],
   },
   {
@@ -577,6 +586,7 @@ export function provideLevelBests(): Provider {
       inject(PopupScores).best,
       inject(XrayScores).best,
       inject(WildScores).best,
+      inject(VoltScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

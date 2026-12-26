@@ -734,6 +734,17 @@ import { Component, input } from '@angular/core';
         <circle cx="36" cy="42" r="3" fill="#3a2a20" />
       </svg>
     }
+    @case ('dark-dollhouse') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 3L4 26h6v32h44V26h6z" fill="#e0607a" />
+        <path d="M14 26h36v28H14z" fill="#2f2b6e" />
+        <path d="M32 26v28M14 41h36" stroke="#f7c9d0" stroke-width="4" />
+        <path d="M34 28h16v11H34zM14 43h16v11H14z" fill="#ffe27a" />
+        <circle cx="42" cy="33" r="4" fill="#fffbe0" />
+        <circle cx="22" cy="48" r="4" fill="#fffbe0" />
+        <path d="M34 8l-9 12h6l-2 8 9-12h-6z" fill="#ffd23e" />
+      </svg>
+    }
     @case ('popup-book') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M6 8h52v32H6z" fill="#8e2f4b" />
