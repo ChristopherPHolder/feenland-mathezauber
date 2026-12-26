@@ -68,6 +68,22 @@ export function child(): Body {
       cheek(70.5, 30.5),
       smile([[55.5, 31], [60, 33.4], [64.5, 31]]), // prettier-ignore
     ],
+    // The same child turned round: hair instead of a face, and a rucksack.
+    back: [
+      { d: flip((x) => limb([x(wrist[0]), wrist[1], 3.3], [x(hand[0]), hand[1], 4])), fill: skin },
+      { d: flip((x) => limb([x(shoulder[0]), shoulder[1], 4.6], [x(elbow[0]), elbow[1], 4], [x(wrist[0]), wrist[1], 3.3])), fill: skin }, // prettier-ignore
+      { d: flip((x) => limb([x(hip[0]), hip[1], 6.4], [x(knee[0]), knee[1], 5.2], [x(ankle[0]), ankle[1], 4])), fill: skin }, // prettier-ignore
+      { d: flip((x) => limb([x(50.6), 110.6, 3.7], [x(50), 112, 3.2])), fill: '#ffffff' },
+      { d: limb([60, 36, 5], [60, 43, 5.6]), fill: skin },
+      { d: flip((x) => limb([x(shoulder[0]), shoulder[1], 6], [x(39.5), 55.8, 5.6])), fill: '#2fa8a0' }, // prettier-ignore
+      { d: 'M43 43Q60 40 77 43Q79 60 77 79H43Q41 60 43 43z', fill: '#2fa8a0' },
+      { d: 'M43 74H77L78 90Q70 92 62 90L60 84L58 90Q50 92 42 90z', fill: '#4a5fc4' },
+      { d: oval(43.6, 25, 3, 3.8) + oval(76.4, 25, 3, 3.8), fill: skin },
+      { d: oval(60, 23.5, 16, 15.5) + 'M46 30Q48 39 60 40Q72 39 74 30z', fill: hair }, // prettier-ignore
+      { d: stroke([[60, 9], [57.5, 14], [59, 19]], 0.6), fill: '#8a5636', line: false }, // prettier-ignore
+      { d: 'M49 47Q60 42.500 71 47L72.500 70Q60 73.500 47.500 70z', fill: '#f0762e', line: 'own' },
+      { d: 'M52 58H68V67H52z', fill: '#ffc928', line: 'own' },
+    ],
     bones: [
       part('ribs', ribs.join('') + limb([60, 46, 1.3], [60, 62, 1]), [
         [52, 52, 5],

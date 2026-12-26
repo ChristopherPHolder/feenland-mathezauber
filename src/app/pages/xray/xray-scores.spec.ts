@@ -8,12 +8,12 @@ describe('what The X-ray Clinic keeps', () => {
   it('keeps the best round of every level, and its photo', () => {
     const scores = TestBed.inject(XrayScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('xray-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('xray-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('xray-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('xray-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'xray-3': 140, 'xray-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.found()).toEqual(['xray-1', 'xray-3']);
   });
 
   it('reads only what it can trust', () => {

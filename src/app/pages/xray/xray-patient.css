@@ -43,6 +43,29 @@ svg {
   stroke: #cfc8dc;
   stroke-width: 0.9;
 }
+.cast rect {
+  stroke: #3a2a55;
+  stroke-width: 1;
+}
+.cast path {
+  fill: none;
+  stroke: #3a2a5540;
+  stroke-width: 0.9;
+}
+.cast.off .shell {
+  opacity: 0;
+  transform: translateY(26px) rotate(24deg);
+}
+/* In the light a cast is only a pale veil round the bone. */
+.veil {
+  fill: #cfe4f526;
+  stroke: #cfe4f5a0;
+  stroke-width: 0.7;
+  stroke-dasharray: 2 1.6;
+}
+.hollow {
+  fill: #0d2347d0;
+}
 .screen .wood {
   fill: #c98f55;
   stroke: #3a2a55;
@@ -90,6 +113,11 @@ svg {
     transition:
       transform 0.6s ease-in,
       opacity 0.2s 0.5s;
+  }
+  .cast.off .shell {
+    transition:
+      transform 0.7s ease-in,
+      opacity 0.3s 0.4s;
   }
   .plaster {
     animation: appears 0.3s ease-out both;
@@ -157,6 +185,7 @@ svg {
 :host-context(.calm-motion) .bite {
   animation: none;
 }
+:host-context(.calm-motion) .cast.off .shell,
 :host-context(.calm-motion) .screen.opens,
 :host-context(.calm-motion) .travels {
   transition: none;

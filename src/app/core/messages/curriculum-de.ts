@@ -1967,6 +1967,18 @@ export const curriculumDe: CurriculumMessages = {
   xray13Help: 'Manche halten dich aufrecht, manche schützen dich.',
   xray14: 'Viel los in der Klinik',
   xray14Help: 'Alles, was du schon kannst.',
+  xray15: 'Nur ein Schatten',
+  xray15Help: 'Was war das? Du erkennst es an der Form.',
+  xray16: 'Kann der Gips ab?',
+  xray16Help: 'Schau unter jeden Gips: Welcher Knochen ist geheilt?',
+  xray17: 'Ein Knochen fehlt',
+  xray17Help: 'Welcher gehört in die Lücke?',
+  xray18: 'Links oder rechts?',
+  xray18Help: 'Das Kind schaut dich an oder dreht dir den Rücken zu.',
+  xray19: 'Dein Arm, sein Flügel',
+  xray19Help: 'Finde deine eigenen Knochen in den Tieren.',
+  xray20: 'Ohne Licht',
+  xray20Help: 'Weißt du auswendig, was wo ist?',
 
   // Die kleine Wildnis: Wer frisst wen, und wie viele von allen braucht es?
   wildChapter: 'Die kleine Wildnis',

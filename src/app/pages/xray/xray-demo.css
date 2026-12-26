@@ -41,11 +41,21 @@ app-xray-patient {
   inset: 300px 0 0;
   background: #fbf6ea;
 }
-.sentence {
+.says {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.says app-xray-picture {
+  flex: none;
+  width: 108px;
+  margin-left: 12px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.sentence {
   margin: 0;
   padding: 0 22px;
   font-size: 25px;
@@ -72,6 +82,14 @@ app-xray-patient {
 .card app-xray-picture {
   width: 72px;
   margin: 0 auto;
+}
+.card app-toy-picture {
+  width: 92px;
+  margin: 0 auto;
+}
+.card app-xray-bone {
+  height: 96px;
+  margin: 0 4px;
 }
 .card.right {
   background: #dff2da;

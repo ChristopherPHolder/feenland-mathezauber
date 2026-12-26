@@ -2000,6 +2000,18 @@ export const curriculumFr: CurriculumMessages = {
   xray13Help: 'Certains te tiennent debout, d’autres te protègent.',
   xray14: 'Une grosse journée',
   xray14Help: 'Tout ce que tu sais déjà faire.',
+  xray15: 'Rien qu’une ombre',
+  xray15Help: 'Qu’est-ce que c’était ? Tu le verras à la forme.',
+  xray16: 'On enlève le plâtre ?',
+  xray16Help: 'Regarde sous chaque plâtre : quel os est guéri ?',
+  xray17: 'Il manque un os',
+  xray17Help: 'Lequel va dans le trou ?',
+  xray18: 'Gauche ou droite ?',
+  xray18Help: 'L’enfant te regarde ou te tourne le dos.',
+  xray19: 'Ton bras, son aile',
+  xray19Help: 'Trouve tes propres os dans les animaux.',
+  xray20: 'Sans lumière',
+  xray20Help: 'Sais-tu par cœur ce qu’il y a où ?',
 
   // Le petit coin sauvage : qui mange qui, et combien en faut-il ?
   wildChapter: 'Le petit coin sauvage',

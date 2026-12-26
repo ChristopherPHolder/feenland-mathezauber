@@ -16,14 +16,18 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { seeded } from '../../core/random';
 import { demoFilm } from '../../shared/demo-film';
+import type { ToyId } from '../../shared/toys/toy-list';
+import { ToyPicture } from '../../shared/toys/toy-picture';
 import { askText } from './xray-ask';
 import { bodyOf } from './xray-bodies';
 import type { Dot } from './xray-draw';
 import { frameOf, needsOf } from './xray-frame';
 import {
+  cardsOf,
   choose,
   goals,
   guess,
+  isAnswer,
   lightSize,
   lightStart,
   startPlay,
@@ -33,8 +37,9 @@ import {
 } from './xray-game';
 import { toScreen, xrayLayout } from './xray-layout';
 import { xrayText, type XrayMessageKey } from './xray-messages';
+import type { PartId, PatientId } from './xray-parts';
 import { XrayPatient } from './xray-patient';
-import { XrayPicture } from './xray-picture';
+import { XrayBone, XrayPicture } from './xray-picture';
 import { XrayScene } from './xray-scene';
 import { type FilmKind, openClinic, type TaskSpec, type XrayTask } from './xray-stages';
 import { PATIENT_NAMES } from './xray-words';
@@ -57,12 +62,27 @@ const TASKS: Readonly<Record<FilmKind, TaskSpec>> = {
   who: { kind: 'who', cards: 3 },
   way: { kind: 'way', way: 'food' },
   does: { kind: 'does', from: 'organJobs' },
+  shadow: { kind: 'shadow', cards: 3 },
+  cast: { kind: 'cast', casts: 3 },
+  gap: { kind: 'gap', cards: 3, outline: true },
+  side: { kind: 'side' },
+  same: { kind: 'same', limbs: true },
+  blind: { kind: 'part', from: 'blindOrgans', blind: true },
 };
-/** A patient like those of the levels, always the same one. Behind the screen stands the elephant. */
+/** Which one it has to be, where the film talks about it. */
+const WANTS: Partial<Record<FilmKind, (task: XrayTask) => boolean>> = {
+  who: ({ patient }) => patient === 'elephant',
+  gap: ({ patient, ...task }) => patient === 'child' && 'part' in task && task.part === 'hand',
+  cast: ({ patient }) => patient === 'dog',
+  side: (task) => task.kind === 'side' && task.part === 'hand' && task.side === 'left',
+  same: ({ patient, ...task }) => patient === 'dog' && 'part' in task && task.part === 'frontLeg',
+  blind: (task) => 'part' in task && task.part === 'heart',
+};
+/** A patient like those of the levels, always the same one. */
 export function demoTask(kind: FilmKind): XrayTask {
   for (let seed = 7; ; seed++) {
-    const [task] = openClinic({ stage: 1, film: kind, tasks: [TASKS[kind]] }, seeded(seed));
-    if (kind !== 'who' || task!.patient === 'elephant') return task!;
+    const [task] = openClinic({ tasks: [TASKS[kind]] }, seeded(seed));
+    if (WANTS[kind]?.(task!) ?? true) return task!;
   }
 }
 /** Where the light looks at the elephant: the head, the back and a leg. */
@@ -90,6 +110,15 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
     const target: Target | null = targetAt(play, at);
     if (target) play = choose(play, target).play;
     show(after, ms, play.solved ? null : at);
+  };
+  /** The finger is on the right card, and then it was right. */
+  const picks = (after: XrayMessageKey) => {
+    show('capCard', 1500, 'card');
+    play = guess(
+      play,
+      cardsOf(task).find((card) => isAnswer(task, card))!,
+    ).play;
+    show(after, 2600);
   };
   const [goal] = goals(play);
   switch (kind) {
@@ -126,9 +155,46 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
     case 'who':
       show('capScreen', 1500, light);
       for (const look of LOOKS) slides('capScreen', look);
-      show('capCard', 1500, 'card');
-      play = guess(play, task.patient).play;
-      show('capWho', 2400);
+      picks('capWho');
+      break;
+    case 'shadow':
+      show('capSlide', 900, light);
+      slides('capSlide', [44, 40]);
+      slides('capShadow', goal!, 2200);
+      picks('capOut');
+      break;
+    case 'cast': {
+      const { casts, healed } = task as Extract<XrayTask, { kind: 'cast' }>;
+      const { cracks } = bodyOf(task.patient);
+      show('capUnder', 1300, light);
+      for (const n of casts.filter((one) => one !== healed))
+        slides('capStill', cracks[n]!.at, 1700);
+      slides('capHealed', goal!, 1900);
+      taps('capHealed', goal!, 'capOff', 2600);
+      break;
+    }
+    case 'gap':
+      show('capSlide', 900, light);
+      slides('capSlide', [58, 54]);
+      slides('capMissing', goal!, 2000);
+      picks('capFits');
+      break;
+    case 'side':
+      show('capAsk', 2400);
+      slides('capFaces', [60, 26], 2200);
+      slides('capOther', goal!, 1800);
+      taps('capPart', goal!, 'capYes', 2600);
+      break;
+    case 'same':
+      show('capMine', 2600);
+      slides('capSlide', [56, 60], 1300);
+      slides('capSlide', goals(play)[4]!, 1300);
+      taps('capPart', goals(play)[4]!, 'capSame', 2800);
+      break;
+    case 'blind':
+      show('capAsk', 2200);
+      show('capBlind', 1900);
+      taps('capKnow', goal!, 'capYes', 3000);
       break;
     case 'way': {
       const captions: readonly XrayMessageKey[] = ['capFirst', 'capThen', 'capMore'];
@@ -160,6 +226,12 @@ const SUMMARY: Readonly<Record<FilmKind, XrayMessageKey>> = {
   who: 'filmWho',
   way: 'filmWay',
   does: 'filmDoes',
+  shadow: 'filmShadow',
+  cast: 'filmCast',
+  gap: 'filmGap',
+  side: 'filmSide',
+  same: 'filmSame',
+  blind: 'filmBlind',
 };
 /** Another film is another patient. */
 const KINDS = Object.keys(SUMMARY);
@@ -172,7 +244,7 @@ const KINDS = Object.keys(SUMMARY);
  */
 @Component({
   selector: 'app-xray-demo',
-  imports: [FilmCaption, FilmControls, XrayPatient, XrayPicture, XrayScene],
+  imports: [FilmCaption, FilmControls, ToyPicture, XrayBone, XrayPatient, XrayPicture, XrayScene],
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
@@ -181,11 +253,22 @@ const KINDS = Object.keys(SUMMARY);
         <div class="desk">
           @for (one of cards(); track one.id) {
             <div class="card" [class.right]="one.right" [style.left.px]="one.x">
-              <app-xray-picture [patient]="one.id" />
-              {{ one.name }}
+              @if (one.animal; as animal) {
+                <app-xray-picture [patient]="animal" />
+                {{ one.name }}
+              } @else if (one.toy; as toy) {
+                <app-toy-picture [toy]="toy" />
+              } @else if (one.bone; as bone) {
+                <app-xray-bone [patient]="bone.patient" [part]="bone.part" />
+              }
             </div>
           } @empty {
-            <p class="sentence">{{ sentence() }}</p>
+            <div class="says">
+              @if (mine(); as mine) {
+                <app-xray-picture patient="child" [photo]="whole" [lit]="mine" />
+              }
+              <p class="sentence">{{ sentence() }}</p>
+            </div>
           }
         </div>
         <svg class="finger" viewBox="0 0 28 37" [style.translate]="finger()">
@@ -251,13 +334,22 @@ export class XrayDemo {
   protected readonly sentence = computed(() => askText(this.i.locale(), this.step().play));
   protected readonly cards = computed(() => {
     const { task, solved } = this.step().play;
-    if (task.kind !== 'who') return [];
-    return task.cards.map((id, n) => ({
+    const cards = cardsOf(task);
+    return cards.map((id, n) => ({
       id,
-      name: PATIENT_NAMES[this.i.locale()][id][0],
-      right: solved && id === task.patient,
-      x: STAGE.width / 2 + (n - (task.cards.length - 1) / 2) * 140,
+      animal: task.kind === 'who' ? (id as PatientId) : null,
+      toy: task.kind === 'shadow' ? (id as ToyId) : null,
+      bone: task.kind === 'gap' ? { patient: task.patient, part: id as PartId } : null,
+      name: task.kind === 'who' ? PATIENT_NAMES[this.i.locale()][id as PatientId][0] : '',
+      answer: isAnswer(task, id),
+      right: solved && isAnswer(task, id),
+      x: STAGE.width / 2 + (n - (cards.length - 1) / 2) * 140,
     }));
+  });
+  protected readonly whole = { patient: 'child' } as const;
+  protected readonly mine = computed(() => {
+    const { task } = this.step().play;
+    return task.kind === 'same' ? task.mine : null;
   });
 
   /** The film's box in the page, as a share of the size it is drawn for. */
@@ -268,11 +360,11 @@ export class XrayDemo {
     xrayLayout(STAGE.width, SCENE_HIGH, needsOf(this.frame(), false)),
   );
   protected readonly finger = computed(() => {
-    const { finger, play } = this.step();
+    const { finger } = this.step();
     const point = (x: number, y: number) => `${x - 15}px ${y}px`;
     if (!finger) return point(STAGE.width - 40, STAGE.height + 30);
     if (finger === 'card') {
-      const card = this.cards().find(({ id }) => id === play.task.patient)!;
+      const card = this.cards().find(({ answer }) => answer)!;
       return point(card.x, SCENE_HIGH + 60);
     }
     const [x, y] = toScreen(this.layout(), finger);

@@ -18,6 +18,33 @@ export const oval = (x: number, y: number, rx: number, ry = rx, turn = 0): strin
   return `M${at([x - dx, y - dy])}${arc} ${at([x + dx, y + dy])}${arc} ${at([x - dx, y - dy])}z`;
 };
 
+/** The box round a path of this file, for a picture of one part alone. Arcs are all round ovals. */
+export function boxOf(d: string): {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+} {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [, command, rest] of d.matchAll(/([MLCQAHV])([^A-Za-z]*)/g)) {
+    const all = (rest!.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+    if (command === 'H') xs.push(...all);
+    else if (command === 'V') ys.push(...all);
+    else if (command === 'A') {
+      // Half an oval, from its left end to its right one or back: it is as high as it is thick.
+      const [, ry, , , , x, y] = all as [number, number, number, number, number, number, number];
+      xs.push(x);
+      ys.push(y - ry, y + ry);
+    } else all.forEach((value, i) => (i % 2 ? ys : xs).push(value));
+  }
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+/** Only the pieces of a path on one side of the sheet: one of two hands. */
+export const halfOf = (d: string, side: 'low' | 'high'): string =>
+  (d.match(/M[^M]*/g) ?? []).filter((piece) => (parseFloat(piece.slice(1)) < 60) === (side === 'low')).join(''); // prettier-ignore
+
 /** A soft shape round a chain of joints, like a sausage with changing thickness. */
 export function limb(...joints: readonly Joint[]): string {
   return joints

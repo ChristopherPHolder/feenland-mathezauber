@@ -1955,6 +1955,18 @@ export const curriculumEs: CurriculumMessages = {
   xray13Help: 'Unos te sostienen y otros te protegen.',
   xray14: 'Un día de mucho trabajo',
   xray14Help: 'Todo lo que ya sabes hacer.',
+  xray15: 'Solo una sombra',
+  xray15Help: '¿Qué era? Lo sabrás por la forma.',
+  xray16: '¿Fuera la escayola?',
+  xray16Help: 'Mira debajo de cada escayola: ¿qué hueso se ha curado?',
+  xray17: 'Falta un hueso',
+  xray17Help: '¿Cuál va en el hueco?',
+  xray18: '¿Izquierda o derecha?',
+  xray18Help: 'El niño te mira o te da la espalda.',
+  xray19: 'Tu brazo, su ala',
+  xray19Help: 'Encuentra tus propios huesos en los animales.',
+  xray20: 'Sin luz',
+  xray20Help: '¿Te sabes de memoria qué hay en cada sitio?',
 
   // El rincón salvaje: ¿quién come a quién y cuántos hacen falta?
   wildChapter: 'El rincón salvaje',

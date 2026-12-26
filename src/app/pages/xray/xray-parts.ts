@@ -78,6 +78,8 @@ export interface Part {
 }
 export interface Body {
   readonly outside: readonly Paint[];
+  /** Seen from behind. */
+  readonly back?: readonly Paint[];
   readonly bones: readonly Part[];
   readonly organs: readonly Part[];
   /** Places in its belly where something that was swallowed can lie. */

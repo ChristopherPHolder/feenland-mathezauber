@@ -1,7 +1,7 @@
 import type { Locale } from '../../core/messages';
 import type { XrayPlay } from './xray-game';
 import { xrayText, type XrayMessageKey } from './xray-messages';
-import { PART_WORDS } from './xray-words';
+import { askSide, PART_WORDS } from './xray-words';
 
 /** What the child is asked for this patient; the game and its films say the same. */
 export function askText(locale: Locale, { task, step }: XrayPlay): string {
@@ -17,10 +17,21 @@ export function askText(locale: Locale, { task, step }: XrayPlay): string {
     }
     case 'part': {
       const { the, many } = words[task.part];
+      if (task.blind) return say(many ? 'askBlindParts' : 'askBlind', { the });
       return say(many ? 'askParts' : 'askPart', { the });
     }
     case 'does':
       return words[task.part].does ?? '';
+    case 'shadow':
+      return say('askShadow');
+    case 'cast':
+      return say('askCast');
+    case 'gap':
+      return say('askGap');
+    case 'side':
+      return askSide(locale, task.part, task.side);
+    case 'same':
+      return say('askSame');
     case 'crack':
       return say('askCrack');
     case 'who':

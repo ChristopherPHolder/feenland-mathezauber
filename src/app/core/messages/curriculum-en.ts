@@ -1938,6 +1938,18 @@ export const curriculumEn = {
   xray13Help: 'Some hold you up, and some protect you.',
   xray14: 'A busy day at the clinic',
   xray14Help: 'Everything you can do by now.',
+  xray15: 'Only a shadow',
+  xray15Help: 'What was it? You can tell by its shape.',
+  xray16: 'Off with the cast?',
+  xray16Help: 'Look under every plaster cast: which bone has healed?',
+  xray17: 'A bone is missing',
+  xray17Help: 'Which one belongs in the gap?',
+  xray18: 'Left or right?',
+  xray18Help: 'The child looks at you, or turns its back.',
+  xray19: 'Your arm, its wing',
+  xray19Help: 'Find your own bones in the animals.',
+  xray20: 'Without a light',
+  xray20Help: 'Do you know by heart what is where?',
 
   // The Little Wilderness: who eats whom, and how many of each does it take?
   wildChapter: 'The Little Wilderness',

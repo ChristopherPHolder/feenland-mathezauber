@@ -23,6 +23,8 @@ export const ORGAN_COLOURS: Readonly<Record<OrganId, string>> = {
   smallGut: '#f7c3ac',
   largeGut: '#cf7a6a',
 };
+/** Plaster casts may have a colour of their own today. */
+export const CASTS = ['#ffffff', '#ffd98a', '#a9dcf2', '#c9eab4'] as const;
 export const ROOM = {
   wall: '#cdebe8',
   low: '#8fcfcb',

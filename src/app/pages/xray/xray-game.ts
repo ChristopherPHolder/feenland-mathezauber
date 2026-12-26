@@ -1,7 +1,7 @@
 import { bodyOf } from './xray-bodies';
 import type { Dot } from './xray-draw';
-import type { Part, PartId, PatientId } from './xray-parts';
-import { isOrgan, type XrayTask } from './xray-stages';
+import type { Part, PartId } from './xray-parts';
+import { isOrgan, type Side, type XrayTask } from './xray-stages';
 
 /**
  * The rules of The X-ray Clinic, without a page: one patient, one light, and what a tap in the light
@@ -11,7 +11,9 @@ import { isOrgan, type XrayTask } from './xray-stages';
 /** What can be tapped in the light. */
 export type Target =
   | { readonly on: 'thing'; readonly n: number }
-  | { readonly on: 'part'; readonly part: PartId }
+  /** `side` is the child's own side, where that counts. */
+  | { readonly on: 'part'; readonly part: PartId; readonly side?: Side }
+  | { readonly on: 'cast'; readonly n: number }
   | { readonly on: 'crack' };
 export interface XrayPlay {
   readonly task: XrayTask;
@@ -19,9 +21,9 @@ export interface XrayPlay {
   readonly out: ReadonlySet<number>;
   /** way: so many stations are found. */
   readonly step: number;
-  /** What was tapped and was not it; for `who` the cards that are gone. */
+  /** What was tapped and was not it; and the cards that are gone. */
   readonly tried: readonly PartId[];
-  readonly struck: readonly PatientId[];
+  readonly struck: readonly string[];
   readonly misses: number;
   readonly helped: boolean;
   readonly solved: boolean;
@@ -40,10 +42,19 @@ export const startPlay = (task: XrayTask): XrayPlay => ({
 /** Do we see the organs? Then only those can be tapped. */
 export const showsOrgans = (task: XrayTask): boolean =>
   task.kind === 'way' || ('part' in task && isOrgan(task.part));
+/** What can be chosen from cards, and the right one: animals, things or bones. */
+export const cardsOf = (task: XrayTask): readonly string[] => ('cards' in task ? task.cards : []);
+export const isAnswer = (task: XrayTask, card: string): boolean =>
+  card === (task.kind === 'shadow' ? task.things[0]!.toy : task.kind === 'gap' ? task.part : task.patient); // prettier-ignore
+/** The doctor rests, and the child has to know where to tap. */
+export const isBlind = (task: XrayTask): boolean => 'blind' in task && !!task.blind;
+/** The child's own side: turned to us, its left is on our right. */
+export const sideAt = (x: number, behind: boolean): Side => (x > 60 !== behind ? 'left' : 'right');
 /** The child comes closer when its organs are looked at. */
 export const isNear = (task: XrayTask): boolean => showsOrgans(task);
 export const partsOf = (task: XrayTask): readonly Part[] => {
   const { bones, organs } = bodyOf(task.patient);
+  if (task.kind === 'gap') return bones.filter(({ id }) => id !== task.part);
   if (!showsOrgans(task)) return bones;
   // Nose and mouth only belong to the ways.
   return organs.filter(({ id }) => task.kind === 'way' || (id !== 'nose' && id !== 'mouth'));
@@ -51,8 +62,10 @@ export const partsOf = (task: XrayTask): readonly Part[] => {
 
 /** A finger is wide: this far beside a thing still means the thing. */
 const REACH = 4.5;
+const BLIND = 2.5;
 export const THING_SIZE = 5;
 export const CRACK_SIZE = 5;
+export const CAST_SIZE = 6;
 const far = ([x, y]: Dot, [a, b]: Dot) => Math.hypot(x - a, y - b);
 
 /** What lies under a tap. The nearest one counts. */
@@ -68,11 +81,25 @@ export function targetAt({ task, out }: XrayPlay, at: Dot): Target | null {
     const crack = bodyOf(task.patient).cracks[task.crack]!;
     if (far(crack.at, at) <= CRACK_SIZE + 2) return { on: 'crack' };
   }
+  if (task.kind === 'cast') {
+    const { cracks } = bodyOf(task.patient);
+    const [first] = task.casts
+      .map((n) => ({ n, by: far(cracks[n]!.at, at) - CAST_SIZE }))
+      .filter(({ by }) => by <= REACH)
+      .sort((one, other) => one.by - other.by);
+    return first ? { on: 'cast', n: first.n } : null;
+  }
+  // From outside nobody hits a part to the hair: near the right one is right.
+  const asked = task.kind === 'part' && task.blind ? task.part : null;
   const [first] = partsOf(task)
-    .map(({ id, hits }) => ({ id, by: Math.min(...hits.map(([x, y, r]) => far([x, y], at) - r)) }))
+    .map(({ id, hits }) => ({
+      id,
+      by: Math.min(...hits.map(([x, y, r]) => far([x, y], at) - r)) - (id === asked ? BLIND : 0),
+    })) // prettier-ignore
     .filter(({ by }) => by <= REACH)
     .sort((one, other) => one.by - other.by);
-  return first ? { on: 'part', part: first.id } : null;
+  if (!first) return null;
+  return { on: 'part', part: first.id, ...(task.kind === 'side' ? { side: sideAt(at[0], task.behind) } : {}) }; // prettier-ignore
 }
 
 export type Result =
@@ -81,6 +108,9 @@ export type Result =
   | 'found'
   | 'food'
   | 'healthy'
+  /** cast: this bone still has its crack. side: the right part, on the other side. */
+  | 'cracked'
+  | 'otherSide'
   | 'other'
   /** The other way: air does not go there, food does not go here. */
   | 'wrongWay'
@@ -115,10 +145,22 @@ export function choose(play: XrayPlay, target: Target): Outcome {
     return task.kind === 'crack'
       ? { play: { ...play, solved: true }, result: 'solved' }
       : { play, result: 'none' };
+  if (target.on === 'cast') {
+    if (task.kind !== 'cast') return { play, result: 'none' };
+    return target.n === task.healed
+      ? { play: { ...play, solved: true }, result: 'solved' }
+      : miss(play, 'cracked');
+  }
   const { part } = target;
   switch (task.kind) {
+    case 'side':
+      if (part !== task.part) return miss(play, 'other', part);
+      return target.side === task.side
+        ? { play: { ...play, solved: true }, result: 'solved' }
+        : miss(play, 'otherSide');
     case 'part':
     case 'does':
+    case 'same':
       return part === task.part
         ? { play: { ...play, solved: true }, result: 'solved' }
         : miss(play, 'other', part);
@@ -140,12 +182,16 @@ export function choose(play: XrayPlay, target: Target): Outcome {
       return { play, result: 'none' };
   }
 }
-/** who: a card. */
-export function guess(play: XrayPlay, card: PatientId): Outcome {
+/** One of the cards. */
+export function guess(play: XrayPlay, card: string): Outcome {
   const { task } = play;
-  if (task.kind !== 'who' || play.solved || play.struck.includes(card))
+  if (!cardsOf(task).includes(card) || play.solved || play.struck.includes(card))
     return { play, result: 'none' };
-  if (card === task.patient) return { play: { ...play, solved: true }, result: 'solved' };
+  if (isAnswer(task, card)) {
+    // The thing comes out, and then everybody sees what it was.
+    const out = task.kind === 'shadow' ? new Set([0]) : play.out;
+    return { play: { ...play, out, solved: true }, result: 'solved' };
+  }
   const { play: after, result } = miss(play, 'other');
   return { play: { ...after, struck: [...play.struck, card] }, result };
 }
@@ -154,15 +200,20 @@ export function guess(play: XrayPlay, card: PatientId): Outcome {
 export function goals({ task, out, step }: XrayPlay): readonly Dot[] {
   switch (task.kind) {
     case 'things':
+    case 'shadow':
       return task.things.flatMap(({ at, food }, n) => (food || out.has(n) ? [] : [at]));
     case 'crack':
       return [bodyOf(task.patient).cracks[task.crack]!.at];
+    case 'cast':
+      return [bodyOf(task.patient).cracks[task.healed]!.at];
     case 'who':
       return [];
     default: {
       const part = task.kind === 'way' ? task.stations[step] : task.part;
-      const hits = partsOf(task).find(({ id }) => id === part)?.hits ?? [];
-      return hits.map(([x, y]) => [x, y]);
+      const { bones, organs } = bodyOf(task.patient);
+      const hits = [...bones, ...organs].find(({ id }) => id === part)?.hits ?? [];
+      const all = hits.map(([x, y]): Dot => [x, y]);
+      return task.kind === 'side' ? all.filter(([x]) => sideAt(x, task.behind) === task.side) : all; // prettier-ignore
     }
   }
 }
@@ -178,8 +229,7 @@ export function warmth(play: XrayPlay, lens: Dot): number {
  */
 export function helpFor(play: XrayPlay): XrayPlay {
   const { task, struck } = play;
-  if (task.kind !== 'who') return { ...play, helped: true };
-  const wrong = task.cards.filter((card) => card !== task.patient && !struck.includes(card));
+  const wrong = cardsOf(task).filter((card) => !isAnswer(task, card) && !struck.includes(card));
   // Two always stay to choose from.
   return {
     ...play,
@@ -193,13 +243,16 @@ export function helpFor(play: XrayPlay): XrayPlay {
 /** How big the light is, on the sheet; it gets smaller as the firefly gets tired. */
 const LIGHT = 18;
 const SMALL = 14.5;
+/** While the doctor rests, and what it shows of a part that was tapped by mistake. */
+export const RESTS = 6.5;
 export const TIRED = 0.62;
 export const lightSize = (task: XrayTask, awake: number): number => {
-  const size = task.kind === 'who' && task.alike ? SMALL : isNear(task) ? SMALL : LIGHT;
+  const size = isBlind(task) ? RESTS : (task.kind === 'who' && task.alike) || isNear(task) ? SMALL : LIGHT; // prettier-ignore
   return size * (TIRED + (1 - TIRED) * Math.max(0, Math.min(1, awake)));
 };
 /** Where it waits for a new patient: beside it, so that nothing is told yet. */
-export const lightStart = (task: XrayTask): Dot => (isNear(task) ? [92, 22] : [24, 24]);
+export const lightStart = (task: XrayTask): Dot =>
+  isBlind(task) ? (isNear(task) ? [20, 16] : [12, 22]) : isNear(task) ? [92, 22] : [24, 24];
 
 // ---- Points and stars ----------------------------------------------------------------------------------
 
@@ -230,8 +283,15 @@ const usual = (task: XrayTask): number => {
     case 'things':
       return 12 + 8 * task.things.length;
     case 'part':
+      return task.blind ? 15 : 24;
+    case 'shadow':
+    case 'gap':
+    case 'side':
       return 24;
+    case 'cast':
+      return 12 + 8 * task.casts.length;
     case 'does':
+    case 'same':
       return 30;
     case 'crack':
       return 24;
