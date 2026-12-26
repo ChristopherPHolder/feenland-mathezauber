@@ -325,7 +325,7 @@ export class NumberWallComponent {
   protected readonly castleDone = computed(() => Math.min(this.wallsDone(), this.total()));
   protected readonly combo = computed(() => (this.streak() >= DUST_EVERY ? this.streak() : 0));
   protected readonly trollAsleep = computed(() => this.frozenMs() > 0);
-  /** How much of the fairy-dust nap is left, from 1 down to 0, for the troll's sleep timer. */
+  /** How much of the stardust nap is left, from 1 down to 0, for the troll's sleep timer. */
   protected readonly sleepLeft = computed(() => this.frozenMs() / FREEZE_MS);
   protected readonly dustPop = signal(false);
   /**
@@ -830,7 +830,7 @@ export class NumberWallComponent {
     });
     this.streak.set(0);
   }
-  /** The help fairy dust gives: the rule and the bricks to look at, never the answer. */
+  /** The help stardust gives: the rule and the bricks to look at, never the answer. */
   private helpNow(wall: Wall): Hint | undefined {
     if (this.taps() === 'all') return brokenHint(wall);
     if (this.taps() === 'bottom') return { kind: 'middle', bricks: this.order().length };

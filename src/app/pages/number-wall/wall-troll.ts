@@ -3,7 +3,7 @@ import { Component, input } from '@angular/core';
 /**
  * The cheeky troll who marches on the wall: green, big-nosed, one tooth, a club on his
  * shoulder. He is drawn facing right; the scene mirrors him so he walks toward the wall.
- * Legs and club swing while he marches, he shuts his eyes under fairy dust, frowns when he is
+ * Legs and club swing while he marches, he shuts his eyes under stardust, frowns when he is
  * close, swings the club on a bonk and dances when the wall comes down.
  */
 @Component({
@@ -110,6 +110,6 @@ export class WallTroll {
   readonly bonking = input(false);
   readonly cheering = input(false);
   readonly angry = input(false);
-  /** Share of the fairy-dust nap still to come; drawn as a clock that runs out. */
+  /** Share of the stardust nap still to come; drawn as a clock that runs out. */
   readonly sleepLeft = input(0);
 }

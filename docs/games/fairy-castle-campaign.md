@@ -83,7 +83,7 @@ It checks active waves 1, 11 and 20 with counting dots visible at 768×1024, 102
 
 Unit tests cover all wave definitions, solvability, staged help, shuffling, damage, locked input, hint independence, shield retries, save validation, progression, star thresholds, speech fallback and compatibility with existing navigation/results.
 
-The established fairy, forest, butterfly and crystals are retained. Two additional regular monsters and a crowned boss extend the illustrated asset set. Assets and exact generation prompts are in `public/images/fairy-defense/` and its provenance/sidecar files; they were produced with the built-in image generator.
+The creatures are 3D models in `src/app/pages/fairy-defense/creatures/`: each kind has its own body, walk and way of laughing, being hit and dancing (`Creature.act(mood)`). The little dragon that lives on the towers is `SkyDragon` in `src/app/shared/three/sky-dragon.ts`; Magic Walls and both loading scenes use the same one. It flies by steering (`steer(goal, dt)`), so it banks into turns, glides and beats its wings harder on the way up. The flat scene shows pictures of the same models. The painted forest and the crystals, and their prompts, are in `public/images/fairy-defense/`.
 
 For the child test, observe whether the wave path and Continue action are clear, whether counting support fades comfortably, whether zero makes sense, whether boss shields are understandable, and whether they want to return for another wave. Device voice quality and enjoyment require human testing; no analytics or tracking is added.
 

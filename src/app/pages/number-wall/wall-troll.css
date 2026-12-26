@@ -40,7 +40,7 @@ svg {
   display: inline;
 }
 
-/* Fairy dust: eyes shut, frozen mid-step, a frosty blue tint. */
+/* Stardust: eyes shut, frozen mid-step, a frosty blue tint. */
 :host(.is-asleep) .eyes-open,
 :host(.is-asleep) .brows {
   display: none;

@@ -45,13 +45,15 @@ export class BattleScene {
   protected readonly sprite = computed(() => {
     switch (this.encounter().appearance) {
       case 'monster-red':
-        return { width: 1278, height: 1230 };
+        return { width: 687, height: 720 };
       case 'monster-blue':
-        return { width: 1146, height: 1372 };
+        return { width: 562, height: 720 };
+      case 'monster-green':
+        return { width: 610, height: 720 };
       case 'monster-purple':
-        return { width: 1293, height: 1216 };
+        return { width: 720, height: 544 };
       default:
-        return { width: 1312, height: 1199 };
+        return { width: 630, height: 720 };
     }
   });
   /** "3 / 20" for a narrow phone, where the full label would squeeze into a column. */

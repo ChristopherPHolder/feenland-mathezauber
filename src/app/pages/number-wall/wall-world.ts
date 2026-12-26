@@ -14,10 +14,10 @@ import {
   SphereGeometry,
   Sprite,
   SpriteMaterial,
-  SRGBColorSpace,
-  TextureLoader,
   Vector3,
 } from 'three';
+import { SkyDragon } from '../../shared/three/sky-dragon';
+import { Kit } from '../../shared/three/toy-kit';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { TextLabel } from '../../shared/three/labels';
@@ -85,7 +85,9 @@ const GEM_COLORS = ['#41c7ff', '#ff5fa8', '#a774ff'];
 
 interface Trip {
   readonly start: number;
+  /** Where the dragon hovers, and what it breathes its stars at. */
   readonly to: Vector3;
+  readonly at: Vector3;
   readonly cast: boolean;
 }
 
@@ -96,14 +98,14 @@ interface Drop {
 }
 
 /**
- * The castle wall in 3D: chunky bricks with their numbers, two towers on a meadow, the fairy
- * who helps and the troll who marches down the road to bonk the wall. It only draws the
+ * The castle wall in 3D: chunky bricks with their numbers, two towers on a meadow, the dragon
+ * that helps and the troll who marches down the road to bonk the wall. It only draws the
  * `WallFrame` it is given; the page decides everything.
  *
  * A right answer drops the brick in with weight: it gathers itself in the air, falls, squashes
  * on landing in a puff of dust while its neighbours settle, and its number lights up. A row
  * that is done lights up from left to right; a finished wall lights up row by row from the
- * bottom, glows, and sends sparkles up while the fairy loops and the troll reacts.
+ * bottom, glows, and sends sparkles up while the dragon loops and the troll reacts.
  */
 export class WallWorld extends Stage implements StateWorld<WallFrame> {
   private frame?: WallFrame;
@@ -115,10 +117,13 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
   /** Bricks top row first, the order they tumble in when the troll knocks the wall down. */
   private tumbleOrder: Brick[] = [];
   private readonly troll = new Troll();
-  private readonly fairy: Sprite;
-  private readonly fairyHome = new Vector3();
-  private readonly fairyAt = new Vector3();
-  private readonly fairyTarget = new Vector3();
+  private readonly kit = new Kit();
+  private readonly dragon = new SkyDragon(this.kit);
+  private readonly dragonHome = new Vector3();
+  private readonly dragonGoal = new Vector3();
+  private readonly dragonLook = new Vector3();
+  private dragonHere = false;
+  private looped = false;
   private trip?: Trip;
   private readonly fx = new WallFx();
   private readonly glow = new PointLight('#ffd27a', 0, 14, 1.6);
@@ -195,12 +200,8 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     );
     this.troll.root.scale.setScalar(0.92);
 
-    const texture = new TextureLoader().load('/images/fairy-defense/fairy.webp', () => this.draw());
-    texture.colorSpace = SRGBColorSpace;
-    this.fairy = new Sprite(new SpriteMaterial({ map: texture, transparent: true, fog: false }));
-    this.fairy.scale.set(1.5, 1, 1);
-    this.fairy.renderOrder = 5;
-    this.scene.add(this.fairy);
+    this.dragon.root.scale.setScalar(DRAGON_SCALE);
+    this.scene.add(this.dragon.root);
 
     this.wallGroup.add(this.extras.group);
 
@@ -273,7 +274,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
       const brick = this.brickAt(id);
       if (brick) {
         const to = brick.root.position.clone().add(new Vector3(-0.85, 0.95, 0.75));
-        this.trip = { start: t, to, cast: false };
+        this.trip = { start: t, to, at: brick.root.position.clone(), cast: false };
       }
     }
     if (this.misses.take(frame.misses)) this.missAt = t;
@@ -281,7 +282,8 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     if (this.casts.take(frame.casts)) {
       this.castAt = t;
       const head = this.troll.root.position.clone().add(new Vector3(-1.1, 2.4, 0.4));
-      this.trip = { start: t, to: head, cast: true };
+      const at = this.troll.root.position.clone().setY(1.2);
+      this.trip = { start: t, to: head, at, cast: true };
     }
     if (this.swaps.take(frame.swaps)) {
       this.swapAt = t;
@@ -374,8 +376,9 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     );
     this.tumbleOrder = [...this.bricks].sort((a, b) => b.row - a.row || a.col - b.col);
     const top = BRICK.base + frame.rows.length * BRICK.rise;
-    this.fairyHome.set(-(this.castle!.halfWidth + 0.15), top + 0.15, 1.1);
-    if (this.fairyAt.lengthSq() === 0) this.fairyAt.copy(this.fairyHome);
+    this.dragonHome.set(-(this.castle!.halfWidth + 0.15), top + 0.15, 1.1);
+    if (!this.dragonHere) this.dragon.place(this.dragonHome, HOVER_YAW);
+    this.dragonHere = true;
     this.frameCamera();
   }
 
@@ -442,7 +445,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     this.updateCelebration(frame, dt, t, calm);
     this.updateCracks(frame, t);
     this.updateTroll(frame, dt, t, calm);
-    this.updateFairy(frame, dt, t, calm);
+    this.updateDragon(frame, dt, t, calm);
     this.updateHeart(t);
     this.updateGems(frame, t);
     this.fx.update(dt);
@@ -831,39 +834,64 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     });
   }
 
-  private updateFairy(frame: WallFrame, dt: number, t: number, calm: boolean) {
-    const trip = this.trip;
-    const target = this.fairyTarget.copy(this.fairyHome);
-    let sprinkling = false;
-    if (trip) {
-      const age = t - trip.start;
-      if (age < 0.5) target.lerpVectors(this.fairyHome, trip.to, smooth(age / 0.5));
-      else if (age < 1.5) {
-        target.copy(trip.to);
-        sprinkling = true;
-      } else if (age < 2.2) target.lerpVectors(trip.to, this.fairyHome, smooth((age - 1.5) / 0.7));
-      else this.trip = undefined;
-      this.fairyAt.copy(target);
-    } else this.fairyAt.lerp(target, 1 - Math.exp(-4 * dt));
-    const won = t - this.builtAt;
-    if (frame.built && won >= 0 && won < 2.4 && !calm) {
-      // A happy loop round the finished wall.
-      const angle = won * 2.6;
-      this.fairyAt.set(Math.sin(angle) * 2.4, this.lookY + 1 + Math.cos(angle) * 0.5, 1.4);
+  /**
+   * The little dragon hovers beside the wall and watches. For a right brick it dashes over and
+   * blows golden stars on it, for the stardust icy ones on the troll, and a finished wall it
+   * circles with a barrel roll.
+   */
+  private updateDragon(frame: WallFrame, dt: number, t: number, calm: boolean) {
+    const { dragon, trip, dragonGoal: goal, dragonLook: look } = this;
+    const age = trip ? t - trip.start : 0;
+    if (trip && age > 1.6) this.trip = undefined;
+    if (calm) {
+      const there = trip && age < 1.6;
+      dragon.place(there ? trip.to : this.dragonHome, HOVER_YAW);
+      dragon.breath = there ? 1 : 0;
+      dragon.animate(dt, true);
+    } else {
+      const won = t - this.builtAt;
+      const party = frame.built && won >= 0 && won < 2.7;
+      let speed = 2.4;
+      dragon.breath = 0;
+      if (party) {
+        // Round the finished wall in front of the towers, and over once.
+        const angle = won * 2.9 - 1;
+        goal.set(Math.sin(angle) * 2.5, this.lookY + 1 + Math.cos(angle * 2) * 0.55, 2);
+        goal.z += Math.cos(angle) * 0.7;
+        speed = 6;
+        dragon.breath = won > 0.5 && won < 2.3 ? 1 : 0;
+        if (!this.looped && won > 0.7) dragon.roll();
+        this.looped = won > 0.7;
+      } else if (trip && age < 1.6) {
+        goal.copy(trip.to);
+        look.copy(trip.at);
+        speed = 7;
+        dragon.breath = smooth((age - 0.4) / 0.12) * (1 - smooth((age - 1.4) / 0.2));
+      } else {
+        goal.copy(this.dragonHome);
+        goal.x += Math.sin(t * 0.9) * 0.12;
+        goal.y += Math.sin(t * 1.6) * 0.1;
+        look.set(goal.x + 1.4, goal.y, goal.z + 1.5);
+        speed = 4;
+      }
+      if (!party) this.looped = false;
+      dragon.steer(goal, dt, { speed, face: party ? null : look });
+      dragon.animate(dt);
     }
-    const bob = calm ? 0 : Math.sin(t * 2.4) * 0.09;
-    this.fairy.position.copy(this.fairyAt).setY(this.fairyAt.y + bob);
-    this.fairy.material.rotation = calm ? 0 : Math.sin(t * 1.7) * 0.06;
 
     this.sparkleClock -= dt;
     if (this.sparkleClock > 0) return;
-    const wand = this.at.copy(this.fairy.position).add(WAND);
-    if (sprinkling) {
-      this.fx.sprinkle(wand, trip?.cast ? 'ice' : 'gold', 3);
-      this.sparkleClock = 0.05;
+    if (dragon.breath > 0.5 && !(calm && age > 0.9)) {
+      const mouth = dragon.mouth(this.at);
+      const way = dragon.aim(this.dragonLook);
+      // The breath starts at its mouth and streams the way it looks.
+      const palette = trip?.cast ? 'ice' : trip ? 'gold' : 'party';
+      this.fx.breathe(mouth, way, palette, 4);
+      this.sparkleClock = 0.04;
     } else if (frame.combo && !calm) {
-      this.fx.sprinkle(wand, 'gold', 1);
-      this.sparkleClock = 0.16;
+      dragon.root.localToWorld(this.at.set(0, 0, -0.8));
+      this.fx.sprinkle(this.at, 'gold', 1);
+      this.sparkleClock = 0.12;
     }
   }
 
@@ -960,11 +988,13 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     this.extras.dispose();
     for (const brick of this.bricks) brick.dispose();
     super.dispose();
+    this.kit.dispose();
   }
 }
 
-/** Where the fairy's wand tip sits relative to her sprite. */
-const WAND = new Vector3(0.55, 0.32, 0.1);
+const DRAGON_SCALE = 0.62;
+/** Its heading while it waits beside the wall: toward the bricks, its face to the child. */
+const HOVER_YAW = 0.75;
 
 function keyOf(brick: BrickId): string {
   return `${brick.row}-${brick.col}`;

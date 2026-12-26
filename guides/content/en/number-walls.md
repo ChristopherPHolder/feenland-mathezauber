@@ -47,6 +47,6 @@ There is something to discover too. Swap the outer two bricks of the bottom row:
 
 ## Play it: Magic Walls
 
-In our game [Magic Walls](play:/adventure/number-wall) a child builds the wall with a fairy, while a troll waits for his gem. There are twenty levels, from two bricks up to 10 to a wall of five rows. On the way there are twin bricks, a wrong brick to find and blue walls that multiply. After a slip the game names the rule, never the number. [Here is why](guide:why-no-answers).
+In our game [Magic Walls](play:/adventure/number-wall) a child builds the wall with a little dragon, while a troll waits for his gem. There are twenty levels, from two bricks up to 10 to a wall of five rows. On the way there are twin bricks, a wrong brick to find and blue walls that multiply. After a slip the game names the rule, never the number. [Here is why](guide:why-no-answers).
 
 If adding across a ten is what slows the walls down, practise that first: [bridging through ten](guide:crossing-ten).

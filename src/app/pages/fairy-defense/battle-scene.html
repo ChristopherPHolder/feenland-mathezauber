@@ -51,15 +51,15 @@
       </button>
     </div>
   </div>
-  <!-- The player's avatar defends the castle; the painted fairy stands in without a picture. -->
+  <!-- The player's avatar defends the castle; the castle's dragon stands in without a picture. -->
   @if ((avatar() | avatarPicture: 'body')(); as picture) {
     <img class="fairy character is-avatar" [src]="picture" width="256" height="256" alt="" />
   } @else {
     <img
       class="fairy character"
-      ngSrc="/images/fairy-defense/fairy.webp"
-      width="1536"
-      height="1024"
+      ngSrc="/images/fairy-defense/dragon.webp"
+      width="720"
+      height="559"
       alt=""
     />
   }
@@ -71,8 +71,8 @@
     <img
       class="waiting-monster"
       ngSrc="/images/fairy-defense/monster-blue.webp"
-      width="1146"
-      height="1372"
+      width="562"
+      height="720"
       alt=""
     />
   }
@@ -146,8 +146,8 @@
         <img
           class="butterfly"
           ngSrc="/images/fairy-defense/butterfly.webp"
-          width="1374"
-          height="1145"
+          width="480"
+          height="278"
           alt=""
         />
         <div class="sparkles" aria-hidden="true">

@@ -7,7 +7,7 @@ export const TROLL_DANGER = 0.7;
 /**
  * A big, flat track over the castle that shows at a glance how close the troll is: he walks
  * from the left end towards the wall at the right, the path behind him fills from green to
- * red, and he naps with a Zzz while the fairy dust works. In 3D he is only a few pixels tall
+ * red, and he naps with a Zzz while the stardust works. In 3D he is only a few pixels tall
  * on a phone, far down the road. The page's progress bar already tells screen readers, so
  * this picture stays hidden from them.
  */
