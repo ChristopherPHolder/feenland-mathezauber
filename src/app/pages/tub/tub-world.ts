@@ -14,9 +14,19 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
-import { crabBits, crewBits, duckBits, type Feels, mouseBits, sharkBits } from './tub-animals';
+import {
+  crabBits,
+  crewBits,
+  duckBits,
+  type Feels,
+  hatBits,
+  mouseBits,
+  sharkBits,
+} from './tub-animals';
 import { type Board, kilosOf } from './tub-boards';
 import type { TubFrame } from './tub-frame';
+import { BEHIND, foamGone } from './tub-foam';
+import { FoamHeap } from './tub-foam-heap';
 import { BEFORE, CUBE, DECK, GLASS, LINE, SEAT, tubLayout, type TubLayout } from './tub-layout';
 import { LOOK } from './tub-look';
 import { type Happens, Tub } from './tub-motion';
@@ -39,8 +49,6 @@ const FEELS = ['waits', 'glad', 'oh'] as const;
 const CONFETTI = ['#ffc93c', '#ff8a66', '#5ab8e8', '#b48cf0', '#8fd05a'];
 const DUSK = new Color('#8f9cf0');
 const DAY = new Color('#fffaf2');
-/** The bath behind the glass: its water is this much lower. */
-const BEHIND = -0.75;
 
 /** The same somebody with three faces. */
 interface Doll {
@@ -72,6 +80,8 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
   private readonly white = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
   private readonly red = new MeshBasicMaterial({ color: LOOK.line, toneMapped: false });
   private readonly shark = new Group();
+  private readonly foam = new FoamHeap(this.fx);
+  private readonly hat = made(this.kit, 'foam hat', hatBits);
   private readonly pool = new Surface(-8, 8, 9);
   private waters: Water[] = [];
   private things: Thing[] = [];
@@ -86,6 +96,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
   private number = -1;
   private night = 0;
   private near = 0;
+  private up = 0;
   private nextBits = 0;
   private away = 0;
 
@@ -99,7 +110,10 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
     sun.shadow.normalBias = 0.03;
     sun.shadow.mapSize.set(2048, 2048);
     const { shark } = this;
-    shark.add(made(this.kit, 'shark', () => sharkBits()));
+    shark.add(
+      made(this.kit, 'shark', () => sharkBits()),
+      this.hat,
+    );
     // What is seen from above at an angle is a little lower: the picture must fit the buttons.
     this.room.scale.y = this.bath.scale.y = this.fx.scale.y = 1 / Math.cos(PITCH);
     scene.add(this.lamp, this.room, this.bath, this.fx);
@@ -190,6 +204,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
       else this.gaps(at, board);
     }
     for (const water of this.waters) bath.add(...water.sheets);
+    this.foam.settle(bath, at, board);
 
     this.things = this.tub.bodies.map((_, n) => {
       const thing = this.thing(board, n);
@@ -371,6 +386,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
       this.raft.rotation.z = -tub.lean;
     }
     this.mark(frame, t);
+    this.foam.update(foamGone(frame, evening), dt, t, calm);
     this.swim(board, evening, frame.late, dt, t);
     this.light(evening, frame.late, dt);
     if (party && !calm && t > this.nextBits) this.confetti(t);
@@ -412,13 +428,23 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
     const { near } = this;
     const far = rises ? 3.6 : at!.half - 1.3;
     const turns = late || calm ? 0 : t * (0.5 + near * 0.7);
-    const x = late ? (rises ? -2.6 : at!.half - 1.5) : calm ? far : Math.cos(turns) * far;
+    const x = late
+      ? rises
+        ? at!.glass + 2.3
+        : at!.half - 2.4
+      : calm
+        ? far
+        : Math.cos(turns) * far;
     const side = Math.sin(turns) > 0 ? -1 : 1;
-    const size = 0.5 + near * 0.5;
+    // In the end it comes up with a hat of foam on its head, high enough to leave the places on a
+    // raft clear.
+    this.up = late ? (calm ? 1 : approach(this.up, 1, 4, dt)) : 0;
+    const size = 0.5 + near * 0.5 + this.up * 0.2;
     shark.position.x = calm ? x : approach(shark.position.x, x, late ? 4 : 12, dt);
     // Only its fin looks out of the water, until it is here.
     const level = rises ? BEHIND : tub.water.at(shark.position.x, calm);
-    shark.position.y = level - 0.95 * size + near * 0.28 + (late && !calm ? Math.sin(t * 3) * 0.05 : 0); // prettier-ignore
+    this.hat.visible = late;
+    shark.position.y = level - 0.95 * size + near * 0.28 + this.up * (board.kind === 'raft' ? 1.6 : 0.72) + (late && !calm ? Math.sin(t * 3) * 0.05 : 0); // prettier-ignore
     shark.position.z = rises ? -0.6 + near : -0.95 + near * 0.35;
     shark.scale.set(size * (late ? 1 : side), size, size * 0.7);
   }
@@ -483,6 +509,7 @@ export class TubWorld extends Stage implements StateWorld<TubState> {
   override dispose() {
     super.dispose();
     this.fx.dispose();
+    this.foam.dispose();
     for (const water of this.waters) water.dispose();
     for (const material of [this.glow, this.pane, this.white, this.red]) material.dispose();
     this.kit.dispose();

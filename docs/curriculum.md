@@ -1024,7 +1024,7 @@ A game about floating, displacement and balance (issue #891). Balancing animals 
 - **The water answers.** Nothing is just marked wrong: things sink, the ledge gets wet, the raft tips over, and everybody climbs out again.
 - **No help shows the answer.** It says something about every thing, line or place, never about one of them (`tub.spec.ts`).
 
-With the optional clock a wind-up shark circles closer. When it is there it only watches, and only the bonus is gone.
+With the optional clock foam grows along the back of the bath, up to the shelves, and a wind-up shark circles in it, closer and closer. When the time is up it comes out with a hat of foam. It only watches, and only the bonus is gone. The glass, its lines and everything that can be tapped stay in front of the foam.
 
 ### The Wandering Library: 14 levels (`pages/maze/maze-stages.ts`)
 

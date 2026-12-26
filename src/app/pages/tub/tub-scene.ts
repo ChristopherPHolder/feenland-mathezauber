@@ -1,9 +1,18 @@
 import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { MotionPreference } from '../../core/motion';
 import { Bits } from '../../shared/bits/bits-art';
-import { crabBits, crewBits, duckBits, type Feels, mouseBits, sharkBits } from './tub-animals';
+import {
+  crabBits,
+  crewBits,
+  duckBits,
+  type Feels,
+  hatBits,
+  mouseBits,
+  sharkBits,
+} from './tub-animals';
 import { kilosOf } from './tub-boards';
 import { type TubFrame } from './tub-frame';
+import { FOAM, foamAt, foamGone, foamHeap } from './tub-foam';
 import { BEFORE, CUBE, DECK, GLASS, LINE, SEAT, type TubLayout } from './tub-layout';
 import { LOOK } from './tub-look';
 import { Tub } from './tub-motion';
@@ -27,6 +36,17 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
         }
         @let ground = floor();
         <rect [attr.x]="-30" width="60" height="30" [attr.y]="ground.y" [attr.fill]="look.floor" />
+        @if (rises()) {
+          @for (ball of foam(); track $index) {
+            <circle
+              [attr.cx]="ball.x"
+              [attr.cy]="ball.y"
+              [attr.r]="ball.r"
+              [attr.fill]="ball.fill"
+              class="foam"
+            />
+          }
+        }
         @for (shelf of at.shelves; track $index) {
           <rect
             [attr.x]="shelf.from"
@@ -40,7 +60,10 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
         @if (rises()) {
           <path [attr.d]="behind()" [attr.fill]="look.deep" />
           @if (frame().late) {
-            <g transform="translate(-2.6 0.95)"><g [appBits]="shark"></g></g>
+            <g [attr.transform]="'translate(' + (at.glass + 2.3) + ' 0.95)'">
+              <g [appBits]="shark"></g>
+              <g [appBits]="hat"></g>
+            </g>
           }
           <rect
             [attr.x]="at.glass - 1.7"
@@ -67,9 +90,19 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
             [attr.stroke]="look.tub"
             stroke-width="0.34"
           />
+          @for (ball of foam(); track $index) {
+            <circle
+              [attr.cx]="ball.x"
+              [attr.cy]="ball.y"
+              [attr.r]="ball.r"
+              [attr.fill]="ball.fill"
+              class="foam"
+            />
+          }
           @if (frame().late) {
-            <g [attr.transform]="'translate(' + (at.half - 1.5) + ' 0.55)'">
+            <g [attr.transform]="'translate(' + (at.half - 1.5) + ' 0.1)'">
               <g [appBits]="shark"></g>
+              <g [appBits]="hat"></g>
             </g>
           }
         }
@@ -155,6 +188,10 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
       fill: #22305c;
       opacity: 0.24;
     }
+    .foam {
+      stroke: #b9d6ea;
+      stroke-width: 0.025;
+    }
     .ring {
       fill: #fff3b066;
       stroke: #fff3b0;
@@ -174,11 +211,14 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 export class TubScene {
   readonly layout = input.required<TubLayout>();
   readonly frame = input.required<TubFrame>();
+  /** How much of the time is gone, 0 to 1. */
+  readonly evening = input(0);
   /** The films tell when they stand still. */
   readonly still = input(false);
   protected readonly look = LOOK;
   protected readonly glassHalf = GLASS / 2 + 0.08;
   protected readonly shark = sharkBits();
+  protected readonly hat = hatBits();
 
   private readonly motion = inject(MotionPreference);
   private readonly tub = new Tub();
@@ -210,6 +250,16 @@ export class TubScene {
     });
   }
 
+  private readonly heap = computed(() => foamHeap(this.layout(), this.frame().board));
+  /** The foam grows while the time runs out. */
+  protected readonly foam = computed(() => {
+    const gone = foamGone(this.frame(), this.evening());
+    if (gone <= 0) return [];
+    return this.heap().map((ball) => {
+      const { y, size } = foamAt(ball, gone);
+      return { x: round(ball.x), y: round(-y), r: round(size), fill: FOAM[ball.tone] };
+    });
+  });
   protected readonly rises = computed(() => this.frame().board.kind === 'rise');
   protected readonly plane = computed(() => {
     const { place, unit } = this.layout();
