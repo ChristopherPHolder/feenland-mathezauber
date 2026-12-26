@@ -26,6 +26,8 @@ import { drawSpread, NO_SPREAD, Spread } from './spread';
 
 /** Longest step a frame may take, so a tab coming back does not fast-forward the world. */
 const MAX_STEP = 0.1;
+/** A graphics driver that never reports its shaders ready may not keep a world waiting longer. */
+const MAX_WARM_UP_MS = 4000;
 
 export interface StageOptions {
   /** Cast shadows from the key light. Costs a little; worth it for characters on the ground. */
@@ -95,6 +97,10 @@ const TONE_MAPPING: Record<NonNullable<StageOptions['toneMapping']>, ToneMapping
  * steps the pixel ratio down while frames come slowly, then the shadow map, and back up when
  * there is headroom. Set `adaptive = false` to hold the best level.
  *
+ * The first picture waits until the graphics card has compiled the scene's shaders in the
+ * background, so building a world does not freeze the page: until then nothing is drawn, no time
+ * passes for the world, and `drawn` is pending.
+ *
  * Subclasses override `update` (called every frame) and optionally `layout` (on resize).
  */
 export abstract class Stage {
@@ -126,6 +132,11 @@ export abstract class Stage {
   private readonly motionQuery?: MediaQueryList;
   private readonly rootObserver?: MutationObserver;
   private readonly onVisibility = () => this.wake();
+  /** `new` until the first frame, then `compiling` while it warms up, then `ready` to draw. */
+  private shaders: 'new' | 'compiling' | 'ready' = 'new';
+  private firstPicture!: () => void;
+  /** Settles with the world's first picture, or once nobody can see whether there is one. */
+  readonly drawn = new Promise<void>((resolve) => (this.firstPicture = resolve));
   private inspector?: StageInspector;
 
   constructor(
@@ -136,6 +147,8 @@ export abstract class Stage {
     const shadows = !!options.shadows;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: !options.background });
     this.renderer.outputColorSpace = SRGBColorSpace;
+    // Asking for a shader's error log waits for the graphics card, once per shader.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.toneMapping = options.toneMapping
       ? TONE_MAPPING[options.toneMapping]
       : NoToneMapping;
@@ -225,7 +238,7 @@ export abstract class Stage {
 
   /** Draws one frame now, for worlds that changed while the loop sleeps. */
   protected draw() {
-    if (this.disposed) return;
+    if (this.disposed || this.shaders !== 'ready') return;
     const camera = this.inspector?.camera ?? this.camera;
     drawSpread(camera, this.width, this.height, this.around, () =>
       this.renderer.render(this.scene, camera),
@@ -235,6 +248,7 @@ export abstract class Stage {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.firstPicture();
     cancelAnimationFrame(this.handle);
     this.resizeObserver.disconnect();
     this.viewObserver?.disconnect();
@@ -268,15 +282,42 @@ export abstract class Stage {
   }
 
   private wake() {
-    if (!this.awake || this.handle) return;
+    if (!this.awake) this.firstPicture();
+    if (!this.awake || this.handle || this.shaders === 'compiling') return;
     this.last = 0;
     this.governor.pause();
     this.handle = requestAnimationFrame((time) => this.loop(time));
   }
 
+  /**
+   * Work before the first picture that would hold up the page in one go: a big world builds
+   * itself here in steps (`inSteps`), while the loader still covers it. `update` has not run yet.
+   */
+  protected prepare(): Promise<void> | void {}
+
+  /** Compiles the shaders of the scene as its first frame has it, without blocking the page. */
+  private async warmUp() {
+    this.shaders = 'compiling';
+    await this.prepare();
+    if (this.disposed) return;
+    this.update(1 / 60, this.elapsed);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      this.renderer.compileAsync(this.scene, this.camera),
+      new Promise((resolve) => (timer = setTimeout(resolve, MAX_WARM_UP_MS))),
+    ]).catch(() => undefined);
+    clearTimeout(timer);
+    this.shaders = 'ready';
+    this.wake();
+  }
+
   private loop(time: number) {
     this.handle = 0;
     if (!this.awake) return;
+    if (this.shaders === 'new') {
+      void this.warmUp();
+      return;
+    }
     const interval = this.last ? (time - this.last) / 1000 : 0;
     const dt = this.last ? Math.min(MAX_STEP, interval) : 1 / 60;
     this.last = time;
@@ -284,6 +325,7 @@ export abstract class Stage {
     this.elapsed += dt;
     this.update(dt, this.elapsed);
     this.draw();
+    this.firstPicture();
     this.inspector?.frame();
     this.handle = requestAnimationFrame((next) => this.loop(next));
   }
