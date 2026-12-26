@@ -844,6 +844,24 @@ export const curriculumDe: CurriculumMessages = {
   weaver11Help: 'Welche Perle kommt an Platz 10? Denk voraus, ohne alle aufzufädeln.',
   weaver12: 'Meisterweberin',
   weaver12Help: 'Alle Arten von Mustern im Wechsel. Drei Sterne zum Meistern.',
+  weaver13: 'Mottenlöcher',
+  weaver13Help: 'Überall im Band fehlen Perlen, sogar am Anfang. Fülle jedes Loch.',
+  weaver14: 'Gleiches Muster, andere Perlen',
+  weaver14Help: 'Zwei Bänder: Das untere macht dem oberen alles nach, mit eigenen Perlen.',
+  weaver15: 'Der Zauberspiegel',
+  weaver15Help: 'Dieser Spiegel dreht die Borte um und tauscht zwei der Perlen.',
+  weaver16: 'Wachsende Grüppchen',
+  weaver16Help:
+    'Hier wiederholt sich nichts: Jedes Grüppchen ist größer oder kleiner als das davor.',
+  weaver17: 'Zwei Sprünge im Wechsel',
+  weaver17Help: 'Das Zahlenband springt 5 hinauf und 2 hinunter, immer wieder. Was kommt danach?',
+  weaver18: 'Sprünge, die wachsen',
+  weaver18Help: 'Jeder Sprung ist größer als der davor, wie 1, 2, 4, 7, 11.',
+  weaver19: 'Wie viele bis dorthin?',
+  weaver19Help: 'Zähle Perlen, die du nicht siehst: Wie viele Sterne gibt es bis Platz 12?',
+  weaver20: 'Wo sich Sterne treffen',
+  weaver20Help:
+    'Zwei Bänder, ein Stern alle 2 Perlen und alle 3. An welchem Platz treffen sie sich?',
 
   // Dragon Meadows
   pastureChapter: 'Die Drachenweiden',

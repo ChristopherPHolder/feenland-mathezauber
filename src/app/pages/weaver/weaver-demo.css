@@ -69,15 +69,10 @@ app-weaver-scene {
   color: var(--paper);
   font-size: 18px;
 }
-.target {
+.asked {
   position: absolute;
-  translate: -50% -50%;
-  padding: 1px 7px;
-  border-radius: 9px;
-  background: #ffd35a;
-  color: #2e1a06;
-  font-size: 12px;
-  font-weight: 700;
+  left: 40px;
+  width: 34px;
 }
 .finger {
   position: absolute;

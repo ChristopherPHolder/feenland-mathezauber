@@ -860,6 +860,25 @@ export const curriculumFr: CurriculumMessages = {
   weaver11Help: 'Quelle perle vient à la place 10 ? Réfléchis sans toutes les enfiler.',
   weaver12: 'Maître tisserand',
   weaver12Help: 'Tous les motifs tour à tour. Trois étoiles pour le maîtriser.',
+  weaver13: 'Trous de mites',
+  weaver13Help: 'Il manque des perles partout dans le ruban, même au début. Remplis chaque trou.',
+  weaver14: 'Même motif, autres perles',
+  weaver14Help: 'Deux rubans : celui du bas imite celui du haut avec ses propres perles.',
+  weaver15: 'Le miroir magique',
+  weaver15Help: 'Ce miroir retourne la frise et échange deux des perles.',
+  weaver16: 'Petits groupes qui grandissent',
+  weaver16Help:
+    'Ici, rien ne se répète : chaque petit groupe est plus grand ou plus petit que le précédent.',
+  weaver17: 'Deux sauts à tour de rôle',
+  weaver17Help:
+    'Le ruban de nombres monte de 5 et descend de 2, encore et encore. Que vient ensuite ?',
+  weaver18: 'Des sauts qui grandissent',
+  weaver18Help: 'Chaque saut est plus grand que le précédent, comme 1, 2, 4, 7, 11.',
+  weaver19: 'Combien jusque-là ?',
+  weaver19Help: 'Compte des perles que tu ne vois pas : combien d’étoiles jusqu’à la place 12 ?',
+  weaver20: 'Là où les étoiles se croisent',
+  weaver20Help:
+    'Deux rubans, une étoile toutes les 2 perles et toutes les 3. À quelle place se croisent-elles ?',
 
   // Dragon Meadows
   pastureChapter: 'Les enclos des dragons',

@@ -212,6 +212,9 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
   private readonly bands = new Group();
   private readonly edge = new MeshStandardMaterial({ roughness: 0.62 });
   private readonly band = new MeshStandardMaterial({ roughness: 0.82 });
+  /** The upper ribbon of a pair is another one, so it has another colour. */
+  private readonly edge2 = new MeshStandardMaterial({ roughness: 0.62 });
+  private readonly band2 = new MeshStandardMaterial({ roughness: 0.82 });
   private readonly shapes = new Map<PieceId, BufferGeometry>();
   private readonly pegs = new Map<string, Peg>();
   private readonly spare: Peg[] = [];
@@ -221,6 +224,13 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
   private coilOpen = 0;
   private readonly mirror = new Group();
   private mirrorUp = 0;
+  private readonly glass = new MeshStandardMaterial({
+    color: GLASS,
+    roughness: 0.05,
+    metalness: 0.4,
+    emissive: '#9fdcff',
+    emissiveIntensity: 0.25,
+  });
 
   // The stamp
   private readonly frameWood = new MeshStandardMaterial({
@@ -440,17 +450,7 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
   // ---- Building ----------------------------------------------------------------------------
 
   private buildMirror() {
-    const glass = new Mesh(
-      new BoxGeometry(0.07, 1, 0.3),
-      new MeshStandardMaterial({
-        color: GLASS,
-        roughness: 0.05,
-        metalness: 0.4,
-        emissive: '#9fdcff',
-        emissiveIntensity: 0.25,
-      }),
-    );
-    this.mirror.add(glass);
+    this.mirror.add(new Mesh(new BoxGeometry(0.07, 1, 0.3), this.glass));
     for (const side of [-1, 1]) {
       const rim = new Mesh(new BoxGeometry(0.17, 0.09, 0.36), this.frameWood);
       rim.position.y = side * 0.5;
@@ -545,8 +545,14 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
       const { band, edge } = CLOTHS[frame.color % CLOTHS.length];
       this.band.color.set(band);
       this.edge.color.set(edge);
+      const other = CLOTHS[(frame.color + 2) % CLOTHS.length];
+      this.band2.color.set(other.band);
+      this.edge2.color.set(other.edge);
     }
     if (fresh) {
+      this.glass.color.set(frame.swap ? '#c4a0ff' : GLASS);
+      this.glass.emissive.set(frame.swap ? '#8a4dff' : '#9fdcff');
+      this.glass.emissiveIntensity = frame.swap ? 0.6 : 0.25;
       this.turnAt = t;
       this.songAt = this.solvedAt = this.stampAt = -100;
       this.stamped = 0;
@@ -629,15 +635,19 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
       child.geometry.dispose();
       this.bands.remove(child);
     }
-    for (const { from, to, y, height } of this.ribbon.bands) {
+    this.ribbon.bands.forEach(({ from, to, y, height }, row) => {
       const wide = to - from + 0.24;
-      const back = new Mesh(plaque(wide, height, 0.2), this.edge);
-      const front = new Mesh(plaque(wide - 0.13, height - 0.13, 0.15), this.band);
+      const upper = frame.pair && row === 0;
+      const back = new Mesh(plaque(wide, height, 0.2), upper ? this.edge2 : this.edge);
+      const front = new Mesh(
+        plaque(wide - 0.13, height - 0.13, 0.15),
+        upper ? this.band2 : this.band,
+      );
       back.position.set((from + to) / 2, y, -0.1);
       front.position.set((from + to) / 2, y, -0.06);
       back.castShadow = back.receiveShadow = front.receiveShadow = true;
       this.bands.add(back, front);
-    }
+    });
     const count = Math.max(1, frame.stairs.length);
     this.stairs = placeStairs(loom, count, tallestStep(frame.stairs), frame.gapAfter);
     const steps = frame.stairs.length > 0;
@@ -664,7 +674,7 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     if (gap && frame.slots.length) {
       this.coil.position.set(gap.x, gap.y, 0.1);
       const wide = Math.min(0.34, this.ribbon.pitch * 0.36);
-      this.coil.scale.set(wide, (this.ribbon.bands[0]?.height ?? 1) * 0.98, wide);
+      this.coil.scale.set(wide, this.ribbon.gapHeight * 0.98, wide);
     }
     frame.slots.forEach((slot, index) => {
       const peg = this.pegs.get(slot.key);
@@ -738,10 +748,10 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
   }
 
   /** A bead or number that does not fit flies in, bounces off its peg and falls. */
-  private toss({ miss }: WeaverFrame) {
+  private toss({ miss, slots }: WeaverFrame) {
     this.oopsAt = this.elapsed;
     if (!miss) return;
-    const peg = [...this.pegs.values()].find((other) => other.slot.place === miss.slot + 1);
+    const peg = this.pegs.get(slots[miss.slot]?.key ?? '');
     if (peg) peg.shakeAt = this.elapsed + (miss.what === null ? 0 : THREAD_SECONDS);
     if (miss.what === null) return;
     const loose = this.air();
@@ -750,6 +760,9 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     else if (mine >= 0) {
       const foot = this.stairs.feet[mine];
       loose.to.set(foot.x, foot.y + 0.4, 0.2);
+    } else if (this.ribbon.gap) {
+      // No peg is asked for: it bounces off the roll that hides the rest of the ribbons.
+      loose.to.set(this.ribbon.gap.x, this.ribbon.gap.y, 0.4);
     } else return;
     loose.bead.show(miss.what);
     loose.kind = 'miss';
@@ -980,8 +993,9 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
     this.coil.rotation.y = calm ? 0 : Math.sin(t * 0.8) * 0.12;
   }
 
-  /** A played ribbon stops at its first empty peg. */
+  /** A played ribbon stops at its first empty peg; one with holes just skips them. */
   private sings(frame: WeaverFrame, index: number) {
+    if (frame.kind === 'holes') return frame.slots[index].peg === 'full';
     for (let n = 0; n <= index; n++) if (frame.slots[n].peg !== 'full') return false;
     return true;
   }

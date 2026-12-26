@@ -9,7 +9,7 @@ import { recordedRounds } from '../../testing/recorded-rounds';
 import { Weaver } from './weaver';
 import { DEMO_TASKS } from './weaver-demo';
 import { CLASH_SECONDS, type WeaverFrame } from './weaver-frame';
-import { ROUND_LENGTH, weaverStages } from './weaver-levels';
+import { ROUND_LENGTH, weaverStages } from './weaver-stages';
 import { answersOf, tilesAt, trayOf, windSeconds, type Task } from './weaver-tasks';
 import { weaverTranslations } from './weaver-messages';
 import { WeaverScores } from './weaver-scores';
@@ -155,7 +155,9 @@ describe('the Pattern Weaver', () => {
       expect(el(fixture).querySelectorAll('.star.earned')).toHaveLength(3);
       expect(text(fixture, '.blanket-card h2')).toBe(en.perfectRound);
       const scores = TestBed.inject(WeaverScores);
-      expect(scores.blankets()[stage - 1]).toHaveLength(ROUND_LENGTH);
+      expect(scores.blankets().find((hook) => hook.stage === stage)?.rows).toHaveLength(
+        ROUND_LENGTH,
+      );
       expect(scores.best()[`weaver-${stage}`]).toBe(round(fixture).score);
       const { stars, mastered } = TestBed.inject(ProgressService).progress();
       expect(stars?.[`weaver-${stage}`]).toBe(3);
@@ -283,6 +285,55 @@ describe('the Pattern Weaver', () => {
     expect(said).toContain(en.bloom);
   });
 
+  it('describes two ribbons, the magic mirror and the bead to count', () => {
+    const fixture = setup('weaver-14');
+    start(fixture);
+    const said = () => text(fixture, '.says .sr-only');
+    useTask(fixture, DEMO_TASKS.twin);
+    expect(said()).toMatch(/^Above: red ball.* Below: yellow star.*empty\.$/);
+    useTask(fixture, DEMO_TASKS.meet);
+    expect(said()).toContain(en.srBothRoll);
+    expect(text(fixture, '.status')).toContain('every 2 above, every 3 below');
+    useTask(fixture, DEMO_TASKS.swap);
+    expect(said()).toContain('swaps red ball and yellow star');
+    useTask(fixture, DEMO_TASKS.count);
+    expect(said()).toContain('Count this bead: yellow star.');
+    expect(el(fixture).querySelector('.asked-bead')).not.toBeNull();
+  });
+
+  it('shows the jumps between the numbers only once the help is on', () => {
+    const fixture = setup('weaver-17');
+    start(fixture);
+    useTask(fixture, DEMO_TASKS.turns);
+    const jumps = () =>
+      [...el(fixture).querySelectorAll('.jump')].map((jump) => jump.textContent?.trim());
+    expect(jumps()).toEqual(['', '', '', '']);
+    slip(fixture);
+    slip(fixture);
+    // The jumps that were made, never the one that is asked for.
+    expect(jumps()).toEqual(['+5', '−2', '+5', '−2']);
+  });
+
+  it('plays a ribbon with holes to its end, with a rest for every hole', () => {
+    const fixture = setup('weaver-13');
+    start(fixture);
+    useTask(fixture, DEMO_TASKS.holes);
+    const song = vi.spyOn(fixture.debugElement.injector.get(WeaverSounds), 'song');
+    click(fixture, '.listen');
+    const [beads] = song.mock.calls[0];
+    expect(beads).toHaveLength(8);
+    expect(beads.map((bead) => bead === null)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
   it('points at the whole basket, never at the right bead', () => {
     const fixture = setup('weaver-1');
     start(fixture);
@@ -322,7 +373,7 @@ describe('the Pattern Weaver', () => {
   it('visits the hall and hangs a ribbon of its own from the free loom', () => {
     const fixture = setup('weaver-1');
     click(fixture, '.places button', 0);
-    expect(el(fixture).querySelectorAll('app-weaver-hall .wall li')).toHaveLength(12);
+    expect(el(fixture).querySelectorAll('app-weaver-hall .wall li')).toHaveLength(20);
     expect(text(fixture, 'app-weaver-hall')).toContain(en.hallOwnNone);
     click(fixture, '.to-loom');
     const loom = 'app-weaver-studio ';

@@ -54,24 +54,26 @@ const FLAGS = Array.from({ length: 28 }, (_, n) => {
     </svg>
     <h3>{{ t('hallLevels') }}</h3>
     <ul class="wall">
-      @for (rows of scores.blankets(); track $index; let n = $index) {
+      @for (hook of scores.blankets(); track hook.stage; let n = $index) {
         <li>
           <a
-            [routerLink]="['/adventure', 'weaver-' + (n + 1)]"
+            [routerLink]="['/adventure', 'weaver-' + hook.stage]"
             [attr.aria-label]="
-              t(rows ? 'hallBlanket' : 'hallEmpty', { n: n + 1 }) + ' · ' + i.t(title(n + 1))
+              t(hook.rows ? 'hallBlanket' : 'hallEmpty', { n: n + 1 }) +
+              ' · ' +
+              i.t(title(hook.stage))
             "
-            (click)="n + 1 === current() && back.emit()"
+            (click)="hook.stage === current() && back.emit()"
           >
             <app-weaver-blanket
-              [class.woven]="rows"
+              [class.woven]="hook.rows"
               [style.--i]="n"
-              [rows]="rows"
-              [color]="n"
+              [rows]="hook.rows"
+              [color]="hook.stage - 1"
               [columns]="8"
               [hold]="7"
             />
-            <span class="tag" [class.here]="n + 1 === current()">{{ n + 1 }}</span>
+            <span class="tag" [class.here]="hook.stage === current()">{{ n + 1 }}</span>
           </a>
         </li>
       }

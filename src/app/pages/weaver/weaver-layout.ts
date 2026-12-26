@@ -119,6 +119,8 @@ export interface RibbonPlace {
   readonly spots: readonly Spot[];
   /** Where the ribbon rolls on unseen. */
   readonly gap: Spot | null;
+  /** How high the roll is that hides the rest: over both ribbons of a pair. */
+  readonly gapHeight: number;
   readonly bands: readonly Band[];
   /** From bead to bead. */
   readonly pitch: number;
@@ -137,16 +139,21 @@ export function placeRibbon(
     gapAfter = null,
     places = false,
     mirror = false,
+    pair = false,
+    jumps = false,
     kind,
   }: {
     gapAfter?: number | null;
     places?: boolean;
     mirror?: boolean;
+    pair?: boolean;
+    jumps?: boolean;
     kind?: TaskKind;
   } = {},
 ): RibbonPlace {
+  if (!count) return { spots: [], gap: null, gapHeight: 1, bands: [], pitch: 1, label: 0 };
+  if (pair) return placePair(loom, count / 2, gapAfter !== null, places);
   const cells = count + (gapAfter === null ? 0 : 1);
-  if (!count) return { spots: [], gap: null, bands: [], pitch: 1, label: 0 };
   // Beads a finger taps (mending, framing a piece) need room; the others may stand closer, so a
   // short ribbon stays in one line on a phone.
   const touched = kind === 'mend' || kind === 'piece';
@@ -157,16 +164,18 @@ export function placeRibbon(
   const height = loom.work.top - loom.work.bottom;
   const pitch = Math.min(loom.narrow ? 1.25 : 1.3, room / perRow);
   const rowPitch = Math.min(height / rows, pitch * (places ? 1.5 : 1.34));
-  const size = Math.min(pitch * 0.86, rowPitch * (places ? 0.62 : 0.78));
+  const size = Math.min(pitch * 0.86, rowPitch * (places || jumps ? 0.62 : 0.78));
   const label = places ? size * 0.5 + rowPitch * 0.13 : 0;
   const middle = (loom.work.top + loom.work.bottom) / 2;
+  // Room for the place numbers under the beads, or for the bows over the numbers.
+  const lift = places ? 0.11 : jumps ? -0.1 : 0;
   const at = (cell: number): Spot => {
     const row = Math.floor(cell / perRow);
     const column = cell % perRow;
     const shift = mirror ? (column < perRow / 2 ? -MIRROR_GAP / 2 : MIRROR_GAP / 2) : 0;
     return {
       x: (column - (perRow - 1) / 2) * pitch + shift,
-      y: middle + ((rows - 1) / 2 - row) * rowPitch + (places ? rowPitch * 0.11 : 0),
+      y: middle + ((rows - 1) / 2 - row) * rowPitch + lift * rowPitch,
       size,
     };
   };
@@ -176,6 +185,7 @@ export function placeRibbon(
   return {
     spots: gapAfter === null ? all : all.filter((_, cell) => cell !== gapAfter),
     gap,
+    gapHeight: rowPitch * 0.94,
     bands: Array.from({ length: rows }, (_, row) => ({
       from: -reach,
       to: reach,
@@ -184,6 +194,32 @@ export function placeRibbon(
     })),
     pitch,
     label,
+  };
+}
+
+/** Two ribbons of `count` pegs, bead under bead; both roll on unseen after the last one. */
+function placePair(loom: Loom, count: number, rolls: boolean, places: boolean): RibbonPlace {
+  const cells = count + (rolls ? 1 : 0);
+  // The place numbers stand under the lower ribbon, once for both.
+  const foot = places ? 0.44 : 0;
+  const pitch = Math.min(loom.narrow ? 1.05 : 1.25, loom.inner / cells);
+  const rowPitch = Math.min((loom.work.top - loom.work.bottom - foot) / 2, pitch * 1.42);
+  const size = Math.min(pitch * 0.86, rowPitch * 0.72);
+  const height = rowPitch * 0.88;
+  const middle = (loom.work.top + loom.work.bottom + foot) / 2;
+  const x = (cell: number) => (cell - (cells - 1) / 2) * pitch;
+  const rows = [middle + rowPitch / 2, middle - rowPitch / 2];
+  const reach = (cells * pitch) / 2;
+  return {
+    spots: rows.flatMap((y) => Array.from({ length: count }, (_, n) => ({ x: x(n), y, size }))),
+    gap: rolls ? { x: x(count), y: middle - foot / 2, size } : null,
+    gapHeight: rowPitch + height + foot,
+    bands: [
+      { from: -reach, to: reach, y: rows[0], height },
+      { from: -reach, to: reach, y: rows[1] - foot / 2, height: height + foot },
+    ],
+    pitch,
+    label: places ? height / 2 + 0.16 : 0,
   };
 }
 

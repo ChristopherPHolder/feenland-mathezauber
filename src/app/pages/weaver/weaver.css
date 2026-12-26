@@ -65,19 +65,20 @@
 
 /* The festival hall's hooks: one small blanket per level, loose threads until it is woven. */
 .hooks {
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 40px));
+  justify-content: space-between;
+  gap: 8px 10px;
 }
 .hook {
-  flex: 1 1 0;
   min-width: 0;
-  max-width: 62px;
 }
 .hook:not(.woven) {
   opacity: 0.6;
 }
 .places {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: 10px;
   margin-top: 12px;
 }
@@ -392,7 +393,7 @@
     margin-top: 4px;
   }
   .hooks {
-    gap: 5px;
+    gap: 6px;
   }
   .places .button {
     padding-inline: 8px;

@@ -9,7 +9,15 @@ import {
   TILE,
   type BeadId,
 } from './weaver-beads';
-import { ROUND_LENGTH, type Recipe, type WeaverStage } from './weaver-levels';
+import { ROUND_LENGTH, type BunchForm, type Recipe, type WeaverStage } from './weaver-stages';
+
+/** A staircase of tiles: step 2 has `step` tiles more than step 1, and so on. */
+export interface Staircase {
+  readonly start: number;
+  readonly step: number;
+  /** What each step gets on top is this much more than the step before it got; 0 when left out. */
+  readonly grow?: number;
+}
 
 // ---- Tasks -----------------------------------------------------------------------------------------
 
@@ -19,6 +27,14 @@ export interface NextTask {
   readonly unit: readonly BeadId[];
   readonly shown: number;
   readonly blanks: number;
+  readonly tray: readonly BeadId[];
+}
+/** Moths have eaten `blanks` out of the ribbon, anywhere; they are filled from left to right. */
+export interface HolesTask {
+  readonly kind: 'holes';
+  readonly unit: readonly BeadId[];
+  readonly length: number;
+  readonly blanks: readonly number[];
   readonly tray: readonly BeadId[];
 }
 /** One bead of the ribbon is wrong: find it, then thread the right one. */
@@ -36,25 +52,40 @@ export interface PieceTask {
   readonly unit: readonly BeadId[];
   readonly shown: number;
 }
+/** The lower ribbon follows the upper one: wherever the same bead lies above, the same lies below. */
+export interface TwinTask {
+  readonly kind: 'twin';
+  readonly above: readonly BeadId[];
+  readonly below: readonly BeadId[];
+  /** Beads of the lower ribbon that show. */
+  readonly shown: number;
+  readonly tray: readonly BeadId[];
+}
 /** A border whose two sides face each other. `blanks` are pegs, in the order they are threaded. */
 export interface MirrorTask {
   readonly kind: 'mirror';
   readonly half: readonly BeadId[];
   readonly blanks: readonly number[];
   readonly tray: readonly BeadId[];
+  /** A magic mirror shows each of these two beads as the other one. */
+  readonly swap?: readonly [BeadId, BeadId];
 }
-/** Build the next step of a staircase of tiles. Step n has `start + (n - 1) * step` tiles. */
-export interface BuildTask {
+/** A ribbon that does not repeat: its bunches of beads grow or shrink. */
+export interface BunchTask {
+  readonly kind: 'bunch';
+  readonly form: BunchForm;
+  readonly beads: readonly BeadId[];
+  readonly shown: number;
+  readonly tray: readonly BeadId[];
+}
+/** Build the next step of a staircase of tiles; see `tilesAt`. */
+export interface BuildTask extends Staircase {
   readonly kind: 'build';
-  readonly start: number;
-  readonly step: number;
   readonly shown: number;
 }
 /** How many tiles does a step further on have? */
-export interface TallTask {
+export interface TallTask extends Staircase {
   readonly kind: 'tall';
-  readonly start: number;
-  readonly step: number;
   readonly shown: number;
   readonly target: number;
   readonly options: readonly number[];
@@ -62,8 +93,9 @@ export interface TallTask {
 /** A ribbon of numbers with one rule. `options[n]` is the tray for blank n. */
 export interface RuleTask {
   readonly kind: 'rule';
-  readonly op: 'add' | 'double' | 'halve';
-  /** The jump, below 0 when the numbers get smaller; 0 for doubling and halving. */
+  /** `turns`: two jumps take turns. `grow`: every jump is bigger than the last, by the same. */
+  readonly op: 'add' | 'double' | 'halve' | 'turns' | 'grow';
+  /** The first jump, below 0 when the number gets smaller; 0 for doubling and halving. */
   readonly by: number;
   readonly terms: readonly number[];
   readonly shown: number;
@@ -77,15 +109,39 @@ export interface PlaceTask {
   readonly target: number;
   readonly tray: readonly BeadId[];
 }
+/** How many beads of the kind `bead` are there up to a place? */
+export interface CountTask {
+  readonly kind: 'count';
+  readonly unit: readonly BeadId[];
+  readonly bead: BeadId;
+  readonly shown: number;
+  readonly target: number;
+  readonly options: readonly number[];
+}
+/** Two ribbons with a star every `top` and every `bottom` beads: where do two stars meet first? */
+export interface MeetTask {
+  readonly kind: 'meet';
+  readonly top: number;
+  readonly bottom: number;
+  /** The beads between the stars, above and below. */
+  readonly fill: readonly [BeadId, BeadId];
+  readonly shown: number;
+  readonly options: readonly number[];
+}
 export type Task =
   | NextTask
+  | HolesTask
   | MendTask
   | PieceTask
+  | TwinTask
   | MirrorTask
+  | BunchTask
   | BuildTask
   | TallTask
   | RuleTask
-  | PlaceTask;
+  | PlaceTask
+  | CountTask
+  | MeetTask;
 export type TaskKind = Task['kind'];
 export type Answer = BeadId | number;
 
@@ -97,11 +153,29 @@ export const MAX_PIECE = 6;
 /** The bead at `index` (from 0) of a ribbon made of `unit`. */
 export const beadAt = (unit: readonly BeadId[], index: number): BeadId => unit[index % unit.length];
 /** How many tiles step `n` (from 1) of a staircase has. */
-export const tilesAt = (task: { start: number; step: number }, n: number): number =>
-  task.start + (n - 1) * task.step;
-/** The bead on the other side of the mirror. */
+export const tilesAt = ({ start, step, grow = 0 }: Staircase, n: number): number =>
+  start + (n - 1) * step + (grow * (n - 1) * (n - 2)) / 2;
+/** The bead on the other side of a plain mirror. */
 export const mirrorBead = (half: readonly BeadId[], slot: number): BeadId =>
   slot < half.length ? half[slot] : half[2 * half.length - 1 - slot];
+/** What a magic mirror makes of a bead. */
+const swapped = (bead: BeadId, swap?: readonly [BeadId, BeadId]): BeadId =>
+  bead === swap?.[0] ? swap[1] : bead === swap?.[1] ? swap[0] : bead;
+/** The bead at `slot` of a border: the far side goes through the mirror. */
+export const borderBead = ({ half, swap }: Pick<MirrorTask, 'half' | 'swap'>, slot: number) =>
+  slot < half.length ? half[slot] : swapped(mirrorBead(half, slot), swap);
+/** The bead at `index` (from 0) of a ribbon with a star every so many beads. */
+export const starRibbon = (every: number, fill: BeadId, index: number): BeadId =>
+  (index + 1) % every === 0 ? 'star' : fill;
+/** The first place where both ribbons have a star. */
+export function meetingPlace({ top, bottom }: Pick<MeetTask, 'top' | 'bottom'>): number {
+  let place = top;
+  while (place % bottom) place += top;
+  return place;
+}
+/** How many beads of a kind lie up to place `last`. */
+export const countUpTo = (unit: readonly BeadId[], bead: BeadId, last: number): number =>
+  Array.from({ length: last }, (_, n) => beadAt(unit, n)).filter((other) => other === bead).length;
 
 /** What has to be threaded, in order. Turns made with the stamp or the tile buttons have none. */
 export function answersOf(task: Task): readonly Answer[] {
@@ -110,14 +184,24 @@ export function answersOf(task: Task): readonly Answer[] {
       return Array.from({ length: task.blanks }, (_, n) => beadAt(task.unit, task.shown + n));
     case 'mend':
       return [beadAt(task.unit, task.at)];
+    case 'holes':
+      return task.blanks.map((slot) => beadAt(task.unit, slot));
+    case 'twin':
+      return task.below.slice(task.shown);
     case 'mirror':
-      return task.blanks.map((slot) => mirrorBead(task.half, slot));
+      return task.blanks.map((slot) => borderBead(task, slot));
+    case 'bunch':
+      return task.beads.slice(task.shown);
     case 'rule':
       return task.terms.slice(task.shown);
     case 'tall':
       return [tilesAt(task, task.target)];
     case 'place':
       return [beadAt(task.unit, task.target - 1)];
+    case 'count':
+      return [countUpTo(task.unit, task.bead, task.target)];
+    case 'meet':
+      return [meetingPlace(task)];
     case 'piece':
     case 'build':
       return [];
@@ -128,13 +212,18 @@ export function answersOf(task: Task): readonly Answer[] {
 export function trayOf(task: Task, index: number): readonly Answer[] {
   switch (task.kind) {
     case 'next':
+    case 'holes':
     case 'mend':
+    case 'twin':
     case 'mirror':
+    case 'bunch':
     case 'place':
       return task.tray;
     case 'rule':
       return task.options[Math.min(index, task.options.length - 1)];
     case 'tall':
+    case 'count':
+    case 'meet':
       return task.options;
     case 'piece':
     case 'build':
@@ -155,7 +244,12 @@ export type Slip =
   | 'sameStep'
   | 'proportion'
   | 'oneJump'
-  | 'addAgain';
+  | 'addAgain'
+  | 'sameJump'
+  | 'echo'
+  | 'plain'
+  | 'seen'
+  | 'oneRibbon';
 
 /** Which classic slip a wrong answer from the basket is, or null. */
 export function slipOf(task: Task, index: number, answer: Answer): Slip | null {
@@ -165,23 +259,35 @@ export function slipOf(task: Task, index: number, answer: Answer): Slip | null {
       if (answer === beadAt(task.unit, slot - 1)) return 'again';
       return answer === task.unit[0] ? 'restart' : null;
     }
+    case 'twin':
+      return answer === task.above[task.shown + index] ? 'echo' : null;
     case 'mirror': {
       const slot = task.blanks[index];
       const size = task.half.length;
-      const copied = slot < size ? mirrorBead(task.half, slot + size) : task.half[slot - size];
+      if (task.swap && swapped(answer as BeadId, task.swap) === borderBead(task, slot))
+        return 'plain';
+      const copied = slot < size ? borderBead(task, slot + size) : task.half[slot - size];
       return answer === copied ? 'copy' : null;
     }
     case 'place':
       return answer === beadAt(task.unit, task.shown) ? 'neighbour' : null;
+    case 'count':
+      return answer === countUpTo(task.unit, task.bead, task.shown) ? 'seen' : null;
+    case 'meet':
+      return Number(answer) % task.top === 0 || Number(answer) % task.bottom === 0
+        ? 'oneRibbon'
+        : null;
     case 'tall': {
       const right = tilesAt(task, task.target);
+      if (task.grow) return null;
       if (task.target % 2 === 0 && answer === 2 * tilesAt(task, task.target / 2))
         return 'proportion';
       return answer === right + task.step || answer === right - task.step ? 'oneJump' : null;
     }
     case 'rule': {
       const [before, last] = task.terms.slice(task.shown + index - 2);
-      return task.op !== 'add' && answer === last + (last - before) ? 'addAgain' : null;
+      if (task.op === 'add' || answer !== last + (last - before)) return null;
+      return task.op === 'turns' || task.op === 'grow' ? 'sameJump' : 'addAgain';
     }
     default:
       return null;
@@ -247,7 +353,38 @@ function choices(random: Random, right: number, slips: readonly number[]): reado
   return shuffle(random, [right, ...wrong]);
 }
 
-function makeRule(random: Random, recipe: Extract<Recipe, { kind: 'rule' }>): RuleTask {
+type NumberRecipe = Extract<Recipe, { kind: 'rule' }>;
+
+/** Two jumps in turn, or jumps that grow: five numbers show, two are asked. */
+function makeJumps(
+  random: Random,
+  { op, jumps }: Extract<NumberRecipe, { op: 'turns' | 'grow' }>,
+): RuleTask {
+  const [first, other] = pick(random, jumps);
+  const jump = (n: number) => (op === 'grow' ? first + n * other : n % 2 === 0 ? first : other);
+  // From 0 on: how far the ribbon goes down and up, so that it stays between 1 and 100.
+  const path = [0];
+  for (let n = 0; n < 6; n++) path.push(path[n] + jump(n));
+  const low = 1 - Math.min(...path);
+  const start = randomInt(random, low, Math.min(low + 8, 100 - Math.max(...path)));
+  const terms = path.map((n) => n + start);
+  const shown = 5;
+  const options = terms.slice(shown).map((right, n) => {
+    const last = terms[shown + n - 1];
+    // The jump just made once more is the likeliest slip of all.
+    const again = last + jump(shown + n - 2);
+    const near = shuffle(random, [right + 1, right - 1, right + 10, right + 2]);
+    return choices(
+      random,
+      right,
+      [again, ...near].filter((slip) => slip !== last),
+    );
+  });
+  return { kind: 'rule', op, by: first, terms, shown, options };
+}
+
+function makeRule(random: Random, recipe: NumberRecipe): RuleTask {
+  if (recipe.op === 'turns' || recipe.op === 'grow') return makeJumps(random, recipe);
   const shown = 4;
   let length = 6;
   let terms: number[];
@@ -282,6 +419,61 @@ function makeRule(random: Random, recipe: Extract<Recipe, { kind: 'rule' }>): Ru
   return { kind: 'rule', op: recipe.op, by, terms, shown, options };
 }
 
+/** What moths leave of a ribbon: the beads that still show can only be filled in one way. */
+function makeHoles(
+  random: Random,
+  { shape, blanks: count, start }: Extract<Recipe, { kind: 'holes' }>,
+  beads: readonly BeadId[],
+): HolesTask {
+  const unit = unitOf(shape, beads);
+  const size = unit.length;
+  const tray = basket(random, unit, beads.slice(kinds(unit).length));
+  for (;;) {
+    const length = randomInt(random, Math.max(8, 2 * size + 2), RIBBON);
+    const places = Array.from({ length: length - 1 }, (_, n) => n + 1);
+    const blanks = shuffle(random, places)
+      .slice(0, start ? count - 1 : count)
+      .concat(start ? [0] : [])
+      .sort((a, b) => a - b);
+    // Holes, not one long gap; and somewhere a whole piece is left to read.
+    if (blanks[blanks.length - 1] - blanks[0] < count) continue;
+    const seen = Array.from({ length }, (_, n) => (blanks.includes(n) ? null : beadAt(unit, n)));
+    const whole = seen.some(
+      (_, n) => n + size <= length && !seen.slice(n, n + size).includes(null),
+    );
+    if (whole && fillings(seen, blanks) === 1) return { kind: 'holes', unit, length, blanks, tray };
+  }
+}
+
+/**
+ * In how many ways the holes can be filled by a piece that comes at least twice. A piece that
+ * leaves a hole open counts as many: then nobody could know.
+ */
+function fillings(seen: readonly (BeadId | null)[], blanks: readonly number[]): number {
+  const ways = new Set<string>();
+  for (let size = 1; size * 2 <= seen.length; size++) {
+    const piece: (BeadId | null)[] = Array.from({ length: size }, () => null);
+    const holds = seen.every((bead, n) => {
+      if (bead === null) return true;
+      piece[n % size] ??= bead;
+      return piece[n % size] === bead;
+    });
+    if (!holds) continue;
+    const filled = blanks.map((slot) => piece[slot % size]);
+    if (filled.includes(null)) return Infinity;
+    ways.add(filled.join());
+  }
+  return ways.size;
+}
+
+/** How big the bunches are, one after the other; the two kinds of bead take turns. */
+const BUNCHES: Readonly<Record<BunchForm, readonly number[]>> = {
+  one: [1, 1, 1, 2, 1, 3, 1, 4, 1],
+  both: [1, 2, 3, 4, 5, 1],
+  pair: [1, 1, 2, 2, 3, 3, 1],
+  less: [1, 4, 1, 3, 1, 2, 1, 1],
+};
+
 /** Makes a task from its recipe. */
 export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
   const beads = shuffle(random, BEAD_IDS);
@@ -296,6 +488,29 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
       const shown = 2 * size + randomInt(random, Math.min(1, most), most);
       const tray = basket(random, unit, strangers, recipe.extra ? letters + 1 : 3);
       return { kind: 'next', unit, shown, blanks: recipe.blanks, tray };
+    }
+    case 'holes':
+      return makeHoles(random, recipe, beads);
+    case 'twin': {
+      const above = unitOf(recipe.shape, beads);
+      const own = kinds(above);
+      // Traded: the same beads below, each in the place of the one before it.
+      const others = recipe.traded ? own.map((_, n) => own[(n + 1) % own.length]) : strangers;
+      const below = above.map((bead) => others[own.indexOf(bead)]);
+      const rest = beads.filter((bead) => !below.includes(bead));
+      const { shown } = recipe;
+      return { kind: 'twin', above, below, shown, tray: basket(random, below, rest, 4) };
+    }
+    case 'bunch': {
+      const sizes = BUNCHES[recipe.form];
+      const ribbon = sizes.flatMap((size, n) => Array.from({ length: size }, () => beads[n % 2]));
+      return {
+        kind: 'bunch',
+        form: recipe.form,
+        beads: ribbon,
+        shown: ribbon.length - recipe.blanks,
+        tray: basket(random, ribbon, beads.slice(2)),
+      };
     }
     case 'mend': {
       const unit = unitOf(recipe.shape, beads);
@@ -325,6 +540,7 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
     case 'mirror': {
       const size = recipe.half;
       const right = Array.from({ length: size }, (_, n) => size + n);
+      const swap = recipe.swap ? ([beads[0], beads[1]] as const) : undefined;
       for (;;) {
         const half = Array.from({ length: size }, () => beads[randomInt(random, 0, 2)]);
         const blanks =
@@ -336,24 +552,50 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
         const left = blanks.filter((slot) => slot < size).length;
         if (recipe.sides === 'both' && (left === 0 || left === size)) continue;
         // Copying one side onto the other must go wrong on two pegs, or it would look right.
-        const wrong = blanks.filter((slot) => mirrorBead(half, slot) !== half[slot % size]);
+        const border = { half, swap };
+        const wrong = blanks.filter((slot) => borderBead(border, slot) !== half[slot % size]);
         const copied = blanks.filter(
-          (slot) => mirrorBead(half, slot) !== mirrorBead(half, (slot + size) % (2 * size)),
+          (slot) => borderBead(border, slot) !== borderBead(border, (slot + size) % (2 * size)),
         );
         if (Math.min(wrong.length, copied.length) < 2 && size > 1) continue;
-        return { kind: 'mirror', half, blanks, tray: basket(random, half, beads.slice(3)) };
+        if (!swap)
+          return { kind: 'mirror', half, blanks, tray: basket(random, half, beads.slice(3)) };
+        // Both beads of the swap are there to see, and in a longer border one the mirror leaves.
+        const used = kinds(half);
+        if (!swap.every((bead) => used.includes(bead)) || (size > 2 && used.length < 3)) continue;
+        return { kind: 'mirror', half, blanks, swap, tray: basket(random, half, beads.slice(3)) };
       }
     }
     case 'build': {
       const step = pick(random, recipe.steps);
-      const shown = recipe.shown ?? 3;
-      const start = randomInt(random, 1, Math.min(4, 11 - shown * step));
-      return { kind: 'build', start, step, shown };
+      const { grow } = recipe;
+      if (grow) {
+        // Four steps show, so there are three jumps to compare; a fifth fits the loom.
+        const start = randomInt(random, 1, step === 1 ? 3 : 1);
+        return { kind: 'build', start, step, grow, shown: 4 };
+      }
+      const start = randomInt(random, 1, Math.min(4, 11 - 3 * step));
+      return { kind: 'build', start, step, shown: 3 };
     }
     case 'tall': {
       const step = pick(random, recipe.steps);
+      const { target, grow } = recipe;
+      if (grow) {
+        const stairs = { start: randomInt(random, 1, step === 1 ? 3 : 1), step, grow };
+        const right = tilesAt(stairs, target);
+        const last = tilesAt(stairs, 4);
+        const jump = last - tilesAt(stairs, 3);
+        // The last jump over and over, one jump too few, one tile beside it.
+        const slips = [last + (target - 4) * jump, tilesAt(stairs, target - 1), right + 1];
+        return {
+          kind: 'tall',
+          ...stairs,
+          shown: 4,
+          target,
+          options: choices(random, right, slips),
+        };
+      }
       const start = randomInt(random, 1, 3);
-      const { target } = recipe;
       const task = { start, step };
       const right = tilesAt(task, target);
       const options = choices(random, right, [
@@ -377,6 +619,32 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
         tray: basket(random, unit, strangers),
       };
     }
+    case 'count': {
+      const unit = unitOf(recipe.shape, beads);
+      const [bead] = unit;
+      const size = unit.length;
+      const shown = 2 * size + (size < 4 ? randomInt(random, 0, 1) : 0);
+      const target = pick(random, recipe.targets);
+      const right = countUpTo(unit, bead, target);
+      const seen = countUpTo(unit, bead, shown);
+      // Only what can be seen, or one for each piece, however many are in it.
+      const slips = [seen, right + 1, right - 1, Math.floor(target / size)];
+      const options = choices(random, right, slips);
+      return { kind: 'count', unit, bead, shown, target, options };
+    }
+    case 'meet': {
+      const [top, bottom] = shuffle(random, recipe.every);
+      const target = meetingPlace({ top, bottom });
+      const [low, high] = [Math.min(top, bottom), Math.max(top, bottom)];
+      const shown = Math.min(target - 2, Math.max(2 * low, high + 1) + randomInt(random, 0, 1));
+      const [one, two] = beads.filter((bead) => bead !== 'star');
+      // Places further on where only one of the two ribbons has its star.
+      const single = Array.from({ length: 12 }, (_, n) => shown + 1 + n).filter(
+        (n) => (n % top === 0) !== (n % bottom === 0),
+      );
+      const options = choices(random, target, shuffle(random, single.slice(0, 4)));
+      return { kind: 'meet', top, bottom, fill: [one, two], shown, options };
+    }
   }
 }
 
@@ -386,25 +654,36 @@ export function taskKey(task: Task): string {
     case 'next':
     case 'piece':
       return `${task.kind}:${task.unit.join()}:${task.shown}`;
+    case 'holes':
+      return `holes:${task.unit.join()}:${task.blanks.join()}`;
     case 'mend':
       return `mend:${task.unit.join()}:${task.at}`;
+    case 'twin':
+      return `twin:${task.above.join()}:${task.below.join()}`;
     case 'mirror':
-      return `mirror:${task.half.join()}`;
+      return `mirror:${task.half.join()}:${task.swap?.join() ?? ''}`;
+    case 'bunch':
+      return `bunch:${task.beads.join()}:${task.shown}`;
     case 'build':
-      return `stairs:${task.start}:${task.step}:${task.shown + 1}`;
+      return `stairs:${task.start}:${task.step}:${task.grow ?? 0}:${task.shown + 1}`;
     case 'tall':
-      return `stairs:${task.start}:${task.step}:${task.target}`;
+      return `stairs:${task.start}:${task.step}:${task.grow ?? 0}:${task.target}`;
     case 'rule':
       return `rule:${task.terms.join()}`;
     case 'place':
       return `place:${task.unit.join()}:${task.target}`;
+    case 'count':
+      return `count:${task.unit.join()}:${task.target}`;
+    case 'meet':
+      return `meet:${task.top}:${task.bottom}`;
   }
 }
 
-/** The bead that stands for a rule's jump on the blanket. */
-const jumpBead = ({ op, by }: Extract<Task, { kind: 'rule' }>) => {
+/** The bead that stands for jump number `n` (from 0) of a number ribbon on the blanket. */
+const jumpBead = ({ op, terms }: RuleTask, n: number) => {
   if (op === 'double') return beadLook('star');
   if (op === 'halve') return beadLook('drop');
+  const by = terms[n + 1] - terms[n];
   return beadLook(BEAD_IDS[(Math.abs(by) + (by < 0 ? 3 : 0)) % BEAD_IDS.length]);
 };
 
@@ -412,13 +691,21 @@ const jumpBead = ({ op, by }: Extract<Task, { kind: 'rule' }>) => {
 export function clothRow(task: Task): string {
   switch (task.kind) {
     case 'next':
+    case 'holes':
     case 'mend':
     case 'piece':
     case 'place':
+    case 'count':
       return rowOf(task.unit);
+    case 'twin':
+      return rowOf(task.below);
     case 'mirror':
+      return rowOf(Array.from({ length: 2 * task.half.length }, (_, n) => borderBead(task, n)));
+    case 'bunch':
+      return rowOf(task.beads);
+    case 'meet':
       return rowOf(
-        Array.from({ length: 2 * task.half.length }, (_, n) => mirrorBead(task.half, n)),
+        Array.from({ length: ROW_BEADS }, (_, n) => starRibbon(task.bottom, task.fill[1], n)),
       );
     case 'build':
     case 'tall': {
@@ -426,8 +713,11 @@ export function clothRow(task: Task): string {
       return steps.join(ROW_GAP).slice(0, ROW_BEADS).padEnd(ROW_BEADS, ROW_GAP);
     }
     case 'rule':
-      // Number beads with the jump between them: the same jump is the same bead, all along.
-      return `${DISC.code}${jumpBead(task).code}`.repeat(ROW_BEADS / 2);
+      // Number beads with the jump between them: the same jump is the same bead.
+      return Array.from(
+        { length: ROW_BEADS / 2 },
+        (_, n) => `${DISC.code}${jumpBead(task, Math.min(n, task.terms.length - 2)).code}`,
+      ).join('');
   }
 }
 
@@ -489,6 +779,11 @@ export type WeaverPace = (typeof WEAVER_PACES)[number]['id'];
 
 const PACE_SHARE: Readonly<Record<TaskKind, number>> = {
   next: 0.7,
+  holes: 1,
+  twin: 0.9,
+  bunch: 1,
+  count: 1.4,
+  meet: 1.5,
   mend: 0.9,
   piece: 0.9,
   mirror: 0.9,
