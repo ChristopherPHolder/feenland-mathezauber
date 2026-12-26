@@ -2563,6 +2563,18 @@ export const curriculumEn = {
   planets13Help: 'Which planet do you fly to first?',
   planets14: 'The captain’s tour',
   planets14Help: 'Several goals and not a drop to spare.',
+  planets15: 'Who is in the cloud?',
+  planets15Help: 'Read the sign, then find the path.',
+  planets16: 'All mixed up',
+  planets16Help: 'Two at a time swap places.',
+  planets17: 'More planets than rings',
+  planets17Help: 'Who fits, and who stays in the box?',
+  planets18: 'Two clues, one planet',
+  planets18Help: 'Bigger than one, closer to the Sun than another.',
+  planets19: 'Filling up on the way',
+  planets19Help: 'The tank is small, but there are pumps.',
+  planets20: 'The star explorers’ test',
+  planets20Help: 'Swap, guess, measure and fly.',
 
   // The Lantern Lake: a strategy game over sums.
   lakeChapter: 'The Lantern Lake',

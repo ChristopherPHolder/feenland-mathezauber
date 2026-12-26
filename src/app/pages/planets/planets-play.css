@@ -143,6 +143,13 @@
     background: #ffffff24;
   }
 }
+/* The first of the two that swap places. */
+.place.held {
+  background: #ffe68033;
+  box-shadow:
+    0 0 0 4px #ffe680,
+    0 0 0 7px #1d1740;
+}
 /* Under the time track. */
 .board.timed .banner {
   top: 58px;
@@ -421,10 +428,10 @@
     --says: 38px;
   }
   .flies {
-    --cards: 96px;
+    --cards: 112px;
   }
   .four {
-    --cards: 120px;
+    --cards: 142px;
   }
   .status {
     font-size: 14px;
@@ -432,6 +439,19 @@
   }
   .map {
     height: 38px;
+  }
+}
+/* A small phone on its side: the list of the rocket needs two lines for every wish. */
+@media (orientation: landscape) and (max-height: 400px) and (max-width: 740px) {
+  .play-area {
+    --says: 50px;
+  }
+  .flies {
+    grid-template-columns: minmax(0, 1fr) 264px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.15;
   }
 }
 @media (orientation: landscape) and (max-height: 340px) {

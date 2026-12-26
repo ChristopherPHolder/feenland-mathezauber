@@ -15,29 +15,61 @@ import { FilmCaption, FilmControls } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
-import { FactSign, PlanetArt, ZipArt } from './planets-art';
+import { FactSign, PlanetArt, VeilArt, ZipArt } from './planets-art';
 import type { PlanetsFrame } from './planets-frame';
 import {
   type FlyPlay,
   flyTo,
   isDone,
   isFlight,
+  isSwap,
   type PlacePlay,
   type Play,
   putInto,
   startOf,
+  type SwapPlay,
+  swapTwo,
+  wrongOnes,
 } from './planets-game';
 import { sizeLayout, skyLayout } from './planets-layout';
 import { planetsText, type PlanetsMessageKey } from './planets-messages';
 import { PlanetsScene } from './planets-scene';
-import { type Body, type Planet, PLANETS } from './planets-sky';
-import type { PlanetsStage, Task } from './planets-stages';
+import { type Body, type Fact, type Planet, PLANETS } from './planets-sky';
+import type { Task, TaskRules } from './planets-stages';
+import { WishSign } from './planets-wish';
 
-/** The films: put them back on their paths, into their rings, fly to them, and plan a tour. */
-export type DemoKind = 'path' | 'size' | 'fly' | 'tour';
-export function demoOf({ tasks }: Pick<PlanetsStage, 'tasks'>): DemoKind {
-  const [first] = tasks;
-  return first!.kind === 'fly' && first!.plan ? 'tour' : first!.kind;
+/**
+ * The films: put them back on their paths, out of their clouds, let two swap places, put them into
+ * their rings, more of them than there are rings, fly to them, by two clues, plan a tour, and fill
+ * up on the way.
+ */
+export type DemoKind =
+  | 'path'
+  | 'veil'
+  | 'swap'
+  | 'size'
+  | 'spare'
+  | 'fly'
+  | 'clues'
+  | 'tour'
+  | 'pumps';
+export function demoOf(rules: TaskRules): DemoKind {
+  switch (rules.kind) {
+    case 'path':
+      return rules.veil ? 'veil' : 'path';
+    case 'swap':
+      return 'swap';
+    case 'size':
+      return rules.spare ? 'spare' : 'size';
+    case 'fly':
+      return rules.pumps
+        ? 'pumps'
+        : rules.plan
+          ? 'tour'
+          : rules.wishes.includes('clues')
+            ? 'clues'
+            : 'fly';
+  }
 }
 
 /** One picture of a film. */
@@ -86,6 +118,34 @@ const TASKS: Readonly<Record<DemoKind, Task>> = {
     ],
     fuel: 6,
     names: false,
+  },
+  veil: {
+    kind: 'path',
+    planets: four,
+    loose: ['mars', 'venus'],
+    look: false,
+    veil: { mars: 'red', venus: 'hottest' },
+  },
+  swap: { kind: 'swap', planets: four, mixed: ['mercury', 'mars', 'earth', 'venus'] },
+  spare: {
+    kind: 'size',
+    rings: ['mars', 'earth', 'neptune'],
+    loose: ['jupiter', 'mars', 'neptune'],
+  },
+  clues: {
+    kind: 'fly',
+    from: 'earth',
+    wishes: [{ kind: 'clues', planet: 'mars', size: 'smaller', than: 'earth', way: 'out', of: 'venus' }], // prettier-ignore
+    fuel: 5,
+    names: true,
+  },
+  pumps: {
+    kind: 'fly',
+    from: 'earth',
+    wishes: [{ kind: 'name', planet: 'neptune' }],
+    fuel: 3,
+    names: false,
+    pumps: ['jupiter'],
   },
 };
 
@@ -149,6 +209,51 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
       flies('capFar', 'neptune');
       show('capFits', 2600);
       break;
+    case 'veil':
+      show('capVeil', 2000);
+      show('capSign', 1500, { finger: { body: 'mars' } });
+      puts('capSign', 'mars', 3, 900);
+      show('capMars', 1600);
+      show('capVeil', 1000, { finger: { body: 'venus' } });
+      puts('capVeil', 'venus', 1, 900);
+      show('capTurn', 3600);
+      break;
+    case 'swap':
+      show('capWrong', 2200);
+      show('capPick', 1200, { finger: { place: 1 } });
+      show('capOther', 1300, { held: 'mars', finger: { place: 3 } });
+      play = swapTwo(play as SwapPlay, 1, 3);
+      show('capTraded', 1500);
+      show('capTurn', 3600);
+      break;
+    case 'spare':
+      show('capSpare', 2000);
+      show('capSpare', 900, { finger: { body: 'jupiter' } });
+      puts('capSpare', 'jupiter', 2, 700);
+      show('capTight', 1500, { held: 'jupiter' });
+      for (const [body, place] of [
+        ['neptune', 2],
+        ['mars', 0],
+      ] as const) {
+        show('capFits', 700, { finger: { body } });
+        puts('capFits', body, place, 700);
+      }
+      show('capStays', 2600);
+      break;
+    case 'clues':
+      show('capClues', 2200, { finger: { wish: 0 } });
+      show('capSmaller', 1700, { finger: { place: 2 } });
+      show('capOutside', 1700, { finger: { place: 4 } });
+      flies('capBoth', 'mars');
+      show('capBoth', 2400);
+      break;
+    case 'pumps':
+      show('capTooFar', 2200, { finger: { place: 7 } });
+      flies('capPump', 'jupiter');
+      show('capFull', 1500);
+      flies('capFull', 'neptune');
+      show('capFits', 2400);
+      break;
   }
   return steps;
 }
@@ -164,6 +269,8 @@ export function demoFrame(step: DemoStep): PlanetsFrame {
   const put = isFlight(play) ? null : play;
   const { task } = play;
   const last = put?.last ?? null;
+  const wraps = task.kind === 'path' && !!task.veil;
+  const swept = task.kind === 'path' && task.look && !look;
   return {
     game: 5,
     kind: task.kind === 'size' ? 'sizes' : 'sky',
@@ -174,11 +281,12 @@ export function demoFrame(step: DemoStep): PlanetsFrame {
         : put!.places.map((body) => ({ body, open: !body })),
     rings: task.kind === 'size' ? task.rings : [],
     look,
-    sweeps: look || task.kind !== 'path' ? 0 : 1,
+    sweeps: swept ? 1 : 0,
     misses: put?.misses ?? 0,
-    miss: last && last.verdict !== 'fits' ? last : null,
+    miss: last && last.verdict !== 'fits' ? { ...last, veiled: wraps } : null,
     put: last?.verdict === 'fits' ? last.place : null,
     rocket: fly ? (flying ?? fly.at) : null,
+    pumps: fly?.task.pumps ?? [],
     flights: fly ? fly.trip.length - 1 + (flying ? 1 : 0) : 0,
     hit: fly?.last?.hit ?? false,
     near: null,
@@ -191,6 +299,11 @@ const SUMMARY: Readonly<Record<DemoKind, PlanetsMessageKey>> = {
   size: 'summarySize',
   fly: 'summaryFly',
   tour: 'summaryTour',
+  veil: 'summaryVeil',
+  swap: 'summarySwap',
+  spare: 'summarySpare',
+  clues: 'summaryClues',
+  pumps: 'summaryPumps',
 };
 
 /**
@@ -201,7 +314,16 @@ const SUMMARY: Readonly<Record<DemoKind, PlanetsMessageKey>> = {
  */
 @Component({
   selector: 'app-planets-demo',
-  imports: [FactSign, FilmCaption, FilmControls, PlanetArt, PlanetsScene, ZipArt],
+  imports: [
+    FactSign,
+    FilmCaption,
+    FilmControls,
+    PlanetArt,
+    PlanetsScene,
+    VeilArt,
+    WishSign,
+    ZipArt,
+  ],
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
@@ -210,11 +332,7 @@ const SUMMARY: Readonly<Record<DemoKind, PlanetsMessageKey>> = {
           @if (flight(); as play) {
             @for (wish of play.task.wishes; track $index) {
               <span class="wish" [class.done]="play.done[$index]" [style.left.px]="wishAt($index)">
-                @if (wish.kind === 'fact') {
-                  <app-fact-sign [fact]="wish.fact" />
-                } @else if (wish.kind === 'name') {
-                  <app-planet [body]="wish.planet" />
-                }
+                <app-wish-sign [wish]="wish" />
                 @if (play.done[$index]) {
                   <svg class="tick" viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" /></svg>
                 }
@@ -230,15 +348,31 @@ const SUMMARY: Readonly<Record<DemoKind, PlanetsMessageKey>> = {
             <span class="go"><app-zip />{{ t('ready') }}</span>
           } @else {
             @for (one of box(); track one.body) {
-              <app-planet
-                class="one"
-                [class.held]="one.held"
-                [body]="one.body"
-                [style.left.px]="one.x"
-              />
+              @if (one.sign; as sign) {
+                <app-veil class="one" [class.held]="one.held" [style.left.px]="one.x"
+                  ><app-fact-sign [fact]="sign"
+                /></app-veil>
+              } @else {
+                <app-planet
+                  class="one"
+                  [class.held]="one.held"
+                  [body]="one.body"
+                  [style.left.px]="one.x"
+                />
+              }
+            }
+            @for (home of lamps(); track $index) {
+              <span class="lamp" [class.home]="home" [style.left.px]="lampAt($index)">
+                <svg viewBox="0 0 24 24">
+                  <path [attr.d]="home ? 'M5 13l5 5 9-11' : 'M4 9h16l-4-4M20 15H4l4 4'" />
+                </svg>
+              </span>
             }
           }
         </div>
+        @if (picked(); as at) {
+          <span class="picked" [style.left.px]="at.x" [style.top.px]="at.y"></span>
+        }
         <svg class="finger" viewBox="0 0 28 37" [style.translate]="finger()">
           <path
             d="M10 18V4a3.5 3.5 0 0 1 7 0v10l7 1.6a4 4 0 0 1 2.8 4.5L25.4 30a7 7 0 0 1-7 5.8H12a7 7 0 0 1-5.6-3L1 26a3 3 0 0 1 4.6-3.9L10 26z"
@@ -310,11 +444,35 @@ export class PlanetsDemo {
   /** Everybody keeps the place it had in the box at the start. */
   protected readonly box = computed(() => {
     const { play, held } = this.step();
-    if (isFlight(play)) return [];
-    const { loose } = play.task;
+    if (isFlight(play) || isSwap(play)) return [];
+    const { task } = play;
+    const { loose } = task;
+    const signs: Readonly<Partial<Record<Body, Fact>>> = (task.kind === 'path' && task.veil) || {};
     return loose
-      .map((body: Body, n) => ({ body, held: body === held, x: this.boxAt(n, loose.length) }))
+      .map((body: Body, n) => ({
+        body,
+        sign: signs[body],
+        held: body === held,
+        x: this.boxAt(n, loose.length),
+      }))
       .filter(({ body }) => play.box.includes(body));
+  });
+  /** One for everybody that was on a wrong path. */
+  protected readonly lamps = computed(() => {
+    const { play } = this.step();
+    if (!isSwap(play)) return [];
+    const all = wrongOnes(play.task.mixed);
+    return Array.from({ length: all }, (_, n) => n < all - wrongOnes(play.places));
+  });
+  protected lampAt(n: number) {
+    return this.boxAt(n, this.lamps().length);
+  }
+  /** The first of the two that swap places. */
+  protected readonly picked = computed(() => {
+    const { play, held } = this.step();
+    if (!isSwap(play) || !held) return null;
+    const { spots } = skyLayout(STAGE.width, SCENE_HIGH, play.places.length);
+    return spots[play.places.indexOf(held as Planet)]!;
   });
   private boxAt(n: number, count: number) {
     return STAGE.width / 2 + (n - (count - 1) / 2) * 78;
@@ -330,13 +488,13 @@ export class PlanetsDemo {
     if ('wish' in finger) return place(this.wishAt(finger.wish) + 6, SCENE_HIGH + 42);
     const { task } = play;
     if ('body' in finger) {
-      const loose: readonly Body[] = task.kind === 'fly' ? [] : task.loose;
+      const loose: readonly Body[] = 'loose' in task ? task.loose : [];
       return place(this.boxAt(loose.indexOf(finger.body), loose.length) + 4, SCENE_HIGH + 42);
     }
     const { spots } =
       task.kind === 'size'
         ? sizeLayout(STAGE.width, SCENE_HIGH, task.rings)
-        : skyLayout(STAGE.width, SCENE_HIGH, task.kind === 'path' ? task.planets.length : 8);
+        : skyLayout(STAGE.width, SCENE_HIGH, 'planets' in task ? task.planets.length : 8);
     const { x, y } = spots[finger.place]!;
     return place(x + 4, y + 4);
   });

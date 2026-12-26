@@ -30,12 +30,18 @@ export interface PlanetsFrame {
     readonly body: Body;
     readonly place: number;
     readonly verdict: Verdict;
+    /** It is still wrapped in its cloud. */
+    readonly veiled?: boolean;
+    /** It came from this path, and whoever sits on the other one tries that. */
+    readonly from?: number;
   } | null;
   /** The place that was filled last. */
   readonly put: number | null;
   /** The rocket, and how many flights it has made. */
   readonly rocket: Planet | null;
   readonly flights: number;
+  /** Planets with a pump. */
+  readonly pumps: readonly Planet[];
   readonly hit: boolean;
   /** How near the comet is, from 0 to 1; null without a timer, and when it has been here. */
   readonly near: number | null;
@@ -46,6 +52,8 @@ export interface PlanetsFrame {
 export const SWEEP = 1.5;
 /** Somebody tries the wrong place and goes back into the box. */
 export const TRIES = 1.3;
+/** Two planets on their way to each other's path. */
+export const TRADES = 0.7;
 /** The rocket on its way: a start, and a little for every path. */
 export const flightTime = (paths: number): number => 0.55 + paths * 0.16;
 /** All planets go round the Sun, before the next task. */

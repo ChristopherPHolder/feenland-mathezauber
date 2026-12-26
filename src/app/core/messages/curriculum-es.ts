@@ -2580,6 +2580,18 @@ export const curriculumEs: CurriculumMessages = {
   planets13Help: '¿A qué planeta vuelas primero?',
   planets14: 'El viaje del capitán',
   planets14Help: 'Varios destinos y ni una gota de más.',
+  planets15: '¿Quién está en la nube?',
+  planets15Help: 'Lee el dibujo y busca la órbita.',
+  planets16: 'Todo mezclado',
+  planets16Help: 'Cambian de sitio de dos en dos.',
+  planets17: 'Más planetas que aros',
+  planets17Help: '¿Quién cabe y quién se queda en la caja?',
+  planets18: 'Dos pistas, un planeta',
+  planets18Help: 'Más grande que uno, más cerca del Sol que otro.',
+  planets19: 'Llenar el depósito',
+  planets19Help: 'El depósito es pequeño, pero hay surtidores.',
+  planets20: 'La prueba de las estrellas',
+  planets20Help: 'Cambiar, adivinar, medir y volar.',
 
   // The Lantern Lake: a strategy game over sums.
   lakeChapter: 'El Lago de los Farolillos',

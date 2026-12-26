@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { TOTAL_STAGES } from './planets-levels';
+import { TOTAL_STAGES } from './planets-cards';
 import {
   introText,
   nameOf,
@@ -10,7 +10,7 @@ import {
   sizeText,
   wishText,
 } from './planets-messages';
-import { FACT_IDS, FACTS, goalOf, PLANETS, type Wish } from './planets-sky';
+import { cluesFor, FACT_IDS, FACTS, goalOf, PLANETS, type Wish } from './planets-sky';
 
 const LOCALES = Object.keys(planetsTranslations) as Locale[];
 
@@ -54,6 +54,7 @@ describe('the words of The Runaway Planets', () => {
       ...PLANETS.slice(1, -1).map((planet): Wish => ({ kind: 'between', planet })),
       ...PLANETS.slice(1).map((of): Wish => ({ kind: 'next', of, way: 'in' })),
       ...PLANETS.slice(0, -1).map((of): Wish => ({ kind: 'next', of, way: 'out' })),
+      ...PLANETS.flatMap(cluesFor),
     ];
     for (const locale of LOCALES) {
       const texts = wishes.map((wish) => {
@@ -69,6 +70,24 @@ describe('the words of The Runaway Planets', () => {
     expect(wishText('de', { kind: 'next', of: 'earth', way: 'out' })).toBe(
       'Von der Erde aus eine Bahn weiter nach außen',
     );
+  });
+
+  it('never lets a cloud name the planet inside', () => {
+    for (const locale of LOCALES)
+      for (const fact of FACT_IDS)
+        expect(planetsText(locale, `say.${fact}`), locale).not.toContain(
+          nameOf(locale, FACTS[fact]),
+        );
+  });
+
+  it('writes both clues in one sentence', () => {
+    const clues = cluesFor('saturn').find(
+      ({ size, than }) => size === 'bigger' && than === 'uranus',
+    )!;
+    expect(wishText('de', clues)).toBe(
+      'Größer als Uranus und weiter weg von der Sonne als Jupiter',
+    );
+    expect(wishText('fr', clues)).toContain('qu’Uranus');
   });
 
   it('lets every planet speak', () => {

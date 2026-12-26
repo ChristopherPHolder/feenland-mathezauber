@@ -62,7 +62,7 @@
    its secret when it is tapped. */
 .album {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 8px;
 }
 .card {
@@ -285,7 +285,7 @@
   }
   /* The whole album in one row. */
   .album {
-    grid-template-columns: repeat(14, minmax(0, 1fr));
+    grid-template-columns: repeat(20, minmax(0, 1fr));
     gap: 5px;
   }
 }

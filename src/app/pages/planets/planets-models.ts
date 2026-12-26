@@ -326,6 +326,50 @@ export function makeRocket(kit: Kit) {
   return { root, fire };
 }
 
+/** A pump with a drop on it. Its middle is the origin, and it is 1 high. */
+export function makePump(kit: Kit): Mesh {
+  return kit.bake('pump', () => {
+    const parts = new Group();
+    const [green, ink, white, gold] = ['#2f9e6b', '#46407a', '#ffffff', '#ff9a1f'].map((color) =>
+      kit.mat(color),
+    ) as [MeshStandardMaterial, MeshStandardMaterial, MeshStandardMaterial, MeshStandardMaterial];
+    parts.add(
+      kit.can(green, 0.3, 0.78, -0.06, 0.05, 0),
+      kit.blob(green, 0.3, 0.1, 0.3, -0.06, 0.44, 0),
+    );
+    parts.add(kit.can(ink, 0.36, 0.1, -0.06, -0.39, 0));
+    parts.add(kit.blob(white, 0.23, 0.23, 0.05, -0.06, 0.08, 0.3));
+    parts.add(kit.blob(gold, 0.115, 0.115, 0.05, -0.06, 0.03, 0.35));
+    const tip = new Mesh(kit.cone, gold);
+    tip.scale.set(0.1, 0.2, 0.05);
+    tip.position.set(-0.06, 0.15, 0.35);
+    parts.add(tip);
+    const hose = new Mesh(new TorusGeometry(0.17, 0.035, 6, 16, Math.PI * 1.1), ink);
+    hose.position.set(0.3, -0.02, 0);
+    hose.rotation.z = -Math.PI * 0.55;
+    parts.add(hose, kit.blob(ink, 0.06, 0.12, 0.06, 0.34, 0.2, 0));
+    return parts;
+  });
+}
+/** The cloud round somebody who does not say who it is. */
+export function makeVeil(kit: Kit): Mesh {
+  return kit.bake('veil', () => {
+    const parts = new Group();
+    const [mist, light] = [kit.mat('#b9b1ea'), kit.mat('#dcd7f6')];
+    for (const [x, y, r] of [
+      [-0.78, -0.22, 0.46],
+      [-0.42, 0.34, 0.54],
+      [0.24, 0.52, 0.6],
+      [0.8, 0.04, 0.5],
+      [0.5, -0.46, 0.44],
+      [-0.12, -0.5, 0.5],
+    ] as const)
+      parts.add(kit.blob(mist, r, r, r, x, y, 0));
+    parts.add(kit.blob(light, 0.76, 0.66, 0.62, 0, 0, 0.3));
+    return parts;
+  });
+}
+
 /** Zip the comet: a cheeky ball of ice that flies towards +x, with its tail behind it. */
 export function makeZip(kit: Kit, glow: CanvasTexture) {
   const root = new Group();

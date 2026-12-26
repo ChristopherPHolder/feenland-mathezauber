@@ -1,10 +1,17 @@
 import { Component, computed, input } from '@angular/core';
 import { seeded } from '../../core/random';
-import { type Mood, PlanetArt, RocketArt, ZipArt } from './planets-art';
+import { type Mood, PlanetArt, PumpArt, RocketArt, VeilArt, ZipArt } from './planets-art';
 import { cometLane, cometPlace } from './planets-comet-way';
 import type { PlanetsFrame } from './planets-frame';
 import type { Verdict } from './planets-game';
-import { MAP_SIZE, sizeLayout, skyLayout, trackInset, wideLayout } from './planets-layout';
+import {
+  MAP_SIZE,
+  pumpSpot,
+  sizeLayout,
+  skyLayout,
+  trackInset,
+  wideLayout,
+} from './planets-layout';
 import { PATH, PATH_OPEN, SUN_LOOK } from './planets-looks';
 import { type Body, EARTHS, pathOf, PLANETS, YEAR_DAYS } from './planets-sky';
 
@@ -18,7 +25,7 @@ export const moodOf = (verdict: Verdict): Mood =>
 /** The sky without WebGL: the same planets at the same places, drawn flat. */
 @Component({
   selector: 'app-planets-scene',
-  imports: [PlanetArt, RocketArt, ZipArt],
+  imports: [PlanetArt, PumpArt, RocketArt, VeilArt, ZipArt],
   template: `
     <svg
       class="back"
@@ -103,10 +110,12 @@ export const moodOf = (verdict: Verdict): Mood =>
         }
       }
     </svg>
-    @for (one of bodies(); track one.body) {
+    @for (one of bodies(); track one.key) {
       <app-planet
         class="body"
         [class.new]="one.fresh"
+        [class.away]="one.away"
+        [class.trades]="!one.orbit"
         [class.orbits]="one.orbit"
         [style.--a.rad]="one.orbit?.angle"
         [style.--path.px]="one.orbit?.path"
@@ -117,8 +126,15 @@ export const moodOf = (verdict: Verdict): Mood =>
         [style.width.px]="one.width"
       />
     }
-    @if (tries(); as one) {
-      @for (n of [frame().misses]; track n) {
+    @for (one of tries(); track one.key) {
+      @if (one.veiled) {
+        <app-veil
+          class="body tries"
+          [style.left.px]="one.x"
+          [style.top.px]="one.y"
+          [style.width.px]="one.width"
+        />
+      } @else {
         <app-planet
           class="body tries"
           [body]="one.body"
@@ -128,6 +144,14 @@ export const moodOf = (verdict: Verdict): Mood =>
           [style.width.px]="one.width"
         />
       }
+    }
+    @for (pump of pumps(); track $index) {
+      <app-pump
+        class="body"
+        [style.left.px]="pump.x"
+        [style.top.px]="pump.y"
+        [style.width.px]="pump.r * 1.8"
+      />
     }
     @if (rocket(); as at) {
       <app-rocket class="rocket" [style.width.px]="at.width" [style.translate]="at.place" />
@@ -176,12 +200,20 @@ export const moodOf = (verdict: Verdict): Mood =>
       visibility: hidden;
     }
     @media (prefers-reduced-motion: no-preference) {
+      .away {
+        animation: away 1.3s step-end;
+      }
       .rocket {
         transition: translate 0.9s ease-in-out;
       }
       /* The clock ticks four times a second. */
       .comet {
         transition: transform 0.26s linear;
+      }
+      .trades {
+        transition:
+          left 0.6s ease-in-out,
+          top 0.6s ease-in-out;
       }
       .new {
         animation: swell 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
@@ -203,6 +235,11 @@ export const moodOf = (verdict: Verdict): Mood =>
       to {
         transform: rotate(calc(var(--a) - 1turn)) translateX(var(--path))
           rotate(calc(1turn - var(--a)));
+      }
+    }
+    @keyframes away {
+      from {
+        visibility: hidden;
       }
     }
     @keyframes swell {
@@ -245,11 +282,13 @@ export const moodOf = (verdict: Verdict): Mood =>
       }
     }
     :host-context(.calm-motion) .comet,
+    :host-context(.calm-motion) .trades,
     :host-context(.calm-motion) .rocket {
       transition: none;
     }
     :host-context(.calm-motion) .orbits,
     :host-context(.calm-motion) .new,
+    :host-context(.calm-motion) .away,
     :host-context(.calm-motion) .tries,
     :host-context(.calm-motion) .zip {
       animation: none;
@@ -322,7 +361,7 @@ export class PlanetsScene {
     }));
   });
   protected readonly bodies = computed(() => {
-    const { seats, put, mood } = this.frame();
+    const { seats, put, mood, miss, misses } = this.frame();
     const sky = this.sky();
     // Once all are back, they go round the Sun: the inner ones faster, as in the 3D world.
     const turns = sky && (mood === 'done' || mood === 'party') ? sky : null;
@@ -336,15 +375,37 @@ export class PlanetsScene {
       };
       const at = turns ? turns.sun : { x, y };
       const width = artWidth(body, this.radius(body));
-      return [{ body, x: at.x, y: at.y, width, orbit, fresh: put === n && !orbit }];
+      // Two who try each other's path are not at home for that long.
+      const away = miss?.from !== undefined && (miss.from === n || miss.place === n);
+      const key = away ? `${body} ${misses}` : body;
+      return [{ key, body, away, x: at.x, y: at.y, width, orbit, fresh: put === n && !orbit }];
     });
   });
   protected readonly tries = computed(() => {
-    const { miss, mood } = this.frame();
-    if (!miss || mood !== 'play') return null;
-    const { x, y } = this.spots()[miss.place]!;
-    const width = artWidth(miss.body, this.radius(miss.body));
-    return { body: miss.body, mood: moodOf(miss.verdict), x, y, width };
+    const { miss, misses, mood, seats } = this.frame();
+    if (!miss || mood !== 'play') return [];
+    const spots = this.spots();
+    const at = (body: Body, place: number, feels: Mood) => ({
+      key: `${misses} ${body}`,
+      body,
+      veiled: !!miss.veiled,
+      mood: feels,
+      x: spots[place]!.x,
+      y: spots[place]!.y,
+      width: artWidth(body, this.radius(body)) * (miss.veiled ? 1.2 : 1),
+    });
+    const one = at(miss.body, miss.place, moodOf(miss.verdict));
+    const { from } = miss;
+    const other = seats[miss.place]?.body;
+    if (from === undefined || !other || other === 'sun') return [one];
+    // They try each other's path, and go back.
+    return [one, at(other, from, from < pathOf(other) ? 'hot' : 'cold')];
+  });
+  protected readonly pumps = computed(() => {
+    const sky = this.sky();
+    const { pumps, mood } = this.frame();
+    if (!sky || mood !== 'play') return [];
+    return pumps.map((planet) => pumpSpot(sky.spots[pathOf(planet)]!, planet, sky.unit));
   });
   protected readonly rocket = computed(() => {
     const { rocket } = this.frame();

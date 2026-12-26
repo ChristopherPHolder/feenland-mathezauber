@@ -67,7 +67,7 @@ import { washLevels } from './pages/wash/wash-levels';
 import { WashScores } from './pages/wash/wash-scores';
 import { awakeLevels } from './pages/awake/awake-levels';
 import { AwakeScores } from './pages/awake/awake-scores';
-import { planetsLevels } from './pages/planets/planets-levels';
+import { planetsLevels } from './pages/planets/planets-cards';
 import { PlanetsScores } from './pages/planets/planets-scores';
 import { globeLevels } from './pages/globe/globe-levels';
 import { GlobeScores } from './pages/globe/globe-scores';

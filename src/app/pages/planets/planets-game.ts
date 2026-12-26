@@ -1,5 +1,21 @@
-import { type Body, fitOf, goalOf, pathOf, type Planet, wayBetween } from './planets-sky';
-import { type FlyTask, movesOf, type PathTask, type SizeTask, type Task } from './planets-stages';
+import {
+  type Body,
+  fewestFlights,
+  fitOf,
+  goalOf,
+  pathOf,
+  type Planet,
+  PLANETS,
+  wayBetween,
+} from './planets-sky';
+import {
+  type FlyTask,
+  movesOf,
+  type PathTask,
+  type SizeTask,
+  type SwapTask,
+  type Task,
+} from './planets-stages';
 
 // ---- Putting planets into their places ----------------------------------------------------------
 
@@ -7,7 +23,7 @@ import { type FlyTask, movesOf, type PathTask, type SizeTask, type Task } from '
 export type Verdict = 'fits' | 'hot' | 'cold' | 'big' | 'small';
 export interface PlacePlay {
   readonly task: PathTask | SizeTask;
-  /** Still in the box. */
+  /** Still in the box. Where there are more planets than rings, some stay there. */
   readonly box: readonly Body[];
   /** Who sits in which place, from the Sun outwards or from small to large. */
   readonly places: readonly (Body | null)[];
@@ -50,12 +66,63 @@ export function putInto(play: PlacePlay, body: Body, place: number): PlacePlay {
 /** The comet is back and takes the last planet along: into the box with it. */
 export function sweep(play: PlacePlay): PlacePlay {
   const place = play.put.at(-1);
-  if (place === undefined || !play.box.length) return play;
+  if (place === undefined || isDone(play)) return play;
   return {
     ...play,
     box: [...play.box, play.places[place]!],
     places: play.places.map((one, n) => (n === place ? null : one)),
     put: play.put.slice(0, -1),
+    last: null,
+  };
+}
+
+// ---- Two swap places ------------------------------------------------------------------------------
+
+export interface SwapPlay {
+  readonly task: SwapTask;
+  /** Who sits on which path. All of them are there. */
+  readonly places: readonly Planet[];
+  /** Swaps that would have helped nobody. */
+  readonly misses: number;
+  readonly swaps: readonly (readonly [number, number])[];
+  /** After a swap that helped nobody: the one picked first, and how it liked the other path. */
+  readonly last: {
+    readonly body: Planet;
+    readonly from: number;
+    readonly place: number;
+    readonly verdict: 'hot' | 'cold';
+  } | null;
+}
+export const startSwap = (task: SwapTask): SwapPlay => ({
+  task,
+  places: task.mixed,
+  misses: 0,
+  swaps: [],
+  last: null,
+});
+const traded = (places: readonly Planet[], a: number, b: number) =>
+  places.map((one, n) => places[n === a ? b : n === b ? a : n]!);
+/** How many are still on the path of somebody else. */
+export const wrongOnes = (places: readonly Planet[]): number =>
+  places.filter((one, n) => one !== PLANETS[n]).length;
+/** Two trade places, if that brings at least one of them home. */
+export function swapTwo(play: SwapPlay, from: number, place: number): SwapPlay {
+  if (from === place) return play;
+  const body = play.places[from]!;
+  const places = traded(play.places, from, place);
+  const helps = places[place] === PLANETS[place] || places[from] === PLANETS[from];
+  if (helps) return { ...play, places, swaps: [...play.swaps, [from, place]], last: null };
+  const last = { body, from, place, verdict: place < pathOf(body) ? 'hot' : 'cold' } as const;
+  return { ...play, misses: play.misses + 1, last };
+}
+/** The comet is back and undoes the last swap. */
+export function unswap(play: SwapPlay): SwapPlay {
+  const last = play.swaps.at(-1);
+  if (!last || isDone(play)) return play;
+  return {
+    ...play,
+    places: traded(play.places, last[0], last[1]),
+    swaps: play.swaps.slice(0, -1),
     last: null,
   };
 }
@@ -92,20 +159,27 @@ export function flyTo(play: FlyPlay, to: Planet): FlyPlay {
   const hits = play.task.wishes.map((wish, n) => !play.done[n] && goalOf(wish) === to);
   const hit = hits.includes(true);
   const cost = wayBetween(play.at, to);
+  const pump = !!play.task.pumps?.includes(to);
   return {
     ...play,
     at: to,
-    fuel: play.fuel - cost,
+    fuel: pump ? play.task.fuel : play.fuel - cost,
     done: play.done.map((was, n) => was || hits[n]!),
     trip: [...play.trip, to],
-    misses: play.misses + (hit ? 0 : 1),
+    // Nobody asked for the planet with the pump, but it is a good place to land.
+    misses: play.misses + (hit || pump ? 0 : 1),
     last: { planet: to, hit, cost },
   };
 }
-/** The tank does not reach to any planet that is still wanted. */
-export const isStranded = (play: FlyPlay): boolean =>
-  !isDone(play) &&
-  !play.task.wishes.some((wish, n) => !play.done[n] && reaches(play, goalOf(wish)));
+/** The tank does not reach to any planet that is still wanted, or to a pump on the way there. */
+export function isStranded(play: FlyPlay): boolean {
+  if (isDone(play)) return false;
+  const { wishes, pumps, fuel } = play.task;
+  const goals = wishes.filter((_, n) => !play.done[n]).map(goalOf);
+  return pumps
+    ? fewestFlights(play, goals, pumps, fuel) === null
+    : !goals.some((goal) => reaches(play, goal));
+}
 /** The tanker fills it up. The trip goes on, but it was not the clever one. */
 export const refuel = (play: FlyPlay): FlyPlay => ({
   ...play,
@@ -115,15 +189,21 @@ export const refuel = (play: FlyPlay): FlyPlay => ({
 
 // ---- Both -------------------------------------------------------------------------------------------------
 
-export type Play = PlacePlay | FlyPlay;
+export type Play = PlacePlay | SwapPlay | FlyPlay;
 export const isFlight = (play: Play): play is FlyPlay => play.task.kind === 'fly';
+export const isSwap = (play: Play): play is SwapPlay => play.task.kind === 'swap';
 export const startOf = (task: Task): Play =>
-  task.kind === 'fly' ? startFly(task) : startPlace(task);
+  task.kind === 'fly' ? startFly(task) : task.kind === 'swap' ? startSwap(task) : startPlace(task);
 export const isDone = (play: Play): boolean =>
-  isFlight(play) ? play.done.every(Boolean) : !play.box.length;
+  isFlight(play)
+    ? play.done.every(Boolean)
+    : isSwap(play)
+      ? !wrongOnes(play.places)
+      : play.places.every(Boolean);
 
-/** One wrong try is part of finding out, two where there is a lot to put back. */
-export const freeMisses = (task: Task): number => (movesOf(task) > 5 ? 2 : 1);
+/** One wrong try is part of finding out, two where there is a lot to put back or to work out. */
+export const freeMisses = (task: Task): number =>
+  movesOf(task) > 5 || (task.kind === 'path' && task.veil) ? 2 : 1;
 /** Done well: with hardly a wrong try, or on the fuel the rocket was given. */
 export const isClean = (play: Play): boolean =>
   play.misses <= freeMisses(play.task) && !(isFlight(play) && play.refuels);
@@ -156,5 +236,10 @@ export const parsePlanetsPace = (value: unknown): PlanetsPace =>
 export function cometSeconds(pace: PlanetsPace, task: Task): number {
   const { look, move } = PLANETS_PACES.find(({ id }) => id === pace)!;
   // A mission has to be read and thought about.
-  return Math.round(look + move * movesOf(task) * (task.kind === 'fly' ? 1.8 : 1));
+  // All of them have to be looked at before two are swapped, and signs have to be read.
+  const slow = task.kind === 'fly' ? 1.8 : task.kind === 'swap' ? 2.2 : isTricky(task) ? 1.4 : 1;
+  return Math.round(look + move * movesOf(task) * slow);
 }
+const isTricky = (task: Task): boolean =>
+  (task.kind === 'path' && !!task.veil) ||
+  (task.kind === 'size' && task.loose.length > movesOf(task));

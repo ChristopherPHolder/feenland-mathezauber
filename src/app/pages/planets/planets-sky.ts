@@ -102,12 +102,23 @@ export type Wish =
   | { readonly kind: 'nth'; readonly n: number }
   /** Between two neighbours, or one path further in or out. */
   | { readonly kind: 'between'; readonly planet: Planet }
-  | { readonly kind: 'next'; readonly of: Planet; readonly way: 'in' | 'out' };
+  | { readonly kind: 'next'; readonly of: Planet; readonly way: 'in' | 'out' }
+  | Clues;
+/** Two clues that only one planet goes with: how big it is, and on which side of another one. */
+export interface Clues {
+  readonly kind: 'clues';
+  readonly planet: Planet;
+  readonly size: 'bigger' | 'smaller';
+  readonly than: Planet;
+  readonly way: 'in' | 'out';
+  readonly of: Planet;
+}
 
 export function goalOf(wish: Wish): Planet {
   switch (wish.kind) {
     case 'name':
     case 'between':
+    case 'clues':
       return wish.planet;
     case 'fact':
       return FACTS[wish.fact];
@@ -116,6 +127,38 @@ export function goalOf(wish: Wish): Planet {
     case 'next':
       return PLANETS[pathOf(wish.of) + (wish.way === 'out' ? 1 : -1)]!;
   }
+}
+
+type Clue = Pick<Clues, 'size' | 'than' | 'way' | 'of'>;
+const sizeFits = (planet: Planet, { size, than }: Clue): boolean =>
+  planet !== than && EARTHS[planet] > EARTHS[than] === (size === 'bigger');
+const wayFits = (planet: Planet, { way, of }: Clue): boolean =>
+  way === 'in' ? pathOf(planet) < pathOf(of) : pathOf(planet) > pathOf(of);
+/** Everybody the two clues mean, and everybody one of them alone would mean. */
+export const meantBy = (clue: Clue) => ({
+  both: PLANETS.filter((one) => sizeFits(one, clue) && wayFits(one, clue)),
+  size: PLANETS.filter((one) => sizeFits(one, clue)),
+  way: PLANETS.filter((one) => wayFits(one, clue)),
+});
+/** All pairs of clues that lead to this planet and to no other. Neither of them is enough alone. */
+export function cluesFor(planet: Planet): readonly Clues[] {
+  const others = PLANETS.filter((one) => one !== planet);
+  return others.flatMap((than) =>
+    // Whether Venus or the Earth is the bigger one is nothing a child can see.
+    fitOf(planet, than) === 'fits'
+      ? []
+      : others.flatMap((of) => {
+          // Two clues about one and the same planet read like a slip.
+          if (of === than) return [];
+          const size = EARTHS[planet] > EARTHS[than] ? 'bigger' : 'smaller';
+          const way = pathOf(planet) < pathOf(of) ? 'in' : 'out';
+          const clue = { size, than, way, of } as const;
+          const meant = meantBy(clue);
+          return meant.both.length === 1 && meant.size.length > 1 && meant.way.length > 1
+            ? [{ kind: 'clues', planet, ...clue } as const]
+            : [];
+        }),
+  );
 }
 /** Every path the rocket crosses costs one drop of fuel. */
 export const wayBetween = (from: Planet, to: Planet): number => Math.abs(pathOf(from) - pathOf(to));
@@ -138,4 +181,48 @@ export function listedTrip(from: Planet, goals: readonly Planet[]): number {
     at = goal;
   }
   return sum;
+}
+
+/**
+ * How many flights it takes at least to see all of these with a small tank, filled up wherever
+ * there is a pump. Null when the rocket would be stuck.
+ */
+export function fewestFlights(
+  from: { readonly at: Planet; readonly fuel: number },
+  goals: readonly Planet[],
+  pumps: readonly Planet[],
+  tank: number,
+): number | null {
+  interface Stop {
+    readonly at: number;
+    readonly fuel: number;
+    readonly left: number;
+  }
+  const bit = PLANETS.map((planet) => {
+    const n = goals.indexOf(planet);
+    return n < 0 ? 0 : 1 << n;
+  });
+  const full = PLANETS.map((planet) => pumps.includes(planet));
+  let stops: Stop[] = [{ at: pathOf(from.at), fuel: from.fuel, left: (1 << goals.length) - 1 }];
+  const seen = new Set<number>();
+  for (let flights = 0; stops.length; flights++) {
+    if (stops.some(({ left }) => !left)) return flights;
+    const next: Stop[] = [];
+    for (const { at, fuel, left } of stops)
+      for (let to = 0; to < PLANETS.length; to++) {
+        const way = Math.abs(to - at);
+        if (!way || way > fuel) continue;
+        const stop = {
+          at: to,
+          fuel: full[to] ? tank : fuel - way,
+          left: left & ~bit[to]!,
+        };
+        const key = (stop.left * 32 + stop.fuel) * 8 + to;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        next.push(stop);
+      }
+    stops = next;
+  }
+  return null;
 }

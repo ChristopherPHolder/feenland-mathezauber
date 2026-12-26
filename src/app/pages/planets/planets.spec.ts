@@ -6,9 +6,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { RunawayPlanets } from './planets';
 import type { PlanetsFrame } from './planets-frame';
-import { type FlyPlay, isFlight, type PlacePlay, type Play, verdictOf } from './planets-game';
+import {
+  type FlyPlay,
+  flyTo,
+  isFlight,
+  isSwap,
+  type PlacePlay,
+  type Play,
+  reaches,
+  type SwapPlay,
+  verdictOf,
+} from './planets-game';
 import { planetsTranslations } from './planets-messages';
-import { type Body, goalOf, type Planet, PLANETS, wayBetween } from './planets-sky';
+import {
+  type Body,
+  fewestFlights,
+  goalOf,
+  pathOf,
+  type Planet,
+  PLANETS,
+  wayBetween,
+} from './planets-sky';
 import { planetsStages, type Task } from './planets-stages';
 
 const en = planetsTranslations.en;
@@ -48,6 +66,18 @@ function route(from: Planet, goals: readonly Planet[]): readonly Planet[] {
       ),
     ])
     .sort((a, b) => length(a) - length(b))[0]!;
+}
+
+/** Where to fly next on the shortest way over the pumps. */
+function onward(play: FlyPlay): Planet | undefined {
+  const { pumps, fuel, wishes } = play.task;
+  const left = ({ at, fuel: rest, done }: FlyPlay) =>
+    fewestFlights({ at, fuel: rest }, wishes.filter((_, n) => !done[n]).map(goalOf), pumps!, fuel);
+  const now = left(play);
+  if (!now) return undefined;
+  return PLANETS.find(
+    (to) => to !== play.at && reaches(play, to) && left(flyTo(play, to)) === now - 1,
+  );
 }
 
 function setup(id: string, pace = 'off') {
@@ -102,8 +132,17 @@ function setup(id: string, pace = 'off') {
     const { play } = game.round();
     if (isFlight(play)) {
       const goals = play.task.wishes.filter((_, n) => !play.done[n]).map(goalOf);
-      for (const to of route(play.at, [...new Set(goals)])) await fly(to);
-    } else for (const body of play.box) put(body, homeOf(body));
+      if (play.task.pumps)
+        for (let next = onward(play); next; next = onward(flight())) await fly(next);
+      else for (const to of route(play.at, [...new Set(goals)])) await fly(to);
+    } else if (isSwap(play)) {
+      const places = () => (game.round().play as SwapPlay).places;
+      for (let n; (n = places().findIndex((one, at) => one !== PLANETS[at])) >= 0;) {
+        const home = pathOf(places()[n]!);
+        place(n);
+        place(home);
+      }
+    } else for (const body of play.box) if (homeOf(body) >= 0) put(body, homeOf(body));
   };
   return {
     page,
@@ -192,6 +231,73 @@ describe('The Runaway Planets', () => {
     for (const one of space.placing().box) space.put(one, space.homeOf(one));
     // Two wrong tries in a small task: done, but not cleanly.
     expect(space.game.round()).toMatchObject({ phase: 'done', clean: [false], score: 20 });
+  });
+
+  it('swaps two planets, and one that would help nobody goes back', () => {
+    const space = setup('planets-16');
+    space.begin();
+    const places = () => (space.game.round().play as SwapPlay).places;
+    expect(space.text('app-planets-lamps b')).toBe('2');
+    const [a, b] = places().flatMap((one, n) => (one === PLANETS[n] ? [] : [n])) as [
+      number,
+      number,
+    ];
+    const other = [0, 1, 2, 3, 4, 5].find((n) => n !== a && n !== b)!;
+    const before = places();
+    space.place(a);
+    expect(space.all(`.place[data-n="${a}"]`)[0]!.getAttribute('aria-pressed')).toBe('true');
+    space.place(other);
+    expect(places()).toEqual(before);
+    expect([en.hot, en.cold]).toContain(space.text('.status'));
+    expect(space.game.frame().miss).toMatchObject({ from: a, place: other });
+    // Once more, then down again, then the right two.
+    space.place(a);
+    space.place(a);
+    expect(space.game.round().held).toBeNull();
+    space.place(a);
+    space.place(b);
+    expect(space.game.round()).toMatchObject({ phase: 'done', clean: [true], score: 40 });
+  });
+
+  it('says what the cloud says, and not who is inside', () => {
+    const space = setup('planets-15');
+    space.begin();
+    const [body] = space.placing().box as [Planet];
+    expect(space.all('.one app-planet')).toHaveLength(0);
+    space.click(`.one[data-body="${body}"]`);
+    expect(space.text('.status')).toContain('Which path is mine?');
+    const name = en[`name.${body}`];
+    expect(space.text('.status')).not.toContain(name);
+    for (const place of space.all('button.place.open'))
+      expect(place.getAttribute('aria-label')).not.toContain(name);
+    const wrong = space.game
+      .frame()
+      .seats.findIndex(({ open }, n) => open && n !== PLANETS.indexOf(body));
+    space.place(wrong);
+    expect(space.game.frame().miss).toMatchObject({ body, veiled: true });
+    space.place(PLANETS.indexOf(body));
+    expect(space.text('.status')).toContain(name);
+  });
+
+  it('fills up at a pump on the way', async () => {
+    const space = setup('planets-19');
+    space.begin();
+    const pump = space.game.frame().pumps[0]!;
+    expect(space.text('.status')).toBe(en.fillUp);
+    await space.fly(pump);
+    expect(space.flight()).toMatchObject({ at: pump, fuel: space.flight().task.fuel, misses: 0 });
+    expect(space.text('.status')).toBe(en.tanker);
+  });
+
+  it('counts the levels by their place, and keeps what was found before', () => {
+    localStorage.setItem(
+      'feenland.planets.v1',
+      JSON.stringify({ version: 1, best: { 'planets-14': 100 } }),
+    );
+    const space = setup('planets-14');
+    expect(space.page.textContent).toContain('Level 19 of 20');
+    expect(space.all('.album button')).toHaveLength(1);
+    expect(space.all('.album li')[18]!.querySelector('button')).toBeTruthy();
   });
 
   it('says whether a ring is too tight or too wide', () => {

@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.n === position() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.n, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.n }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-planets-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -95,7 +95,7 @@
                   <app-space-card [card]="one.stage" />
                 </button>
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.n }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -119,11 +119,11 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <app-space-card class="won-picture" [card]="position()" />
+        <app-space-card class="won-picture" [card]="number()" />
         <p class="won-name">
-          {{ newCard() ? t('newCard', { name: cardName(position()) }) : cardName(position()) }}
+          {{ newCard() ? t('newCard', { name: cardName(number()) }) : cardName(number()) }}
         </p>
-        <p class="won-tells">{{ cardTells(position()) }}</p>
+        <p class="won-tells">{{ cardTells(number()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -229,10 +229,11 @@
             />
           </app-three-stage>
           <div class="labels" aria-hidden="true">
-            @for (label of labels(); track label.n) {
+            @for (label of labels(); track label.key) {
               <span
                 class="label"
                 [class.rhyme]="label.rhyme"
+                [attr.data-trades]="label.trades"
                 [style.left.px]="label.x"
                 [style.top.px]="label.y"
               >
@@ -250,6 +251,8 @@
                   type="button"
                   class="place"
                   [class.open]="one.open"
+                  [class.held]="one.pressed"
+                  [attr.aria-pressed]="one.pressed"
                   [attr.data-n]="one.n"
                   [attr.aria-label]="one.label"
                   [style.left.px]="one.x"
@@ -345,6 +348,8 @@
                 [fuel]="play.fuel"
                 [tank]="play.task.fuel"
               />
+            } @else if (swapping()) {
+              <app-planets-lamps class="cards" [wrong]="wrong()" [total]="wrongAtFirst()" />
             } @else if (placing(); as play) {
               <app-planets-box
                 class="cards"
@@ -353,6 +358,7 @@
                 [held]="round().held"
                 [calls]="boxCalls()"
                 [wide]="round().map && play.task.kind === 'size'"
+                [veil]="veil()"
                 [disabled]="locked()"
                 [zone]="board"
                 (chosen)="take($event)"

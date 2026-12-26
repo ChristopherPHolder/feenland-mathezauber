@@ -39,9 +39,10 @@ import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
 import { FactSign, SpaceCard, ZipArt } from './planets-art';
+import { TOTAL_STAGES } from './planets-cards';
 import { demoOf, PlanetsDemo } from './planets-demo';
-import { PlanetsBox, PlanetsList } from './planets-desk';
-import { flightTime, PARTY, type PlanetsFrame, SWEEP, TURNS } from './planets-frame';
+import { PlanetsBox, PlanetsLamps, PlanetsList } from './planets-desk';
+import { flightTime, PARTY, type PlanetsFrame, SWEEP, TRADES, TURNS } from './planets-frame';
 import {
   CLEAN_POINTS,
   COMET_POINTS,
@@ -53,9 +54,9 @@ import {
   isDone,
   isFlight,
   isStranded,
+  isSwap,
   NEAT_POINTS,
   parsePlanetsPace,
-  type PlacePlay,
   PLANETS_PACES,
   type PlanetsPace,
   type Play,
@@ -64,11 +65,14 @@ import {
   refuel,
   starsFor,
   startOf,
+  type SwapPlay,
+  swapTwo,
   sweep,
+  unswap,
+  wrongOnes,
 } from './planets-game';
 import { GUIDE_KEY, GUIDED_TASKS, IDLE_GUIDE } from './planets-guide';
 import { MAP_SIZE, nearestSpot, sizeLayout, skyLayout } from './planets-layout';
-import { TOTAL_STAGES } from './planets-levels';
 import {
   introText,
   nameOf,
@@ -91,7 +95,7 @@ import {
   wayBetween,
 } from './planets-sky';
 import { PlanetsSounds } from './planets-sounds';
-import { openRound, planetsStage, planetsStages, type Task } from './planets-stages';
+import { openRound, planetsStages, type Task } from './planets-stages';
 import type { PlanetsState } from './planets-world';
 
 /** What was said last under the picture. */
@@ -150,6 +154,7 @@ let skies = 0;
     PaceChooser,
     PlanetsBox,
     PlanetsDemo,
+    PlanetsLamps,
     PlanetsList,
     PlanetsScene,
     PlayBar,
@@ -182,19 +187,27 @@ export class RunawayPlanets {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(
-    () => planetsStage(this.params()?.get('id')) ?? planetsStages[0]!,
+    () =>
+      planetsStages.find(({ stage }) => `planets-${stage}` === this.params()?.get('id')) ??
+      planetsStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `planets-${this.position()}`);
-  protected readonly levelLinks = planetsStages.map(({ stage }) => ({
+  /** The number in the level's id: its words, its card and what is saved go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Its place in the row, which is what the child sees. */
+  protected readonly position = computed(() => planetsStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `planets-${this.number()}`);
+  protected readonly levelLinks = planetsStages.map(({ stage }, n) => ({
     stage,
+    n: n + 1,
     route: ['/adventure', `planets-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `planets-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
-  protected readonly film = computed(() => demoOf(this.stage()));
+  /** The film of the level; during a round that of the task the child is at. */
+  protected readonly film = computed(() => {
+    const { tasks } = this.stage();
+    return demoOf(tasks[this.started() ? this.round().at : 0] ?? tasks[0]!);
+  });
   protected readonly round = linkedSignal<Round>(() => this.fresh());
   protected readonly started = linkedSignal<boolean>(() => {
     this.stage();
@@ -221,7 +234,18 @@ export class RunawayPlanets {
   protected readonly play = computed(() => this.round().play);
   protected readonly placing = computed(() => {
     const play = this.play();
-    return isFlight(play) ? null : play;
+    return isFlight(play) || isSwap(play) ? null : play;
+  });
+  protected readonly swapping = computed(() => {
+    const play = this.play();
+    return isSwap(play) ? play : null;
+  });
+  protected readonly wrong = computed(() => wrongOnes(this.swapping()?.places ?? []));
+  protected readonly wrongAtFirst = computed(() => wrongOnes(this.swapping()?.task.mixed ?? []));
+  /** What the clouds round the planets in the box say. */
+  protected readonly veil = computed(() => {
+    const task = this.task();
+    return task.kind === 'path' ? task.veil : undefined;
   });
   protected readonly flight = computed(() => {
     const play = this.play();
@@ -270,6 +294,7 @@ export class RunawayPlanets {
   private readonly seats = computed<PlanetsFrame['seats']>(() => {
     const { play, phase } = this.round();
     if (isFlight(play)) return PLANETS.map((body) => ({ body, open: false }));
+    if (isSwap(play)) return play.places.map((body) => ({ body, open: false }));
     const { task, places } = play;
     if (phase === 'look' && task.kind === 'path')
       return task.planets.map((body) => ({ body, open: false }));
@@ -293,9 +318,10 @@ export class RunawayPlanets {
       look: phase === 'look',
       sweeps,
       misses: put?.misses ?? 0,
-      miss: missed,
+      miss: missed && { ...missed, veiled: !!this.veil() },
       put: put?.last?.verdict === 'fits' ? put.last.place : null,
       rocket: fly ? (flying ?? fly.at) : null,
+      pumps: fly?.task.pumps ?? [],
       flights: fly ? fly.trip.length - 1 + (busy && flying ? 1 : 0) : 0,
       hit: fly?.last?.hit ?? false,
       near: this.timed() && phase === 'play' && !late ? 1 - this.timeShare() : null,
@@ -326,15 +352,20 @@ export class RunawayPlanets {
     const seats = this.seats();
     return this.spots().map(({ x, y, hit }, n) => {
       const { body, open } = seats[n]!;
-      const values = { n: n + 1, name: held ? this.name(held) : '' };
+      const veil = held && this.veil()?.[held as Planet];
+      const name = veil ? this.t(`say.${veil}`) : held ? this.name(held) : '';
+      const values = { n: n + 1, name };
       const label = open
         ? this.t(held ? (sizes ? 'ringHere' : 'putHere') : sizes ? 'ringFree' : 'placeFree', values)
         : flies
           ? named
             ? this.t('flyName', { name: this.name(body!) })
             : this.t('flyHere', values)
-          : this.name(body!);
-      return { n, open, label, x: x - hit, y: y - hit, size: hit * 2 };
+          : isSwap(play)
+            ? this.t('onPath', { n: n + 1, name: this.name(body!) })
+            : this.name(body!);
+      const pressed = isSwap(play) ? body === held : null;
+      return { n, open, label, pressed, x: x - hit, y: y - hit, size: hit * 2 };
     });
   });
   /** The longest list of the round: the desk keeps one height from the first task to the last. */
@@ -354,9 +385,13 @@ export class RunawayPlanets {
     const task = play.task;
     const sizes = task.kind === 'size';
     if (phase === 'party' || (phase === 'done' && !sizes)) return [];
-    const rhyme = map && task.kind === 'path';
+    // The sentence for the order; with clouds, the names of those who belong into the gaps.
+    const rhyme = map && (task.kind === 'path' || task.kind === 'swap');
+    const veiled = task.kind === 'path' && !!task.veil;
     const signs = map && task.kind === 'fly';
     if (!this.showsNames()) return [];
+    const swaps = isSwap(play) ? play : null;
+    const tries = swaps?.last;
     const seats = this.seats();
     const { width, height } = this.size();
     const row = sizes
@@ -364,21 +399,29 @@ export class RunawayPlanets {
       : null;
     return this.spots().flatMap(({ x, y, r }, n) => {
       const { body } = seats[n]!;
-      if (rhyme)
-        return [
-          {
-            n,
-            x,
-            y: y + r * (body ? 1.15 : 0.15),
-            text: this.t(`rhyme${n + 1}` as PlanetsMessageKey),
-            rhyme: true,
-            fact: null,
-          },
-        ];
+      const hint = {
+        n,
+        x,
+        y: y + r * (body ? 1.15 : 0.15),
+        key: `hint ${n}`,
+        trades: '',
+        text: veiled ? this.name(PLANETS[n]!) : this.t(`rhyme${n + 1}` as PlanetsMessageKey),
+        rhyme: true,
+        fact: null,
+      };
+      // Where all of them are there already, the sentence stands over the names.
+      const over = task.kind === 'swap';
+      if (rhyme && !over && !(veiled && body)) return [hint];
       if (!body) return [];
       const at = row?.[n] ?? { x, y: y + r * MAP_SIZE[body as Planet] + 11 };
       const fact = signs ? MAIN_FACT[body as Planet] : null;
-      return [{ n, x: at.x, y: at.y, text: this.name(body), rhyme: false, fact }];
+      // Two who trade places, or try to, get their names when they have arrived.
+      const tried = !!tries && (tries.from === n || tries.place === n);
+      const trades = tried ? 'tries' : swaps ? 'moves' : '';
+      const key = `${n} ${swaps ? body : ''} ${tried ? swaps?.misses : ''}`;
+      const text = this.name(body);
+      const name = { n, key, trades, x: at.x, y: at.y, text, rhyme: false, fact };
+      return rhyme && over ? [{ ...hint, y: y - r * MAP_SIZE[body as Planet] - 9 }, name] : [name];
     });
   });
 
@@ -531,6 +574,7 @@ export class RunawayPlanets {
     const { phase, busy, play } = this.round();
     if (busy) return;
     const seat = this.seats()[n]!;
+    if (phase === 'play' && isSwap(play)) return this.trade(play, n);
     if (phase === 'look' || (phase === 'play' && !isFlight(play) && seat.body))
       return this.tells(seat.body!);
     if (phase !== 'play') return;
@@ -565,7 +609,7 @@ export class RunawayPlanets {
   }
   private put(place: number) {
     const { play, held } = this.round();
-    if (isFlight(play) || this.locked()) return;
+    if (isFlight(play) || isSwap(play) || this.locked()) return;
     this.armIdle();
     if (!held) {
       // Nothing in hand yet: the planets show themselves.
@@ -573,7 +617,7 @@ export class RunawayPlanets {
       this.nudged.set(true);
       return;
     }
-    const next: PlacePlay = putInto(play, held, place);
+    const next = putInto(play, held, place);
     if (next === play) return;
     const { verdict, body } = next.last!;
     if (verdict !== 'fits') {
@@ -599,6 +643,33 @@ export class RunawayPlanets {
     if (isDone(next)) return this.finishTask();
     this.showBanner('goodBanner');
     if (this.usesKeys) this.focus('.one');
+  }
+  /** One planet is picked, then the one it trades places with. */
+  private trade(play: SwapPlay, n: number) {
+    this.armIdle();
+    const { held } = this.round();
+    const from = held ? play.places.indexOf(held as Planet) : -1;
+    if (from < 0 || from === n) {
+      this.sounds.play('take');
+      return this.patch({ held: from < 0 ? play.places[n]! : null, said: null });
+    }
+    const next = swapTwo(play, from, n);
+    if (next.last) {
+      const { verdict } = next.last;
+      this.sounds.play(verdict);
+      return this.patch({ play: next, held: null, said: { kind: 'text', key: verdict } });
+    }
+    // Whoever has come home says something.
+    const home = next.places[n] === PLANETS[n] ? n : from;
+    const body = next.places[home]!;
+    this.sounds.play('fits', home, this.calm() ? 0 : TRADES * 0.7);
+    this.patch({
+      play: next,
+      held: null,
+      said: { kind: 'fact', body, fact: this.anyFact(body), missed: false },
+    });
+    if (isDone(next)) return this.finishTask();
+    this.showBanner('goodBanner');
   }
 
   // ---- Flying ----------------------------------------------------------------------------------------------
@@ -636,6 +707,10 @@ export class RunawayPlanets {
     });
     if (isDone(next)) return this.finishTask();
     if (hit) this.showBanner('goodBanner');
+    if (play.task.pumps?.includes(to)) {
+      this.sounds.play('tanker');
+      if (!hit) this.patch({ said: { kind: 'text', key: 'tanker' } });
+    }
     if (!isStranded(next)) return;
     // Nothing on the list can be reached any more: the tanker comes and fills it up.
     this.patch({ busy: true });
@@ -667,7 +742,7 @@ export class RunawayPlanets {
     this.chain.add(false);
     this.sounds.play('zip');
     this.showBanner('zipBanner');
-    const swept = isFlight(play) ? play : sweep(play);
+    const swept = isFlight(play) ? play : isSwap(play) ? unswap(play) : sweep(play);
     this.patch({ late: true, sweeps: sweeps + 1, play: swept, said: null });
   }
 
@@ -737,7 +812,7 @@ export class RunawayPlanets {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newCard.set(result.first);
     // The winner's fanfare by stars, then the new best and the new card.
@@ -771,7 +846,7 @@ export class RunawayPlanets {
     const { key } = event;
     if (key === 'Escape' && this.round().held) {
       this.patch({ held: null });
-      this.focus('.one');
+      if (this.placing()) this.focus('.one');
     } else if (key === 'Enter' && this.round().phase === 'party' && !target?.closest('button, a'))
       this.finish();
   }
@@ -788,7 +863,7 @@ export class RunawayPlanets {
     if (phase === 'party') return this.t('statusParty');
     if (phase === 'done')
       return this.t(
-        task.kind === 'path' ? 'donePath' : task.kind === 'size' ? 'doneSize' : 'doneFly',
+        task.kind === 'fly' ? 'doneFly' : task.kind === 'size' ? 'doneSize' : 'donePath',
       );
     if (said?.kind === 'fact') {
       const text = introText(locale, said.body, said.fact);
@@ -800,19 +875,30 @@ export class RunawayPlanets {
       return `${this.t('look')} ${at || tasks.length < 2 ? '' : this.t('lookTap')}`.trim();
     if (map)
       return this.t(
-        task.kind === 'path' ? 'mapRhyme' : task.kind === 'size' ? 'mapSizes' : 'mapSigns',
+        this.veil()
+          ? 'mapNames'
+          : task.kind === 'size'
+            ? 'mapSizes'
+            : task.kind === 'fly'
+              ? 'mapSigns'
+              : 'mapRhyme',
       );
-    if (task.kind === 'fly')
+    if (task.kind === 'fly') {
+      if (task.pumps) return this.t('fillUp');
+      if (task.wishes.some(({ kind }) => kind === 'clues')) return this.t('bothClues');
       return this.t(
         listedTrip(task.from, task.wishes.map(goalOf)) > task.fuel ? 'plan' : 'anyOrder',
       );
-    if (held)
-      return this.t(task.kind === 'size' ? 'ringWhere' : 'putWhere', {
-        me: nameOf(locale, held, 'me'),
-      });
-    const { put } = play as PlacePlay;
-    if (task.kind === 'size') return this.t('takeSize');
-    return this.t(put.length ? 'takeOne' : 'swept');
+    }
+    const sign = held && this.veil()?.[held as Planet];
+    if (sign) return this.t('veilWhere', { say: this.t(`say.${sign}`) });
+    const values = { me: held ? nameOf(locale, held, 'me') : '' };
+    if (task.kind === 'swap') return this.t(held ? 'swapWith' : 'swapWho', values);
+    if (held) return this.t(task.kind === 'size' ? 'ringWhere' : 'putWhere', values);
+    if (task.kind === 'size')
+      return this.t(task.loose.some((one) => !task.rings.includes(one)) ? 'takeSpare' : 'takeSize');
+    if (this.veil()) return this.t('veilTake');
+    return this.t(this.placing()?.put.length ? 'takeOne' : 'swept');
   });
   protected readonly nextTap = computed(
     () => this.started() && !this.coachOpen() && !this.locked() && this.idle() && !this.round().map,
@@ -832,10 +918,10 @@ export class RunawayPlanets {
   /** The space card of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return planetsStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.cardName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return planetsStages.map(({ stage }, at) => {
+      const mine = found.includes(`planets-${stage}`);
+      const values = { n: at + 1, name: this.cardName(stage) };
+      return { stage, n: at + 1, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
     });
   });
 
@@ -858,7 +944,7 @@ export class RunawayPlanets {
     this.orbit.stop();
     if (this.round().phase === 'look') return this.focus('.ready');
     this.startOrbit();
-    this.focus(this.flight() ? '.place' : '.one');
+    this.focus(this.placing() ? '.one' : '.place');
   }
   private startOrbit() {
     this.orbit.start(this.timed() ? cometSeconds(this.pace(), this.task()) : 0);
