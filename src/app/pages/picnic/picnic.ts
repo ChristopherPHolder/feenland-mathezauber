@@ -801,6 +801,7 @@ export class Picnic {
       berries,
       measure,
       guests: this.guests(),
+      named: task.kind === 'name' && !served,
       sides,
       ants: this.timed() && this.antTotal() && !round.complete ? this.antShare() : null,
       crumbGone: round.antsCame,

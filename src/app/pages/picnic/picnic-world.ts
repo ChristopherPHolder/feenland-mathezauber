@@ -28,7 +28,7 @@ import { FRIENDS, type FriendKind } from './picnic-friends';
 import { PicnicMeadow } from './picnic-meadow';
 import { buildClock, buildJug, type MeasureModel } from './picnic-measure-models';
 import { roundFood } from './picnic-levels';
-import { SEAT_OVAL, seatsRound } from './picnic-seats';
+import { enviesAfter, SEAT_OVAL, seatsRound } from './picnic-seats';
 import { closeUpView } from './picnic-close-up';
 import {
   layTable,
@@ -56,6 +56,8 @@ const BACK = { x: 0, z: -4.6, width: 7.4, depth: 1.5 };
 const MAX_BERRIES = 64;
 const BASKET_LAYER = 24;
 const SERVE_TIME = 0.8;
+/** So long somebody looks at the bigger piece after an uneven cut. */
+const ENVIES = 2.2;
 /** Round a pie of a comparison: how big it is, how long a bar is, how far out the plates lie. */
 const SIDE_PIE = 0.9;
 const SIDE_STRIP = 2.5;
@@ -186,6 +188,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private turned: number[] = [];
   /** Bites shown as crumbs on the plates, so they are only laid out again when it changes. */
   private crumbBites = -1;
+  /** The flames on a big cake that nobody has cut yet. */
+  private flames: Mesh[] = [];
   private readonly spoon = new Group();
   private spoonShow = 0;
   private readonly hearts: Heart[] = [];
@@ -209,6 +213,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly cream = paint('#8f7fe0', { roughness: 0.4 });
   private readonly jam = paint('#e2526e', { roughness: 0.35 });
   private readonly sponge = paint('#fff1d6', { roughness: 0.8 });
+  private readonly flame = paint('#ffd84a', { emissive: '#ff9a1f', emissiveIntensity: 0.9 });
   private readonly frosting = paint('#fbd3e2', { roughness: 0.5 });
   private readonly honey = paint('#f6c24a', { roughness: 0.35, metalness: 0.05 });
   private readonly honeySide = paint('#d8962a', { roughness: 0.5 });
@@ -570,6 +575,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.clear(this.foods);
     this.clear(this.covers);
     this.pieces = [];
+    this.flames = [];
     const spread = foods.length > 1 ? SIDE_X : 0;
     foods.forEach((food, foodIndex) => {
       const centre = new Vector3(foods.length > 1 ? (foodIndex ? spread : -spread) : 0, 0, FOOD_Z);
@@ -668,6 +674,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
           [0.35, 0.25],
         ])
           group.add(ball(this.cherry, 0.09, x, height + 0.1, z, [1, 1, 1], 10));
+      if (this.frame?.cake && !cut) this.lightCandles(group, height, radius);
       const away = cut ? 0.07 : 0;
       const home = new Vector3(
         centre.x + Math.sin(middle) * away,
@@ -680,6 +687,19 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       const out = cut ? radius * (share > 0.3 ? 0.42 : 0.55) : 0;
       const middleAt = new Vector3(Math.sin(middle) * out, 0, -Math.cos(middle) * out);
       return { mesh: group, home, middle: middleAt, plate: null, turn: 0 };
+    });
+  }
+
+  /** The last share of a round comes with candles. They go out at the first cut. */
+  private lightCandles(cake: Group, height: number, radius: number) {
+    [-0.55, -0.22, 0.22, 0.55].forEach((along, index) => {
+      const x = along * radius;
+      const z = -(0.55 - Math.abs(along) * 0.5) * radius;
+      const wax = new Mesh(new CylinderGeometry(0.045, 0.045, 0.34, 12), index % 2 ? this.jam : this.cream); // prettier-ignore
+      wax.position.set(x, height + 0.17, z);
+      const flame = ball(this.flame, 0.07, x, height + 0.43, z, [0.8, 1.5, 0.8], 10);
+      this.flames.push(flame);
+      cake.add(wax, flame);
     });
   }
 
@@ -941,6 +961,13 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.flyBerries(t);
     // The jug fills and the clock's hour runs when a share starts.
     this.measure?.fill(calm ? 1 : smooth((t - this.measureAt) / 1.1));
+    this.flames.forEach((flame, index) => {
+      const flicker = calm
+        ? 0
+        : Math.sin(t * 11 + index * 2) * 0.5 + Math.sin(t * 17 + index) * 0.5;
+      flame.scale.set(0.8, 1.5 + flicker * 0.22, 0.8);
+      flame.rotation.z = flicker * 0.12;
+    });
     // Friends.
     const mood = {
       calm,
@@ -948,10 +975,18 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       frownAt: this.frownAt,
       dancing: frame.finished && !calm,
     };
-    this.critters.forEach((critter) => critter.update(t, mood));
+    this.critters.forEach((critter, index) =>
+      critter.update(t, frame.named && !index ? { ...mood, waves: 3.4 } : mood),
+    );
     this.lookAfter(dt, frame, calm);
     for (const critter of this.joinedCritters)
-      critter.update(t, { calm, munchAt: -10, frownAt: -10, dancing: frame.finished && !calm });
+      critter.update(t, {
+        calm,
+        munchAt: -10,
+        frownAt: -10,
+        dancing: frame.finished && !calm,
+        waves: 9,
+      });
     // Plates wobble at a slip.
     const frown = t - this.frownAt;
     this.plates.children.forEach((plate, index) => {
@@ -989,7 +1024,11 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     }
   }
 
-  /** The friends turn their heads after the biscuit while the ants parade it past them. */
+  /**
+   * The friends turn their heads after the biscuit while the ants parade it past them. After an
+   * uneven cut whoever has the smallest piece looks over at the biggest one, which says what is
+   * wrong and not where the cut belongs.
+   */
   private lookAfter(dt: number, frame: PicnicFrame, calm: boolean) {
     if (this.lookers !== this.critters) {
       this.lookers = this.critters;
@@ -998,12 +1037,14 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     }
     const looking = frame.crumbGone && !frame.served && frame.ants !== null;
     const { prize } = this.antLine;
+    const envy = this.elapsed - this.frownAt < ENVIES ? enviesAfter(frame) : null;
     this.critters.forEach((critter, index) => {
       const { position, rotation } = critter.root;
       const facing = this.facing[index]!;
       let turn = 0;
-      if (looking) {
-        const at = Math.atan2(prize.x - position.x, prize.z - position.z) - facing;
+      const goal = index === envy?.from ? this.critters[envy.to]!.root.position : looking ? prize : null; // prettier-ignore
+      if (goal) {
+        const at = Math.atan2(goal.x - position.x, goal.z - position.z) - facing;
         turn = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(at), Math.cos(at))));
       }
       this.turned[index] = approach(this.turned[index]!, turn, calm ? 40 : 6, dt);

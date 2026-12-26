@@ -42,6 +42,8 @@ export interface PicnicFrame {
   readonly measure: { readonly unit: Exclude<Measure, 'metre'>; readonly share: Fraction } | null;
   /** The friends at the blanket, left to right. */
   readonly guests: readonly FriendKind[];
+  /** The question is about the first friend, who waves until it is answered. */
+  readonly named: boolean;
   /**
    * "Who gets more?" with one piece each: the friends round the left pie and round the right
    * one, so more friends and smaller slices show at a glance. Null otherwise.

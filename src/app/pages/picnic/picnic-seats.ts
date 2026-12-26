@@ -47,3 +47,21 @@ export function seatsRound(count: number, centreZ: number, pie = false): Seat[] 
     };
   });
 }
+
+/**
+ * After an uneven cut: the friend with the smallest piece (or none at all) and the one with the
+ * biggest. Null when all pieces are the same, or when nobody can say who gets which.
+ */
+export function enviesAfter({
+  foods,
+  guests,
+}: {
+  readonly foods: readonly { readonly sizes: readonly number[] }[];
+  readonly guests: readonly unknown[];
+}): { readonly from: number; readonly to: number } | null {
+  const sizes = foods.length === 1 ? foods[0]!.sizes : [];
+  if (sizes.length < 2 || sizes.length > guests.length) return null;
+  const got = guests.map((_, index) => sizes[index] ?? 0);
+  const [least, most] = [Math.min(...got), Math.max(...got)];
+  return most - least < 0.001 ? null : { from: got.indexOf(least), to: got.indexOf(most) };
+}

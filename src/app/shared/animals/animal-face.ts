@@ -24,6 +24,12 @@ import { ANIMAL_LOOKS, AnimalKind } from './animals';
         <path d="M9 7 10 13 14 12z" [attr.fill]="look().dark" />
         <path d="M31 7 30 13 26 12z" [attr.fill]="look().dark" />
       }
+      @case ('floppy') {
+        <path d="M17 11Q9 4 3 8q0 8 6 12z" [attr.fill]="look().fur" />
+        <path d="M23 11Q31 4 37 8q0 8-6 12z" [attr.fill]="look().fur" />
+        <path d="M13 12Q9 8 5 10q1 5 4 7z" [attr.fill]="look().dark" opacity="0.7" />
+        <path d="M27 12q4-4 8-2-1 5-4 7z" [attr.fill]="look().dark" opacity="0.7" />
+      }
       @case ('tufts') {
         <path d="M7 15 8 4 16 11z" [attr.fill]="look().fur" />
         <path d="M33 15 32 4 24 11z" [attr.fill]="look().fur" />
@@ -63,8 +69,15 @@ import { ANIMAL_LOOKS, AnimalKind } from './animals';
       <circle cx="20" cy="10" r="5" fill="#fffdf8" />
       <circle cx="27" cy="12" r="5" fill="#fffdf8" />
     }
-    <ellipse cx="20" cy="29" rx="8" ry="6" [attr.fill]="look().light" />
-    @if (look().snout === 'beak') {
+    @if (look().snout !== 'disc') {
+      <ellipse cx="20" cy="29" rx="8" ry="6" [attr.fill]="look().light" />
+    }
+    @if (look().snout === 'disc') {
+      <ellipse cx="20" cy="27" rx="6.5" ry="4.6" fill="#f08ba3" />
+      <ellipse cx="17.6" cy="27" rx="1.2" ry="1.8" fill="#8c3450" />
+      <ellipse cx="22.4" cy="27" rx="1.2" ry="1.8" fill="#8c3450" />
+      <path d="M17 33.500q3 1.800 6 0" stroke="#8c3450" stroke-width="1.3" fill="none" />
+    } @else if (look().snout === 'beak') {
       <path d="M15 26h10l-5 6z" [attr.fill]="look().dark" />
     } @else if (look().snout === 'wide') {
       <path d="M12 29q8 6 16 0" stroke="#2f3a2a" stroke-width="1.8" fill="none" />

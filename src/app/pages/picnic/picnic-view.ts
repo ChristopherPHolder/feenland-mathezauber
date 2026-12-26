@@ -93,7 +93,7 @@ function seated(food: Food, friends: number): readonly Place[] {
   ]);
 }
 /** The camera goes back to show every friend, but not so far that the marks get too small. */
-const SMALLEST_UNIT = 96;
+const SMALLEST_UNIT = 82;
 
 /** How steeply a camera looks down, and the point it looks at. */
 export interface Gaze {

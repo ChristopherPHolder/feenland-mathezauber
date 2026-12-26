@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { seatsRound } from './picnic-seats';
+import { enviesAfter, seatsRound } from './picnic-seats';
 
 const BLANKET = { width: 6.4, depth: 4.2 };
 const CENTRE_Z = 0.45;
@@ -64,5 +64,17 @@ describe('picnic seats', () => {
         expect(gap).toBeGreaterThan(0.8 * seats[i].scale);
       }
     }
+  });
+
+  it('knows who envies whom after an uneven cut', () => {
+    const friends = ['fox', 'bear', 'duck'];
+    const after = (...sizes: number[]) => enviesAfter({ foods: [{ sizes }], guests: friends });
+    expect(after(0.5, 0.25, 0.25)).toEqual({ from: 1, to: 0 });
+    // Somebody got nothing.
+    expect(after(0.5, 0.5)).toEqual({ from: 2, to: 0 });
+    expect(after(1 / 3, 1 / 3, 1 / 3)).toBeNull();
+    // Nobody can say who gets the fourth piece, and a whole pie is nobody's.
+    expect(after(0.25, 0.25, 0.4, 0.1)).toBeNull();
+    expect(after(1)).toBeNull();
   });
 });
