@@ -1079,7 +1079,7 @@ A game about investing (issue #904): giving something up today so that there is 
 - **A fair fox.** It does what it is allowed to do and nothing else, and plans only with the chance its level gives it. In `farm-game.spec.ts` a child that simply buys for a few days and then saves wins about 82, 58 and 50 of 100 matches on levels 12 to 14; one that plans ahead wins about 80.
 - **No help shows the answer.** The lamp shows numbers for the next five mornings, never which animal is better.
 
-With the optional sun the evening comes when time is up. Only the bonus is gone; against the fox the day ends.
+With the optional sun the evening comes while the time runs: the shadows get longer, the light golden and then violet, and one lantern after the other comes on. When the time is up the sun has set. Only the bonus is gone; against the fox the day ends.
 
 ### Agent Chameleon: 20 levels (`pages/agent/agent-stages.ts`)
 

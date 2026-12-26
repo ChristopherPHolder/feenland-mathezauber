@@ -313,6 +313,12 @@ export class GrowingFarm {
     );
     return trays as unknown as Pile;
   });
+  /** A truck that was full in time brings the morning back. */
+  private readonly evening = computed(() => {
+    if (!this.timed() || !this.sun.total()) return null;
+    const state = this.trackState();
+    return state === 'won' ? null : state === 'over' ? 1 : 1 - this.sunShare();
+  });
   protected readonly frame = computed<FarmFrame>(() => {
     const { number, phase, dark, late, leaves, noes, task, match, farm } = this.round();
     const mood = phase === 'fox' ? 'play' : phase === 'day' ? 'play' : phase;
@@ -326,6 +332,7 @@ export class GrowingFarm {
       leaves,
       nights: dark,
       late: late && phase !== 'party',
+      gone: this.evening(),
       noes,
       mood,
       glad: phase === 'party' ? (match && !this.won() ? FOX : MINE) : (leaves?.who ?? MINE),
