@@ -44,6 +44,7 @@ export const curriculumEs: CurriculumMessages = {
   crocHundred: 'Hasta 100',
   crocTimes: 'Tablas de multiplicar',
   crocShare: 'Repartir',
+  crocClever: 'Mira bien',
   crocodile8: 'Números hasta 10',
   crocodile8Help: '¿Qué número es mayor? Como 3 ○ 7.',
   crocodile9: 'Números hasta 1000',
@@ -64,6 +65,13 @@ export const curriculumEs: CurriculumMessages = {
   crocodile16Help: 'Reparte en partes iguales y compara con un número, como 30 ÷ 5 ○ 7.',
   crocodile17: 'Multiplicar o repartir',
   crocodile17Help: 'Multiplicaciones y divisiones lado a lado, como 4 × 3 ○ 24 ÷ 2.',
+  crocodile18: 'Debajo de la hoja',
+  crocodile18Help:
+    'Una hoja tapa una cifra. ¿Qué número es más grande de todos modos? Como 5🍃 ○ 48.',
+  crocodile19: 'Metros, gramos y horas',
+  crocodile19Help: 'El número más grande no siempre es más, como 2 m ○ 150 cm.',
+  crocodile20: 'Mira, no calcules',
+  crocodile20Help: 'Dos cálculos son casi iguales. ¿Qué cambia? Como 48 + 27 ○ 49 + 27.',
   crocHalfOf: 'de',
 
   wallsSmall: 'Muros de dos ladrillos',

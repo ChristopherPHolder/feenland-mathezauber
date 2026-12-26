@@ -258,7 +258,11 @@ export function createComparisonRound(
   const length = config.snacks;
   const plainNumbers = config.skill.startsWith('numbers');
   const equals =
-    config.skill === 'clever' ? 4 : plainNumbers || config.max === 100 || config.skill === 'leaf' ? 2 : 3;
+    config.skill === 'clever'
+      ? 4
+      : plainNumbers || config.max === 100 || config.skill === 'leaf'
+        ? 2
+        : 3;
   const less = Math.floor((length - equals) / 2);
   const plan: Comparison[] = [
     ...Array<Comparison>(equals).fill('='),

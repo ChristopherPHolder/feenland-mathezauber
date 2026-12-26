@@ -44,6 +44,7 @@ export const curriculumDe: CurriculumMessages = {
   crocHundred: 'Bis 100',
   crocTimes: 'Einmaleins',
   crocShare: 'Teilen',
+  crocClever: 'Schau genau',
   crocodile8: 'Zahlen bis 10',
   crocodile8Help: 'Welche Zahl ist größer? Zum Beispiel 3 ○ 7.',
   crocodile9: 'Zahlen bis 1000',
@@ -64,6 +65,14 @@ export const curriculumDe: CurriculumMessages = {
   crocodile16Help: 'Gerecht aufteilen, dann mit einer Zahl vergleichen, zum Beispiel 30 : 5 ○ 7.',
   crocodile17: 'Mal oder geteilt',
   crocodile17Help: 'Mal- und Geteiltaufgaben nebeneinander, zum Beispiel 4 × 3 ○ 24 : 2.',
+  crocodile18: 'Unter dem Blatt',
+  crocodile18Help:
+    'Ein Blatt verdeckt eine Ziffer. Welche Zahl ist trotzdem größer? Zum Beispiel 5🍃 ○ 48.',
+  crocodile19: 'Meter, Gramm und Stunden',
+  crocodile19Help: 'Die größere Zahl ist nicht immer mehr, zum Beispiel 2 m ○ 150 cm.',
+  crocodile20: 'Schauen statt rechnen',
+  crocodile20Help:
+    'Zwei Aufgaben sind fast gleich. Was ist anders? Zum Beispiel 48 + 27 ○ 49 + 27.',
   crocHalfOf: 'von',
 
   wallsSmall: 'Mauern mit zwei Steinen',

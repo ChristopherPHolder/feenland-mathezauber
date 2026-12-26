@@ -4,7 +4,8 @@ import type { ComparisonSkill } from './comparison-levels';
 type Random = () => number;
 const int = (random: Random, min: number, max: number) =>
   min + Math.floor(random() * (max - min + 1));
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)]!;
+const pick = <T>(random: Random, items: readonly T[]): T =>
+  items[int(random, 0, items.length - 1)]!;
 
 /** A leaf that fell on a digit. A number never starts with 0, so a hidden first digit is no 0. */
 export const LEAF = '🍃';
@@ -76,10 +77,7 @@ function leafPair(random: Random): readonly [Side, Side] {
       }
       const tens = int(random, 2, 9);
       const small = `${hundreds}${tens - 1}${digit(6, 9)}`;
-      return [
-        leafed(random, `${hundreds}${tens}0`, [2]),
-        { text: small, value: Number(small) },
-      ];
+      return [leafed(random, `${hundreds}${tens}0`, [2]), { text: small, value: Number(small) }];
     }
   }
 }
@@ -126,13 +124,16 @@ const times = (a: number, b: number): Side => ({ text: `${a} × ${b}`, value: a 
 function cleverPair(random: Random, answer: Comparison): readonly [Side, Side] {
   const a = int(random, 26, 58);
   const b = int(random, 13, 24);
-  if (answer === '=')
-    return pick(random, [
+  if (answer === '=') {
+    const same = pick(random, [
       [plus(a, b), plus(b, a)],
       [plus(a, b), plus(a + 1, b - 1)],
       [minus(a, b), minus(a + 1, b + 1)],
       [times((a % 5) + 5, (b % 6) + 3), times((b % 6) + 3, (a % 5) + 5)],
     ] as const);
+    // 8 × 8 turned round is nothing new.
+    return same[0].text === same[1].text ? cleverPair(random, answer) : same;
+  }
   // The big side first.
   const pair = pick(random, [
     [plus(a + 1, b), plus(a, b)],

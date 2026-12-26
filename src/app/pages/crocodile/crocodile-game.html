@@ -257,10 +257,10 @@
             [class.snatched]="round().phase === 'stolen' && heron()?.target === 'left'"
             [class.shake]="wrongPick() === '>'"
             [attr.aria-disabled]="round().phase !== 'ready'"
-            [attr.aria-label]="t('tapLeft', { side: question().left.text })"
+            [attr.aria-label]="t('tapLeft', { side: spoken(question().left) })"
             (click)="tap('left')"
           >
-            <span class="side-text sr-only">{{ question().left.text }}</span>
+            <span class="side-text sr-only">{{ spoken(question().left) }}</span>
             <span
               class="expression"
               [class.plain]="tokens(question().left).length === 1"
@@ -335,10 +335,10 @@
             [class.snatched]="round().phase === 'stolen' && heron()?.target === 'right'"
             [class.shake]="wrongPick() === '<'"
             [attr.aria-disabled]="round().phase !== 'ready'"
-            [attr.aria-label]="t('tapRight', { side: question().right.text })"
+            [attr.aria-label]="t('tapRight', { side: spoken(question().right) })"
             (click)="tap('right')"
           >
-            <span class="side-text sr-only">{{ question().right.text }}</span>
+            <span class="side-text sr-only">{{ spoken(question().right) }}</span>
             <span
               class="expression"
               [class.plain]="tokens(question().right).length === 1"

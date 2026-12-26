@@ -62,6 +62,33 @@ import { RuleHint } from './rule-hints';
             <circle cx="80" cy="40" r="5.5" />
           </svg>
         }
+        @case ('ruleLeaf') {
+          <svg viewBox="0 0 96 56" class="steps">
+            <text x="13" y="37">0</text>
+            <path d="M32 40 Q36 14 62 15 Q62 42 38 45 Q34 45 32 40z" class="leaf" />
+            <path d="M29 49 Q42 32 58 19" class="stem" />
+            <text x="82" y="37">9</text>
+          </svg>
+        }
+        @case ('ruleUnits') {
+          <svg viewBox="0 0 96 56" class="steps">
+            <rect x="6" y="8" width="84" height="14" rx="3" class="ten" />
+            <rect x="6" y="32" width="14" height="14" rx="3" />
+            <rect x="20" y="32" width="14" height="14" rx="3" />
+            <rect x="34" y="32" width="14" height="14" rx="3" />
+            <rect x="48" y="32" width="14" height="14" rx="3" />
+            <rect x="62" y="32" width="14" height="14" rx="3" />
+            <rect x="76" y="32" width="14" height="14" rx="3" />
+          </svg>
+        }
+        @case ('ruleClever') {
+          <svg viewBox="0 0 96 56" class="steps">
+            <rect x="6" y="20" width="26" height="28" rx="3" class="ten" />
+            <rect x="64" y="20" width="26" height="28" rx="3" class="ten" />
+            <rect x="6" y="10" width="26" height="8" rx="3" />
+            <path d="M38 30 H58 M38 38 H58" class="arrow" />
+          </svg>
+        }
         @case ('ruleTens') {
           <svg viewBox="0 0 34 56" class="pile">
             <rect x="4" y="6" width="9" height="44" rx="3" class="ten" />
@@ -135,6 +162,22 @@ import { RuleHint } from './rule-hints';
     .ten {
       fill: #5aa6d6;
       stroke: #1f5f8b;
+    }
+    .leaf {
+      fill: #6fbf4b;
+      stroke: #2d7a46;
+    }
+    .stem {
+      fill: none;
+      stroke: #2d7a46;
+      stroke-width: 2;
+    }
+    text {
+      fill: #172555;
+      stroke: none;
+      font-weight: 700;
+      font-size: 28px;
+      text-anchor: middle;
     }
     .arrow,
     .line {

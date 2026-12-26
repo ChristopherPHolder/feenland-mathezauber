@@ -288,7 +288,10 @@ import type { HatId } from './crocodile-score';
         }
         @case ('detective') {
           <svg:path d="M-13 1 Q-13 -17 0 -17 Q13 -17 13 1z" fill="#b98a56" />
-          <svg:path d="M-12 1 Q-24 3 -22 7 Q-14 8 -8 1z M12 1 Q24 3 22 7 Q14 8 8 1z" fill="#8a5a2b" />
+          <svg:path
+            d="M-12 1 Q-24 3 -22 7 Q-14 8 -8 1z M12 1 Q24 3 22 7 Q14 8 8 1z"
+            fill="#8a5a2b"
+          />
           <svg:path
             d="M-7 1 V-15 M0 1 V-17 M7 1 V-15 M-12.6 -5 H12.6 M-10.6 -11 H10.6"
             stroke="#8a5a2b"

@@ -66,9 +66,9 @@ describe('crocodile scoring and rewards', () => {
   });
   it('has a different hat for each of the seventeen levels, in level order', () => {
     expect(allHats.map((hat) => hat.stage)).toEqual(comparisonStages.map((stage) => stage.stage));
-    expect(new Set(allHats.map((hat) => hat.id)).size).toBe(17);
-    expect(new Set(allHats.map((hat) => hat.name)).size).toBe(17);
-    // Hats won before levels 8 to 17 had any keep their names and levels.
+    expect(new Set(allHats.map((hat) => hat.id)).size).toBe(20);
+    expect(new Set(allHats.map((hat) => hat.name)).size).toBe(20);
+    // Hats won before levels 8 to 20 had any keep their names and levels.
     const old = earnedHats({
       ...emptyProgress,
       stars: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`crocodile-${n}`, 2])),

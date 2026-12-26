@@ -44,6 +44,7 @@ export const curriculumFr: CurriculumMessages = {
   crocHundred: 'Jusqu’à 100',
   crocTimes: 'Tables de multiplication',
   crocShare: 'Partager',
+  crocClever: 'Regarde bien',
   crocodile8: 'Nombres jusqu’à 10',
   crocodile8Help: 'Quel nombre est le plus grand ? Comme 3 ○ 7.',
   crocodile9: 'Nombres jusqu’à 1000',
@@ -64,6 +65,14 @@ export const curriculumFr: CurriculumMessages = {
   crocodile16Help: 'Partage en parts égales, puis compare avec un nombre, comme 30 : 5 ○ 7.',
   crocodile17: 'Fois ou partage',
   crocodile17Help: 'Multiplications et partages côte à côte, comme 4 × 3 ○ 24 : 2.',
+  crocodile18: 'Sous la feuille',
+  crocodile18Help:
+    'Une feuille cache un chiffre. Quel nombre est quand même le plus grand ? Comme 5🍃 ○ 48.',
+  crocodile19: 'Mètres, grammes et heures',
+  crocodile19Help: 'Le plus grand nombre n’est pas toujours le plus, comme 2 m ○ 150 cm.',
+  crocodile20: 'Regarde, sans calculer',
+  crocodile20Help:
+    'Deux calculs sont presque pareils. Qu’est-ce qui change ? Comme 48 + 27 ○ 49 + 27.',
   crocHalfOf: 'de',
 
   wallsSmall: 'Murs de deux briques',

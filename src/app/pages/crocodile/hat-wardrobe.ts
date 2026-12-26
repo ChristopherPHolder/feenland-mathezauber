@@ -174,12 +174,12 @@ import { Hat, HatId, hats } from './crocodile-score';
     }
     @container (min-width: 400px) {
       .hat-list {
-        --columns: 6;
+        --columns: 7;
       }
     }
     @container (min-width: 620px) {
       .hat-list {
-        --columns: 9;
+        --columns: 10;
       }
     }
     @media (max-width: 640px) {
@@ -204,7 +204,7 @@ import { Hat, HatId, hats } from './crocodile-score';
        the level's number, because "Level 12" is wider than the hat. */
     @media (orientation: landscape) and (max-height: 500px) {
       .hat-list {
-        --columns: 9;
+        --columns: 10;
         gap: 4px;
       }
       .hat-slot,

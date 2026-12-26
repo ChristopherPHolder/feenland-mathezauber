@@ -28,6 +28,7 @@ import {
   smooth,
 } from '../../shared/three/motion';
 import type { Comparison } from './comparison';
+import { LEAF } from './clever-snacks';
 import type { PondFrame } from './pond-frame';
 import { heronLapAngle, heronLoop } from './heron-flight';
 import { Kiki } from './pond-kiki';
@@ -686,7 +687,8 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
     raft.tokens = text.split(' ').map((value) => {
       // Every language's signs: × or ·, and ÷ or :.
       const operator = ['+', '−', '×', '·', '÷', ':'].includes(value);
-      const chars = [...value].length;
+      // A leaf is wider than a digit.
+      const chars = [...value].reduce((sum, char) => sum + (char === LEAF ? 1.7 : 1), 0);
       const aspect = operator ? 1 : Math.max(0.8, 0.28 + 0.31 * chars);
       const label = new TextLabel(value, {
         ink: INK,

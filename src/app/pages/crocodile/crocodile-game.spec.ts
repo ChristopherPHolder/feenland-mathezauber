@@ -73,7 +73,7 @@ describe('the hungry crocodile game', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain(crocodileTranslations.en.trick);
-    expect(element.textContent).toContain('Level 2 of 17');
+    expect(element.textContent).toContain('Level 2 of 20');
     expect(play).toHaveBeenLastCalledWith(POND_MUSIC, 0);
     element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
@@ -164,13 +164,13 @@ describe('the hungry crocodile game', () => {
     const picks = () => [...element.querySelectorAll<HTMLButtonElement>('.hat-pick')];
     expect(picks().map((button) => button.getAttribute('aria-label'))).toEqual([
       'Party hat, from level 2',
-      'Unicorn horn, from level 17',
+      'Unicorn horn, from level 18',
     ]);
     // Without a pick Kiki wears the hat of the hardest level won.
     expect(picks().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
-    // Fifteen hats are still to win, each saying which level wins it.
+    // Eighteen hats are still to win, each saying which level wins it.
     const locked = [...element.querySelectorAll('.hat-slot:not(.owned) .sr-only')];
-    expect(locked).toHaveLength(15);
+    expect(locked).toHaveLength(18);
     expect(locked[0]?.textContent).toBe('Still to win: Lily pad hat. Earn two stars in level 1.');
     picks()[0]!.click();
     fixture.detectChanges();
@@ -776,16 +776,16 @@ describe('crocodile navigation', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
   afterEach(() => TestBed.resetTestingModule());
-  it('lists seventeen open levels and sends unknown deep links home', async () => {
+  it('lists twenty open levels and sends unknown deep links home', async () => {
     const h = await openRoute('/games#compare-crocodile');
     expect(
       h.routeNativeElement?.querySelectorAll('#compare-crocodile a[href^="/adventure/crocodile-"]')
         .length,
-    ).toBe(17);
+    ).toBe(20);
     expect(h.routeNativeElement?.querySelector('#compare-crocodile')?.textContent).toContain(
       TestBed.inject(LocaleService).t('crocodileChapter'),
     );
-    await navigate(h, '/adventure/crocodile-18');
+    await navigate(h, '/adventure/crocodile-21');
     expect(TestBed.inject(Router).url).toBe('/');
     await navigate(h, '/adventure/crocodile-1');
     expect(TestBed.inject(Router).url).toBe('/adventure/crocodile-1');
