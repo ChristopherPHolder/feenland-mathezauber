@@ -77,6 +77,14 @@ export interface ClockItem {
   readonly length?: number;
   /** What a `length` turn wants typed or picked. */
   readonly ask?: LengthAsk;
+  /** Only the short hand is there, until the time is right. */
+  readonly lone?: boolean;
+  /** The clock is seen in a mirror, until the time is right. */
+  readonly mirror?: boolean;
+  /** Getting ready takes `length` minutes: the event is at `start`, `time` is when to begin. */
+  readonly before?: boolean;
+  /** The clock shows `start` and is this many minutes fast; slow when below zero. */
+  readonly off?: number;
   /** Who comes to the tower on an `order` turn, in the order of the cards. */
   readonly visits?: readonly Visit[];
 }
@@ -160,6 +168,32 @@ function laterItem(
   return { start: addMinutes(end, -60 * hours), time: end, hours };
 }
 
+/**
+ * Getting ready takes 15 to 75 minutes and always reaches back over the full hour, so the child
+ * winds back to it first and then the rest.
+ */
+function beforeItem(
+  event: ClockEvent,
+  rule: MinuteRule,
+  random: Random,
+): Pick<ClockItem, 'start' | 'time' | 'length'> {
+  const start = eventTime(event, rule, random);
+  const past = minuteOf(start);
+  const length = past + 5 * randomInt(random, past ? 1 : 3, 9);
+  return { start, length, time: addMinutes(start, -length) };
+}
+
+/** A clock five to 25 minutes slow or fast; about half of them are wrong by the hour too. */
+function offItem(
+  event: ClockEvent,
+  rule: MinuteRule,
+  random: Random,
+): Pick<ClockItem, 'start' | 'time' | 'off'> {
+  const time = eventTime(event, rule, random);
+  const off = 5 * randomInt(random, 1, 5) * (random() < 0.5 ? 1 : -1);
+  return { time, off, start: addMinutes(time, off) };
+}
+
 function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Random): ClockItem {
   const rule = mode.minutes ?? stage.minutes;
   const step = rule === 'one' ? 1 : 5;
@@ -200,6 +234,17 @@ function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Rand
       length: randomLength(mode.ask!, random),
       time: eventTime(event, rule, random),
     };
+  if (mode.before || mode.off)
+    return {
+      event: event.id,
+      task: 'set',
+      show: mode.show,
+      step,
+      rule,
+      ...(mode.before
+        ? { before: true, ...beforeItem(event, rule, random) }
+        : offItem(event, rule, random)),
+    };
   if (mode.later)
     return {
       event: event.id,
@@ -215,6 +260,8 @@ function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Rand
     show: mode.show,
     step,
     rule,
+    ...(mode.lone ? { lone: true } : {}),
+    ...(mode.mirror ? { mirror: true } : {}),
     time: eventTime(event, rule, random),
   };
 }
@@ -288,7 +335,14 @@ export function timeChoices(item: ClockItem, random: Random = Math.random): numb
   const m = minuteOf(time);
   const h = hourOf(time);
   const candidates: number[] = [];
-  if (item.show === 'digital24') {
+  if (item.lone) {
+    // Half an hour apart or more: closer the short hand alone cannot tell.
+    candidates.push(...shuffle(random, [30, -30, 60, -60]).map((by) => addMinutes(time, by)));
+  } else if (item.mirror) {
+    // What the picture says to a child who forgets the mirror, then only the long hand turned.
+    candidates.push(at(0) + HALF_DAY - wrapDial(time), at(h, 60 - m));
+    candidates.push(addMinutes(time, 60), addMinutes(time, -60));
+  } else if (item.show === 'digital24') {
     candidates.push(addMinutes(time, item.task === 'pick' ? HALF_DAY : 120));
     candidates.push(addMinutes(time, -120), addMinutes(time, 60), addMinutes(time, -60));
   } else {
@@ -446,15 +500,19 @@ const TURN_PACE = {
   length: 1.4,
   lasts: 1.8,
   order: 1.4,
+  mirror: 1.4,
 } as const;
 
 function paceOf(turn: Mode | ClockItem) {
   if (turn.task === 'set') {
+    if (turn.before) return TURN_PACE.lasts;
+    if (turn.off) return TURN_PACE.later;
     if ('lasts' in turn ? turn.lasts : 'length' in turn && turn.length !== undefined)
       return TURN_PACE.lasts;
     if ('later' in turn ? turn.later : 'hours' in turn && turn.hours !== undefined)
       return TURN_PACE.later;
   }
+  if (turn.mirror) return TURN_PACE.mirror;
   if (turn.task === 'length' && turn.ask === 'words') return TURN_PACE.pick;
   return TURN_PACE[turn.task];
 }

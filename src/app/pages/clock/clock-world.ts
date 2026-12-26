@@ -110,6 +110,8 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private readonly hourMaterial: MeshStandardMaterial;
   private readonly lights: Mesh[] = [];
   private readonly lightMaterials: MeshStandardMaterial[] = [];
+  /** A silver frame and two streaks of light: the face is seen in a mirror. */
+  private readonly mirror = new Group();
   /** The face's numbers: ink, turning gold in Golden Hour. */
   private readonly numberMaterials: MeshBasicMaterial[] = [];
   private readonly numberPlanes: Mesh[] = [];
@@ -265,6 +267,8 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     }
     const angles = handAngles(frame.dial);
     if (first) {
+      this.face.scale.x = frame.mirror ? -1 : 1;
+      this.minuteHand.scale.setScalar(frame.lone ? 0.001 : 1);
       this.hourAngle = angles.hour;
       this.minuteAngle = angles.minute;
     }
@@ -342,6 +346,17 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
         approach(this.numberPlanes[index].scale.x, swell, 8, dt),
       );
     });
+
+    // The long hand is away, or the face stands in a mirror; a right time turns it round again.
+    const long = frame.lone ? 0 : 1;
+    this.minuteHand.scale.setScalar(
+      calm ? long || 0.001 : Math.max(0.001, approach(this.minuteHand.scale.x, long, 9, dt)),
+    );
+    this.minuteHand.visible = this.minuteHand.scale.x > 0.02;
+    const facing = frame.mirror ? -1 : 1;
+    const turned = calm ? facing : approach(this.face.scale.x, facing, 7, dt);
+    this.face.scale.x = Math.abs(turned) < 0.02 ? 0.02 * facing : turned;
+    this.mirror.visible = this.face.scale.x < 0;
 
     // A wrong time: the face wobbles; a right one: the bell swings and sparkles fly.
     this.face.rotation.z = calm ? 0 : shake(t, this.wobbleAt, 0.5, 0.05);
@@ -535,6 +550,23 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     pin.rotation.x = Math.PI / 2;
     pin.position.z = 0.09;
     this.face.add(pin);
+    const frame = new Mesh(
+      new TorusGeometry(1.09, 0.07, 12, 72),
+      kit.mat('#c9d8ea', { metalness: 0.5, roughness: 0.2 }),
+    );
+    this.mirror.add(frame);
+    const shine = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4 });
+    for (const [x, width] of [
+      [-0.24, 0.07],
+      [-0.1, 0.03],
+    ] as const) {
+      const streak = new Mesh(new PlaneGeometry(width, 1.5), shine);
+      streak.position.set(x, 0.05, 0.1);
+      streak.rotation.z = -0.5;
+      this.mirror.add(streak);
+    }
+    this.mirror.visible = false;
+    this.face.add(this.mirror);
   }
 
   private buildBell() {

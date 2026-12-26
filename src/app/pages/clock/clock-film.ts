@@ -5,14 +5,19 @@ import type { ClockItem } from './clock-levels';
 import type { ClockMessageKey } from './clock-messages';
 import type { Mode } from './clock-stages';
 import { at, digital } from './clock-time';
+import { FACE_SHOTS, type FaceFilmKind } from './clock-face-film';
 import { visitText } from './clock-visits';
 
 /** Which film shows how a turn is played. */
-export type ClockFilmKind = 'set' | 'on' | 'ago' | 'length' | 'order';
+export type ClockFilmKind = 'set' | 'on' | 'ago' | 'length' | 'order' | FaceFilmKind;
 
 export function filmFor(turn: Mode | ClockItem): ClockFilmKind {
   if (turn.task === 'until') return turn.back ? 'ago' : 'on';
   if (turn.task === 'order') return 'order';
+  if (turn.lone) return 'lone';
+  if (turn.mirror) return 'mirror';
+  if (turn.before) return 'before';
+  if (turn.off) return 'off';
   const lasts = 'lasts' in turn ? turn.lasts : 'length' in turn && turn.length !== undefined;
   return turn.task === 'length' || lasts ? 'length' : 'set';
 }
@@ -39,6 +44,7 @@ export const FILM_SHOTS: Readonly<Record<Exclude<ClockFilmKind, 'set'>, readonly
     { caption: 'demoRest', ms: 2000 },
     { caption: 'demoLength', ms: 2600 },
   ],
+  ...FACE_SHOTS,
   order: [
     { caption: 'demoWhoFirst', ms: 1900 },
     { caption: 'demoWhoFirst', ms: 1700 },

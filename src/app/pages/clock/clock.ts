@@ -80,6 +80,7 @@ import { ClockVisitors } from './clock-visitors';
 import { checkVisit, inOrder, type Visit, visitText } from './clock-visits';
 import {
   addMinutes,
+  at,
   capitalized,
   digital,
   minuteOf,
@@ -169,6 +170,10 @@ type Slip =
   | 'length'
   | 'hundred'
   | 'end'
+  | 'before'
+  | 'off'
+  | 'lone'
+  | 'mirror'
   | 'visitHour'
   | 'visitMinutes';
 
@@ -291,7 +296,11 @@ export class Clock {
   protected readonly turnFilm = computed<ClockFilmKind>(() => filmFor(this.item()));
   /** The film's usual numbers are on this very turn: it shows other ones instead. */
   protected readonly demoClash = computed(() => {
-    const { task, time, start, length } = this.item();
+    const { task, time, start, length, before, off, lone, mirror } = this.item();
+    if (lone) return sameOnDial(time, at(3)) || sameOnDial(time, at(3, 30));
+    if (mirror) return sameOnDial(time, at(4, 10));
+    if (before) return sameOnDial(time, at(3, 35));
+    if (off) return sameOnDial(time, at(3, 5));
     if (length !== undefined) return length === 90;
     if (task === 'until') return sameOnDial(time, 4 * 60 + 15) && sameOnDial(start!, 3 * 60 + 40);
     return sameOnDial(time, 135);
@@ -354,6 +363,8 @@ export class Clock {
       solved: round.phase === 'solved',
       foot: item.task === 'until' ? LINE_FOOT : 0,
       timed: this.timed(),
+      lone: !!item.lone && round.phase === 'play',
+      mirror: !!item.mirror && round.phase === 'play',
     };
   });
   /** How far the candle has burnt (0 … 1, 1 once out), or -1 with no candle. */
@@ -371,6 +382,8 @@ export class Clock {
     complete: true,
     candle: -1,
     foot: 0,
+    lone: false,
+    mirror: false,
   }));
   protected readonly loadWorld = earlyWorld<ClockFrame>(() =>
     import('./clock-world').then((m) => m.ClockWorld),
@@ -390,6 +403,9 @@ export class Clock {
           Math.min(this.round().placed.length, 2)
         ],
       );
+    if (item.before)
+      return this.t('beforeAsk', { start: this.write(item.start!, item), n: item.length! });
+    if (item.off) return this.t(item.off < 0 ? 'slowAsk' : 'fastAsk', { n: Math.abs(item.off) });
     if (item.length !== undefined)
       return item.task === 'set'
         ? this.t('endAsk', { start: this.write(item.start!, item), n: item.length })
@@ -404,7 +420,11 @@ export class Clock {
   });
   protected readonly stepText = computed(() => {
     const task = this.task();
-    const { ask, length } = this.item();
+    const { ask, length, before, off, lone, mirror } = this.item();
+    if (before) return this.t('stepBefore');
+    if (off) return this.t('stepOff');
+    if (lone) return this.t('stepLone');
+    if (mirror) return this.t('stepMirror');
     if (task === 'order') return this.t('stepVisits');
     if (ask)
       return this.t(ask === 'words' ? 'stepWords' : ask === 'hours' ? 'stepHours' : 'stepMinutes');
@@ -564,6 +584,8 @@ export class Clock {
   }
   protected turnTitle(item: ClockItem) {
     if (item.visits) return this.t('visitsName');
+    if (item.off) return this.t('offName');
+    if (item.before) return this.eventName(item.event);
     // "The market lasts 45 minutes", not "The market opens".
     if (item.length !== undefined && (item.event === 'market' || item.event === 'school'))
       return this.t(`long_${item.event}`);
@@ -634,7 +656,7 @@ export class Clock {
         item.task === 'until'
           ? { start: this.write(item.start!, item), end: this.write(item.time, item) }
           : {},
-      extras: handParts(wrapDial(shownTime(item))),
+      extras: handParts(wrapDial(shownTime(item))).slice(0, item.lone ? 1 : undefined),
     });
   }
 
@@ -665,7 +687,10 @@ export class Clock {
     if (!this.playing() || this.task() !== 'set') return;
     const result = checkSet(this.item(), this.round().dial);
     if (result === 'right') this.solve();
-    else this.miss(this.item().length === undefined ? result : 'end');
+    else {
+      const { before, off, length } = this.item();
+      this.miss(before ? 'before' : off ? 'off' : length === undefined ? result : 'end');
+    }
   }
 
   // ---- Reading the clock -------------------------------------------------------------------
@@ -681,6 +706,10 @@ export class Clock {
     const right = item.show === 'digital24' ? time === item.time : sameOnDial(time, item.time);
     if (right) {
       this.solve();
+      return;
+    }
+    if (item.lone || item.mirror) {
+      this.miss(item.lone ? 'lone' : 'mirror');
       return;
     }
     const pickedHour =
@@ -877,7 +906,11 @@ export class Clock {
         ? withRepeat(round.items, round.index, round.repeats)
         : null;
     const help: Round['help'] =
-      result === 'hour' || result === 'both' ? 'hour' : result === 'minute' ? 'fives' : 'none';
+      result === 'hour' || result === 'both' || result === 'lone'
+        ? 'hour'
+        : result === 'minute'
+          ? 'fives'
+          : 'none';
     this.round.set({
       ...round,
       items: queued ?? round.items,
@@ -920,6 +953,10 @@ export class Clock {
     if (result === 'length') return 'wrongLength';
     if (result === 'hundred') return 'wrongHundred';
     if (result === 'end') return 'wrongEnd';
+    if (result === 'before') return 'wrongBefore';
+    if (result === 'off') return item.off! < 0 ? 'wrongSlow' : 'wrongFast';
+    if (result === 'lone') return 'wrongLone';
+    if (result === 'mirror') return 'wrongMirror';
     if (result === 'visitHour') return 'wrongVisitHour';
     if (result === 'visitMinutes') return 'wrongVisitMinutes';
     if (result === 'hop') {
@@ -1040,6 +1077,7 @@ export class Clock {
       return { key: item.back ? 'rightAgo' : 'rightUntil', values: { time } };
     }
     const time = this.write(item.time, item);
+    if (item.before) return { key: 'rightBefore', values: { time } };
     if (item.length !== undefined) return { key: 'rightEnd', values: { time } };
     return { key: 'right', values: { event: this.eventName(item.event), time } };
   }
@@ -1055,6 +1093,7 @@ export class Clock {
       const unit = this.t('minutesUnit');
       return `${item.length} ${unit} = ${hours} h ${minutes} ${unit}`;
     }
+    if (item.before) return `${digital(item.time)} → ${digital(item.start!)}`;
     if (item.task === 'until')
       return `${digital(item.start!, format)} → ${digital(item.time, format)} · ${minutesBetween(item.start!, item.time)} ${this.t('minutesUnit')}`;
     return digital(item.time, format === '24' ? '24' : '12');

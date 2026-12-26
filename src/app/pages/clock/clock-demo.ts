@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
+import { ClockFaceFilm, faceFilmKind } from './clock-face-film';
 import { ClockFilm, type ClockFilmKind, FILM_SHOTS } from './clock-film';
 import { clockText, ClockMessageKey } from './clock-messages';
 import { at, digital, handAngles } from './clock-time';
@@ -40,9 +41,11 @@ function shots(target: number): Shot[] {
  */
 @Component({
   selector: 'app-clock-demo',
-  imports: [ClockFilm, FilmCaption],
+  imports: [ClockFaceFilm, ClockFilm, FilmCaption],
   template: `
-    @if (kind() !== 'set') {
+    @if (faceKind(); as kind) {
+      <app-clock-face-film [kind]="kind" [step]="player.step()" [alternate]="alternate()" />
+    } @else if (kind() !== 'set') {
       <app-clock-film [kind]="kind()" [step]="player.step()" [alternate]="alternate()" />
     } @else {
       <svg class="film" viewBox="0 0 320 200" [attr.data-press]="shot().press" aria-hidden="true">
@@ -252,6 +255,8 @@ export class ClockDemo {
   readonly kind = input<ClockFilmKind>('set');
   /** The turn on screen is the film's usual time: show the other one. */
   readonly alternate = input(false);
+  /** The films that show one clock face, told from the others. */
+  protected readonly faceKind = computed(() => faceFilmKind(this.kind()));
   protected readonly numbers = Array.from({ length: 12 }, (_, index) => index + 1);
   private readonly film = computed(() => shots(this.alternate() ? at(7, 45) : at(2, 15)));
   /** Captions and lengths of the film on show. */

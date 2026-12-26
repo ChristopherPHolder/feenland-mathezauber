@@ -119,7 +119,22 @@ const STARS = [
       />
     }
     <!-- The face -->
-    <g [attr.transform]="'translate(' + cx() + ' ' + cy() + ') scale(' + r() / 100 + ')'">
+    <g
+      [attr.transform]="
+        'translate(' +
+        cx() +
+        ' ' +
+        cy() +
+        ') scale(' +
+        ((frame().mirror ? -1 : 1) * r()) / 100 +
+        ' ' +
+        r() / 100 +
+        ')'
+      "
+    >
+      @if (frame().mirror) {
+        <circle class="mirror" r="113" />
+      }
       @if (frame().golden) {
         <circle class="glow" r="112" />
       }
@@ -163,9 +178,14 @@ const STARS = [
       >
         <path d="M-7 10 0 -50 7 10z" />
       </g>
-      <g class="minute-hand" [attr.transform]="'rotate(' + angles().minute + ')'">
-        <path d="M-4.5 12 0 -84 4.5 12z" />
-      </g>
+      @if (!frame().lone) {
+        <g class="minute-hand" [attr.transform]="'rotate(' + angles().minute + ')'">
+          <path d="M-4.5 12 0 -84 4.5 12z" />
+        </g>
+      }
+      @if (frame().mirror) {
+        <path class="glint" d="M-20-90 60 74M8-92 84 52" />
+      }
       <circle class="pin" r="7" />
     </g>
     <!-- The candle on its shelf, burning down -->
@@ -345,6 +365,18 @@ const STARS = [
     }
     .rim {
       fill: ${BRONZE};
+    }
+    .mirror {
+      fill: #dfe9f5;
+      stroke: #8fa6c4;
+      stroke-width: 5;
+    }
+    .glint {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 7;
+      stroke-linecap: round;
+      opacity: 0.45;
     }
     .face {
       fill: ${FACE};

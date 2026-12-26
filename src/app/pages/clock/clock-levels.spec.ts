@@ -34,18 +34,15 @@ const item = (patch: Partial<ClockItem>): ClockItem => ({
 });
 
 describe('clock levels', () => {
-  it('has sixteen levels in five topics, the new ones before the tower master', () => {
-    expect(clockLevels.map((level) => level.id)).toEqual([
-      ...Array.from({ length: 11 }, (_, index) => `clock-${index + 1}`),
-      'clock-13',
-      'clock-15',
-      'clock-14',
-      'clock-16',
-      'clock-12',
-    ]);
+  it('has twenty levels in five topics, by difficulty, the tower master last', () => {
+    expect(clockLevels.map((level) => level.id)).toEqual(
+      [1, 2, 3, 4, 17, 5, 6, 7, 18, 8, 9, 10, 20, 11, 13, 19, 15, 14, 16, 12].map(
+        (stage) => `clock-${stage}`,
+      ),
+    );
     expect(new Set(clockStages.map((stage) => stage.group)).size).toBe(5);
     expect(clockStage('clock-12')?.strict).toBe(true);
-    expect(clockStage('clock-17')).toBeUndefined();
+    expect(clockStage('clock-21')).toBeUndefined();
     expect(clockStage('gondola-1')).toBeUndefined();
   });
 
@@ -276,6 +273,53 @@ describe('minutes to hours', () => {
   it('winds every length from twelve', () => {
     const turn = rounds.flat().find((other) => other.task === 'length')!;
     expect(startDial(turn)).toBe(0);
+  });
+});
+
+describe('one hand, a mirror, getting ready and a wrong clock', () => {
+  const rounds = (id: string) =>
+    Array.from({ length: 60 }, (_, seed) => createRound(clockStage(id)!, seeded(seed))).flat();
+
+  it('offers times the short hand alone can tell apart: half an hour or more', () => {
+    for (const [index, turn] of rounds('clock-17').entries()) {
+      expect(turn.lone).toBe(true);
+      for (const choice of timeChoices(turn, seeded(index))) {
+        if (choice === turn.time) continue;
+        const apart = Math.abs(wrapDial(choice) - wrapDial(turn.time));
+        expect(Math.min(apart, 720 - apart)).toBeGreaterThanOrEqual(30);
+      }
+    }
+  });
+
+  it('offers what the clock says to a child who forgets the mirror', () => {
+    for (const [index, turn] of rounds('clock-18').entries()) {
+      expect(turn.mirror).toBe(true);
+      const forgot = wrapDial(720 - wrapDial(turn.time));
+      if (forgot === wrapDial(turn.time)) continue;
+      expect(timeChoices(turn, seeded(index)).map(wrapDial)).toContain(forgot);
+    }
+  });
+
+  it('winds back over the full hour to get ready, from the time of the event', () => {
+    for (const turn of rounds('clock-19')) {
+      expect(turn.time).toBe(turn.start! - turn.length!);
+      expect(turn.length!).toBeGreaterThan(minuteOf(turn.start!));
+      expect(turn.length! % 5).toBe(0);
+      expect(startDial(turn)).toBe(wrapDial(turn.start!));
+      expect(checkSet(turn, wrapDial(turn.start! + turn.length!))).not.toBe('right');
+    }
+  });
+
+  it('shows a clock that is slow or fast, never one that is right', () => {
+    const turns = rounds('clock-20');
+    for (const turn of turns) {
+      expect(wrapDial(turn.start! - turn.off!)).toBe(wrapDial(turn.time));
+      expect(Math.abs(turn.off!)).toBeLessThanOrEqual(25);
+      expect(sameOnDial(startDial(turn), turn.time)).toBe(false);
+    }
+    const slow = turns.filter((turn) => turn.off! < 0).length / turns.length;
+    expect(slow).toBeGreaterThan(0.4);
+    expect(slow).toBeLessThan(0.6);
   });
 });
 
