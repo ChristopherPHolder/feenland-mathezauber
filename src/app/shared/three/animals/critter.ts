@@ -1,6 +1,7 @@
 import {
   CapsuleGeometry,
   ConeGeometry,
+  CylinderGeometry,
   Group,
   Material,
   Mesh,
@@ -58,7 +59,11 @@ export interface CritterMood {
   readonly munchAt: number;
   readonly frownAt: number;
   readonly dancing: boolean;
+  /** Lifts an arm and waves now and then, every so many seconds. */
+  readonly waves?: number;
 }
+/** A wave takes this long. */
+const WAVE = 1.5;
 
 /**
  * A picnic friend sitting on the blanket, built from soft shapes in its own colours: ears that
@@ -138,6 +143,14 @@ export class Critter {
       mouth.position.set(0, -0.06, 0.29);
       mouth.rotation.z = Math.PI;
       this.head.add(mouth);
+    } else if (look.snout === 'disc') {
+      const disc = new Mesh(new CylinderGeometry(0.125, 0.14, 0.12, 20), paint('#f08ba3'));
+      disc.rotation.x = Math.PI / 2;
+      disc.position.set(0, -0.06, 0.34);
+      disc.scale.z = 0.8;
+      this.head.add(disc);
+      for (const side of [-1, 1])
+        this.head.add(ball(dark, 0.03, side * 0.045, -0.06, 0.4, [0.8, 1.3, 0.5], 8));
     } else {
       const snout = look.snout === 'nose' ? 0.16 : 0.12;
       this.head.add(
@@ -190,6 +203,14 @@ export class Critter {
             14,
           );
           ear.add(ball(dark, big ? 0.11 : 0.07, 0, 0, 0.08, [1, 1, 0.4], 10));
+          this.head.add(ear);
+        }
+        break;
+      case 'floppy':
+        for (const side of [-1, 1]) {
+          const ear = ball(fur, 0.14, side * 0.24, 0.27, 0.06, [0.85, 1.15, 0.45], 14);
+          ear.rotation.set(0.5, 0, -side * 0.7);
+          ear.add(ball(dark, 0.09, 0, 0.01, 0.075, [0.85, 1.1, 0.8], 10));
           this.head.add(ear);
         }
         break;
@@ -318,6 +339,8 @@ export class Critter {
     let nod = 0;
     let leftZ = -0.35;
     let rightZ = 0.35;
+    let turn = 0;
+    let raise = 0;
     if (munch >= 0 && munch < 1.8) {
       nod = Math.max(0, Math.sin(munch * 14)) * 0.18;
       leftZ = -1.1;
@@ -329,6 +352,18 @@ export class Critter {
       leftZ = -0.6;
       rightZ = 0.2;
     }
+    const wave = mood.waves && !mood.calm ? tt % mood.waves : WAVE;
+    if (wave < WAVE && !(munch >= 0 && munch < 1.8) && !(frown >= 0 && frown < 1.4)) {
+      const lift = Math.sin((wave / WAVE) * Math.PI) ** 0.5;
+      const up = 0.35 + lift * (2.1 + Math.sin(wave * 14) * 0.35);
+      // It turns to whoever plays and lifts the arm on that side, or its head would hide the wave.
+      const { y } = this.root.rotation;
+      turn = -y * 0.6 * lift;
+      raise = lift;
+      if (y > 0) leftZ = -up;
+      else rightZ = up;
+      hop = Math.max(0, Math.sin(wave * 7)) * 0.07 * lift;
+    }
     if (mood.dancing) {
       const beat = tt * 5;
       hop = Math.abs(Math.sin(beat)) * 0.22;
@@ -338,6 +373,8 @@ export class Critter {
     }
     this.body.position.y = hop + Math.sin(tt * 2.1) * 0.015 * idle;
     this.head.rotation.set(nod, 0, tilt);
+    this.body.rotation.y = turn;
+    for (const arm of this.arms) arm.rotation.x = -0.5 + raise * 0.7;
     this.arms[0].rotation.z = leftZ;
     this.arms[1].rotation.z = rightZ;
     if (tt > this.blinkAt + 0.14) this.blinkAt = tt + 2.4 + ((tt * 5.3) % 2.5);

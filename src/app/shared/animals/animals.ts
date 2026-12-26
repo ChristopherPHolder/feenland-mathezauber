@@ -21,8 +21,8 @@ export const ANIMALS = [
 
 export type AnimalKind = (typeof ANIMALS)[number];
 
-export type Ears = 'round' | 'long' | 'pointy' | 'tiny' | 'none' | 'tufts';
-export type Snout = 'nose' | 'beak' | 'wide' | 'button';
+export type Ears = 'round' | 'long' | 'pointy' | 'floppy' | 'tiny' | 'none' | 'tufts';
+export type Snout = 'nose' | 'beak' | 'wide' | 'button' | 'disc';
 
 export interface AnimalLook {
   readonly fur: string;
@@ -48,6 +48,6 @@ export const ANIMAL_LOOKS: Record<AnimalKind, AnimalLook> = {
   raccoon: { fur: '#a3a8b0', light: '#f2f4f6', dark: '#33363d', ears: 'round', snout: 'nose' },
   panda: { fur: '#fbfaf6', light: '#ffffff', dark: '#2d2b30', ears: 'round', snout: 'button' },
   koala: { fur: '#a7b3c4', light: '#eef2f6', dark: '#f0b3c0', ears: 'round', snout: 'nose' },
-  pig: { fur: '#f8b9c5', light: '#fbd3da', dark: '#d9778d', ears: 'pointy', snout: 'button' },
+  pig: { fur: '#f8b9c5', light: '#fbd3da', dark: '#d9778d', ears: 'floppy', snout: 'disc' },
   otter: { fur: '#8f5f3b', light: '#efdcbf', dark: '#472d1c', ears: 'tiny', snout: 'nose' },
 };
