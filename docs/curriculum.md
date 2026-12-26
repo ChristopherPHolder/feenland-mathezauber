@@ -1322,7 +1322,7 @@ A game of finding a rule from examples (issue #845), after _Things in Rings_ (th
 - **Two rules at once.** Four plates ask who eats a thing: one, the other, both or nobody. That is a Venn diagram with dinner on it.
 - **Letters are different in every language.** The word eater uses the words of the language the child plays in, and the words stand under the things.
 
-The optional dinner bell makes the things on the table change places when the time is up. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
+With the optional dinner bell the monsters get hungrier while the time runs out: waves of heat rise from the tummy up to the ears, and the tummy rumbles more and more. When the time is up they growl once, the table shakes, and the things on it change places. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

@@ -37,12 +37,55 @@ export interface Look {
   readonly eyes: 1 | 2 | 3;
 }
 export const LOOKS: readonly Look[] = [
-  { name: 'Grombo', fur: '#8b5cd6', deep: '#6a3fb3', belly: '#c9b0f2', top: 'horns', eyes: 2 },
-  { name: 'Ziko', fur: '#f08a3a', deep: '#c9651a', belly: '#ffd2a3', top: 'spikes', eyes: 1 },
-  { name: 'Lula', fur: '#e7609c', deep: '#b83d76', belly: '#ffc2dc', top: 'ears', eyes: 2 },
-  { name: 'Brumo', fur: '#7a5a4c', deep: '#583d32', belly: '#d8bba6', top: 'tuft', eyes: 3 },
-  { name: 'Zubo', fur: '#6b6f85', deep: '#4b4e63', belly: '#cfd2e2', top: 'stalks', eyes: 2 },
+  {
+    name: 'Grombo',
+    fur: '#8b5cd6',
+    deep: '#6a3fb3',
+    belly: '#c9b0f2',
+    top: 'horns',
+    eyes: 2,
+  },
+  {
+    name: 'Ziko',
+    fur: '#f08a3a',
+    deep: '#c9651a',
+    belly: '#ffd2a3',
+    top: 'spikes',
+    eyes: 1,
+  },
+  {
+    name: 'Lula',
+    fur: '#e7609c',
+    deep: '#b83d76',
+    belly: '#ffc2dc',
+    top: 'ears',
+    eyes: 2,
+  },
+  {
+    name: 'Brumo',
+    fur: '#7a5a4c',
+    deep: '#583d32',
+    belly: '#d8bba6',
+    top: 'tuft',
+    eyes: 3,
+  },
+  {
+    name: 'Zubo',
+    fur: '#6b6f85',
+    deep: '#4b4e63',
+    belly: '#cfd2e2',
+    top: 'stalks',
+    eyes: 2,
+  },
 ];
+/**
+ * Waves of heat that rise from the tummy to the ears while the time runs out. Between them the fur
+ * is to be seen: the answers tell two guests apart by it. `step` is from one wave to the next.
+ */
+export const HUNGER = { hot: '#ffd9c4', cover: 0.8, step: 0.21, wave: 0.075 } as const;
+/** So high the waves reach, in the height of a monster above the table; null is not hungry. */
+export const hungerTop = (near: number | null): number =>
+  near === null ? -0.4 : 0.1 + Math.max(0, Math.min(1, near)) * 2.15;
 /** The signs for a colour. */
 export const PAINT_BLOTS = {
   red: '#e5332f',

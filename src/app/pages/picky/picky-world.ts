@@ -21,6 +21,7 @@ import { awayAt, type Bite, biteAt, faceAt } from './picky-meal';
 import { thingMesh } from './picky-models';
 import { MonsterModel } from './picky-monster';
 import type { ThingId } from './picky-things';
+import { GROWLS, Hunger } from './picky-hunger';
 
 export interface PickyState {
   readonly frame: PickyFrame;
@@ -68,6 +69,7 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
   private readonly table = new Group();
   private readonly plates = new Group();
   private readonly cake: Mesh;
+  private readonly hunger = new Hunger(this.kit.painted);
   private readonly spray = new ParticleSystem({ capacity: 320 });
   private readonly dishes = new Map<ThingId, Dish>();
   private guests: {
@@ -269,7 +271,7 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
         model.hands.removeFromParent();
       }
       this.guests = frame.guests.map((look, n) => {
-        const model = new MonsterModel(kit, look);
+        const model = new MonsterModel(kit, look, this.hunger.material);
         room.add(model.root, model.hands);
         this.stand(model, n);
         return { look, model, since: now + n * 0.1, turn: 1 };
@@ -344,6 +346,7 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
     const { frame } = state;
     this.served(frame, at, t);
     for (const [id, dish] of this.dishes) this.dish(id, dish, frame, t);
+    this.hunger.update(frame.near, t - this.bellAt < GROWLS, dt, t, this.calm);
     this.guests.forEach((_, n) => this.guest(n, frame, at, dt, t));
     this.glows.forEach((glow) =>
       glow.scale.setScalar(this.calm ? 0.52 : 0.52 + Math.sin(t * 5) * 0.02),
@@ -419,7 +422,7 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
     if (glad) model.shows('glad', 'chew');
     else if (face) model.shows(face.gaze, face.mouth);
     // The time is up, and it is too hungry to wait any longer.
-    else if (t - this.bellAt < 1.4) model.shows('open', 'open');
+    else if (t - this.bellAt < GROWLS) model.shows('open', 'open');
     else {
       const beat = (t * 0.23 + n * 0.37) % 1;
       model.shows(beat > 0.965 && !calm ? 'shut' : 'open', 'smile');
@@ -435,8 +438,11 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
     model.chews(face?.chews && !calm ? Math.max(0, Math.sin(t * 22)) * face.chews : 0);
     const comes = calm ? 1 : easeOutBack(clamp01((t - since) / 0.6));
     const breath = calm ? 0 : Math.sin(t * 1.9 + n * 1.3) * 0.012;
-    const hungry = calm || frame.near === null ? 0 : Math.max(0, frame.near - 0.55) * 0.1;
-    const rumble = hungry ? Math.sin(t * 26 + n) * hungry : 0;
+    const { hunger } = this;
+    // The tummy rumbles; near the end steam comes out of the ears, and at the end a lot.
+    const rumble = hunger.rumble * (n % 2 ? -1 : 1);
+    if (hunger.begins && hunger.near > 0.6) this.steam(spot, 2);
+    if (!calm && this.bellAt !== NEVER && t - this.bellAt < dt) this.steam(spot, 7);
     const hop = glad && !calm ? Math.abs(Math.sin(t * 5.4 + n * 0.9)) * 0.2 : 0;
     const munch = face?.chews && !calm ? Math.sin(t * 22) * 0.02 * face.chews : 0;
     guest.turn = calm ? turnOf(frame, n) : approach(guest.turn, turnOf(frame, n), 9, dt);
@@ -448,11 +454,27 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
     const sways = party && !calm ? Math.sin(t * 2.7 + n) * 0.08 : 0;
     root.rotation.z = calm ? 0 : approach(root.rotation.z, lean + sways, 18, dt);
     // The hands stay on the table and drum on it when it is hungry.
-    const drums = hungry ? Math.max(0, Math.sin(t * 14 + n)) * hungry * 0.7 : 0;
+    const drums = Math.abs(rumble) * 1.6;
     hands.visible = comes > 0.55;
     this.put(hands, { x: spot.x, y: spot.y - drums - hop * size * 0.5 }, 0.02);
   }
 
+  private steam({ x, y, size }: Spot & { readonly size: number }, puffs: number) {
+    const spec = this.spray.spec.reset();
+    spec.shape = ParticleShape.Smoke;
+    spec.cover = 0.75;
+    spec.alpha = 0.8;
+    spec.life = 0.9;
+    spec.size = 0.26 * size;
+    spec.grow = 1;
+    spec.color.set('#ffffff');
+    for (const side of [-1, 1])
+      for (let n = 0; n < puffs; n++) {
+        const off = Math.random();
+        spec.delay = n * 0.07;
+        this.spray.emit(x + side * 0.72 * size, -y + 1.5 * size, Z.guest + 0.2, side * (0.7 + off), 0.5 + off * 0.5, 0); // prettier-ignore
+      }
+  }
   private crumbs({ x, y }: Spot, color: string) {
     const spec = this.spray.spec.reset();
     spec.shape = ParticleShape.Crumb;
@@ -487,6 +509,7 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
   override dispose() {
     super.dispose();
     this.spray.dispose();
+    this.hunger.dispose();
     for (const material of Object.values(this.materials)) material.dispose();
     this.kit.dispose();
   }
