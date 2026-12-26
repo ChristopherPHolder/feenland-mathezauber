@@ -1,6 +1,6 @@
 import type { Claim, Piece } from './hotel-room';
 import type { Color, Kind, PaintedKind, Size, Thing } from './hotel-things';
-import type { Tongue } from './hotel-words';
+import { BLOT, capital, type Tongue } from './hotel-tongue';
 
 type Noun = readonly ['m' | 'f', string];
 const KIND: Readonly<Record<Kind, Noun>> = {
@@ -31,6 +31,18 @@ const PIECE: Readonly<Record<Piece, Noun>> = {
   tub: ['f', 'baignoire'],
   wardrobe: ['f', 'armoire'],
   shelf: ['f', 'étagère'],
+  sofa: ['m', 'canapé'],
+};
+/** What a piece of furniture is there for, when nobody can read its name. */
+const USE: Readonly<Record<Piece, string>> = {
+  bed: 'C’est là que je *dors*.',
+  table: 'On *s’assoit autour* pour manger.',
+  chair: 'Je *m’assois dessus* pour manger à table.',
+  chest: 'Il a un *couvercle* et une *serrure*.',
+  tub: 'C’est là que je *me lave*.',
+  wardrobe: 'J’y *suspends mon manteau*.',
+  shelf: 'Elle est *accrochée au mur*.',
+  sofa: 'Il est mou, et *on y tient à trois*.',
 };
 const COLOR: Readonly<Record<Color, Readonly<Record<'m' | 'f', string>>>> = {
   red: { m: 'rouge', f: 'rouge' },
@@ -42,8 +54,8 @@ const SIZE: Readonly<Record<Size, Readonly<Record<'m' | 'f', string>>>> = {
   big: { m: 'grand', f: 'grande' },
   small: { m: 'petit', f: 'petite' },
 };
-const PREP = { on: 'sur', under: 'sous', in: 'dans' } as const;
-const THERE = { on: 'dessus', under: 'dessous', in: 'dedans' } as const;
+const PREP = { on: 'sur', under: 'sous', in: 'dans', behind: 'derrière', before: 'devant' } as const; // prettier-ignore
+const THERE = { on: 'dessus', under: 'dessous', in: 'dedans', behind: 'derrière', before: 'devant' } as const; // prettier-ignore
 
 const NEED: Readonly<Partial<Record<Kind, string>>> = {
   cushion: 'Il me faut quelque chose de doux pour *poser ma tête*.',
@@ -130,7 +142,11 @@ const place = (claim: Claim): string => {
       return `*${PREP[claim.rel]}* ${thePiece(claim.piece)}`;
   }
 };
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** "du chapeau", "de la lampe", "de l’étoile". */
+const ofThe = (thing: Thing) => {
+  const article = le(KIND[thing.kind][0], plain(thing));
+  return `${article === 'le ' ? 'du ' : `de ${article}`}*${plain(thing)}*`;
+};
 
 export const frenchTongue: Tongue = {
   name: (thing) => le(KIND[thing.kind][0], plain(thing)) + plain(thing),
@@ -138,6 +154,7 @@ export const frenchTongue: Tongue = {
   say(say) {
     switch (say.t) {
       case 'put':
+      case 'once':
         return [
           `${the(say.thing)} va ${place(say.claim)}.`,
           `mets ${the(say.thing)} ${place(say.claim)}, s’il te plaît.`,
@@ -173,6 +190,29 @@ export const frenchTongue: Tongue = {
       }
       case 'rather':
         return `mon frère aime ${le(KIND[say.other.kind][0], plain(say.other))}${plain(say.other)}. Moi, je *préfère* ${oneOf(say.thing)}. ${capital(it(say.thing))} va ${place(say.claim)}.`;
+      case 'neither': {
+        const [gender, noun] = KIND[say.thing.kind];
+        const [a, b] = say.others;
+        return `${gender === 'f' ? 'ma' : 'mon'} ${noun} n’est *ni ${COLOR[a.color!][gender]} ni ${COLOR[b.color!][gender]}*. ${capital(it(say.thing))} va ${place(say.claim)}.`;
+      }
+      case 'same':
+        return `${the(say.thing)} va au *même endroit* que ${the(say.other)}.`;
+      case 'blot':
+        return `${the(say.thing)} va ${place(say.claim).replace(PIECE[say.claim.piece][1], BLOT)}. ${USE[say.claim.piece]}`;
+      case 'swap':
+        return `${the(say.thing)} et ${the(say.other)} *échangent* leurs places.`;
+      case 'move':
+        return `*tout* ce qui est ${place(say.from)} va ${place(say.claim)}.`;
+      case 'stay':
+        return `${the(say.thing)} *reste* où ${it(say.thing)} est.`;
+      case 'ps':
+        return `P.-S. : *Ah non !* ${
+          say.sort === 'place'
+            ? `${capital(the(say.thing))} va *plutôt* ${place(say.claim)}.`
+            : say.sort === 'none'
+              ? `Je n’ai *plus* besoin ${ofThe(say.thing)}.`
+              : `*Pas* ${le(KIND[say.other.kind][0], plain(say.other))}${plain(say.other)}, *mais* ${oneOf(say.thing)} !`
+        }`;
       case 'chat':
         return CHAT[say.n % CHAT.length]!;
     }

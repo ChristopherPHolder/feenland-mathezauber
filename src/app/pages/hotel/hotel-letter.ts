@@ -15,7 +15,7 @@ import { Bits } from '../../shared/bits/bits-art';
 import { type GhostFace, guestBits, guestName } from './hotel-guests';
 import { hotelText } from './hotel-messages';
 import type { Letter } from './hotel-wishes';
-import { sentenceOf } from './hotel-words';
+import { afterBlot, sentenceOf } from './hotel-words';
 
 /** The writing is as big as the paper allows, between these (pixels). */
 const BIGGEST = 30;
@@ -46,7 +46,12 @@ const SMALLEST = 12;
     <div #paper class="paper" [attr.tabindex]="scrolls() ? 0 : null">
       <ol #text class="lines" [style.font-size.px]="size()" [class.helped]="helped()">
         @for (line of lines(); track $index) {
-          <li [class.right]="line.mark === true" [class.wrong]="line.mark === false">
+          <li
+            [class.right]="line.mark === true"
+            [class.wrong]="line.mark === false"
+            [class.late]="line.late"
+            [class.struck]="line.once && line.mark === true"
+          >
             <span class="mark">
               <svg viewBox="0 0 32 32" aria-hidden="true">
                 @if (line.mark === true) {
@@ -63,7 +68,21 @@ const SMALLEST = 12;
             </span>
             <span>
               @for (word of line.words; track $index) {
-                <span class="word" [class.key]="word.key" [textContent]="word.text"></span>
+                @if (word.blot) {
+                  <span class="blot"
+                    ><svg viewBox="0 0 66 26" aria-hidden="true">
+                      <path
+                        d="M7 14c-3-6 5-8 9-9 5-3 8 0 13-2 7-3 11 1 16 1 7-1 11 3 10 8 5 3 0 8-6 8-5 4-9 1-14 2-6 3-9 0-14 0-6 1-13 0-14-8z"
+                      />
+                      <circle cx="3" cy="21" r="2" />
+                      <circle cx="62" cy="5" r="2.500" />
+                      <circle cx="60" cy="22" r="1.500" /></svg
+                    ><span class="sr-only">{{ t('blot') }}</span
+                    >{{ after(word) }}</span
+                  >
+                } @else {
+                  <span class="word" [class.key]="word.key" [textContent]="word.text"></span>
+                }
               }
             </span>
             @if (line.mark !== null) {
@@ -96,6 +115,8 @@ export class HotelLetter {
     this.letter().lines.map((say, n) => ({
       words: sentenceOf(this.i.locale(), say),
       mark: this.marks()[n] ?? null,
+      late: say.t === 'ps',
+      once: say.t === 'once',
     })),
   );
 
@@ -141,6 +162,7 @@ export class HotelLetter {
     });
   }
 
+  protected readonly after = afterBlot;
   protected t(key: Parameters<typeof hotelText>[1], values: Readonly<Record<string, string>> = {}) {
     return hotelText(this.i.locale(), key, values);
   }

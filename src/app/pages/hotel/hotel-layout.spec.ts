@@ -12,9 +12,10 @@ const SIZES = [
   [330, 235],
 ] as const;
 /** Every row of three pieces there can be. */
-const ROOMS: readonly Room[] = FLOOR_PIECES.flatMap((a) =>
-  FLOOR_PIECES.flatMap((b) => FLOOR_PIECES.map((c) => ({ floor: [a, b, c] }))),
-).filter(({ floor }) => new Set(floor).size === 3 && !(floor.includes('bed') && floor.includes('tub'))); // prettier-ignore
+const PIECES = [...FLOOR_PIECES, 'sofa'] as const;
+const ROOMS: readonly Room[] = PIECES.flatMap((a) =>
+  PIECES.flatMap((b) => PIECES.map((c) => ({ floor: [a, b, c] }))),
+).filter(({ floor }) => new Set(floor).size === 3 && !(floor.includes('bed') && floor.includes('tub')) && !(floor.includes('sofa') && (floor.includes('bed') || floor.includes('tub')))); // prettier-ignore
 
 describe('the places in the room', () => {
   it.each(SIZES)('fit into %i × %i, whatever stands there', (width, height) => {
@@ -58,6 +59,21 @@ describe('the places in the room', () => {
       });
     }
   });
+
+  it.each(SIZES)(
+    'nothing is cut off at the edge when three share a place in %i × %i',
+    (width, height) => {
+      for (const room of ROOMS) {
+        const at = hotelLayout(width, height, { room, things: 5, timed: false });
+        for (const place of [at.spots['gap 0']!, at.spots['gap 3']!])
+          for (const k of [0, 1, 2]) {
+            const { x, size } = among(place, k, 3);
+            expect(x - size / 2).toBeGreaterThanOrEqual(-size * 0.2);
+            expect(x + size / 2).toBeLessThanOrEqual(width + size * 0.2);
+          }
+      }
+    },
+  );
 
   it('stands three things beside each other without one hiding another', () => {
     const place = { x: 100, y: 100, size: 40 };

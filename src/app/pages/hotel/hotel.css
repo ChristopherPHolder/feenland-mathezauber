@@ -61,11 +61,16 @@
 /* The guest book: a picture per level. Every guest who has been here says something when tapped. */
 .album {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+@media (max-width: 520px) {
+  .album {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 .chip {
   display: grid;

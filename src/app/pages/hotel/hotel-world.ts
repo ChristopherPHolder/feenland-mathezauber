@@ -19,9 +19,10 @@ import { artKey, thingBits } from './hotel-art';
 import type { HotelFrame, Lying } from './hotel-frame';
 import { FURNITURE, THING_Z, trolleyBits, WINDOW, WINDOW_BARS } from './hotel-furniture';
 import { GUESTS, guestBits } from './hotel-guests';
-import { among, type HotelLayout, hotelLayout, type Place } from './hotel-layout';
+import { among, type HotelLayout, hotelLayout, isInside, type Place } from './hotel-layout';
 import { LOOK } from './hotel-look';
 import { FACE } from './hotel-scene';
+import type { Spot } from './hotel-room';
 import { seepOpacity, seepRadius, seepSide } from './hotel-seep';
 import { Sheet } from './hotel-sheet';
 
@@ -74,6 +75,10 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
   private readonly lamp = new HemisphereLight('#fff0dc', '#5a4a78', 1.7);
   private readonly sheet = new Sheet(this.kit);
   private readonly ring = new MeshBasicMaterial({ color: '#ffd23e', transparent: true, opacity: 0.85, toneMapped: false }); // prettier-ignore
+  private readonly prints = new Group();
+  private readonly chalk = new MeshBasicMaterial({ color: '#f4ecff', transparent: true, opacity: 0.42 }); // prettier-ignore
+  private readonly hidden = new MeshBasicMaterial({ colorWrite: false });
+  private dusty = '';
   private readonly spray = new ParticleSystem({ capacity: 240 });
   private readonly actors = new Map<string, Actor>();
   private moon?: Mesh;
@@ -106,7 +111,7 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
     const { camera } = sun.shadow;
     Object.assign(camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 });
     sun.shadow.bias = -0.0012;
-    scene.add(this.lamp, this.scenery, this.furniture, this.cast, this.rings, this.guests, this.spray); // prettier-ignore
+    scene.add(this.lamp, this.scenery, this.furniture, this.prints, this.cast, this.rings, this.guests, this.spray); // prettier-ignore
   }
 
   protected override layout() {
@@ -124,6 +129,7 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
     });
     this.at = at;
     this.arrange(at, frame);
+    this.dust(at, frame);
     this.mark(at, frame);
     this.invite(frame);
   }
@@ -268,6 +274,35 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
     furniture.add(trolley);
   }
 
+  /** How far in front of the wall things lie in this place. */
+  private depthOf(spot: Spot): number {
+    if (spot.startsWith('gap') || spot === 'before sofa') return this.gaps;
+    if (spot === 'on sofa') return 0.96;
+    return isInside(spot) ? 0.42 : THING_Z - 0.15;
+  }
+
+  /** Prints in the dust, where things stood that have gone somewhere else. */
+  private dust(at: HotelLayout, { prints, number }: HotelFrame) {
+    const key = prints.map(({ key: one, spot }) => `${one} ${spot}`).join() + number + this.aimed;
+    if (this.dusty === key) return;
+    this.dusty = key;
+    this.prints.clear();
+    for (const { thing, spot, k, of } of prints) {
+      const place = among(at.spots[spot]!, k, of);
+      const group = new Group();
+      // Drawn twice, so that its own parts do not show through each other.
+      for (const [order, material] of [this.hidden, this.chalk].entries()) {
+        const mesh = made(this.kit, artKey(thing), () => thingBits(thing));
+        mesh.material = material;
+        mesh.renderOrder = order + 1;
+        group.add(mesh);
+      }
+      this.put(group, place.x, place.y, place.size, this.depthOf(spot) - 0.2);
+      group.scale.z *= 0.15;
+      this.prints.add(group);
+    }
+  }
+
   /** Rings of light on every place where something could go. */
   private mark(at: HotelLayout, { things }: HotelFrame) {
     const { rings, kit } = this;
@@ -344,8 +379,7 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
       const { spot, n, k, of, key, picked } = one;
       const held = drag?.key === key;
       const place = spot ? among(at.spots[spot]!, k, of) : at.tray[n]!;
-      const inside = spot === 'in chest' || spot === 'in tub';
-      const depth = held ? HELD_Z : !spot ? this.trolley + 0.4 : spot.startsWith('gap') ? this.gaps : inside ? 0.42 : THING_Z - 0.15; // prettier-ignore
+      const depth = held ? HELD_Z : spot ? this.depthOf(spot) : this.trolley + 0.4;
       const goal = held ? { x: drag.x, y: drag.y + place.size * 0.5, size: place.size } : place;
       const actor = this.actor(one, number, goal, depth);
       seen.add(`${number} ${key}`);
@@ -374,7 +408,7 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
 
     // One room goes to the left, and the next one comes.
     const away = mood === 'leaves' && !calm;
-    for (const group of [this.cast, this.furniture])
+    for (const group of [this.cast, this.prints, this.furniture])
       group.position.x = away ? group.position.x - dt * 26 : move(group.position.x, 0, 9);
 
     this.haunt(at, frame, dt, t);
@@ -403,10 +437,15 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
     if (mood === 'party') {
       ghost.seen = move(ghost.seen, 1, 4);
       const { children } = guests;
-      const rows = this.width < this.height * 1.25 ? 3 : 2;
+      // As many rows as make them biggest.
+      const [size, rows, high] = [2, 3, 4, 5]
+        .map((some) => {
+          const each = (at.edge - at.top) / (some + 0.35);
+          const across = (this.width / Math.ceil(children.length / some)) * 0.96;
+          return [Math.min(across, each * 1.05), some, each] as const;
+        })
+        .reduce((most, one) => (one[0] > most[0] ? one : most));
       const cols = Math.ceil(children.length / rows);
-      const high = (at.edge - at.top) / (rows + 0.35);
-      const size = Math.min((this.width / cols) * 0.96, high * 1.05);
       children.forEach((one, n) => {
         const row = Math.floor(n / cols);
         const inRow = row === rows - 1 ? children.length - cols * (rows - 1) : cols;
@@ -455,6 +494,8 @@ export class HotelWorld extends Stage implements StateWorld<HotelState> {
     this.spray.dispose();
     this.sheet.dispose();
     this.ring.dispose();
+    this.chalk.dispose();
+    this.hidden.dispose();
     this.kit.dispose();
   }
 }

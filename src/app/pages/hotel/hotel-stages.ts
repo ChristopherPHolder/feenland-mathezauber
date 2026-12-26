@@ -1,3 +1,5 @@
+import { stagesFrom } from '../../core/level-cards';
+import type { MessageKey } from '../../core/messages';
 import { type Random, shuffle } from '../../core/random';
 import {
   EVERYWHERE,
@@ -5,24 +7,47 @@ import {
   type LineKind,
   PLACES,
   SIDES,
+  SOFA,
   writeLetter,
 } from './hotel-letters';
+import { hotelLevels } from './hotel-levels';
 import type { ClaimRel } from './hotel-room';
 import type { Letter } from './hotel-wishes';
 
-export type FilmKind = 'put' | 'beside' | 'not' | 'about' | 'need' | 'all' | 'chat' | 'fix' | 'if';
+export type FilmKind =
+  | 'put'
+  | 'beside'
+  | 'sofa'
+  | 'not'
+  | 'neither'
+  | 'about'
+  | 'same'
+  | 'need'
+  | 'blot'
+  | 'all'
+  | 'chat'
+  | 'fix'
+  | 'swap'
+  | 'if'
+  | 'ps';
 export interface Stage {
+  /** The number of the level. It stays, wherever the level stands in the game. */
   readonly stage: number;
+  readonly group: MessageKey;
+  readonly example: string;
   readonly film: FilmKind;
   readonly plans: (random: Random) => readonly LetterPlan[];
 }
 
 const plan = (lines: readonly LineKind[], rels: readonly ClaimRel[], more: Partial<LetterPlan> = {}): LetterPlan => ({ lines, rels, ...more }); // prettier-ignore
-const stage = (film: FilmKind, plans: Stage['plans']): Omit<Stage, 'stage'> => ({ film, plans });
+type Rules = Omit<Stage, 'group' | 'example'>;
+const stage = (film: FilmKind, plans: Stage['plans']): Omit<Rules, 'stage'> => ({ film, plans });
 const LEFT_RIGHT: readonly ClaimRel[] = ['left', 'right'];
 const ALL: readonly ClaimRel[] = [...EVERYWHERE, ...LEFT_RIGHT];
 
-export const hotelStages: readonly Stage[] = [
+const ROUND_SOFA: readonly ClaimRel[] = [...SOFA, 'on'];
+
+const STAGES: readonly Rules[] = [
   stage('put', () => [
     plan(['plain'], PLACES, { more: 2 }),
     plan(['plain'], PLACES, { more: 2 }),
@@ -107,10 +132,57 @@ export const hotelStages: readonly Stage[] = [
       plan(['chat', 'rather', 'if', 'mind'], EVERYWHERE, { ordered: true }),
       plan(['allKind', 'need', 'empty'], EVERYWHERE, { more: 1 }),
       plan(['about', 'need', 'pair', 'plain'], ALL, { muddled: 2 }),
-    ]),
+      plan(['neither', 'blot', 'there'], EVERYWHERE, { lying: 1 }),
+      plan(['swap', 'move', 'need'], EVERYWHERE),
+    ]).slice(0, 3),
     plan(['chat', 'notThis', 'need', 'notThere', 'mind'], EVERYWHERE, { ordered: true }),
   ]),
+  // 15: in the same place as something else, which is there or comes there
+  stage('same', () => [
+    plan(['there'], PLACES, { lying: 1, more: 1 }),
+    plan(['there', 'plain'], PLACES, { lying: 1, more: 1 }),
+    plan(['plain', 'sameAs'], EVERYWHERE, { lying: 1, more: 1, ordered: true }),
+    plan(['color', 'sameAs', 'there'], EVERYWHERE, { lying: 1 }),
+  ]),
+  // 16: a sofa has a back and a front
+  stage('sofa', () => [
+    plan(['plain', 'plain'], SOFA, { sofa: true, more: 1 }),
+    plan(['plain', 'color'], ROUND_SOFA, { sofa: true, more: 1 }),
+    plan(['notThere', 'plain'], ROUND_SOFA, { sofa: true, more: 1 }),
+    plan(['notThere', 'color', 'plain'], [...ROUND_SOFA, ...SIDES], { sofa: true }),
+  ]),
+  // 17: three of a kind, and the letter says which ones are not meant
+  stage('neither', () => [
+    plan(['neither'], PLACES, { more: 1 }),
+    plan(['neither', 'plain'], EVERYWHERE, { more: 1 }),
+    plan(['neither', 'notThis'], EVERYWHERE, { more: 1 }),
+    plan(['neither', 'neither'], EVERYWHERE),
+  ]),
+  // 18: a word is under a blot, and the next sentence says what it was
+  stage('blot', () => [
+    plan(['blot'], PLACES, { more: 2 }),
+    plan(['blot', 'blot'], PLACES, { more: 1 }),
+    plan(['blot', 'color'], EVERYWHERE, { more: 1 }),
+    plan(['blot', 'need', 'blot'], EVERYWHERE, { more: 1 }),
+  ]),
+  // 19: everything is there, and changes places
+  stage('swap', () => [
+    plan(['swap'], EVERYWHERE, { lying: 1 }),
+    plan(['move', 'stay'], EVERYWHERE, { lying: 1 }),
+    plan(['swap', 'move'], EVERYWHERE, { lying: 1 }),
+    plan(['swap', 'move', 'stay', 'plain'], EVERYWHERE),
+  ]),
+  // 20: the last line takes something back
+  stage('ps', () => [
+    plan(['plain', 'plain'], PLACES, { more: 1, ps: 'place' }),
+    plan(['color', 'plain'], EVERYWHERE, { more: 1, ps: 'other' }),
+    plan(['plain', 'about', 'plain'], EVERYWHERE, { ps: 'none' }),
+    plan(['plain', 'color', 'need'], EVERYWHERE, { more: 1, ps: 'place' }),
+  ]),
 ].map((one, index) => ({ ...one, stage: index + 1 }));
+
+/** The levels in the order they are played. */
+export const hotelStages = stagesFrom<Stage>(hotelLevels, STAGES);
 
 export const hotelStage = (id: string | null | undefined): Stage | undefined =>
   hotelStages.find(({ stage: n }) => id === `hotel-${n}`);

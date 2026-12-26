@@ -9,18 +9,27 @@ import { keyOf, type Thing } from './hotel-things';
 import { extrasOf, isDone, type Letter, type Say, wantsOf } from './hotel-wishes';
 
 const SEEDS = Array.from({ length: 40 }, (_, n) => n + 1);
+const stageOf = (n: number) => hotelStage(`hotel-${n}`)!;
 const all = (n: number): readonly Letter[] =>
-  SEEDS.flatMap((seed) => lettersOf(hotelStages[n - 1]!, seeded(seed * 7919 + n)));
+  SEEDS.flatMap((seed) => lettersOf(stageOf(n), seeded(seed * 7919 + n)));
+/** Every line of this kind in the letters of a level, with its letter. */
+const says = <T extends Say['t']>(n: number, t: T) =>
+  all(n).flatMap(
+    (letter) =>
+    letter.lines.flatMap((say) => (say.t === t ? [{ letter, say: say as Extract<Say, { t: T }> }] : [])), // prettier-ignore
+  );
 /** What a line speaks of by name. */
 const named = (say: Say): readonly Thing[] =>
-  [...('thing' in say ? [say.thing] : []), ...('other' in say && 'kind' in say.other ? [say.other] : [])]; // prettier-ignore
+  [...('thing' in say ? [say.thing] : []), ...('other' in say && 'kind' in say.other ? [say.other] : []), ...('others' in say ? say.others : [])]; // prettier-ignore
 const LEVELS = hotelStages.map(({ stage }) => stage);
 
 describe('the levels of The Ghost Hotel', () => {
   it('has a level in the catalog for every stage', () => {
     expect(hotelStages).toHaveLength(TOTAL_STAGES);
     expect(hotelLevels.map(({ id }) => hotelStage(id)?.stage)).toEqual(LEVELS);
-    expect(hotelStage('hotel-15')).toBeUndefined();
+    expect([...LEVELS].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, n) => n + 1));
+    expect(LEVELS.at(-1)).toBe(14);
+    expect(hotelStage('hotel-21')).toBeUndefined();
   });
 
   it.each(LEVELS)('level %i: every letter can be fulfilled, and is not from the start', (n) => {
@@ -77,9 +86,91 @@ describe('the levels of The Ghost Hotel', () => {
   });
 
   it.each(LEVELS)('level %i: the guest of the level writes the last letter', (n) => {
-    const letters = lettersOf(hotelStages[n - 1]!, seeded(n));
+    const letters = lettersOf(stageOf(n), seeded(n));
     expect(letters.at(-1)!.guest).toBe(n);
     expect(new Set(letters.map(({ guest }) => guest)).size).toBe(letters.length);
+  });
+});
+describe('the levels with something of their own', () => {
+  it('in the same place: of something that is there, or that another line puts there', () => {
+    const found = says(15, 'same');
+    for (const { letter, say } of found) {
+      const other = keyOf(say.other);
+      const wants = letter.lines.filter((one) => one.t !== 'same').flatMap((one) => wantsOf(letter, one)); // prettier-ignore
+      const wanted = wants.some(({ key }) => key === other);
+      expect(wanted).toBe(!letter.start[other]);
+      expect(letter.start[keyOf(say.thing)]).toBeNull();
+      // Something else lies in the room, too: seeing only what is there does not help.
+      expect(Object.values(letter.start).filter(Boolean).length).toBeGreaterThan(wanted ? 0 : 1);
+      // Wherever they are together, the line is right.
+      const spot = spotsOf(letter.room)[0]!;
+      const together = { ...letter.start, [other]: spot, [keyOf(say.thing)]: spot };
+      expect(isDone(letter, together, say)).toBe(true);
+      expect(isDone(letter, { ...together, [other]: null }, say)).toBe(false);
+    }
+    expect(found.length).toBeGreaterThan(SEEDS.length * 4);
+  });
+
+  it('the sofa stands only in its own level, and most letters are about it', () => {
+    for (const n of LEVELS)
+      for (const { room } of all(n)) expect(room.floor.includes('sofa')).toBe(n === 16);
+    const about = all(16).filter(({ lines }) => JSON.stringify(lines).includes('"sofa"'));
+    expect(about.length).toBeGreaterThan(SEEDS.length * 4 * 0.8);
+  });
+
+  it('neither … nor: exactly one of the kind is left over', () => {
+    for (const { letter, say } of says(17, 'neither')) {
+      const same = letter.things.filter(({ kind }) => kind === say.thing.kind).map(keyOf);
+      const not = say.others.map(keyOf);
+      expect(same).toHaveLength(3);
+      expect(same.filter((key) => !not.includes(key))).toEqual([keyOf(say.thing)]);
+    }
+  });
+
+  it('an ink blot is on a piece that stands in the room', () => {
+    const found = says(18, 'blot');
+    for (const { letter, say } of found) {
+      expect(say.claim.rel).not.toBe('between');
+      expect(wantsOf(letter, say)[0]!.spots!.length).toBeGreaterThan(0);
+    }
+    expect(new Set(found.map(({ say }) => say.claim.piece)).size).toBe(7);
+  });
+
+  it('swapping: nothing new is wanted where something is taken away', () => {
+    for (const { letter, say } of says(19, 'swap')) {
+      const [one, two] = [keyOf(say.thing), keyOf(say.other)];
+      const where = solved(letter);
+      expect([where[one], where[two]]).toEqual([letter.start[two], letter.start[one]]);
+      expect(where[one]).not.toBe(where[two]);
+    }
+    for (const { letter, say } of says(19, 'move')) {
+      const from = wantsOf(letter, say).map(({ key }) => letter.start[key]);
+      expect(from.length).toBeGreaterThan(0);
+      expect(Object.values(solved(letter))).not.toContain(from[0]);
+    }
+    for (const { letter, say } of says(19, 'stay'))
+      expect(solved(letter)[keyOf(say.thing)]).toBe(letter.start[keyOf(say.thing)]);
+  });
+
+  it('a P.S. takes back a line that stands before it', () => {
+    const sorts = new Set<string>();
+    for (const letter of all(20)) {
+      const ps = letter.lines.at(-1)!;
+      const [once, more] = letter.lines.filter(({ t }) => t === 'once');
+      if (ps.t !== 'ps' || once?.t !== 'once') throw new Error('No P.S.');
+      expect(more).toBeUndefined();
+      expect(letter.lines.filter(({ t }) => t === 'ps')).toHaveLength(1);
+      sorts.add(ps.sort);
+      const old = keyOf(once.thing);
+      // Whoever does what the first line says, and stops reading there, has it wrong.
+      const spot = wantsOf(letter, { ...once, t: 'put' })[0]!.spots![0]!;
+      const hasty = { ...solved(letter), [old]: spot };
+      expect(isDone(letter, hasty, ps)).toBe(false);
+      expect(isDone(letter, hasty, once)).toBe(false);
+      expect(isDone(letter, solved(letter), once)).toBe(true);
+      expect(solved(letter)[old]).not.toBe(spot);
+    }
+    expect([...sorts].sort()).toEqual(['none', 'other', 'place']);
   });
 });
 const isDoneAll = (letter: Letter, where: Letter['start']) =>

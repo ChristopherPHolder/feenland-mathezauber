@@ -1,7 +1,15 @@
 import type { Spot } from './hotel-room';
 import { MOST } from './hotel-room';
 import type { ThingKey } from './hotel-things';
-import { extrasOf, isChat, isDone, type Letter, wantsOf, type Where } from './hotel-wishes';
+import {
+  extrasOf,
+  isAbout,
+  isChat,
+  isDone,
+  type Letter,
+  type Say,
+  type Where,
+} from './hotel-wishes';
 
 /** The rules of The Ghost Hotel, without a page: one letter, and the room it is about. */
 export interface HotelPlay {
@@ -50,11 +58,7 @@ export function put(play: HotelPlay, key: ThingKey, spot: Spot | null): HotelPla
     where: { ...where, [key]: spot },
     extras: play.extras.filter((one) => one !== key),
     // Nobody knows yet whether the line is right now: the guest looks again when the bell rings.
-    marks: letter.lines.map((say, n) =>
-      say.t === 'empty' || wantsOf(letter, say).some((want) => want.key === key)
-        ? null
-        : (marks[n] ?? null),
-    ),
+    marks: letter.lines.map((say, n) => (isAbout(letter, say, key) ? null : (marks[n] ?? null))),
   };
 }
 
@@ -107,7 +111,8 @@ export const parseHotelPace = (value: unknown): HotelPace =>
  * The seconds a letter needs at the normal pace. A child in the second year reads about a word a
  * second, reads a wish twice, and needs a few seconds to carry each thing.
  */
+const LONG: readonly Say['t'][] = ['if', 'pair', 'neither', 'blot', 'swap', 'ps'];
 const usual = ({ lines }: Letter): number =>
-  12 + lines.reduce((sum, say) => sum + (isChat(say) ? 6 : say.t === 'if' || say.t === 'pair' ? 26 : 18), 0); // prettier-ignore
+  12 + lines.reduce((sum, say) => sum + (isChat(say) ? 6 : LONG.includes(say.t) ? 26 : 18), 0);
 export const letterSeconds = (pace: HotelPace, letter: Letter): number =>
   Math.round((HOTEL_PACES.find(({ id }) => id === pace)!.share * usual(letter)) / 5) * 5;

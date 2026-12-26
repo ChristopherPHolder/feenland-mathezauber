@@ -1,6 +1,6 @@
 import type { Claim, Piece } from './hotel-room';
 import type { Color, Kind, PaintedKind, Size, Thing } from './hotel-things';
-import type { Tongue } from './hotel-words';
+import { BLOT, capital, type Tongue } from './hotel-tongue';
 
 type Noun = readonly ['m' | 'f', string];
 const KIND: Readonly<Record<Kind, Noun>> = {
@@ -31,6 +31,18 @@ const PIECE: Readonly<Record<Piece, Noun>> = {
   tub: ['f', 'bañera'],
   wardrobe: ['m', 'armario'],
   shelf: ['m', 'estante'],
+  sofa: ['m', 'sofá'],
+};
+/** What a piece of furniture is there for, when nobody can read its name. */
+const USE: Readonly<Record<Piece, string>> = {
+  bed: 'Ahí es donde *duermo*.',
+  table: 'Todos *se sientan alrededor* para comer.',
+  chair: 'Ahí *me siento* cuando como a la mesa.',
+  chest: 'Tiene *tapa* y *cerradura*.',
+  tub: 'Ahí es donde *me baño*.',
+  wardrobe: 'Ahí *cuelgo mi abrigo*.',
+  shelf: 'Está *colgado en la pared*.',
+  sofa: 'Es blando y *caben tres* sentados.',
 };
 const ADJ: Readonly<Record<Color | Size, Readonly<Record<'m' | 'f', string>>>> = {
   red: { m: 'rojo', f: 'roja' },
@@ -42,7 +54,7 @@ const ADJ: Readonly<Record<Color | Size, Readonly<Record<'m' | 'f', string>>>> =
 };
 const EL = { m: 'el', f: 'la' } as const;
 const DEL = { m: 'del', f: 'de la' } as const;
-const PREP = { on: 'encima', under: 'debajo', in: 'dentro' } as const;
+const PREP = { on: 'encima', under: 'debajo', in: 'dentro', behind: 'detrás', before: 'delante' } as const; // prettier-ignore
 
 const NEED: Readonly<Partial<Record<Kind, string>>> = {
   cushion: 'Necesito algo blando para *apoyar la cabeza*.',
@@ -121,6 +133,7 @@ export const spanish: Tongue = {
   say(say) {
     switch (say.t) {
       case 'put':
+      case 'once':
         return [
           `${the(say.thing)} va ${place(say.claim)}.`,
           `por favor, pon ${the(say.thing)} ${place(say.claim)}.`,
@@ -160,6 +173,29 @@ export const spanish: Tongue = {
       }
       case 'rather':
         return `a mi hermano le gusta ${EL[KIND[say.other.kind][0]]} ${plain(say.other)}. Yo *prefiero* ${oneOf(say.thing)}. Va ${place(say.claim)}.`;
+      case 'neither': {
+        const [gender, noun] = KIND[say.thing.kind];
+        const [a, b] = say.others;
+        return `mi ${noun} no es *ni ${ADJ[a.color!][gender]} ni ${ADJ[b.color!][gender]}*. Va ${place(say.claim)}.`;
+      }
+      case 'same':
+        return `${the(say.thing)} va en el *mismo sitio* que ${the(say.other)}.`;
+      case 'blot':
+        return `${the(say.thing)} va ${place(say.claim).replace(PIECE[say.claim.piece][1], BLOT)}. ${USE[say.claim.piece]}`;
+      case 'swap':
+        return `${the(say.thing)} y ${the(say.other)} *intercambian* sus sitios.`;
+      case 'move':
+        return `*todo* lo que hay ${place(say.from)} va ${place(say.claim)}.`;
+      case 'stay':
+        return `${the(say.thing)} *se queda* donde está.`;
+      case 'ps':
+        return `P. D.: *¡Ay, no!* ${
+          say.sort === 'place'
+            ? `${capital(the(say.thing))} va *mejor* ${place(say.claim)}.`
+            : say.sort === 'none'
+              ? `*Ya no* necesito ${the(say.thing)}.`
+              : `*No* ${EL[KIND[say.other.kind][0]]} ${plain(say.other)}, *sino* ${oneOf(say.thing)}.`
+        }`;
       case 'chat':
         return CHAT[say.n % CHAT.length]!;
     }

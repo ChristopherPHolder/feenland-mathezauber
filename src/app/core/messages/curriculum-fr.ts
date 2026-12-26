@@ -2383,6 +2383,18 @@ export const curriculumFr: CurriculumMessages = {
   hotel13Help: 'Qu’est-ce qu’il aime, et que ne supporte-t-il pas ?',
   hotel14: 'La reine arrive',
   hotel14Help: 'Tout ce que tu sais déjà faire.',
+  hotel15: 'Là où est la lampe',
+  hotel15Help: 'La clé va au même endroit que la lampe. Et où est-elle ?',
+  hotel16: 'Le nouveau canapé',
+  hotel16Help: 'Derrière, devant ou dessus ?',
+  hotel17: 'Ni rouge ni bleu',
+  hotel17Help: 'Trois chapeaux : la lettre dit seulement lesquels il ne faut pas prendre.',
+  hotel18: 'La tache d’encre',
+  hotel18Help: 'Un mot est caché. La phrase d’après te le fait deviner.',
+  hotel19: 'On change de place !',
+  hotel19Help: 'Tout est déjà là, mais pas à la bonne place.',
+  hotel20: 'Ah non !',
+  hotel20Help: 'À la dernière ligne, le client change d’avis.',
 
   // Le musée du temps : qu’est-ce qui existait avant ?
   museumChapter: 'Le musée du temps',

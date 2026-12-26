@@ -1200,31 +1200,38 @@ A game about networks (issue #879): every street of a town exactly once. The puz
 
 With the optional clock the shadow of a rain cloud travels over the town and the sunny part gets smaller. When it has come to the other edge it rains: the bonus and the rainbow are gone then, and not the star.
 
-### The Ghost Hotel: 14 levels (`pages/hotel/hotel-stages.ts`)
+### The Ghost Hotel: 20 levels (`pages/hotel/hotel-stages.ts`)
 
-| Level | Topic                | What the letters say                                           |
-| ----- | -------------------- | -------------------------------------------------------------- |
-| 1     | What the guest wants | One or two things: on, under or in something                   |
-| 2     | What the guest wants | There are two of a kind: the colour or the size says which one |
-| 3     | What the guest wants | Next to and between                                            |
-| 4     | Read closely         | Left and right of something; "not on the chair, but under it"  |
-| 5     | Read closely         | "but not the red one", and things that have to go              |
-| 6     | Read closely         | "My ball is red. It goes …": what "it" stands for              |
-| 7     | Between the lines    | "something to read": the guest does not name the thing         |
-| 8     | Between the lines    | All the cups, everything red, nothing under the bed            |
-| 9     | Between the lines    | The wish is hidden among sentences that ask for nothing        |
-| 10    | Something is wrong   | The room is ready, with one mistake in it                      |
-| 11    | Read closely         | "Is there a bed in the room? Then … If not, …"                 |
-| 12    | Something is wrong   | Two mistakes                                                   |
-| 13    | Between the lines    | What a guest cannot stand, and what they need                  |
-| 14    | Something is wrong   | A bit of everything                                            |
+| Level | Topic                | What the letters say                                                                                          |
+| ----- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1     | What the guest wants | One or two things: on, under or in something                                                                  |
+| 2     | What the guest wants | There are two of a kind: the colour or the size says which one                                                |
+| 3     | What the guest wants | Next to and between                                                                                           |
+| 4     | Read closely         | Left and right of something; "not on the chair, but under it"                                                 |
+| 5     | Read closely         | A new sofa: behind it, in front of it, on it (`hotel-16`)                                                     |
+| 6     | Read closely         | "but not the red one", and things that have to go                                                             |
+| 7     | Read closely         | "My hat is neither red nor blue": three of a kind, and one is left over (`hotel-17`)                          |
+| 8     | Read closely         | "My ball is red. It goes …": what "it" stands for                                                             |
+| 9     | Read closely         | "In the same place as the lamp", which is there already or is asked for in another line (`hotel-15`)          |
+| 10    | Between the lines    | "something to read": the guest does not name the thing                                                        |
+| 11    | Between the lines    | An ink blot hides the name of a piece of furniture; the next sentence says what it is there for (`hotel-18`)  |
+| 12    | Between the lines    | All the cups, everything red, nothing under the bed                                                           |
+| 13    | Between the lines    | The wish is hidden among sentences that ask for nothing                                                       |
+| 14    | Something is wrong   | The room is ready, with one mistake in it                                                                     |
+| 15    | Something is wrong   | Everything is there and changes places: swap two, move whatever is under the bed, leave the lamp (`hotel-19`) |
+| 16    | Read closely         | "Is there a bed in the room? Then … If not, …"                                                                |
+| 17    | Something is wrong   | Two mistakes                                                                                                  |
+| 18    | Between the lines    | What a guest cannot stand, and what they need                                                                 |
+| 19    | Read closely         | "P.S.: No, wait!": the last line takes a wish back (`hotel-20`)                                               |
+| 20    | Something is wrong   | A bit of everything                                                                                           |
 
 A game about reading for meaning (issue #877), after games in which a home is furnished to conditions ([Decorum](https://geekdad.com/2022/04/everyone-needs-a-bit-of-decorum/)) and the read-and-draw sheets of primary schools ([Mildenberger](https://www.mildenberger-verlag.de/fileadmin/downloads/leseproben/notfallpakete/deutsch/2405-11_ABC_der_Tiere_Lesen_Verstehen_Malen_Auswahl_mit_Loesungen_Klasse_2.pdf)). The guests, letters, pictures and rules are our own. By the end of the second year children should read simple texts silently and grasp what they say ([Universität Leipzig](https://www.zls.uni-leipzig.de/fileadmin/Einrichtung_ZLS/StartTraining/StartTraining-Preis_2022/Beitrag_Leseverstehen_2022.pdf)).
 
 - **The picture never gives the answer away.** Whoever does not read can only guess among about twelve places, so the room shows what has been understood.
 - **A letter can mean only one thing.** What is named without a colour is the only one of its kind, no two lines want the same place, and riddles never fit two things in the room (`writeLetter`, checked over many seeds in `hotel-stages.spec.ts`).
 - **A mistake sends the child back to the text.** The guest marks the lines, not the places. Help underlines the words that matter.
-- **Small words come first.** On, under, in, next to, between, left, right, not, all, nothing, it, if: each has its own level, and each is a place in the room or a thing to choose.
+- **Small words come first.** On, under, in, next to, between, behind, in front of, left, right, not, neither … nor, all, nothing, it, if: each has its own level, and each is a place in the room or a thing to choose.
+- **Nothing has to be remembered that cannot be seen.** Where things change places, a print in the dust shows where each of them stood.
 - **Every language has its own sentences.** `hotel-words-*.ts` build them with the right article, gender and ending; `hotel-words.spec.ts` keeps one of every kind in all four languages.
 - **No reading aloud.** The game is for children who already read words; younger ones have the Pop-up Book.
 

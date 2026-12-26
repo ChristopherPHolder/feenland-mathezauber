@@ -11,6 +11,8 @@ export interface Place {
   readonly y: number;
   /** How high and wide a thing is there. */
   readonly size: number;
+  /** At the edge of the room: more than one thing stand from here on in this direction. */
+  readonly lean?: 1 | -1;
 }
 export interface Zone {
   readonly x: number;
@@ -44,15 +46,19 @@ export interface HotelLayout {
 
 /** How wide a piece is, and how high above the floor things lie in it, in units. */
 export const SHAPES: Readonly<
-  Record<Piece, { readonly wide: number; readonly on?: number; readonly in?: number }>
+  Record<
+    Piece,
+    { readonly wide: number; readonly on?: number; readonly in?: number; readonly behind?: number }
+  >
 > = {
   bed: { wide: 1.7, on: 1.08 },
   table: { wide: 1.4, on: 1.22 },
   chair: { wide: 0.95, on: 1.02 },
   chest: { wide: 1.15, in: 0.42 },
-  tub: { wide: 1.5, in: 0.42 },
+  tub: { wide: 1.5, in: 0.5 },
   wardrobe: { wide: 1.2, on: 2.42, in: 0.3 },
   shelf: { wide: 1.6, on: 0 },
+  sofa: { wide: 1.9, on: 0.64, behind: 1.08 },
 };
 const GAP = 0.6;
 /** A thing in the room, as a share of a unit. */
@@ -130,17 +136,20 @@ export function hotelLayout(boxWidth: number, boxHeight: number, needs: HotelNee
         ? next.x - (SHAPES[next.piece].wide / 2 + GAP / 2) * unit
         : pieces[n - 1]!.x + (SHAPES[pieces[n - 1]!.piece].wide / 2 + GAP / 2) * unit;
       const y = floor + FRONT * unit;
-      spots[spot] = { x, y, size, zone: { x, y: y - size * 0.55, w: GAP * unit * 1.1, h: size * 1.5 } }; // prettier-ignore
+      const lean = n === 0 ? 1 : n === pieces.length ? -1 : undefined;
+      spots[spot] = { x, y, size, lean, zone: { x, y: y - size * 0.55, w: GAP * unit * 1.1, h: size * 1.5 } }; // prettier-ignore
       continue;
     }
     const piece = name as Piece;
-    const { wide: w, on = 0, in: inside = 0 } = SHAPES[piece];
+    const { wide: w, on = 0, in: inside = 0, behind = 0 } = SHAPES[piece];
     if (piece === 'shelf') {
       spots[spot] = { ...shelf, size, zone: { x: shelf.x, y: shelf.y - size * 0.45, w: w * unit, h: size * 1.3 } }; // prettier-ignore
       continue;
     }
     const { x } = pieces.find((one) => one.piece === piece)!;
-    const y = floor - (rel === 'on' ? on : rel === 'in' ? inside : 0) * unit;
+    // What stands in front of something stands where the gaps are.
+    const up = { on, in: inside, behind, before: -FRONT }[rel] ?? 0;
+    const y = floor - up * unit;
     const [from, to] = zoneOf(piece, rel);
     spots[spot] = { x, y, size, zone: { x, y: floor - ((from + to) / 2) * unit, w: w * unit, h: (to - from) * unit } }; // prettier-ignore
   }
@@ -166,10 +175,15 @@ export function hotelLayout(boxWidth: number, boxHeight: number, needs: HotelNee
 /** From which height to which one a place reaches, in units above the floor. */
 function zoneOf(piece: Piece, rel: string): readonly [number, number] {
   const { on = 0 } = SHAPES[piece];
+  if (piece === 'sofa') return rel === 'before' ? [-0.3, 0.52] : rel === 'on' ? [0.56, 1.24] : [1.28, 2.2]; // prettier-ignore
   if (piece === 'wardrobe') return rel === 'on' ? [2.3, 3.3] : [0, 2.3];
   if (rel === 'in') return [0, 1.5];
   return rel === 'on' ? [on - 0.08, on + 0.95] : [-0.1, on - 0.12];
 }
+
+/** What lies here has something before it: a board, or the back of the sofa. */
+export const isInside = (spot: Spot | null): boolean =>
+  spot === 'in chest' || spot === 'in tub' || spot === 'behind sofa';
 
 // ---- What a finger means ---------------------------------------------------------------------------------
 
@@ -177,7 +191,8 @@ function zoneOf(piece: Piece, rel: string): readonly [number, number] {
 export function among(place: Place, k: number, of: number): Place {
   if (of < 2) return place;
   const size = place.size * (of > 2 ? 0.72 : 0.84);
-  return { x: place.x + (k - (of - 1) / 2) * size * 0.86, y: place.y, size };
+  const from = place.lean ? k * place.lean : k - (of - 1) / 2;
+  return { x: place.x + from * size * 0.86, y: place.y, size };
 }
 const distance = ({ x, y, w, h }: Zone, px: number, py: number) =>
   Math.hypot(Math.max(0, Math.abs(px - x) - w / 2), Math.max(0, Math.abs(py - y) - h / 2));

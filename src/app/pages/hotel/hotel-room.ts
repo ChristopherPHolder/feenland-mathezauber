@@ -4,9 +4,10 @@
  * something can lie. One claim may be true of more than one spot: "next to the bed" has two sides.
  */
 export const FLOOR_PIECES = ['bed', 'table', 'chair', 'chest', 'tub', 'wardrobe'] as const;
-export type FloorPiece = (typeof FLOOR_PIECES)[number];
+/** The sofa stands only where a letter asks for it: it has places of its own. */
+export type FloorPiece = (typeof FLOOR_PIECES)[number] | 'sofa';
 export type Piece = FloorPiece | 'shelf';
-export type Rel = 'on' | 'under' | 'in';
+export type Rel = 'on' | 'under' | 'in' | 'behind' | 'before';
 /** What can be done with each of them. */
 export const RELS: Readonly<Record<Piece, readonly Rel[]>> = {
   bed: ['on', 'under'],
@@ -16,6 +17,7 @@ export const RELS: Readonly<Record<Piece, readonly Rel[]>> = {
   tub: ['in'],
   wardrobe: ['on', 'in'],
   shelf: ['on'],
+  sofa: ['on', 'behind', 'before'],
 };
 export interface Room {
   /** From the left. */
@@ -31,7 +33,8 @@ export type Claim =
   | { readonly rel: 'beside' | 'left' | 'right'; readonly piece: FloorPiece }
   | { readonly rel: 'between'; readonly piece: FloorPiece; readonly other: FloorPiece };
 export type ClaimRel = Claim['rel'];
-export const isRel = (rel: ClaimRel): rel is Rel => rel === 'on' || rel === 'under' || rel === 'in';
+const REL: readonly ClaimRel[] = ['on', 'under', 'in', 'behind', 'before'];
+export const isRel = (rel: ClaimRel): rel is Rel => REL.includes(rel);
 export const sameClaim = (a: Claim, b: Claim): boolean => claimKey(a) === claimKey(b);
 export const claimKey = (claim: Claim): string =>
   claim.rel === 'between'

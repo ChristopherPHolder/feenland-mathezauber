@@ -3,6 +3,8 @@ import { LOOK } from './hotel-look';
 import type { Piece } from './hotel-room';
 
 const { wood: WOOD, dark: DARK, brass: BRASS, deep: DEEP, ink: INK, white: WHITE } = LOOK;
+/** The sofa has a colour that nothing on the trolley has. */
+const [SOFA, SOFA_DARK, SOFA_PALE] = ['#c98a7a', '#9c6254', '#e3b0a0'];
 const both = (make: (side: -1 | 1) => readonly Bit[]): readonly Bit[] => [...make(-1), ...make(1)];
 
 /**
@@ -106,6 +108,27 @@ export const FURNITURE: Readonly<Record<Piece, Furniture>> = {
       ]),
     ],
     front: [],
+  },
+  // What is behind it looks out over its back
+  sofa: {
+    back: [],
+    front: [
+      ...both((side) => [
+        box(DARK, side * 0.78, -0.07, 0.12, 0.16, { r: 0.04, z: 1.1, deep: 0.14 }),
+      ]),
+      box(SOFA_DARK, 0, -0.82, 1.66, 1.24, { r: 0.24, z: 0.72, deep: 0.16 }),
+      ...both((side) => [
+        box(SOFA, side * 0.39, -0.98, 0.74, 0.8, { r: 0.18, z: 0.8, deep: 0.14 }),
+      ]),
+      box(SOFA_DARK, 0, -0.3, 1.66, 0.36, { r: 0.08, z: 0.76, deep: 0.56 }),
+      ...both((side) => [
+        box(SOFA_PALE, side * 0.39, -0.53, 0.76, 0.22, { r: 0.09, z: 0.8, deep: 0.56 }),
+      ]),
+      ...both((side) => [
+        box(SOFA, side * 0.83, -0.5, 0.24, 0.8, { r: 0.12, z: 0.74, deep: 0.62 }),
+        ball(SOFA_PALE, side * 0.83, -0.8, 0.16, 0.16, { z: 1.36, deep: 0.04 }),
+      ]),
+    ],
   },
   // Its upper side is at 0
   shelf: {

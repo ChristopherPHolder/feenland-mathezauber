@@ -2321,6 +2321,18 @@ export const curriculumEn = {
   hotel13Help: 'What do they like, and what can they not stand?',
   hotel14: 'The queen is coming',
   hotel14Help: 'Everything you can do by now.',
+  hotel15: 'Where the lamp is',
+  hotel15Help: 'The key goes in the same place as the lamp. And where is that?',
+  hotel16: 'The new sofa',
+  hotel16Help: 'Behind it, in front of it or on it?',
+  hotel17: 'Neither red nor blue',
+  hotel17Help: 'Three hats: the letter only says which ones it is not.',
+  hotel18: 'The ink blot',
+  hotel18Help: 'One word is covered. The next sentence gives it away.',
+  hotel19: 'All change places!',
+  hotel19Help: 'Everything is there already, but not where it should be.',
+  hotel20: 'No, wait!',
+  hotel20Help: 'In the last line the guest changes their mind.',
 
   // The Time Museum: what came before what?
   museumChapter: 'The Time Museum',

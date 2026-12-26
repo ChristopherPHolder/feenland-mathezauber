@@ -47,6 +47,33 @@ export type Say =
     }
   /** My brother likes the blue ball. I like the red one better. It goes on the bed. */
   | { readonly t: 'rather'; readonly thing: Thing; readonly other: Thing; readonly claim: Claim }
+  /** My hat is neither red nor blue. It goes on the bed. There are three of them. */
+  | {
+      readonly t: 'neither';
+      readonly thing: Thing;
+      readonly others: readonly [Thing, Thing];
+      readonly claim: Claim;
+    }
+  /** The key goes in the same place as the lamp. */
+  | { readonly t: 'same'; readonly thing: Thing; readonly other: Thing }
+  /** The hat goes under the (ink blot). That is where I sleep. */
+  | { readonly t: 'blot'; readonly thing: Thing; readonly claim: Claim }
+  /** The hat and the ball swap places; everything on the bed goes …; the lamp stays where it is. */
+  | { readonly t: 'swap'; readonly thing: Thing; readonly other: Thing }
+  | { readonly t: 'move'; readonly from: Claim; readonly claim: Claim }
+  | { readonly t: 'stay'; readonly thing: Thing }
+  /** Said like `put`, but the last line of the letter takes it back. */
+  | { readonly t: 'once'; readonly thing: Thing; readonly claim: Claim; readonly way: number }
+  /** P.S.: No, wait! Another place, nothing at all, or the other one of the two. */
+  | { readonly t: 'ps'; readonly sort: 'place'; readonly thing: Thing; readonly claim: Claim }
+  | { readonly t: 'ps'; readonly sort: 'none'; readonly thing: Thing }
+  | {
+      readonly t: 'ps';
+      readonly sort: 'other';
+      readonly thing: Thing;
+      readonly other: Thing;
+      readonly claim: Claim;
+    }
   /** Something that has nothing to do with the room. */
   | { readonly t: 'chat'; readonly n: number };
 export type SayKind = Say['t'];
@@ -63,11 +90,15 @@ export interface Letter {
 }
 export type Where = Readonly<Record<ThingKey, Spot | null>>;
 
+export interface Want {
+  readonly key: ThingKey;
+  readonly spots: readonly Spot[] | null;
+}
 /** Where a line wants which things; for `away` the place is null: out of the room. */
-export function wantsOf(
-  { room, things }: Pick<Letter, 'room' | 'things'>,
-  say: Say,
-): readonly { readonly key: ThingKey; readonly spots: readonly Spot[] | null }[] {
+export function wantsOf(letter: Letter, say: Say): readonly Want[] {
+  const { room, things, lines, start } = letter;
+  /** Where something was when the letter was opened. */
+  const was = (thing: Thing): readonly Spot[] => [start[keyOf(thing)] ?? []].flat();
   const at = (thing: Thing, claim: Claim) => ({ key: keyOf(thing), spots: spotsFor(room, claim) });
   switch (say.t) {
     case 'put':
@@ -75,6 +106,8 @@ export function wantsOf(
     case 'about':
     case 'need':
     case 'rather':
+    case 'neither':
+    case 'blot':
       return [at(say.thing, say.claim)];
     case 'notThere':
       return [at(say.thing, { rel: say.but, piece: say.piece })];
@@ -89,6 +122,34 @@ export function wantsOf(
       return [{ key: keyOf(say.thing), spots: null }];
     case 'if':
       return [at(say.thing, hasPiece(room, say.piece) ? say.claim : say.other)];
+    case 'same': {
+      const there = lines
+        .flatMap((one) => (one.t === 'same' ? [] : wantsOf(letter, one)))
+        .find(({ key }) => key === keyOf(say.other));
+      return [{ key: keyOf(say.thing), spots: there?.spots ?? was(say.other) }];
+    }
+    case 'swap':
+      return [
+        { key: keyOf(say.thing), spots: was(say.other) },
+        { key: keyOf(say.other), spots: was(say.thing) },
+      ];
+    case 'move': {
+      const from = spotsFor(room, say.from);
+      return things
+        .filter((thing) => was(thing).some((spot) => from.includes(spot)))
+        .map((one) => at(one, say.claim));
+    }
+    case 'stay':
+      return [{ key: keyOf(say.thing), spots: was(say.thing) }];
+    case 'ps':
+      return say.sort === 'none'
+        ? [{ key: keyOf(say.thing), spots: null }]
+        : [
+            at(say.thing, say.claim),
+            ...(say.sort === 'other' ? [{ key: keyOf(say.other), spots: null }] : []),
+          ];
+    // What counts instead is in the last line.
+    case 'once':
     case 'empty':
     case 'chat':
       return [];
@@ -97,8 +158,23 @@ export function wantsOf(
 export const hasPiece = ({ floor }: Room, piece: Piece): boolean =>
   piece === 'shelf' || (floor as readonly Piece[]).includes(piece);
 
+/** What a line that was taken back means by now. */
+const meant = ({ lines }: Letter, say: Say): Say =>
+  say.t === 'once' ? (lines.find(({ t }) => t === 'ps') ?? say) : say;
+/** Whether it matters for a line where this thing is. */
+export const isAbout = (letter: Letter, say: Say, thing: ThingKey): boolean =>
+  say.t === 'empty' ||
+  (say.t === 'same' && keyOf(say.other) === thing) ||
+  wantsOf(letter, meant(letter, say)).some(({ key }) => key === thing);
+
 /** Is this line fulfilled? */
-export function isDone(letter: Letter, where: Where, say: Say): boolean {
+export function isDone(letter: Letter, where: Where, line: Say): boolean {
+  const say = meant(letter, line);
+  if (say.t === 'same') {
+    // Together is what counts, wherever that is.
+    const spot = where[keyOf(say.thing)];
+    return !!spot && spot === where[keyOf(say.other)];
+  }
   if (say.t === 'empty') {
     const spots = spotsFor(letter.room, say);
     return !Object.values(where).some((spot) => spot && spots.includes(spot));
@@ -117,5 +193,8 @@ export function extrasOf(letter: Letter, where: Where): readonly ThingKey[] {
     .map(keyOf)
     .filter((key) => where[key] && !letter.start[key] && !wanted.has(key));
 }
+/** Things change places in this letter, so a print in the dust shows where each of them was. */
+export const isMoving = ({ lines }: Letter): boolean =>
+  lines.some(({ t }) => t === 'swap' || t === 'move' || t === 'stay');
 /** A line that asks for nothing. */
 export const isChat = ({ t }: Say): boolean => t === 'chat';

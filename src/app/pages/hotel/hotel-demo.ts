@@ -42,8 +42,9 @@ const letterOf = (
   lines: readonly Say[],
   things: readonly Thing[],
   start: Readonly<Record<ThingKey, Spot>> = {},
+  room: Room = ROOM,
 ): Letter => ({
-  room: ROOM,
+  room,
   guest: 1,
   lines,
   things,
@@ -142,6 +143,76 @@ export const FILMS: Readonly<Record<FilmKind, Film>> = {
     reads: ['capCheck'],
     take: 'capFix',
     moves: [['ball', 'under table']],
+  },
+  sofa: {
+    letter: letterOf(
+      [
+        { t: 'put', thing: { kind: 'teddy' }, claim: { rel: 'behind', piece: 'sofa' }, way: 0 },
+        { t: 'put', thing: { kind: 'ball' }, claim: { rel: 'before', piece: 'sofa' }, way: 0 },
+      ],
+      [{ kind: 'ball' }, { kind: 'cup' }, { kind: 'teddy' }],
+      {},
+      { floor: ['table', 'sofa', 'chest'] },
+    ),
+    reads: ['capRead', 'capSofa'],
+    take: 'capTake',
+    moves: [
+      ['teddy', 'behind sofa'],
+      ['ball', 'before sofa'],
+    ],
+  },
+  neither: {
+    letter: letterOf(
+      [{ t: 'neither', thing: paint('hat', 'yellow'), others: [paint('hat', 'red'), paint('hat', 'blue')], claim: { rel: 'on', piece: 'table' } }], // prettier-ignore
+      [paint('hat', 'red'), paint('hat', 'yellow'), paint('hat', 'blue')],
+    ),
+    reads: ['capRead', 'capNeither'],
+    take: 'capTake',
+    moves: [['yellow hat', 'on table']],
+  },
+  same: {
+    letter: letterOf(
+      [{ t: 'same', thing: { kind: 'key' }, other: { kind: 'lamp' } }],
+      [{ kind: 'cake' }, { kind: 'key' }, { kind: 'lamp' }, { kind: 'hat' }],
+      { lamp: 'on table', hat: 'on bed' },
+    ),
+    reads: ['capRead', 'capSame'],
+    take: 'capTake',
+    moves: [['key', 'on table']],
+  },
+  blot: {
+    letter: letterOf(
+      [{ t: 'blot', thing: { kind: 'hat' }, claim: { rel: 'under', piece: 'bed' } }],
+      [{ kind: 'cup' }, { kind: 'hat' }, { kind: 'apple' }],
+    ),
+    reads: ['capBlot', 'capBlotNext'],
+    take: 'capTake',
+    moves: [['hat', 'under bed']],
+  },
+  swap: {
+    letter: letterOf(
+      [{ t: 'swap', thing: { kind: 'hat' }, other: { kind: 'ball' } }],
+      [{ kind: 'hat' }, { kind: 'ball' }, { kind: 'lamp' }],
+      { hat: 'on bed', ball: 'in chest', lamp: 'on table' },
+    ),
+    reads: ['capRead', 'capSwap'],
+    take: 'capTake',
+    moves: [
+      ['hat', 'in chest'],
+      ['ball', 'on bed'],
+    ],
+  },
+  ps: {
+    letter: letterOf(
+      [
+        { t: 'once', thing: { kind: 'teddy' }, claim: { rel: 'on', piece: 'bed' }, way: 0 },
+        { t: 'ps', sort: 'place', thing: { kind: 'teddy' }, claim: { rel: 'in', piece: 'chest' } },
+      ],
+      [{ kind: 'apple' }, { kind: 'teddy' }, { kind: 'key' }],
+    ),
+    reads: ['capRead', 'capEnd', 'capPs'],
+    take: 'capTake',
+    moves: [['teddy', 'in chest']],
   },
   if: {
     letter: letterOf(

@@ -2350,6 +2350,18 @@ export const curriculumDe: CurriculumMessages = {
   hotel13Help: 'Was mag der Gast, und was kann er nicht leiden?',
   hotel14: 'Die Königin kommt',
   hotel14Help: 'Alles, was du schon kannst.',
+  hotel15: 'Wo die Lampe ist',
+  hotel15Help: 'Der Schlüssel kommt an denselben Platz wie die Lampe. Und wo ist die?',
+  hotel16: 'Das neue Sofa',
+  hotel16Help: 'Dahinter, davor oder darauf?',
+  hotel17: 'Weder rot noch blau',
+  hotel17Help: 'Drei Hüte: Im Brief steht nur, welche es nicht sind.',
+  hotel18: 'Der Tintenfleck',
+  hotel18Help: 'Ein Wort ist verdeckt. Der nächste Satz verrät es.',
+  hotel19: 'Alle Plätze tauschen!',
+  hotel19Help: 'Alles ist schon da, nur noch nicht am richtigen Platz.',
+  hotel20: 'Ach nein!',
+  hotel20Help: 'In der letzten Zeile überlegt es sich der Gast noch einmal.',
 
   // Das Zeitmuseum: Was war vor was da?
   museumChapter: 'Das Zeitmuseum',
