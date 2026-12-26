@@ -1,21 +1,25 @@
-import { Group, HemisphereLight, Mesh, MeshBasicMaterial, ShapeGeometry, Vector3 } from 'three';
-import { aimFarCamera } from '../../shared/three/far-camera';
 import {
-  approach,
-  clamp01,
-  easeOut,
-  easeOutBack,
-  EventCounter,
-  smooth,
-} from '../../shared/three/motion';
+  Color,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  PointLight,
+  ShapeGeometry,
+  Vector3,
+} from 'three';
+import { aimFarCamera } from '../../shared/three/far-camera';
+import { clamp01, easeOut, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { HIC, LID, type Lying, type RobotsFrame, WAKES } from './robots-frame';
 import { centerOf, type RobotLayout, robotLayout, trackInset } from './robots-layout';
-import { LAMP, PART_COLORS, type Spark, WALL } from './robots-looks';
+import { LAMP, MORNING, PART_COLORS, type Spark, WALL } from './robots-looks';
 import {
+  BEAM,
   makeBench,
   makeClock,
   makeHole,
@@ -27,7 +31,9 @@ import {
   RobotModel,
   shapeOf,
 } from './robots-models';
+import { dayOf, faceOf, shakesOf, stripeOf, TALL, windowOf } from './robots-morning';
 import { extentOf, type Part, poseCells } from './robots-parts';
+import { Sunrise } from './robots-sunrise';
 
 export interface RobotsState {
   readonly frame: RobotsFrame;
@@ -41,6 +47,10 @@ const SCALE = 50;
 const QUARTER = Math.PI / 2;
 /** A new robot rolls in from the right. */
 const ROLLS = 0.7;
+/** The alarm clock rings this long. */
+const RINGS = 1.9;
+/** How far the left arm comes up to hold a hand before the eyes. */
+const SHADES = 3.55;
 
 interface Actor {
   readonly part: Part;
@@ -88,6 +98,14 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
   private readonly shelf = makeShelf(this.kit);
   private readonly lamp = makeLamp(this.kit);
   private readonly clock = makeClock(this.kit);
+  private readonly sunrise = new Sunrise(this.kit);
+  /** The sun on the sleeping face. */
+  private readonly warm = new PointLight('#ffd98a', 0, 0, 1.2);
+  private readonly wall = new Color(WALL.base);
+  private readonly night = new Color(WALL.base);
+  private readonly morning = new Color(MORNING);
+  /** How much of the time has gone, and with it the night. */
+  private gone = 0;
   private readonly snores: readonly Mesh[];
   private robot?: RobotModel;
   private hole?: Mesh;
@@ -103,7 +121,7 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
   private wokeAt = NEVER;
   private partyAt = NEVER;
   private clicked = NEVER;
-  private ring = 0;
+  private clockAt = 0;
   private readonly v = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -124,7 +142,8 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
     this.parts.add(this.mark, this.ghost);
     this.stand.add(this.parts);
     scene.add(new HemisphereLight('#fff6e4', '#5a4a80', 1.5), this.bench, this.tools, this.shelf);
-    scene.add(this.lamp, this.clock.root, this.stand, this.fx);
+    scene.background = this.wall;
+    scene.add(this.lamp.root, this.clock.root, this.stand, this.fx, this.sunrise, this.warm);
   }
 
   protected override layout() {
@@ -144,6 +163,8 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
 
   // ---- Building -------------------------------------------------------------------------------------------
 
+  /** The same without a depth, for whatever takes only `x` and `y` from it at once. */
+  private readonly flatWorld = (x: number, y: number) => this.toWorld(x, y, 0, this.v);
   private toWorld(x: number, y: number, z: number, into: Vector3) {
     return into.set((x - this.width / 2) / SCALE, (this.height / 2 - y) / SCALE, z);
   }
@@ -179,16 +200,25 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
     const reach = width / 2 / SCALE;
     const wall = Math.max(reach * 0.72, (belly.width / 2 + 2.3) * size);
     const high = this.toWorld(0, at.top + belly.height * at.cell * 0.12, 0, this.v).y;
-    this.tools.position.set(-wall, high, -4);
+    const pane = windowOf(at, belly);
+    this.sunrise.hang(pane, 1 / SCALE, this.flatWorld);
+    const face = faceOf(at, belly);
+    this.toWorld(face.x, face.y, 2.2 * size, this.warm.position);
+    this.warm.position.x -= 1.1 * size;
+    this.warm.distance = 4.2 * size;
+    // The tools hang below the window.
+    const under = this.toWorld(0, pane.y + pane.size * (TALL / 2 + 0.14), 0, this.v).y;
+    const half = side * 1.15 * 1.25;
+    this.tools.position.set(-wall, Math.min(high, under - half), -4);
     this.shelf.position.set(wall, high, -4);
     this.tools.scale.setScalar(side * 1.15);
     this.shelf.scale.setScalar(side * 1.15);
-    this.lamp.position.set(
+    this.lamp.root.position.set(
       reach * 0.42,
       height / 2 / SCALE - (timed ? trackInset(height) / SCALE : 0) - side * 0.7,
       -3,
     );
-    this.lamp.scale.setScalar(side * 0.9);
+    this.lamp.root.scale.setScalar(side * 0.9);
     const clock = Math.min(side * 0.62, 0.8);
     this.clock.root.scale.setScalar(clock);
     this.clock.root.position.set(
@@ -196,6 +226,9 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
       Math.max(this.bench.position.y, -height / 2 / SCALE) + clock * 0.98,
       1.5,
     );
+    this.clockAt = this.clock.root.position.y;
+    // Not behind the clock.
+    this.tools.visible = this.tools.position.y - half > this.clockAt;
   }
 
   private place(actor: Actor, { part, pose, at: [x, y] }: Lying) {
@@ -293,11 +326,12 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
     const { frame } = state;
     this.roll(frame, at, t);
     for (const actor of this.actors) if (actor) this.act(actor, frame, t);
+    this.dawn(frame, at, dt);
     this.lights(t);
     this.live(robot, frame, dt, t);
     this.shut(t);
     this.sleep(frame, robot, t);
-    this.time(frame, dt, t);
+    this.time(frame, t);
     this.fx.update(dt);
   }
 
@@ -344,12 +378,23 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
     if (wrong) mesh.position.z = 0.25;
   }
 
+  /** The night goes by with the time: the sun rises, and its light comes down to the robot. */
+  private dawn(frame: RobotsFrame, at: RobotLayout, dt: number) {
+    this.gone = followGone(this.gone, frame.near ?? 0, dt, this.calm);
+    const { gone, wall, night, morning, warm, lamp } = this;
+    const day = dayOf(gone);
+    wall.copy(night).lerp(morning, day * 0.8);
+    lamp.beam.material.opacity = BEAM * (1 - day * 0.85);
+    this.sunrise.show(gone, stripeOf(at, frame.belly, gone), 1 / SCALE, this.flatWorld);
+    warm.intensity = smooth((gone - 0.72) / 0.28) * 9 * (at.cell / SCALE) ** 1.2;
+  }
+
   private lights(t: number) {
     const { calm } = this;
     this.glow.opacity = calm ? 0.8 : 0.74 + Math.sin(t * 4.5) * 0.24;
     const low = this.state?.frame.preview ? 0.4 : 0.66;
     this.shade.opacity = calm ? low : low + Math.sin(t * 5) * 0.14;
-    this.lamp.rotation.z = calm ? 0 : Math.sin(t * 0.7) * 0.02;
+    this.lamp.root.rotation.z = calm ? 0 : Math.sin(t * 0.7) * 0.02;
   }
 
   /** Awake: it does what it is good at. */
@@ -364,15 +409,20 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
     robot.head.position.y = neck;
     const [left, right] = robot.arms;
     if (!awake) {
-      left.rotation.z = right.rotation.z = 0;
+      // The sun is on its face: it turns away, holds a hand before its eyes and sleeps on.
+      const late = this.hicAt === NEVER ? 0 : calm ? 1 : easeOut((t - this.hicAt - 0.6) / 0.7);
+      const shades = late * this.gone ** 6;
+      left.rotation.z = -SHADES * shades;
+      right.rotation.z = 0;
+      robot.head.rotation.z = -0.13 * shades;
       if (calm) return;
-      robot.head.rotation.z = Math.sin(t * 0.9) * 0.05 - 0.05;
+      robot.head.rotation.z += Math.sin(t * 0.9) * 0.05 - 0.05;
       robot.head.position.y = neck + Math.sin(t * 1.8) * 0.025;
       const hic = t - this.hicAt;
       if (hic < 0.5) {
         const jump = Math.sin((hic / 0.5) * Math.PI);
         robot.head.position.y += jump * 0.4;
-        left.rotation.z = -jump * 0.8;
+        left.rotation.z -= jump * 0.8;
         right.rotation.z = jump * 0.8;
       }
       return;
@@ -435,15 +485,23 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
     });
   }
 
-  private time({ near, mood }: RobotsFrame, dt: number, t: number) {
+  private time({ near }: RobotsFrame, t: number) {
     const { clock, calm } = this;
     clock.root.visible = this.state!.timed;
     if (!clock.root.visible) return;
     const way = near ?? 0;
     clock.hand.rotation.z = -way * Math.PI * 2;
-    const rings = t - this.hicAt < 0.9;
-    this.ring = approach(this.ring, rings ? 1 : mood === 'sleep' && way > 0.78 ? 0.35 : 0, 8, dt);
-    clock.root.rotation.z = calm ? 0 : Math.sin(t * 42) * 0.16 * this.ring;
+    if (calm) {
+      clock.root.rotation.z = 0;
+      return;
+    }
+    // It trembles more and more, in little fits; then it rings, and is quiet.
+    const since = t - this.hicAt;
+    const fit = Math.max(0, Math.sin(t * 2.6)) ** 0.5;
+    const shakes =
+      since < RINGS ? 1 - (since / RINGS) ** 3 : way < 1 ? shakesOf(this.gone) * 0.6 * fit : 0;
+    clock.root.rotation.z = Math.sin(t * 42) * 0.17 * shakes;
+    clock.root.position.y = this.clockAt + Math.abs(Math.sin(t * 21)) * 0.1 * shakes;
   }
 
   // ---- Sparks -----------------------------------------------------------------------------------------------
@@ -523,6 +581,7 @@ export class RobotsWorld extends Stage implements StateWorld<RobotsState> {
   override dispose() {
     super.dispose();
     for (const material of [this.glass, this.glow, this.shade]) material.dispose();
+    this.sunrise.dispose();
     this.kit.dispose();
   }
 }

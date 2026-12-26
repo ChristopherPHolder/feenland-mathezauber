@@ -824,7 +824,7 @@ A packing puzzle after games like Katamino, Ubongo and the pentominoes of the ma
 - **Always solvable, never too open.** `robots-solver.ts` cuts every belly into real parts and counts the ways to fill it. A level says how many there may be at most: fewer are harder. No part is a single square, so nothing can be filled up at random.
 - **Trying is free.** A part that does not fit stays in the hand, and one in the belly comes out with a tap. Only the small bonus for "almost at the first try" depends on how often that happens.
 - **The lamp teaches where to look.** First it lights the square with the fewest choices, which is how good players begin, or makes the part wobble that is in the way. Only the second press says which part goes there, and then that robot brings no star.
-- **The hiccup throws out one part, not the work.** When the alarm clock rings the part that went in last is out again and the bonus is gone. It does not count as a mistake.
+- **The hiccup throws out one part, not the work.** When the alarm clock rings the part that went in last is out again and the bonus is gone. It does not count as a mistake. One sees the time in the workshop: the sun comes up in the window, a stripe of its light creeps down the wall to the sleeping face, and the alarm clock trembles more and more. After it has rung the robot holds a hand before its eyes and sleeps on.
 
 ### The Meerkat Dig: 20 levels (`pages/dig/dig-stages.ts`)
 
