@@ -22,10 +22,13 @@ import { jamText, type JamMessageKey } from './jam-messages';
 import { JamScene } from './jam-scene';
 import type { JamStage } from './jam-stages';
 
-/** The films: making room for Rosa, a dewdrop in the way, and Benno, who wants to go up. */
-export type DemoKind = 'one' | 'dew' | 'two';
-export const demoOf = ({ dew, duo }: Pick<JamStage, 'dew' | 'duo'>): DemoKind =>
-  duo ? 'two' : dew ? 'dew' : 'one';
+/**
+ * The films: making room for Rosa, a dewdrop in the way, Benno, who wants to go up, the ladybird,
+ * the strawberry that comes first, and the two friends.
+ */
+export type DemoKind = 'one' | 'dew' | 'two' | 'bird' | 'berry' | 'friends';
+export const demoOf = ({ dew, duo, bird, berry, friends }: Omit<JamStage, 'jams'>): DemoKind =>
+  friends ? 'friends' : berry ? 'berry' : bird ? 'bird' : duo ? 'two' : dew ? 'dew' : 'one';
 
 /** One picture of a film. */
 export interface DemoStep {
@@ -45,6 +48,9 @@ const PLANS: Readonly<Record<DemoKind, string>> = {
   one: '...../AAa../..a../..bb.',
   dew: '..o../AAa../..a../.....',
   two: '...aa/AA..B/....B/.....',
+  bird: '..aa./AA.x./..bb./.....',
+  berry: '...../.AAa./...a./.....*',
+  friends: '...../AAst./..st./.....',
 };
 export const demoLeaf = (kind: DemoKind): Leaf => readLeaf(PLANS[kind]);
 
@@ -63,6 +69,44 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
       { caption: 'capFly', ms: 2600, leaf: without(alone, 'A'), out: ['B', 'A'], hatch: true },
     ];
   }
+  const end = (last: Leaf): readonly DemoStep[] => [
+    { caption: 'capFree', ms: 1500, leaf: last, leaves: 'A' },
+    { caption: 'capFly', ms: 2600, leaf: without(last, 'A'), out: ['A'], hatch: true },
+  ];
+  if (kind === 'bird') {
+    const beside = moved(leaf, 'x', 9);
+    const away = moved(beside, 'x', 14);
+    return [
+      { caption: 'capWant', ms: 1900, leaf },
+      { caption: 'capBlock', ms: 1500, leaf, lit: ['x'] },
+      { caption: 'capBird', ms: 1000, leaf, finger: 'x' },
+      { caption: 'capBird', ms: 1000, leaf: beside, finger: 'x' },
+      { caption: 'capCorner', ms: 1500, leaf: away, finger: 'x' },
+      ...end(away),
+    ];
+  }
+  if (kind === 'berry') {
+    const eaten = moved(leaf, 'A', 0);
+    const open = moved(eaten, 'a', 2);
+    return [
+      { caption: 'capBerry', ms: 2000, leaf },
+      { caption: 'capBerry', ms: 900, leaf, finger: 'A' },
+      { caption: 'capEat', ms: 1900, leaf: eaten, finger: 'A' },
+      { caption: 'capSlide', ms: 900, leaf: eaten, finger: 'a' },
+      { caption: 'capSlide', ms: 1100, leaf: open, finger: 'a' },
+      ...end(open),
+    ];
+  }
+  if (kind === 'friends') {
+    const open = moved(leaf, 's', 2);
+    return [
+      { caption: 'capWant', ms: 1900, leaf },
+      { caption: 'capFriends', ms: 2100, leaf, lit: ['s', 't'] },
+      { caption: 'capBoth', ms: 1000, leaf, finger: 's' },
+      { caption: 'capBoth', ms: 1500, leaf: open, finger: 's' },
+      ...end(open),
+    ];
+  }
   const roomy = kind === 'one' ? moved(leaf, 'b', 3) : leaf;
   const open = moved(roomy, 'a', 2);
   const first: readonly DemoStep[] =
@@ -78,10 +122,18 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
     ...first,
     { caption: 'capSlide', ms: 800, leaf: roomy, finger: 'a' },
     { caption: 'capSlide', ms: 1100, leaf: open, finger: 'a' },
-    { caption: 'capFree', ms: 1500, leaf: open, leaves: 'A' },
-    { caption: 'capFly', ms: 2600, leaf: without(open, 'A'), out: ['A'], hatch: true },
+    ...end(open),
   ];
 }
+/** The butterfly at the end of each film. */
+const FLIES: Readonly<Record<DemoKind, number>> = {
+  one: 1,
+  dew: 7,
+  two: 10,
+  bird: 15,
+  berry: 17,
+  friends: 19,
+};
 /** The film's own units: everything is laid out for this size and scaled to the box it gets. */
 export const STAGE = { width: 400, height: 278 } as const;
 
@@ -100,7 +152,7 @@ export function demoFrame(kind: DemoKind, step: DemoStep): JamFrame {
     bumps: 0,
     bump: null,
     bitten: false,
-    fly: kind === 'one' ? 1 : kind === 'dew' ? 7 : 10,
+    fly: FLIES[kind],
     mood: step.hatch ? 'hatch' : step.leaves ? 'free' : 'play',
   };
 }
@@ -109,6 +161,9 @@ const SUMMARY: Readonly<Record<DemoKind, JamMessageKey>> = {
   one: 'summaryOne',
   dew: 'summaryDew',
   two: 'summaryTwo',
+  bird: 'summaryBird',
+  berry: 'summaryBerry',
+  friends: 'summaryFriends',
 };
 
 /**
@@ -193,7 +248,10 @@ export class JamDemo {
   });
   private readonly layout = computed(() => {
     const leaf = demoLeaf(this.kind());
-    return layoutFor(STAGE.width, STAGE.height, leaf, { duo: this.kind() === 'two' });
+    return layoutFor(STAGE.width, STAGE.height, leaf, {
+      duo: this.kind() === 'two',
+      berry: leaf.berry,
+    });
   });
 
   constructor() {

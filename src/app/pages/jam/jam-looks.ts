@@ -3,10 +3,16 @@ import { type Grid, RIM } from './jam-layout';
 /** What the flat scene and the 3D world paint with. */
 export const PINK = '#ff6fae';
 export const TEAL = '#2fc6cf';
+/** The two friends on one daisy chain, and the ladybird. */
+const FRIENDS = '#5b9dff';
+export const LADY = '#f0483e';
+export const BERRY_RED = '#e8304a';
 const OTHERS = ['#ffcf3f', '#ff944d', '#a78bff', '#f26a5a', '#fff0cf', '#b9794a'];
 export function colorOf(id: string): string {
   if (id === 'A') return PINK;
   if (id === 'B') return TEAL;
+  if (id === 'x') return LADY;
+  if (id === 's' || id === 't') return FRIENDS;
   return OTHERS[(id.charCodeAt(0) - 97) % OTHERS.length]!;
 }
 export const LEAF = '#7cc552';
@@ -51,6 +57,11 @@ export function veinsOf({
   }
   return veins;
 }
+/** The daisies between the two friends: how far along from one to the other, and how high. */
+export const CHAIN: readonly (readonly [along: number, up: number])[] = Array.from(
+  { length: 7 },
+  (_, n) => [n / 6, 0.62 + Math.sin((n / 6) * Math.PI) * 0.16],
+);
 /** Bites the snail takes out of the front edge: where, and how big. */
 export function bitesOf({ cols, rows }: Grid): readonly (readonly [number, number, number])[] {
   const x = -cols / 2 + 1.1;

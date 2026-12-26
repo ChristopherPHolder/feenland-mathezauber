@@ -26,6 +26,12 @@ const en = {
   tip12: 'Do not block Benno’s way while you help Rosa!',
   tip13: 'A real knot! Count how many are in the way, and take one after the other.',
   tip14: 'Think three moves ahead, then pull.',
+  tip15: 'The ladybird crawls every way, even round corners. Where is she out of everybody’s way?',
+  tip16: 'The giant is four cells long. Look first where there is room for all of it.',
+  tip17: 'Rosa has to crawl all the way back to her strawberry. Only then does she want to leave.',
+  tip18: 'Two ways for Rosa: back to the strawberry and off to the flower. Which one is blocked?',
+  tip19: 'Pull one of the two friends, and the other comes along. Is there room for both?',
+  tip20: 'The friends need room for two, the ladybird only one free cell. Who goes where?',
   start: 'Off we go!',
   paceTitle: 'Do you want the snail?',
   paceHelp:
@@ -57,6 +63,12 @@ const en = {
   fly12: 'sun mask',
   fly13: 'tiger arrow',
   fly14: 'golden queen',
+  fly15: 'ladybird spot',
+  fly16: 'giant’s fan',
+  fly17: 'strawberry skirt',
+  fly18: 'berry mint',
+  fly19: 'daisy lace',
+  fly20: 'ribbon tail',
   boardLabel: 'The leaf',
   points: 'Points',
   timer: 'Snail',
@@ -132,6 +144,24 @@ const en = {
     'Dewdrops stay where they are. Slide the caterpillars round them until Rosa has a free way to her flower.',
   summaryTwo:
     'Two caterpillars want to leave: Rosa to the right, Benno upwards. Slide the others aside until both have a free way.',
+  ladybird: 'Ladybird',
+  bird: 'Ladybird: row {row}, column {col}. She crawls every way, to {n} free cells.',
+  tied: 'Friend {n}, tied to the other one',
+  srBerry: 'Rosa wants the strawberry at the left end of her row first.',
+  askBerry: 'Rosa wants her strawberry first, then her flower!',
+  eatBanner: 'Yum!',
+  capBird: 'The ladybird crawls every way',
+  capCorner: '… even round the corner',
+  capBerry: 'First she wants the strawberry',
+  capEat: 'Yum! And now to the flower',
+  capFriends: 'These two are tied together',
+  capBoth: 'Pull one, and both crawl',
+  summaryBird:
+    'The ladybird is one cell big and crawls every way, even round corners. Bring her to a cell where she is not in the way.',
+  summaryBerry:
+    'Rosa crawls back to her strawberry first and eats it. Then she needs a free way to her flower.',
+  summaryFriends:
+    'Two caterpillars are tied together with daisies. Pull one of them, and both crawl. Slide them aside until Rosa has a free way.',
 };
 export type JamMessageKey = keyof typeof en;
 type Messages = Readonly<Record<JamMessageKey, string>>;
@@ -160,6 +190,13 @@ const de: Messages = {
   tip12: 'Versperr Benno nicht den Weg, während du Rosa hilfst!',
   tip13: 'Ein richtiger Knoten! Zähl, wer im Weg ist, und nimm eine nach der anderen.',
   tip14: 'Denk drei Züge voraus, und zieh erst dann.',
+  tip15: 'Der Marienkäfer kriecht in alle Richtungen, auch um die Ecke. Wo stört er niemanden?',
+  tip16: 'Die Riesenraupe ist vier Felder lang. Schau zuerst, wo sie ganz hinpasst.',
+  tip17: 'Rosa muss ganz zurück zu ihrer Erdbeere kriechen. Erst dann will sie los.',
+  tip18: 'Rosa braucht zwei Wege: zurück zur Erdbeere und hin zur Blüte. Welcher ist versperrt?',
+  tip19: 'Zieh an einer der beiden Freundinnen, und die andere kommt mit. Ist für beide Platz?',
+  tip20:
+    'Die Freundinnen brauchen Platz für zwei, der Marienkäfer nur ein freies Feld. Wer kommt wohin?',
   start: 'Los geht’s!',
   paceTitle: 'Soll die Schnecke kommen?',
   paceHelp:
@@ -191,6 +228,12 @@ const de: Messages = {
   fly12: 'Sonnenmaske',
   fly13: 'Tigerpfeil',
   fly14: 'Goldkönigin',
+  fly15: 'Tupfenflügel',
+  fly16: 'Riesenfächer',
+  fly17: 'Erdbeerröckchen',
+  fly18: 'Beerenminze',
+  fly19: 'Gänseblümchenspitze',
+  fly20: 'Bänderschwanz',
   boardLabel: 'Das Blatt',
   points: 'Punkte',
   timer: 'Schnecke',
@@ -267,6 +310,24 @@ const de: Messages = {
     'Tautropfen bleiben, wo sie sind. Schieb die Raupen darum herum, bis Rosa freie Bahn zu ihrer Blüte hat.',
   summaryTwo:
     'Zwei Raupen wollen los: Rosa nach rechts, Benno nach oben. Schieb die anderen zur Seite, bis beide freie Bahn haben.',
+  ladybird: 'Marienkäfer',
+  bird: 'Marienkäfer: Zeile {row}, Spalte {col}. Er kriecht in alle Richtungen, freie Felder: {n}.',
+  tied: 'Freundin {n}, mit der anderen verbunden',
+  srBerry: 'Rosa will zuerst die Erdbeere am linken Ende ihrer Zeile.',
+  askBerry: 'Rosa will zuerst ihre Erdbeere und dann zu ihrer Blüte!',
+  eatBanner: 'Mjam!',
+  capBird: 'Der Käfer kriecht überallhin',
+  capCorner: '… sogar um die Ecke',
+  capBerry: 'Zuerst will sie die Erdbeere',
+  capEat: 'Mjam! Und jetzt zur Blüte',
+  capFriends: 'Diese beiden hängen zusammen',
+  capBoth: 'Zieh an einer, und beide kriechen',
+  summaryBird:
+    'Der Marienkäfer ist ein Feld groß und kriecht in alle Richtungen, auch um die Ecke. Bring ihn auf ein Feld, wo er nicht im Weg ist.',
+  summaryBerry:
+    'Rosa kriecht zuerst zurück zu ihrer Erdbeere und frisst sie. Dann braucht sie freie Bahn zu ihrer Blüte.',
+  summaryFriends:
+    'Zwei Raupen sind mit Gänseblümchen verbunden. Zieh an einer, und beide kriechen. Schieb sie zur Seite, bis Rosa freie Bahn hat.',
 };
 
 const es: Messages = {
@@ -293,6 +354,15 @@ const es: Messages = {
   tip12: '¡No le tapes el camino a Benno mientras ayudas a Rosa!',
   tip13: '¡Un buen nudo! Cuenta quién estorba y ve de una en una.',
   tip14: 'Piensa tres movimientos por delante y luego mueve.',
+  tip15:
+    'La mariquita va en todas las direcciones y también dobla esquinas. ¿Dónde no le estorba a nadie?',
+  tip16: 'La oruga gigante mide cuatro casillas. Mira primero dónde cabe entera.',
+  tip17: 'Rosa tiene que retroceder hasta su fresa. Solo entonces quiere salir.',
+  tip18:
+    'Rosa necesita dos caminos: atrás hasta la fresa y adelante hasta la flor. ¿Cuál está tapado?',
+  tip19: 'Mueve a una de las dos amigas y la otra va con ella. ¿Hay sitio para las dos?',
+  tip20:
+    'Las amigas necesitan sitio para dos; la mariquita, solo una casilla libre. ¿Quién va dónde?',
   start: '¡Vamos!',
   paceTitle: '¿Quieres que venga el caracol?',
   paceHelp:
@@ -324,6 +394,12 @@ const es: Messages = {
   fly12: 'máscara de sol',
   fly13: 'flecha de tigre',
   fly14: 'reina dorada',
+  fly15: 'ala de lunares',
+  fly16: 'abanico gigante',
+  fly17: 'falda de fresa',
+  fly18: 'menta y fresa',
+  fly19: 'encaje de margaritas',
+  fly20: 'cola de cintas',
   boardLabel: 'La hoja',
   points: 'Puntos',
   timer: 'Caracol',
@@ -401,6 +477,24 @@ const es: Messages = {
     'Las gotas de rocío no se mueven. Aparta a las orugas hasta que Rosa tenga el camino libre hasta su flor.',
   summaryTwo:
     'Dos orugas quieren salir: Rosa a la derecha y Benno hacia arriba. Aparta a las demás hasta que las dos tengan el camino libre.',
+  ladybird: 'Mariquita',
+  bird: 'Mariquita: fila {row}, columna {col}. Va en todas las direcciones; casillas libres: {n}.',
+  tied: 'Amiga {n}, atada a la otra',
+  srBerry: 'Rosa quiere primero la fresa que está al principio de su fila, a la izquierda.',
+  askBerry: '¡Rosa quiere primero su fresa y después su flor!',
+  eatBanner: '¡Ñam!',
+  capBird: 'La mariquita va por todas partes',
+  capCorner: '… y hasta dobla esquinas',
+  capBerry: 'Primero quiere la fresa',
+  capEat: '¡Ñam! Y ahora, a la flor',
+  capFriends: 'Estas dos van atadas',
+  capBoth: 'Mueve a una y van las dos',
+  summaryBird:
+    'La mariquita ocupa una casilla, va en todas las direcciones y dobla esquinas. Llévala a una casilla donde no estorbe.',
+  summaryBerry:
+    'Rosa retrocede primero hasta su fresa y se la come. Después necesita el camino libre hasta su flor.',
+  summaryFriends:
+    'Dos orugas van atadas con margaritas. Mueve a una y se mueven las dos. Apártalas hasta que Rosa tenga el camino libre.',
 };
 
 const fr: Messages = {
@@ -427,6 +521,16 @@ const fr: Messages = {
   tip12: 'Ne bouche pas le chemin de Benno pendant que tu aides Rosa !',
   tip13: 'Un vrai nœud ! Compte celles qui gênent et prends-les une par une.',
   tip14: 'Réfléchis trois coups à l’avance, puis pousse.',
+  tip15:
+    'La coccinelle va dans tous les sens et tourne même aux coins. Où ne gêne-t-elle personne ?',
+  tip16: 'La chenille géante mesure quatre cases. Regarde d’abord où elle tient tout entière.',
+  tip17: 'Rosa doit reculer jusqu’à sa fraise. C’est seulement après qu’elle veut partir.',
+  tip18:
+    'Rosa a besoin de deux chemins : en arrière vers la fraise, puis vers la fleur. Lequel est bouché ?',
+  tip19:
+    'Tire une des deux amies, et l’autre vient avec elle. Y a-t-il de la place pour les deux ?',
+  tip20:
+    'Les amies ont besoin de place pour deux, la coccinelle d’une seule case libre. Qui va où ?',
   start: 'C’est parti !',
   paceTitle: 'Tu veux l’escargot ?',
   paceHelp:
@@ -458,6 +562,12 @@ const fr: Messages = {
   fly12: 'masque du soleil',
   fly13: 'flèche tigrée',
   fly14: 'reine dorée',
+  fly15: 'aile à pois',
+  fly16: 'éventail géant',
+  fly17: 'jupe de fraise',
+  fly18: 'menthe des bois',
+  fly19: 'dentelle de pâquerettes',
+  fly20: 'queue de rubans',
   boardLabel: 'La feuille',
   points: 'Points',
   timer: 'Escargot',
@@ -536,6 +646,24 @@ const fr: Messages = {
     'Les gouttes de rosée restent où elles sont. Pousse les chenilles jusqu’à ce que Rosa ait le chemin libre jusqu’à sa fleur.',
   summaryTwo:
     'Deux chenilles veulent partir : Rosa à droite, Benno vers le haut. Pousse les autres jusqu’à ce que les deux chemins soient libres.',
+  ladybird: 'Coccinelle',
+  bird: 'Coccinelle : ligne {row}, colonne {col}. Elle va dans tous les sens ; cases libres : {n}.',
+  tied: 'Amie {n}, attachée à l’autre',
+  srBerry: 'Rosa veut d’abord la fraise, tout à gauche de sa ligne.',
+  askBerry: 'Rosa veut d’abord sa fraise, puis sa fleur !',
+  eatBanner: 'Miam !',
+  capBird: 'La coccinelle va dans tous les sens',
+  capCorner: '… même autour des coins',
+  capBerry: 'D’abord, elle veut la fraise',
+  capEat: 'Miam ! Et maintenant, la fleur',
+  capFriends: 'Ces deux-là sont attachées',
+  capBoth: 'Tire l’une, et les deux avancent',
+  summaryBird:
+    'La coccinelle occupe une case, va dans tous les sens et tourne aux coins. Amène-la sur une case où elle ne gêne pas.',
+  summaryBerry:
+    'Rosa recule d’abord jusqu’à sa fraise et la mange. Ensuite, il lui faut un chemin libre jusqu’à sa fleur.',
+  summaryFriends:
+    'Deux chenilles sont attachées avec des pâquerettes. Tire l’une, et les deux avancent. Écarte-les jusqu’à ce que le chemin de Rosa soit libre.',
 };
 
 export const jamTranslations: Readonly<Record<Locale, Messages>> = {

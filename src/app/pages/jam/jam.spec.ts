@@ -8,7 +8,16 @@ import { CaterpillarJam } from './jam';
 import type { JamFrame } from './jam-frame';
 import type { Play, Task } from './jam-game';
 import { layoutFor, middleOf, project } from './jam-layout';
-import { blockersOf, crawlerOf, roomOf, solve } from './jam-leaf';
+import {
+  birdCells,
+  blockersOf,
+  crawlerOf,
+  isBird,
+  placeOf,
+  placesOf,
+  roomOf,
+  solve,
+} from './jam-leaf';
 import { jamTranslations } from './jam-messages';
 import { jamStages } from './jam-stages';
 
@@ -70,8 +79,13 @@ function setup(id: string, pace = 'off') {
   /** A finger on the lanes, over a place in somebody's lane. */
   const finger = (type: string, id: string, at: number, end = 0) => {
     const one = crawlerOf(game.round().tasks[game.round().leaf]!.leaf, id)!;
-    const { x, z } = middleOf(leaf(), one, at);
-    const layout = layoutFor(0, 0, leaf(), { timed: pace !== 'off', duo: stage.duo });
+    const { cols } = leaf();
+    // The ladybird's place is a cell, everybody else's one in the lane.
+    const { x, z } = isBird(one)
+      ? middleOf(leaf(), { ...one, lane: Math.floor(at / cols) }, at % cols)
+      : middleOf(leaf(), one, at);
+    const { duo, berry } = stage;
+    const layout = layoutFor(0, 0, leaf(), { timed: pace !== 'off', duo, berry });
     const [dx, dz] = one.lie === 'across' ? [end, 0] : [0, end];
     const { x: clientX, y: clientY } = project(layout, x + dx, 0, z + dz);
     page
@@ -79,10 +93,33 @@ function setup(id: string, pace = 'off') {
       .dispatchEvent(new MouseEvent(type, { clientX, clientY, bubbles: true }));
     fixture.detectChanges();
   };
+  /** The ladybird's way from cell to cell. */
+  const trail = (from: number, to: number) => {
+    const { cols } = leaf();
+    const free = birdCells(leaf(), crawlerOf(leaf(), 'x')!);
+    const ways = [[from]];
+    for (const way of ways) {
+      const last = way.at(-1)!;
+      if (last === to) return way;
+      for (const step of [1, -1, cols, -cols])
+        if (
+          free.includes(last + step) &&
+          !ways.some((one) => one.includes(last + step)) &&
+          (Math.abs(step) > 1 || Math.floor(last / cols) === Math.floor((last + step) / cols))
+        )
+          ways.push([...way, last + step]);
+    }
+    throw new Error('No way for the ladybird');
+  };
   /** Pulls somebody along the lane. */
   const pull = (id: string, to: number) => {
-    const { at } = crawlerOf(leaf(), id)!;
+    const one = crawlerOf(leaf(), id)!;
+    const at = placeOf(leaf(), one);
     finger('pointerdown', id, at);
+    if (isBird(one)) {
+      for (const cell of trail(at, to)) finger('pointermove', id, cell);
+      return finger('pointerup', id, to);
+    }
     finger('pointermove', id, (at + to) / 2);
     finger('pointermove', id, to);
     finger('pointerup', id, to);
@@ -112,6 +149,11 @@ function setup(id: string, pace = 'off') {
     begin: () => click('.start-dock .button'),
   };
 }
+
+const pullNext = (jam: ReturnType<typeof setup>) => {
+  const { id, to } = jam.next();
+  jam.pull(id, to);
+};
 
 describe('Caterpillar Jam', () => {
   beforeEach(() => {
@@ -287,6 +329,73 @@ describe('Caterpillar Jam', () => {
     expect(jam.game.frame().calls).toEqual([]);
   });
 
+  it('leads the ladybird from cell to cell, never through others', () => {
+    const jam = setup('jam-15');
+    jam.begin();
+    const bird = () => crawlerOf(jam.leaf(), 'x')!;
+    const cells = birdCells(jam.leaf(), bird());
+    const far = cells.find((cell) => cell !== placeOf(jam.leaf(), bird()))!;
+    jam.pull('x', far);
+    if (jam.game.locked()) return;
+    expect(placeOf(jam.leaf(), bird())).toBe(far);
+    expect(jam.moves()).toBe(1);
+    // Over somebody else she stays where she is.
+    const { lane, at } = jam.leaf().crawlers.find(({ id }) => id === 'A')!;
+    jam.finger('pointerdown', 'x', far);
+    jam.finger('pointermove', 'x', lane * 5 + at);
+    const { held } = jam.game.frame();
+    expect(cells).toContain(held!.lane! * 5 + held!.at);
+    jam.finger('pointerup', 'x', far);
+  });
+
+  it('lets Rosa eat her strawberry and crawl on in one pull', () => {
+    const jam = setup('jam-17');
+    jam.begin();
+    expect(jam.text('.status')).toBe(en.askBerry);
+    for (let n = 0; n < 9; n++) {
+      const { id, to } = jam.next();
+      if (id === 'A' && to === 0) break;
+      jam.pull(id, to);
+    }
+    const moves = jam.moves();
+    const { at } = crawlerOf(jam.leaf(), 'A')!;
+    jam.finger('pointerdown', 'A', at);
+    jam.finger('pointermove', 'A', 0);
+    expect(jam.leaf().berry).toBe(false);
+    expect(jam.game.frame().held).not.toBe(null);
+    expect(jam.moves()).toBe(moves + 1);
+    jam.finger('pointermove', 'A', at);
+    jam.finger('pointerup', 'A', at);
+    expect(crawlerOf(jam.leaf(), 'A')!.at).toBe(at);
+    expect(jam.moves()).toBe(moves + 2);
+    expect(jam.text('.status')).toBe(en.askOne);
+    // Taken back twice, the strawberry is there again.
+    jam.click('.undo');
+    jam.click('.undo');
+    expect(jam.leaf().berry).toBe(true);
+  });
+
+  it('pulls both friends with one finger', () => {
+    const jam = setup('jam-19');
+    jam.begin();
+    for (let n = 0; n < 9 && jam.next().id !== 's'; n++) pullNext(jam);
+    const { to } = jam.next();
+    const [s, t] = ['s', 't'].map((id) => crawlerOf(jam.leaf(), id)!);
+    const moves = jam.moves();
+    // It does not matter which of the two is pulled.
+    jam.pull('t', t!.at + to - s!.at);
+    expect(crawlerOf(jam.leaf(), 's')!.at).toBe(to);
+    expect(crawlerOf(jam.leaf(), 't')!.at).toBe(t!.at + to - s!.at);
+    expect(jam.moves()).toBe(moves + 1);
+  });
+
+  it('counts the levels as they are played, and goes on to the next one', () => {
+    const jam = setup('jam-15');
+    expect(jam.text('.ui-level[aria-current]')).toBe('3');
+    expect(jam.all('.ui-level').map((link) => link.getAttribute('href'))[3]).toContain('jam-3');
+    expect(jam.all('.ui-level')).toHaveLength(20);
+  });
+
   it('waits with the end while the film is open', async () => {
     const jam = setup('jam-5');
     jam.begin();
@@ -303,22 +412,22 @@ describe('Caterpillar Jam', () => {
   });
 
   it('reaches every place in a lane by presses alone, as a screen reader does it', () => {
-    for (const stage of [1, 5, 8, 13]) {
+    for (const stage of [1, 5, 8, 13, 15, 19, 20]) {
       const jam = setup(`jam-${stage}`);
       jam.begin();
       for (const { id } of jam.leaf().crawlers) {
         const one = crawlerOf(jam.leaf(), id)!;
         // Rosa and Benno leave the leaf at the end of their lane.
         if (id === 'A' || id === 'B') continue;
-        const [from, to] = roomOf(jam.leaf(), one);
-        const seen = new Set([one.at]);
-        for (let n = 0; n < (to - from) * 2; n++) {
+        const places = placesOf(jam.leaf(), one);
+        const seen = new Set([placeOf(jam.leaf(), one)]);
+        for (let n = 0; n < (places.length - 1) * 2; n++) {
           jam.page.querySelector<HTMLElement>(`[data-id="${id}"]`)!.click();
           if (jam.game.locked()) break;
-          seen.add(crawlerOf(jam.leaf(), id)!.at);
+          seen.add(placeOf(jam.leaf(), crawlerOf(jam.leaf(), id)!));
         }
         if (jam.game.locked()) break;
-        expect(seen.size, `level ${stage}, ${id}`).toBe(to - from + 1);
+        expect(seen.size, `level ${stage}, ${id}`).toBe(places.length);
       }
       TestBed.resetTestingModule();
     }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import {
+  birdAfter,
+  birdStep,
   crawl,
   goalFor,
   isFree,
@@ -14,8 +16,9 @@ import {
   starsFor,
   startOf,
   undone,
+  WAYS,
 } from './jam-game';
-import { crawlerOf, readLeaf, solve } from './jam-leaf';
+import { birdCells, crawlerOf, readLeaf, solve } from './jam-leaf';
 import { jamStages } from './jam-stages';
 
 const leaf = readLeaf('..b.a/AAb.a/..b../...../...cc');
@@ -49,17 +52,29 @@ describe('a round of Caterpillar Jam', () => {
   });
 
   it('counts as the shortest way does, also when somebody leaves in between', () => {
-    for (const { duo, jams } of jamStages.filter((stage) => stage.duo))
-      for (const [best, plans] of Object.entries(jams))
+    for (const { duo, berry, bird, friends, jams } of jamStages)
+      for (const [best, plans] of Object.entries(duo || berry || bird || friends ? jams : {}))
         for (const plan of plans) {
           const start = readLeaf(plan);
           const end = solve(start)!.reduce(
             (play, { id, to }) => crawl(play, id, to)!,
             startOf(start),
           );
-          expect(isFree(end), plan).toBe(duo);
+          expect(isFree(end), plan).toBe(true);
           expect(movesOf(end), plan).toBe(Number(best));
         }
+  });
+
+  it('follows a finger with the ladybird, but never through somebody', () => {
+    const plan = readLeaf('.x.../.aa../...../...../.....');
+    const free = birdCells(plan, crawlerOf(plan, 'x')!);
+    // Straight down is somebody: she waits above. To the side and down she comes along.
+    expect(birdAfter(plan, free, 1, [1, 2])).toBe(1);
+    expect(birdAfter(plan, free, 1, [0, 0])).toBe(0);
+    expect(birdAfter(plan, free, 0, [0, 3])).toBe(15);
+    const play = startOf(readLeaf('AA.b./.x.b./...../...../.....'));
+    expect(WAYS.map((way) => birdStep(play, way))).toEqual([7, 11, 5, null]);
+    expect(lampOn(readLeaf('AAst./..st./...../...../.....'), true)).toEqual(['s', 't']);
   });
 
   it('lets nobody crawl through others', () => {

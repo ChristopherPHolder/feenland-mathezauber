@@ -1,12 +1,18 @@
 import { type Random, randomInt } from '../../core/random';
 import {
+  birdCells,
   blockersOf,
   crawlerOf,
   flipped,
+  friendOf,
+  isBird,
   isDone,
   type Leaf,
   leaverOf,
   moved,
+  moverOf,
+  placeOf,
+  placesOf,
   readLeaf,
   roomOf,
   solve,
@@ -75,16 +81,24 @@ export const movesOf = ({ steps }: Play): number => steps.length;
  */
 export function crawl(play: Play, id: string, to: number): Play | null {
   const one = crawlerOf(play.leaf, id);
-  if (!one || one.at === to) return null;
-  const [from, end] = roomOf(play.leaf, one);
-  if (to < from || to > end) return null;
+  if (!one || placeOf(play.leaf, one) === to || !placesOf(play.leaf, one).includes(to)) return null;
   const next = leave({ ...play, leaf: moved(play.leaf, id, to) });
   const last = play.steps.at(-1);
-  // Once somebody has left, whoever made room for them begins a new move.
-  if (last?.id !== id || play.out.length > last.before.out.length)
-    return { ...next, steps: [...play.steps, { before: play, id }] };
+  const mover = moverOf(id);
+  // Once somebody has left or has eaten, a new move begins.
+  if (
+    last?.id !== mover ||
+    play.out.length > last.before.out.length ||
+    play.leaf.berry !== last.before.leaf.berry
+  )
+    return { ...next, steps: [...play.steps, { before: play, id: mover }] };
   const { before } = last;
-  const back = crawlerOf(before.leaf, id)?.at === to && next.out.length === before.out.length;
+  const was = crawlerOf(before.leaf, id);
+  const back =
+    was &&
+    placeOf(before.leaf, was) === to &&
+    next.out.length === before.out.length &&
+    next.leaf.berry === before.leaf.berry;
   return back ? before : { ...next, steps: play.steps };
 }
 export const undone = (play: Play): Play => play.steps.at(-1)?.before ?? play;
@@ -93,12 +107,57 @@ export const undone = (play: Play): Play => play.steps.at(-1)?.before ?? play;
 export function nudge(play: Play, id: string, way: 1 | -1): number | null {
   const one = crawlerOf(play.leaf, id);
   if (!one) return null;
+  if (isBird(one)) {
+    // Pressed again and again she visits every cell she can reach, one after the other.
+    const cells = placesOf(play.leaf, one);
+    const at = cells.indexOf(placeOf(play.leaf, one));
+    return cells.length > 1 ? cells[(at + way + cells.length) % cells.length]! : null;
+  }
   const [from, to] = roomOf(play.leaf, one);
   for (const step of [way, -way]) {
     const at = one.at + step;
     if (at >= from && at <= to) return at;
   }
   return null;
+}
+
+/** The four ways of the ladybird, as columns and rows: right, down, left, up. */
+export const WAYS = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+] as const;
+/** The cell next to the ladybird that way, when it is free. */
+export function birdStep({ leaf }: Play, [dx, dy]: (typeof WAYS)[number]): number | null {
+  const bird = leaf.crawlers.find(isBird);
+  if (!bird) return null;
+  const [col, row] = [bird.at + dx, bird.lane + dy];
+  if (col < 0 || row < 0 || col >= leaf.cols || row >= leaf.rows) return null;
+  const to = row * leaf.cols + col;
+  return birdCells(leaf, bird).includes(to) ? to : null;
+}
+/**
+ * How far the ladybird follows a finger from the cell she is in: always to a free cell beside her
+ * that is nearer to it. Round somebody the finger has to lead her.
+ */
+export function birdAfter(
+  { cols }: Leaf,
+  free: readonly number[],
+  from: number,
+  finger: readonly [col: number, row: number],
+): number {
+  const away = (cell: number) =>
+    Math.hypot((cell % cols) - finger[0], Math.floor(cell / cols) - finger[1]);
+  let here = from;
+  for (;;) {
+    const next = WAYS.map(([dx, dy]) => [here + dx + dy * cols, (here % cols) + dx] as const)
+      .filter(([cell, col]) => col >= 0 && col < cols && free.includes(cell))
+      .map(([cell]) => cell)
+      .sort((a, b) => away(a) - away(b))[0];
+    if (next === undefined || away(next) >= away(here) - 0.05) return here;
+    here = next;
+  }
 }
 
 // ---- Help --------------------------------------------------------------------------------------------
@@ -110,7 +169,9 @@ export function nudge(play: Play, id: string, way: 1 | -1): number | null {
 export function lampOn(leaf: Leaf, strong: boolean): readonly string[] {
   if (!strong) return blockersOf(leaf);
   const first = solve(leaf)?.[0];
-  return first ? [first.id] : blockersOf(leaf);
+  if (!first) return blockersOf(leaf);
+  const friend = friendOf(leaf, first);
+  return friend ? [first.id, friend.id] : [first.id];
 }
 
 // ---- Stars, points and time ----------------------------------------------------------------------

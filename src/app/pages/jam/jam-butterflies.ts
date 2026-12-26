@@ -1,4 +1,4 @@
-// The fourteen butterflies, one for every level. Shapes and colours only: the album draws them flat
+// The butterflies, one for every level, by the number in its id. Shapes and colours only: the album draws them flat
 // and the 3D world cuts the same wings out.
 
 export interface Butterfly {
@@ -117,6 +117,12 @@ export const BUTTERFLIES: readonly Butterfly[] = [
   fly('wavy', '#ffd23e', '#1f5a8c', '#ff6f5a', 'eyes'),
   fly('sharp', '#ff7a3d', '#251d3a', '#ffe95a', 'bands'),
   fly('tail', '#fff4c8', '#b07a14', '#ff5fa2', 'eyes'),
+  fly('round', '#ff5a4d', '#2b1d2a', '#2b1d2a', 'dots'),
+  fly('sharp', '#c8f06a', '#2f7a3a', '#ffffff', 'eyes'),
+  fly('wavy', '#ff9fb4', '#c4203c', '#fff3a8', 'dots'),
+  fly('round', '#ffd9e4', '#a5324f', '#7fdc8a', 'bands'),
+  fly('wavy', '#e6dcff', '#7a4fd0', '#ffe14d', 'plain'),
+  fly('tail', '#8ff0ff', '#b8327a', '#ffffff', 'bands'),
 ];
 
 /** Points of a smooth closed line through the corners. */

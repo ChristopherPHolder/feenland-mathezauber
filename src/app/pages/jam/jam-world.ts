@@ -18,10 +18,11 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { BUTTERFLIES } from './jam-butterflies';
-import { flowersOf, HATCH, type JamFrame, LEAVE } from './jam-frame';
+import { flowersOf, HATCH, type JamFrame, LEAVE, shownAt } from './jam-frame';
 import {
   alongWay,
   ballsOf,
+  berryAt,
   cellAt,
   cocoonAt,
   DISTANCE,
@@ -36,17 +37,19 @@ import {
   type Spot,
   wayOut,
 } from './jam-layout';
-import { type Crawler, crawlerOf } from './jam-leaf';
-import { bitesOf, colorOf } from './jam-looks';
+import { type Crawler, isBird } from './jam-leaf';
+import { bitesOf, CHAIN, colorOf } from './jam-looks';
 import {
   BODY,
   type Flyer,
   GROUND,
   LeafStamps,
+  makeBerry,
   makeBranch,
   makeFlower,
   makeFlyer,
   makeHat,
+  makeLadybird,
   makeLeaf,
   makePlant,
   makeSnail,
@@ -72,6 +75,8 @@ interface Body {
   one: Crawler;
   /** Where in its lane it is shown, in cells. */
   at: number;
+  /** Which lane that is; only the ladybird's changes. */
+  lane: number;
   /** How fast, and how far its feet have got. */
   speed: number;
   walked: number;
@@ -102,6 +107,10 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
   private readonly flowers = new Map<string, Mesh>();
   private readonly hats = { A: makeHat(this.kit, 'A'), B: makeHat(this.kit, 'B') };
   private readonly snail = makeSnail(this.kit);
+  private readonly bird = makeLadybird(this.kit);
+  private readonly berry = makeBerry(this.kit);
+  /** When Rosa has eaten her strawberry. */
+  private eatenAt = NEVER;
   private readonly plants: Mesh[] = [];
   private flyers: Flyer[] = [];
   private bodies = new Map<string, Body>();
@@ -142,7 +151,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = GROUND;
     scene.add(ground, this.leaf, this.stamps.root, this.fx, this.hats.A, this.hats.B);
-    this.leaf.add(this.snail);
+    this.leaf.add(this.snail, this.bird, this.berry);
     for (let n = 0; n < 8; n++) {
       const plant = makePlant(kit, n);
       this.plants.push(plant);
@@ -168,7 +177,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     const now = this.elapsed;
     const { cols, rows } = frame.start;
     const duo = flowersOf(frame.start).length > 1;
-    const shape = `${cols}x${rows} ${duo} ${state.timed}`;
+    const shape = `${cols}x${rows} ${duo} ${state.timed} ${frame.start.berry}`;
     if (shape !== this.shape) {
       this.shape = shape;
       this.build(state, duo);
@@ -178,6 +187,8 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
       this.open(frame);
     }
     this.meet(frame);
+    if (frame.leaf.berry) this.eatenAt = NEVER;
+    else if (frame.start.berry && this.eatenAt === NEVER) this.eatenAt = this.calm ? now - 9 : now;
     if (this.bumps.take(frame.bumps) && frame.bump) {
       const body = this.bodies.get(frame.bump.id);
       if (body) [body.bumpAt, body.bumpWay] = [now, frame.bump.way];
@@ -189,7 +200,11 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
   /** The leaf, the branch and the camera, for this size of leaf and of screen. */
   private build({ frame, timed }: JamState, duo: boolean) {
     const { kit, scene, leaf } = this;
-    this.at = layoutFor(this.width, this.height, frame.start, { timed, duo });
+    this.at = layoutFor(this.width, this.height, frame.start, {
+      timed,
+      duo,
+      berry: frame.start.berry,
+    });
     aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     this.around0 = '';
     if (this.blade) leaf.remove(this.blade);
@@ -206,6 +221,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     this.rollAt = Infinity;
     this.bittenAt = NEVER;
     this.bites = 0;
+    this.eatenAt = NEVER;
     this.bodies = new Map();
     this.spunAt = frame.cocoons.map(() => NEVER);
     if (frame.mood !== 'hatch') {
@@ -233,6 +249,7 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
         this.bodies.set(one.id, {
           one,
           at: one.at,
+          lane: one.lane,
           speed: 0,
           walked: 0,
           leaves: null,
@@ -291,7 +308,12 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     stamps.begin();
     this.drops(frame, t);
     for (const id of ['A', 'B'] as const) this.hats[id].visible = false;
-    for (const body of this.bodies.values()) this.crawl(body, frame, dt, t);
+    this.bird.visible = false;
+    for (const body of this.bodies.values())
+      if (isBird(body.one)) this.roam(body, frame, dt, t);
+      else this.crawl(body, frame, dt, t);
+    this.chain();
+    this.treat(frame, t);
     this.cocoons(frame, t);
     this.snack(frame, t);
     stamps.end();
@@ -345,15 +367,15 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
     const { one, leaves } = body;
     const { cols, rows } = frame.start;
     const { count, gap } = ballsOf(one);
-    const held = !leaves && frame.held?.id === one.id;
+    const shown = shownAt(frame, one);
+    const held = !leaves && shown !== one;
     const gone = leaves ? clamp01((t - leaves.at) / LEAVE) : 0;
     if (gone >= 1) return;
 
     // Where it is, and how fast it got there.
     const before = body.at;
     if (!leaves) {
-      const want = held ? frame.held!.at : (crawlerOf(frame.leaf, one.id)?.at ?? one.at);
-      body.at = calm ? want : approach(body.at, want, held ? 28 : 11, dt);
+      body.at = calm ? shown.at : approach(body.at, shown.at, held ? 28 : 11, dt);
     }
     const speed = leaves ? (gone > 0 ? 3 : 0) : Math.abs(body.at - before) / Math.max(dt, 1e-3);
     body.speed = approach(body.speed, Math.min(3, speed), 14, dt);
@@ -423,6 +445,78 @@ export class JamWorld extends Stage implements StateWorld<JamState> {
         }
       if (isHead) this.face(body, x, y, z, dx, dz, r / 0.345, t);
     }
+  }
+  /** The ladybird trips from cell to cell and turns towards where she goes. */
+  private roam(body: Body, frame: JamFrame, dt: number, t: number) {
+    const { bird, calm, stamps, leaf } = this;
+    const { one } = body;
+    const to = shownAt(frame, one);
+    const held = to !== one;
+    const [col, row] = [body.at, body.lane];
+    body.at = calm ? to.at : approach(col, to.at, held ? 20 : 10, dt);
+    body.lane = calm ? to.lane : approach(row, to.lane, held ? 20 : 10, dt);
+    const speed = Math.hypot(body.at - col, body.lane - row) / Math.max(dt, 1e-3);
+    body.speed = approach(body.speed, Math.min(3, speed), 14, dt);
+    body.walked += body.speed * dt;
+    const { cols, rows } = frame.start;
+    const { x, z } = middleOf({ cols, rows }, { ...one, lane: body.lane }, body.at);
+    const bump = t - body.bumpAt;
+    const shove = bump < 0.3 ? Math.sin((bump / 0.3) * Math.PI * 2) * 0.07 : 0;
+    const call =
+      !calm && !held && frame.calls.includes(one.id) ? Math.max(0, Math.sin(t * 4.5)) : 0;
+    const lit = frame.lit.includes(one.id);
+    const born = calm ? 1 : easeOutBack(clamp01((t - this.bornAt - 0.5) / 0.35));
+    const go = calm ? 0 : clamp01(body.speed / 1.6);
+    const hop = Math.abs(Math.sin(body.walked * 9)) * 0.09 * go + call * 0.08 + (held ? 0.08 : 0);
+    const size = Math.max(0.001, born * (held ? 1.08 : 1));
+    bird.visible = true;
+    bird.position.set(x + shove, 0.03 + hop, z);
+    // Always so that the child sees her face, but leaning to where she goes.
+    const lean = calm ? 0 : clamp01(speed / 2) * Math.sign(body.at - col) * 0.5;
+    const look = calm ? 0 : Math.sin(t * 0.9) * 0.14;
+    bird.rotation.set(-0.12, lean + look + Math.sin(t * 24) * call * 0.12, 0);
+    bird.scale.setScalar(size);
+    const on = leaf.matrixWorld;
+    stamps.shades.put(on, this.oval(x + 0.05, 0.03, z + 0.07, 0.4 * size, 1, 0.37 * size));
+    if (!lit) return;
+    const glow = 0.5 * (1 + (calm ? 0 : Math.sin(t * 6) * 0.1));
+    stamps.glows.put(on, this.oval(x, 0.036, z, glow, 1, glow));
+  }
+  /** The daisies that tie the two friends together. */
+  private chain() {
+    const { stamps, leaf, tint } = this;
+    const [a, b] = [this.bodies.get('s'), this.bodies.get('t')];
+    if (!a || !b || !leaf.visible) return;
+    const from = middleOf(this.at.grid, a.one, a.at);
+    const to = middleOf(this.at.grid, b.one, b.at);
+    for (const [k, up] of CHAIN) {
+      const x = from.x + (to.x - from.x) * k;
+      const z = from.z + (to.z - from.z) * k;
+      stamps.balls.put(leaf.matrixWorld, this.oval(x, up, z, 0.115, 0.05, 0.115), WHITE);
+      stamps.balls.put(
+        leaf.matrixWorld,
+        this.oval(x, up + 0.035, z, 0.055, 0.045, 0.055),
+        tint.set('#ffd23e'),
+      );
+    }
+  }
+  /** The strawberry waits at the end of Rosa's row, until it is munched away in three bites. */
+  private treat({ start }: JamFrame, t: number) {
+    const { berry, calm } = this;
+    const rosa = start.berry && flowersOf(start).find(({ id }) => id === 'A');
+    const since = this.eatenAt === NEVER ? 0 : t - this.eatenAt;
+    const left = 1 - Math.floor(clamp01(since / 0.42) * 3) / 3;
+    berry.visible = !!rosa && left > 0.01;
+    if (!rosa || !berry.visible) return;
+    const { x, z } = berryAt(start, rosa);
+    const beat = calm || since ? 1 : 1 + Math.sin(t * 3.2) * 0.06;
+    berry.position.set(x + (1 - left) * 0.12, 0.02, z);
+    berry.rotation.set(0.1, calm ? 0 : Math.sin(t * 1.3) * 0.15 + since * 9 * left, 0);
+    berry.scale.setScalar(1.12 * beat * left);
+    this.stamps.shades.put(
+      this.leaf.matrixWorld,
+      this.oval(x + 0.04, 0.02, z + 0.06, 0.28 * left, 1, 0.26 * left),
+    );
   }
   /** The face looks where the caterpillar goes, but always up at the child as well. */
   private face(

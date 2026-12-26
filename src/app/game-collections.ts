@@ -27,7 +27,7 @@ import { CREATURE_IDS } from './pages/dive/dive-creatures';
 import { DiveScores } from './pages/dive/dive-scores';
 import { TOTAL_STAGES as TURTLE_LANDS } from './pages/turtle/turtle-levels';
 import { TurtleScores } from './pages/turtle/turtle-scores';
-import { TOTAL_STAGES as BUTTERFLIES } from './pages/jam/jam-levels';
+import { TOTAL_STAGES as BUTTERFLIES } from './pages/jam/jam-cards';
 import { JamScores } from './pages/jam/jam-scores';
 import { TOTAL_STAGES as SOCK_PATTERNS } from './pages/wash/wash-levels';
 import { WashScores } from './pages/wash/wash-scores';

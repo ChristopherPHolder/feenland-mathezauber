@@ -1,8 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 import { JamButterfly } from './jam-art';
-import { flowersOf, type JamFrame } from './jam-frame';
+import { flowersOf, type JamFrame, shownAt } from './jam-frame';
 import {
   ballsOf,
+  berryAt,
   cellAt,
   cocoonAt,
   flowerAt,
@@ -11,7 +12,8 @@ import {
   middleOf,
   project,
 } from './jam-layout';
-import { bitesOf, colorOf, leafLine, PINK, TEAL, veinsOf } from './jam-looks';
+import { isBird } from './jam-leaf';
+import { BERRY_RED, bitesOf, CHAIN, colorOf, leafLine, PINK, TEAL, veinsOf } from './jam-looks';
 
 /** The leaf without WebGL: the same caterpillars at the same places, drawn flat. */
 @Component({
@@ -85,6 +87,23 @@ import { bitesOf, colorOf, leafLine, PINK, TEAL, veinsOf } from './jam-looks';
           <path d="M-20-12q8-16 24-14" fill="none" stroke="#fff" stroke-width="8" />
         </g>
       }
+      @if (berry(); as berry) {
+        <g [attr.transform]="berry.transform">
+          <path
+            d="M0 36Q-34 14-32-10-28-26 0-24 28-26 32-10 34 14 0 36z"
+            [attr.fill]="berryRed"
+            stroke="#fff"
+            stroke-width="4"
+          />
+          <path d="M-22-22l10-12 6 8 6-14 6 14 6-8 10 12-22 8z" fill="#3f8a30" />
+          <path
+            d="M-14-6v4M0-4v4M14-6v4M-8 8v4M8 8v4M0 20v4"
+            stroke="#ffe9a0"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+        </g>
+      }
       @for (cocoon of cocoons(); track $index) {
         <g [attr.transform]="cocoon.transform">
           <ellipse rx="24" ry="38" [attr.fill]="cocoon.color" stroke="#fff" stroke-width="5" />
@@ -94,6 +113,38 @@ import { bitesOf, colorOf, leafLine, PINK, TEAL, veinsOf } from './jam-looks';
             stroke="#fff"
             stroke-width="5"
           />
+        </g>
+      }
+      @if (bird(); as bird) {
+        <g
+          class="one"
+          [class.held]="bird.held && frame().mood === 'play'"
+          [style.transform]="bird.place"
+        >
+          <g [class.calls]="bird.calls">
+            <g [attr.transform]="bird.size">
+              @if (bird.lit) {
+                <circle r="52" fill="#fff27a" />
+              }
+              <path
+                d="M-26 26l-14 10M-34 6h-14M26 26l14 10M34 6h14"
+                stroke="#1d1a33"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <circle cy="6" r="36" [attr.fill]="bird.color" stroke="#1d1a33" stroke-width="5" />
+              <path d="M0-28v70" stroke="#1d1a33" stroke-width="4" />
+              <circle cx="-17" cy="-2" r="7" fill="#1d1a33" />
+              <circle cx="17" cy="-2" r="7" fill="#1d1a33" />
+              <circle cx="-14" cy="22" r="7" fill="#1d1a33" />
+              <circle cx="14" cy="22" r="7" fill="#1d1a33" />
+              <path d="M-27-18a30 24 0 0 1 54 0 40 22 0 0 1-54 0z" fill="#1d1a33" />
+              <circle cx="-11" cy="-24" r="8" fill="#fff" />
+              <circle cx="11" cy="-24" r="8" fill="#fff" />
+              <circle cx="-10" cy="-23" r="4" fill="#1d1a33" />
+              <circle cx="10" cy="-23" r="4" fill="#1d1a33" />
+            </g>
+          </g>
         </g>
       }
       @for (one of crawlers(); track one.id) {
@@ -150,6 +201,12 @@ import { bitesOf, colorOf, leafLine, PINK, TEAL, veinsOf } from './jam-looks';
               />
             </g>
           </g>
+        </g>
+      }
+      @for (daisy of chain(); track $index) {
+        <g [attr.transform]="daisy">
+          <circle r="11" fill="#fff" stroke="#5a8a3a" stroke-width="2.500" />
+          <circle r="5" fill="#ffd23e" />
         </g>
       }
     </svg>
@@ -233,7 +290,17 @@ export class JamScene {
     return layoutFor(this.width(), this.height(), start, {
       timed: this.timed(),
       duo: flowersOf(start).length > 1,
+      berry: start.berry,
     });
+  });
+  protected readonly berryRed = BERRY_RED;
+  protected readonly berry = computed(() => {
+    const { start, leaf } = this.frame();
+    const rosa = flowersOf(start).find(({ id }) => id === 'A');
+    if (!leaf.berry || !rosa) return null;
+    const { x, z } = berryAt(start, rosa);
+    const at = this.point(x, z, 0.1);
+    return { transform: `translate(${at.x} ${at.y}) scale(${this.at().scale * 0.009})` };
   });
   private point(x: number, z: number, y = 0) {
     return project(this.at(), x, y, z);
@@ -318,9 +385,9 @@ export class JamScene {
   protected readonly crawlers = computed(() => {
     const { leaf, held, lit, calls } = this.frame();
     const { scale, grid } = this.at();
-    return leaf.crawlers.map((one) => {
-      const at = held?.id === one.id ? held.at : one.at;
-      const { x, z } = middleOf(grid, one, at);
+    const long = leaf.crawlers.filter((one) => !isBird(one));
+    return long.map((one) => {
+      const { x, z } = middleOf(grid, shownAt(this.frame(), one));
       const middle = this.point(x, z);
       const { count, gap } = ballsOf(one);
       const balls = Array.from({ length: count }, (_, n) => {
@@ -345,6 +412,34 @@ export class JamScene {
         calls: calls.includes(one.id),
         held: held?.id === one.id,
       };
+    });
+  });
+  protected readonly bird = computed(() => {
+    const { leaf, held, lit, calls } = this.frame();
+    const one = leaf.crawlers.find(isBird);
+    if (!one) return null;
+    const { x, z } = middleOf(this.at().grid, shownAt(this.frame(), one));
+    const at = this.point(x, z, 0.1);
+    return {
+      place: `translate(${at.x}px, ${at.y}px)`,
+      size: `scale(${this.at().scale * 0.0092})`,
+      color: colorOf(one.id),
+      lit: lit.includes(one.id),
+      calls: calls.includes(one.id),
+      held: held?.id === one.id,
+    };
+  });
+  /** The daisies between the two friends. */
+  protected readonly chain = computed(() => {
+    const { leaf } = this.frame();
+    const [a, b] = ['s', 't'].map((id) => leaf.crawlers.find((one) => one.id === id));
+    if (!a || !b) return [];
+    const { grid, scale } = this.at();
+    const from = middleOf(grid, shownAt(this.frame(), a));
+    const to = middleOf(grid, shownAt(this.frame(), b));
+    return CHAIN.map(([k, up]) => {
+      const at = this.point(from.x + (to.x - from.x) * k, from.z + (to.z - from.z) * k, up - 0.4);
+      return `translate(${at.x} ${at.y}) scale(${scale * 0.0088})`;
     });
   });
   protected readonly flies = computed(() => {

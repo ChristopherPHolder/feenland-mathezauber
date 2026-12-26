@@ -679,21 +679,24 @@ A wrong number brings a hint that fits the slip (added instead of multiplied, on
 
 `turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful and 43 % against the clever one, and planning ahead wins most.
 
-### Caterpillar Jam: 14 levels (`pages/jam/jam-stages.ts`)
+### Caterpillar Jam: 20 levels (`pages/jam/jam-stages.ts`)
 
-| Topic             | Levels, easiest first                                                              |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| Make room         | a leaf of 5 × 5: one or two moves · two or three · three or four                   |
-| Long caterpillars | a leaf of 6 × 6 with caterpillars of three cells: 3–5 moves · 5–6 · 6–8            |
-| Dewdrops          | drops that nobody can push away: 4–6 moves · 6–8 · 8–10 with narrow lanes          |
-| Rosa and Benno    | two who want to leave, one to the right and one at the top: 4–6 moves · 6–8 · 8–10 |
-| The big knot      | 9–11 moves · 11–13 (the last needs three stars)                                    |
+| Topic             | Levels, easiest first                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| Make room         | a leaf of 5 × 5: one or two moves · two or three · a ladybird who crawls every way: 2–4 · three or four |
+| Long caterpillars | a leaf of 6 × 6 with caterpillars of three cells: 3–5 moves · 5–6 · a giant of four cells: 6–7 · 6–8    |
+| Dewdrops          | drops that nobody can push away: 4–6 moves · 6–8 · 8–10 with narrow lanes                               |
+| Strawberry first  | Rosa crawls back to a strawberry before she leaves: 4–6 moves · with dewdrops: 6–8                      |
+| Rosa and Benno    | two who want to leave, one to the right and one at the top: 4–6 moves · 6–8 · 8–10                      |
+| Two friends       | two caterpillars on one daisy chain move as one: 5–7 moves · with the ladybird: 7–9                     |
+| The big knot      | 9–11 moves · 11–13 (the last needs three stars)                                                         |
 
 A sliding-block puzzle after games like Rush Hour (issue #809), with names, pictures and leaves of our own. Every caterpillar crawls only forwards and backwards in its lane, and Rosa's way to her flower has to be free. There is nothing to calculate. It trains thinking backwards from the goal ("who is in the way, and who is in their way?"), planning several steps before the first one, and undoing an idea that did not work. The Memory world's games ask a child to keep things in mind, this one to look ahead; it counts as `logic` in the skill report, with the Riddle Express and the Lantern Lake.
 
 - **Every leaf can be solved, and the game knows how fast.** `solve` in `jam-leaf.ts` looks through all positions, breadth first. `jam-leaf.spec.ts` works out every leaf of every level again and compares it with the number of moves the level promises.
 - **One move is one caterpillar, however far it crawls.** Sliding the same one on is still that move, and sliding it back takes the move away again, so trying out costs nothing.
 - **The goal leaves room for a detour**: half as many moves again as the shortest way, and one more (`goalFor`). A leaf within its goal counts for the stars, the shortest way brings a few more points.
+- **Three rules change what a move is.** The ladybird is one cell big and goes round corners, so the question is where to park her. The strawberry gives Rosa two goals in one lane, one behind her and one in front. The two friends need room for both at once. The specs check that every leaf of such a level needs its rule on the shortest way.
 - **There is no wrong answer and no dead end.** Every move can be taken back, one by one or all at once.
 - **The lamp thinks along, it does not solve.** It first shows who is in the way, and asked again who moves first on the shortest way from here, never where to. After the second time the leaf counts for the stars only when the child starts it again.
 

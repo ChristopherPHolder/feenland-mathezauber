@@ -61,7 +61,7 @@ import { diveLevels } from './pages/dive/dive-cards';
 import { DiveScores } from './pages/dive/dive-scores';
 import { turtleLevels } from './pages/turtle/turtle-levels';
 import { TurtleScores } from './pages/turtle/turtle-scores';
-import { jamLevels } from './pages/jam/jam-levels';
+import { jamLevels } from './pages/jam/jam-cards';
 import { JamScores } from './pages/jam/jam-scores';
 import { washLevels } from './pages/wash/wash-levels';
 import { WashScores } from './pages/wash/wash-scores';
