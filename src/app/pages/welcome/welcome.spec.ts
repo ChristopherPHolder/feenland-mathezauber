@@ -45,7 +45,7 @@ describe('Home', () => {
     const [first, second, third] = h.routeNativeElement?.querySelectorAll('app-for-you li') ?? [];
     expect(first?.getAttribute('data-game')).toBe('compare-crocodile');
     expect(first?.querySelector('a')?.getAttribute('href')).toBe('/adventure/crocodile-2');
-    expect(first?.textContent).toContain('3 of 51 stars');
+    expect(first?.textContent).toContain('3 of 60 stars');
     expect(first?.textContent).toContain('Keep playing');
     expect(second?.getAttribute('data-game')).toBe('clock-tower');
     expect(third?.textContent).toContain('New');
