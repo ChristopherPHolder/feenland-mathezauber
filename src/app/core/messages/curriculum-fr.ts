@@ -763,6 +763,14 @@ export const curriculumFr: CurriculumMessages = {
     'Colonne par colonne, en prenant une dizaine à gauche quand ça ne suffit pas, comme 452 − 128.',
   mine16: 'Dans l’ordre',
   mine16Help: 'Range quatre nombres jusqu’à 1000, comme 406, 436 et 463.',
+  mine17: 'Wagonnets en désordre',
+  mine17Help: 'Dix ou plus dans un tas : fusionne jusqu’à lire le nombre, comme 100 + 130 + 15.',
+  mine18: 'Le wagonnet manquant',
+  mine18Help: 'Trouve ce qui manque, en avant et en arrière, comme 38 + ? = 63 et 63 − ? = 38.',
+  mine19: 'Nombres mystère',
+  mine19Help: 'Construis le nombre avec ses indices : entre 340 et 350, fait de 10 pièces.',
+  mine20: 'Trouve l’erreur',
+  mine20Help: 'Dans un calcul fini, un chiffre est faux, ou aucun : vérifie chaque colonne.',
   // Hundred garden
   gardenChapter: 'Le jardin des cent',
   gardenChapterHelp:

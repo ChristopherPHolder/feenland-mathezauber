@@ -19,3 +19,47 @@
     height: 64px;
   }
 }
+
+/* Levels 17 to 20: a sum or a riddle with a gap, and the finished sum to check. */
+.is-names .shelf-button {
+  font-size: clamp(14px, 4.2cqi, 19px);
+  line-height: 1.15;
+}
+.shelf-button.is-fine {
+  background: var(--mine-deep);
+  box-shadow: 0 5px 0 #2b1a48;
+}
+.sum.is-gap {
+  font-size: clamp(24px, 7.6cqi, 38px);
+}
+.clue {
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.is-gap {
+  white-space: nowrap;
+}
+/* The sum to check is what the child reads: as big as the card allows. */
+.is-check .written {
+  --digit: clamp(34px, 11cqi, 46px);
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .is-check .written {
+    --digit: 26px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .is-check .written {
+    --digit: 26px;
+  }
+}
+/* An upright tablet: the order stands in a narrow column beside the work. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .sum.is-gap {
+    font-size: clamp(22px, 3.3cqi, 32px);
+  }
+  .is-check .written {
+    --digit: clamp(34px, 5cqi, 46px);
+  }
+}

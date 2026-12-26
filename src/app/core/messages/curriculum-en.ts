@@ -740,6 +740,14 @@ export const curriculumEn = {
   mine15Help: 'Column by column, taking a ten from the left when it is too few, like 452 − 128.',
   mine16: 'In line',
   mine16Help: 'Put four numbers to 1000 in order, like 406, 436 and 463.',
+  mine17: 'Messy carts',
+  mine17Help: 'Ten and more in one pile: fuse until the number reads right, like 100 + 130 + 15.',
+  mine18: 'The missing cart',
+  mine18Help: 'Find what is missing, forwards and backwards, like 38 + ? = 63 and 63 − ? = 38.',
+  mine19: 'Number riddles',
+  mine19Help: 'Build the number from its clues: between 340 and 350, made of 10 pieces.',
+  mine20: 'Find the mistake',
+  mine20Help: 'One digit of a finished sum is wrong, or none: check every column.',
   // Hundred garden
   gardenChapter: 'The Hundred Garden',
   gardenChapterHelp:

@@ -747,6 +747,15 @@ export const curriculumEs: CurriculumMessages = {
     'Columna a columna, tomando una decena de la izquierda cuando no llega, como 452 − 128.',
   mine16: 'En fila',
   mine16Help: 'Ordena cuatro números hasta 1000, como 406, 436 y 463.',
+  mine17: 'Vagonetas desordenadas',
+  mine17Help: 'Diez o más en un montón: funde hasta que se lea el número, como 100 + 130 + 15.',
+  mine18: 'La vagoneta que falta',
+  mine18Help:
+    'Encuentra lo que falta, hacia delante y hacia atrás, como 38 + ? = 63 y 63 − ? = 38.',
+  mine19: 'Adivina el número',
+  mine19Help: 'Construye el número con sus pistas: entre 340 y 350, hecho con 10 piezas.',
+  mine20: 'Encuentra el error',
+  mine20Help: 'En una cuenta hecha hay una cifra mal, o ninguna: revisa cada columna.',
   // Hundred garden
   gardenChapter: 'El jardín del cien',
   gardenChapterHelp:

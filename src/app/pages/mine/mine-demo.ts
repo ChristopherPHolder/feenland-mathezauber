@@ -3,13 +3,14 @@ import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { pileItems } from './mine-frame';
-import { type Order, Piles, pilesOf, target, valueOf } from './mine-math';
+import { fences, type Order, orderText, Piles, pilesOf, target, valueOf } from './mine-math';
 import { mineText, MineMessageKey } from './mine-messages';
 
 /**
  * What a film shows: filling two piles, three, or three with an empty one; changing one pile of a
  * full cart; ten gems that fuse, or ten bars; a bar that cracks, or a block; rolling to a shelf;
- * a sum on paper with the small 1 going up, or a digit that gives ten; numbers put in a line.
+ * a sum on paper with the small 1 going up, or a digit that gives ten; numbers put in a line; a
+ * messy cart; a missing number; a number riddle; the wrong digit of a finished sum.
  */
 export type DemoKind =
   | 'pair'
@@ -23,7 +24,11 @@ export type DemoKind =
   | 'round'
   | 'paperAdd'
   | 'paperSub'
-  | 'line';
+  | 'line'
+  | 'tidy'
+  | 'missing'
+  | 'riddle'
+  | 'check';
 
 /** The film for an order: the same kind of work, with as many piles as the cart has. */
 export function filmFor(order: Order, places: 2 | 3 | 4, paper = false): DemoKind {
@@ -127,6 +132,22 @@ const NUMBERS: Record<DemoKind, readonly [readonly [number, number], readonly [n
     [34, 0],
     [52, 0],
   ],
+  tidy: [
+    [134, 0],
+    [253, 0],
+  ],
+  missing: [
+    [28, 14],
+    [37, 16],
+  ],
+  riddle: [
+    [123, 10],
+    [214, 10],
+  ],
+  check: [
+    [148, 235],
+    [257, 128],
+  ],
 };
 
 /** The film's three numbers for a line, smallest first: one without blocks, two that share them. */
@@ -139,12 +160,12 @@ const lineNumbers = (a: number) => {
 function paperValues(kind: DemoKind, a: number, b: number) {
   const [o1, t1, h1] = pilesOf(a);
   const [o2, t2, h2] = pilesOf(b);
-  const adding = kind === 'paperAdd';
+  const adding = kind !== 'paperSub';
   const os = o1 + o2;
   const ox = o1 + 10;
   const tx = t1 - 1;
   return {
-    ...{ o1, o2, t1, t2, os, ox, tx },
+    ...{ o1, o2, t1, t2, os, ox, tx, t: t1 + t2 },
     ow: adding ? os % 10 : ox - o2,
     tw: adding ? t1 + t2 + 1 : tx - t2,
     hw: adding ? h1 + h2 : h1 - h2,
@@ -319,6 +340,57 @@ function shots(kind: DemoKind, a: number, b: number): Shot[] {
         { cart: pilesOf(numbers[2]), caption: 'demoLineDone', tap: null, lined: 3 },
       ];
     }
+    case 'tidy': {
+      const [o, t, h] = pilesOf(a);
+      const messy: Piles = [o + 10, t - 1, h, 0];
+      return [
+        { cart: messy, caption: 'demoTidyLook', tap: null },
+        { cart: messy, caption: 'demoAddTen', tap: null, glow: 0 },
+        { cart: pilesOf(a), caption: 'demoAddFuse', tap: 'demoTapFuse' },
+        { cart: pilesOf(a), caption: 'demoTidyRead', tap: null },
+      ];
+    }
+    case 'missing': {
+      const done = pilesOf(b);
+      return [
+        { cart, caption: 'demoMissingLook', tap: null },
+        { cart: [10 - (a % 10), 0, 0, 0], caption: 'demoMissingTen', tap: 'demoTapGem' },
+        { cart: done, caption: 'demoMissingRest', tap: 'demoTapBar' },
+        { cart: done, caption: 'demoMissingDone', tap: 'demoTapSend', roll: 2 },
+      ];
+    }
+    case 'riddle': {
+      const [, t, h] = pilesOf(a);
+      return [
+        { cart, caption: 'demoRiddleLook', tap: null },
+        { cart: [0, t, h, 0], caption: 'demoRiddleSure', tap: 'demoTapBar' },
+        { cart: pilesOf(a), caption: 'demoRiddleRest', tap: 'demoTapGem' },
+        { cart: pilesOf(a), caption: 'demoBuildSend', tap: 'demoTapSend', roll: 2 },
+      ];
+    }
+    case 'check': {
+      const { ow, tw, hw } = paperValues(kind, a, b);
+      const wrong = [ow, tw - 1, hw];
+      const shot = (caption: MineMessageKey, paper: PaperShot): Shot => ({
+        cart,
+        caption,
+        tap: null,
+        paper,
+      });
+      return [
+        shot('demoCheckLook', { written: wrong, at: 0 }),
+        shot('demoCheckOnes', { written: wrong, carried: [1], at: 0 }),
+        shot('demoCheckTens', { written: wrong, carried: [1], at: 1 }),
+        shot('demoCheckTap', {
+          written: wrong,
+          carried: [1],
+          at: 1,
+          finger: 'under',
+          fingerAt: 1,
+        }),
+        shot('demoAddRead', { written: [ow, tw, hw], carried: [1], at: 1 }),
+      ];
+    }
     case 'round': {
       const up = a % 10 >= 5;
       return [
@@ -344,6 +416,10 @@ const ORDER_KIND: Readonly<Record<DemoKind, Order['kind']>> = {
   paperAdd: 'add',
   paperSub: 'sub',
   line: 'line',
+  tidy: 'tidy',
+  missing: 'missing',
+  riddle: 'riddle',
+  check: 'add',
 };
 
 const STEP_MS = 1700;
@@ -398,7 +474,7 @@ const CART_WIDTH = 210;
       } @else if (kind() !== 'line') {
         <g class="scroll">
           <rect x="12" y="12" width="118" height="40" rx="10" />
-          <text x="71" y="39">{{ order() }}</text>
+          <text x="71" y="39" [class.is-long]="order().length > 9">{{ order() }}</text>
         </g>
       }
       @if (lineSigns(); as signs) {
@@ -553,7 +629,7 @@ export class MineDemo {
       return pilesOf(first[0])
         .slice(0, 2)
         .every((n) => `${a}`.includes(`${n}`));
-    const alone = ['pair', 'build', 'gap', 'round'].includes(kind);
+    const alone = ['pair', 'build', 'gap', 'round', 'tidy', 'riddle'].includes(kind);
     return a === first[0] && (alone || b === first[1]);
   }
 
@@ -573,7 +649,17 @@ export class MineDemo {
     const kind = this.kind();
     if (kind === 'line') return { x: a, sum: lineNumbers(a).join(' < ') };
     const n = target({ kind: ORDER_KIND[kind], a, b });
-    if (kind === 'paperAdd' || kind === 'paperSub') return { a, b, n, ...paperValues(kind, a, b) };
+    if (kind === 'missing') {
+      const u = 10 - (a % 10);
+      return { a, b, u, r: a + u, v: b - u, c: a + b };
+    }
+    if (kind === 'riddle') {
+      const [low, high] = fences({ kind, a, b });
+      const [gems, bars, blocks] = pilesOf(a);
+      return { a, low, high, gems, bars, blocks, n: gems + bars + blocks };
+    }
+    if (kind === 'paperAdd' || kind === 'paperSub' || kind === 'check')
+      return { a, b, n, ...paperValues(kind, a, b) };
     const [gems, bars, blocks] = pilesOf(a);
     return { a, b, n, gems, bars, blocks };
   });
@@ -595,6 +681,11 @@ export class MineDemo {
       case 'sub':
       case 'bigSub':
         return `${a} − ${b}`;
+      case 'tidy':
+        return orderText({ kind: 'tidy', a, b, piles: this.film()[0].cart });
+      case 'missing':
+      case 'riddle':
+        return orderText({ kind: this.kind() as 'missing' | 'riddle', a, b });
       default:
         return String(a);
     }
@@ -614,6 +705,10 @@ export class MineDemo {
         paperAdd: 'demoSummaryPaperAdd',
         paperSub: 'demoSummaryPaperSub',
         line: 'demoSummaryLine',
+        tidy: 'demoSummaryTidy',
+        missing: 'demoSummaryMissing',
+        riddle: 'demoSummaryRiddle',
+        check: 'demoSummaryCheck',
       })[this.kind()] as MineMessageKey,
   );
   /** The written sum of a paper film, hundreds first, as it stands in this shot. */
@@ -624,7 +719,7 @@ export class MineDemo {
     const top = pilesOf(a);
     const under = pilesOf(b);
     return {
-      op: this.kind() === 'paperAdd' ? '+' : '−',
+      op: this.kind() === 'paperSub' ? '−' : '+',
       columns: ([2, 1, 0] as const).map((place) => ({
         place,
         x: 222 - place * 42,

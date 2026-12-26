@@ -749,6 +749,15 @@ export const curriculumDe: CurriculumMessages = {
     'Spalte für Spalte abziehen und links einen Zehner holen, wenn es nicht reicht, wie 452 − 128.',
   mine16: 'In der Reihe',
   mine16Help: 'Vier Zahlen bis 1000 ordnen, wie 406, 436 und 463.',
+  mine17: 'Wagen in Unordnung',
+  mine17Help:
+    'Zehn und mehr auf einem Stapel: verschmelzen, bis die Zahl zu lesen ist, wie 100 + 130 + 15.',
+  mine18: 'Der fehlende Wagen',
+  mine18Help: 'Finde, was fehlt, vorwärts und rückwärts, wie 38 + ? = 63 und 63 − ? = 38.',
+  mine19: 'Zahlenrätsel',
+  mine19Help: 'Bau die Zahl aus ihren Hinweisen: zwischen 340 und 350, aus 10 Teilen.',
+  mine20: 'Finde den Fehler',
+  mine20Help: 'In einer fertigen Rechnung ist eine Ziffer falsch oder keine: Prüfe jede Spalte.',
   // Hundred garden
   gardenChapter: 'Der Hundertergarten',
   gardenChapterHelp:

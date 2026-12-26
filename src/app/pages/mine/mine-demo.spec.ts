@@ -40,6 +40,12 @@ describe('the film of an order', () => {
     ]);
     expect([0, 1].map((index) => film(13, index))).toEqual(['bigAdd', 'bigSub']);
     expect([14, 15, 16].map((stage) => film(stage))).toEqual(['paperAdd', 'paperSub', 'line']);
+    expect([17, 18, 19, 20].map((stage) => film(stage))).toEqual([
+      'tidy',
+      'missing',
+      'riddle',
+      'check',
+    ]);
   });
 
   it('ends with the right number in the cart, for both sets of numbers', () => {
@@ -56,6 +62,10 @@ describe('the film of an order', () => {
       paperAdd: [383, 385],
       paperSub: [324, 216],
       line: [340, 540],
+      tidy: [134, 253],
+      missing: [14, 16],
+      riddle: [123, 214],
+      check: [383, 385],
     };
     for (const kind of Object.keys(answers) as DemoKind[])
       expect([filmAnswer(kind, false), filmAnswer(kind, true)], kind).toEqual(answers[kind]);
