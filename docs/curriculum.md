@@ -62,7 +62,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                      | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
 | The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                 | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
 | The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                         | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
-| The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
+| The Picky Monsters    | 4–6 monsters with 6–9 things each, 4–6 with 2–3 test bites, or 3 tables with 2–3 guests              | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
 | The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
 | The Little Wilderness | 4–5 places: who has to live here, a change, a food chain or its gap, a lost kind, or the winter      | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
@@ -1363,15 +1363,15 @@ A game of looking after the card game Set (issue #842): three belong together wh
 
 The optional cloud moves over the moon from the first second and covers the same piece of it every second, so half a moon is half of the time. The stars fade and the glow-worms along the hedge go out one by one. When the moon is gone the time is up: everybody changes places, and the wind blows the cloud away. That costs the bonus and not the star. Every level adds a real butterfly to the book.
 
-### The Picky Monsters: 14 levels (`pages/picky/picky-stages.ts`)
+### The Picky Monsters: 20 levels (`pages/picky/picky-stages.ts`)
 
-| Topic              | Levels, easiest first                                                                                      |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- |
-| What does it like? | a colour, 3 answers · a kind of thing (wheels, wings, food …) · both together, 4 answers                   |
-| Look closely       | much of it goes with a wrong answer too · harder kinds: round, cold, bright, with legs, fruit              |
-| Only a few bites   | 3 answers, 2 bites · 4 answers, 2 bites · 6 answers, 3 bites                                               |
-| Two at one table   | who eats it: one, the other, both or nobody? 6 things · 8 things · 9 things and 4 answers                  |
-| The feast          | two wishes at once ("red, and you can eat it") · the first letter of the word · one of everything together |
+| Topic              | Levels, easiest first                                                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What does it like? | a colour, 3 answers · a kind of thing (wheels, wings, food …) · both together, 4 answers · everything but one kind (15)                                                     |
+| Look closely       | much of it goes with a wrong answer too · harder kinds: round, cold, bright, with legs, fruit · six things were tried, and only one on the table is right (16)              |
+| Only a few bites   | 3 answers, 2 bites · 4 answers, 2 bites · 6 answers, 3 bites · two monsters taste every bite, 4 answers each, 3 bites (17)                                                  |
+| Several at a table | who eats it: one, the other, both or nobody? 6 things · 8 things · three guests who never share (18) · 9 things and 4 answers                                               |
+| The feast          | two wishes at once ("red, and you can eat it") · one or the other is enough (19) · the first letter of the word · how many letters it has (20) · one of everything together |
 
 A game of finding a rule from examples (issue #845), after _Things in Rings_ (things go into rings, and nobody knows the rule of a ring) and _Zendo_ (one knows the rule, the others test their ideas). The monsters, the pictures and the levels are our own. Finding what things have in common and where they differ is what psychologists call inductive reasoning, and it can be practised: Klauer and Phye's work with [school beginners](https://www.gwern.net/doc/dual-n-back/2002-klauer.pdf) trains exactly these comparisons, and there is a [collection of picture problems](https://researchportalplus.anu.edu.au/en/publications/categories-of-illustrated-problems-for-training-children-in-induc/) for it. Their programmes are taught by an adult; that a game does the same is our hope and not a finding.
 
@@ -1379,7 +1379,9 @@ A game of finding a rule from examples (issue #845), after _Things in Rings_ (th
 - **Nothing to argue about.** Every thing has a clear yes or no for every taste, or it is left out: a tomato is never asked about as a fruit. `picky-stages.spec.ts` checks that exactly one answer fits what was eaten and what was not.
 - **A no tells as much as a yes.** With only a few bites the child picks the test that halves the answers. The bites are always enough when each is chosen well, and one fewer never is; a right answer that is not proven yet counts as a lucky guess.
 - **Two rules at once.** Four plates ask who eats a thing: one, the other, both or nobody. That is a Venn diagram with dinner on it.
-- **Letters are different in every language.** The word eater uses the words of the language the child plays in, and the words stand under the things.
+- **Not, and, or.** A red line through a sign means everything but that; two signs with a plus mean both at once, two signs with "or" mean that one is enough. The opposite of "not red" and each half of an "or" are always among the answers, so the difference has to be seen.
+- **The last bite has one answer.** On level 16 the child names nothing: it finds the one thing. `picky-stages.spec.ts` tries every idea a child could have (one kind, everything but one kind, two kinds at once): whatever goes with the six things on the plates, no other thing on the table goes with it.
+- **Letters are different in every language.** The word eater uses the words of the language the child plays in, and the words stand under the things. Only single words without a hyphen are counted, and never one with œ.
 
 With the optional dinner bell the monsters get hungrier while the time runs out: waves of heat rise from the tummy up to the ears, and the tummy rumbles more and more. When the time is up they growl once, the table shakes, and the things on it change places. That costs the bonus and not the star. Every level adds a real picky eater to the book, such as the koala.
 

@@ -3,13 +3,17 @@ import { Bits } from '../../shared/bits/bits-art';
 import { faceBits, type Mouth } from './picky-bits';
 import { BOOK } from './picky-book';
 import { LOOKS, PAINT_BLOTS } from './picky-looks';
-import { type Taste } from './picky-things';
+import type { PlainTaste, Taste } from './picky-things';
 
 /** What somebody may like, as a sign. */
 @Component({
   selector: 'app-picky-sign',
   template: `<svg viewBox="0 0 40 40" aria-hidden="true">
-    @if (blot(); as color) {
+    @if (count(); as n) {
+      <rect x="2" y="4" width="36" height="32" rx="8" fill="#e3f0ff" stroke="#1b6fae" />
+      <text x="20" y="25" text-anchor="middle" class="count">{{ n }}</text>
+      <path d="M8 31h4M14 31h4M20 31h4M26 31h4" stroke="#1b6fae" />
+    } @else if (blot(); as color) {
       <path
         [attr.fill]="color"
         stroke="none"
@@ -20,7 +24,7 @@ import { type Taste } from './picky-things';
       <rect x="4" y="4" width="32" height="32" rx="8" fill="#fff3c4" stroke="#b27a00" />
       <text x="20" y="29" text-anchor="middle">{{ one }}</text>
     } @else {
-      @switch (taste()) {
+      @switch (kind()) {
         @case ('wheels') {
           <circle cx="20" cy="20" r="15" fill="#4b5068" stroke="none" />
           <circle cx="20" cy="20" r="9" fill="#f4e3c0" stroke="none" />
@@ -105,12 +109,19 @@ import { type Taste } from './picky-things';
         }
       }
     }
+    @if (not()) {
+      <path class="never" d="M5 35L35 5" stroke="#fffdf4" stroke-width="8" />
+      <path class="never" d="M5 35L35 5" stroke="#c22a20" stroke-width="4.500" />
+    }
   </svg>`,
   styles: `
     :host,
     svg {
       display: block;
       width: 100%;
+    }
+    text.count {
+      font-size: 22px;
     }
     svg {
       fill: none;
@@ -129,8 +140,14 @@ import { type Taste } from './picky-things';
 })
 export class PickySign {
   readonly taste = input.required<Taste>();
+  /** Everything but this: a red line through it. */
+  protected readonly not = computed(() => this.taste().startsWith('not:'));
+  protected readonly kind = computed(() => this.taste().replace('not:', '') as PlainTaste);
   protected readonly blot = computed(
-    () => (PAINT_BLOTS as Readonly<Record<string, string>>)[this.taste()] ?? null,
+    () => (PAINT_BLOTS as Readonly<Record<string, string>>)[this.kind()] ?? null,
+  );
+  protected readonly count = computed(() =>
+    this.taste().startsWith('long:') ? this.taste().slice(5) : null,
   );
   protected readonly letter = computed(() =>
     this.taste().startsWith('letter:') ? this.taste().slice(7) : null,

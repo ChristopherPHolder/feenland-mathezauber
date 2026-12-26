@@ -58,6 +58,11 @@ const EDGE = 0.16;
 const CARD = 0.8;
 const LOWEST = 46;
 const GAP = 8;
+/** The words of an answer beside its sign need this much; where that makes the things too small, less. */
+const CARD_WIDE = 120;
+const CARD_NARROW = 86;
+/** Things smaller than this are hard to hit with a finger. */
+const FINGER = 41;
 
 /** What the time track takes off the top. */
 export const trackInset = (height: number): number => (height < 300 ? 40 : 58);
@@ -78,36 +83,41 @@ export function pickyLayout(boxWidth: number, boxHeight: number, needs: PickyNee
   const row = needs.words ? WORDS_ROW : ROW;
   const up = needs.whole ? WITH_HORNS : TALL;
   const guestsWide = needs.guests * WIDE * SMALLEST;
-  const cardPlans = !needs.together
-    ? [0]
-    : [1, 2, 3].filter((rows) => {
-        const each = (wide - GAP) / Math.ceil(needs.cards / rows) - GAP;
-        return needs.cards >= rows && each >= 92;
+  const cardPlans = (least: number) =>
+    !needs.together
+      ? [0]
+      : [1, 2, 3].filter((rows) => {
+          const each = (wide - GAP) / Math.ceil(needs.cards / rows) - GAP;
+          return needs.cards >= rows && each >= least;
+        });
+  const plans = (least: number) =>
+    [2, 3, 4, 5, 6, 8, 9].flatMap((columns): Plan[] => {
+      const rows = Math.ceil(needs.things / columns);
+      if (columns > needs.things || rows * columns - needs.things >= columns) return [];
+      return cardPlans(least).map((cardRows) => {
+        const high = up * SMALLEST + EDGE + rows * row + 0.04;
+        const across = wide / Math.max(guestsWide, columns);
+        const free = (tall - cardRows * GAP) / (high + cardRows * CARD);
+        // Low cards are as high as a finger needs them, and the things get the rest.
+        const cell =
+          cardRows && free * CARD < LOWEST ? (tall - cardRows * (GAP + LOWEST)) / high : free;
+        return {
+          columns,
+          rows,
+          cardRows,
+          cell: Math.min(across, cell),
+          cardHigh: Math.max(LOWEST, Math.min(76, Math.min(across, cell) * CARD)),
+        };
       });
-  const plans = [2, 3, 4, 5, 6, 8, 9].flatMap((columns): Plan[] => {
-    const rows = Math.ceil(needs.things / columns);
-    if (columns > needs.things || rows * columns - needs.things >= columns) return [];
-    return cardPlans.map((cardRows) => {
-      const high = up * SMALLEST + EDGE + rows * row + 0.04;
-      const across = wide / Math.max(guestsWide, columns);
-      const free = (tall - cardRows * GAP) / (high + cardRows * CARD);
-      // Low cards are as high as a finger needs them, and the things get the rest.
-      const cell =
-        cardRows && free * CARD < LOWEST ? (tall - cardRows * (GAP + LOWEST)) / high : free;
-      return {
-        columns,
-        rows,
-        cardRows,
-        cell: Math.min(across, cell),
-        cardHigh: Math.max(LOWEST, Math.min(76, Math.min(across, cell) * CARD)),
-      };
     });
-  });
   // The biggest things; then the fewest rows.
-  const best = plans.reduce((one, other) => {
-    if (Math.abs(other.cell - one.cell) > 0.5) return other.cell > one.cell ? other : one;
-    return other.rows + other.cardRows < one.rows + one.cardRows ? other : one;
-  });
+  const bestOf = (some: readonly Plan[]) =>
+    some.reduce((one, other) => {
+      if (Math.abs(other.cell - one.cell) > 0.5) return other.cell > one.cell ? other : one;
+      return other.rows + other.cardRows < one.rows + one.cardRows ? other : one;
+    });
+  const roomy = bestOf(plans(CARD_WIDE));
+  const best = roomy.cell < FINGER ? bestOf(plans(CARD_NARROW)) : roomy;
   const cell = Math.min(LARGEST, best.cell);
   const { columns, rows, cardRows, cardHigh } = best;
   const below = EDGE + rows * row + 0.04;

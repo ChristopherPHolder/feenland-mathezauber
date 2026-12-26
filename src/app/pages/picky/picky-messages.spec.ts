@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { TOTAL_STAGES } from './picky-levels';
+import { TOTAL_STAGES } from './picky-cards';
 import { type PickyMessageKey, pickyTranslations } from './picky-messages';
 
 const LOCALES = Object.keys(pickyTranslations) as Locale[];

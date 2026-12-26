@@ -8,7 +8,7 @@ import { PickyMonsters } from './picky';
 import type { PickyFrame } from './picky-frame';
 import { isFed, type PickyPlay, possible, whoEats } from './picky-game';
 import { pickyTranslations } from './picky-messages';
-import { enough, type PickyTask, pickyStages } from './picky-stages';
+import { eats, enough, type PickyTask, pickyStages } from './picky-stages';
 import { likes, ruleKey } from './picky-things';
 
 const en = pickyTranslations.en;
@@ -80,18 +80,19 @@ function setup(id: string, pace = 'off') {
   /** A bite after which the ones that are left are still enough. */
   const wise = () => {
     const { task, table } = play();
-    const left = possible(play());
+    const left = task.rules.map((_, n) => possible(play(), n));
     const bites = task.bites - (play().served.length - task.shown.length) - 1;
     return table.findIndex((id) => {
       if (!id) return false;
       const things = table.flatMap((other) => (other && other !== id ? [other] : []));
-      const yes = left.filter((rule) => likes(rule, id, task.names));
-      const no = left.filter((rule) => !yes.includes(rule));
+      const who = whoEats(play(), id);
+      // What is left for each of them after this one.
+      const after = left.map((some, n) =>
+        some.filter((rule) => likes(rule, id, task.names) === eats(who, n)),
+      );
       return (
-        yes.length < left.length &&
-        no.length < left.length &&
-        enough(yes, things, bites, task.names) &&
-        enough(no, things, bites, task.names)
+        after.some((some, n) => some.length < left[n]!.length) &&
+        enough(after, things, bites, task.names)
       );
     });
   };
@@ -103,7 +104,7 @@ function setup(id: string, pace = 'off') {
       tap(place);
       click(`.plate[data-who="${whoEats(play(), id)}"]`);
     } else tap(kind === 'bites' ? wise() : one(true));
-    await until('play');
+    await until('play', 'party');
   };
   const answer = (right = true) => {
     const { task, named } = play();
@@ -116,7 +117,10 @@ function setup(id: string, pace = 'off') {
     const { at } = game.round();
     while (game.round().at === at && phase() !== 'party') {
       const { task } = play();
-      const ready = task.kind === 'bites' ? possible(play()).length === 1 : isFed(play());
+      const ready =
+        task.kind === 'bites'
+          ? task.rules.every((_, n) => possible(play(), n).length === 1)
+          : isFed(play());
       if (ready) {
         answer();
         await until('play', 'party');
@@ -253,6 +257,51 @@ describe('The Picky Monsters', () => {
     await picky.until('play');
     expect(picky.game.frame().asked).toBe(1);
     expect(picky.all('.asked')).toHaveLength(1);
+  });
+
+  it('16: says what it was when the one right thing is eaten, and shows a wrong one', async () => {
+    const picky = setup('picky-16');
+    picky.begin();
+    expect(picky.all('.answer')).toHaveLength(0);
+    expect(picky.text('.status')).toMatch(/^Only one of these is for/);
+    picky.tap(picky.one(false));
+    await picky.until('look');
+    expect(picky.text('.status')).toMatch(/^Bah!/);
+    await picky.until('play');
+    picky.tap(picky.one(true));
+    await picky.until('guessed');
+    expect(picky.text('.status')).toMatch(/^Exactly: /);
+    await picky.until('play');
+    expect(picky.game.round()).toMatchObject({ at: 1, clean: [false] });
+  });
+
+  it('17: both taste a bite, and it is to be seen who is asked about', async () => {
+    const picky = setup('picky-17');
+    picky.begin();
+    expect(picky.all('.answer')).toHaveLength(4);
+    // The plates only show what was eaten here.
+    expect(picky.all('app-picky-plate')).toHaveLength(4);
+    expect(picky.all('button.plate')).toHaveLength(0);
+    expect(picky.game.frame().asked).toBe(0);
+    picky.tap(0);
+    expect(picky.game.frame().meal!.to).toBe(3);
+    await picky.until('play');
+    expect(picky.text('.status')).not.toBe('');
+  });
+
+  it('18: three plates and one for nobody', () => {
+    const picky = setup('picky-18');
+    picky.begin();
+    expect(picky.all('.plate').map((plate) => plate.dataset['who'])).toEqual(['1', '2', '4', '0']);
+    expect(picky.game.frame().guests).toHaveLength(3);
+  });
+
+  it('19: a card with two signs says “or”', async () => {
+    const picky = setup('picky-19');
+    picky.begin();
+    while (!isFed(picky.play())) await picky.eat();
+    await picky.until('play');
+    expect(picky.all('.answer .join').map((one) => one.textContent)).toContain('or');
   });
 
   it('shows the words where they count', () => {

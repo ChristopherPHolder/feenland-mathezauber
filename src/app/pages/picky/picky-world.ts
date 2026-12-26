@@ -20,6 +20,7 @@ import { CLOTH, LIGHT, LOOKS, WALL } from './picky-looks';
 import { awayAt, type Bite, biteAt, faceAt } from './picky-meal';
 import { thingMesh } from './picky-models';
 import { MonsterModel } from './picky-monster';
+import { eats } from './picky-stages';
 import type { ThingId } from './picky-things';
 import { GROWLS, Hunger } from './picky-hunger';
 
@@ -403,7 +404,7 @@ export class PickyWorld extends Stage implements StateWorld<PickyState> {
     if (this.burst || since < FLY || this.calm) return;
     this.burst = true;
     this.guests.forEach(({ look }, n) => {
-      if (meal.who & meal.to & (n + 1)) this.crumbs(mouthOf(at, n), LOOKS[look]!.belly);
+      if (eats(meal.who, n) && eats(meal.to, n)) this.crumbs(mouthOf(at, n), LOOKS[look]!.belly);
     });
   }
 

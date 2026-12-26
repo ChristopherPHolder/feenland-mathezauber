@@ -79,7 +79,7 @@ import { nutsLevels } from './pages/nuts/nuts-cards';
 import { NutsScores } from './pages/nuts/nuts-scores';
 import { ballLevels } from './pages/ball/ball-cards';
 import { BallScores } from './pages/ball/ball-scores';
-import { pickyLevels } from './pages/picky/picky-levels';
+import { pickyLevels } from './pages/picky/picky-cards';
 import { PickyScores } from './pages/picky/picky-scores';
 import { popupLevels } from './pages/popup/popup-levels';
 import { PopupScores } from './pages/popup/popup-scores';

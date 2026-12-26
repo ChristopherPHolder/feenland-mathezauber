@@ -1,14 +1,46 @@
 import { Component, computed, input } from '@angular/core';
 import { ToyPicture } from '../../shared/toys/toy-picture';
 import { PickyFace } from './picky-art';
+import type { PickyMessageKey } from './picky-messages';
+import type { Eaters, PickyTask } from './picky-stages';
 import type { ThingId } from './picky-things';
 
 /** What a plate in the desk is for: what was eaten, what was not, or whose it is. */
-export type PlateKind = 'yum' | 'bah' | 'one' | 'both' | 'other' | 'nobody';
+export type PlateKind = 'yum' | 'bah' | 'one' | 'both' | 'other' | 'third' | 'nobody';
 export interface PlateThing {
   readonly id: ThingId;
   readonly name: string;
 }
+
+/** A plate for everybody who may have eaten something: it is called after a guest, or has a word. */
+export interface PlateFor {
+  readonly kind: PlateKind;
+  readonly who: Eaters;
+  readonly guest?: number;
+  readonly words?: PickyMessageKey;
+}
+const ALONE: readonly PlateFor[] = [
+  { kind: 'yum', who: 1, words: 'yumPlate' },
+  { kind: 'bah', who: 0, words: 'bahPlate' },
+];
+const PAIR: readonly PlateFor[] = [
+  { kind: 'one', who: 1, guest: 0 },
+  { kind: 'both', who: 3, words: 'bothPlate' },
+  { kind: 'other', who: 2, guest: 1 },
+  { kind: 'nobody', who: 0, words: 'nobodyPlate' },
+];
+/** Three never share. */
+const THREE: readonly PlateFor[] = [
+  { kind: 'one', who: 1, guest: 0 },
+  { kind: 'other', who: 2, guest: 1 },
+  { kind: 'third', who: 4, guest: 2 },
+  { kind: 'nobody', who: 0, words: 'nobodyPlate' },
+];
+export const platesFor = ({ rules }: PickyTask): readonly PlateFor[] =>
+  [ALONE, PAIR, THREE][rules.length - 1]!;
+/** What is said about a thing when there are several at the table. */
+export const getsKey = (who: Eaters, guests: number): PickyMessageKey =>
+  who === 3 ? 'gets3' : who ? 'gets1' : guests > 2 ? 'getsNone' : 'gets0';
 
 /**
  * A plate in the desk with everything that landed on it, so that a child can compare. The picture
@@ -31,6 +63,9 @@ export interface PlateThing {
         }
         @case ('other') {
           <app-picky-face [look]="looks()[1]!" />
+        }
+        @case ('third') {
+          <app-picky-face [look]="looks()[2]!" />
         }
         @case ('both') {
           <app-picky-face class="pair" [look]="looks()[0]!" /><app-picky-face

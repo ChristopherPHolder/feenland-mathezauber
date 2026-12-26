@@ -20,8 +20,32 @@ export const TASTES = [
   'legs',
 ] as const;
 export type PlainTaste = (typeof TASTES)[number];
-/** What somebody may like: a kind of thing, or a word that begins with a letter. */
-export type Taste = PlainTaste | `letter:${string}`;
+/** What somebody can also not want at all, and then everything else is good. */
+export const NOTS = [
+  'red',
+  'yellow',
+  'green',
+  'blue',
+  'wheels',
+  'flies',
+  'animal',
+  'food',
+  'music',
+  'wear',
+] as const satisfies readonly PlainTaste[];
+/**
+ * What somebody may like: a kind of thing, everything but one kind, one of two kinds, a word that
+ * begins with a letter, or a word with so many letters.
+ */
+export type Taste =
+  | PlainTaste
+  | `not:${PlainTaste}`
+  | `either:${PlainTaste}/${PlainTaste}`
+  | `letter:${string}`
+  | `long:${number}`;
+/** The two kinds of a taste that is one or the other. */
+export const halvesOf = (taste: Taste): readonly PlainTaste[] =>
+  taste.startsWith('either:') ? (taste.slice(7).split('/') as PlainTaste[]) : [];
 
 interface Facts {
   readonly yes: readonly PlainTaste[];
@@ -101,10 +125,25 @@ export const THINGS: readonly ThingId[] = TOYS;
 export const firstLetter = (name: string): string =>
   name.normalize('NFD').charAt(0).toLocaleUpperCase('en');
 export type Names = ToyNames;
+/** How many letters a word has. Null: it is two words, or somebody could count it in another way. */
+export const lettersIn = (name: string): number | null => {
+  const word = name.normalize('NFC');
+  return /^\p{L}+$/u.test(word) && !/[œæ]/i.test(word) ? word.length : null;
+};
 
 /** Whether this is true of a thing. Null: nobody could say for sure. */
 export function isIt(id: ThingId, taste: Taste, names: Names): boolean | null {
   if (taste.startsWith('letter:')) return firstLetter(names[id]) === taste.slice(7);
+  if (taste.startsWith('long:')) {
+    const count = lettersIn(names[id]);
+    return count === null ? null : count === Number(taste.slice(5));
+  }
+  if (taste.startsWith('not:')) {
+    const is = isIt(id, taste.slice(4) as PlainTaste, names);
+    return is === null ? null : !is;
+  }
+  const halves = halvesOf(taste).map((half) => isIt(id, half, names));
+  if (halves.length) return halves.includes(true) ? true : halves.includes(null) ? null : false;
   const { yes, maybe = [] }: Facts = FACTS[id];
   const plain = taste as PlainTaste;
   if (yes.includes(plain)) return true;

@@ -45,7 +45,7 @@ import { TOTAL_STAGES as NUTS } from './pages/nuts/nuts-cards';
 import { NutsScores } from './pages/nuts/nuts-scores';
 import { TOTAL_STAGES as BALL } from './pages/ball/ball-cards';
 import { BallScores } from './pages/ball/ball-scores';
-import { TOTAL_STAGES as EATERS } from './pages/picky/picky-levels';
+import { TOTAL_STAGES as EATERS } from './pages/picky/picky-cards';
 import { PickyScores } from './pages/picky/picky-scores';
 import { TOTAL_STAGES as POPUP_PAGES } from './pages/popup/popup-levels';
 import { PopupScores } from './pages/popup/popup-scores';
