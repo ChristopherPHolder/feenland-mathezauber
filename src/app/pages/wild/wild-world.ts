@@ -13,16 +13,20 @@ import { approach, clamp01, easeOutBack, smooth } from '../../shared/three/motio
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { type Creature, HOP, SNAP, SWIMS, type WildFrame } from './wild-frame';
 import { isPlant } from './wild-kinds';
 import { DISTANCE, PITCH, wildLayout } from './wild-layout';
 import { LAND_LOOKS } from './wild-looks';
 import { kindMesh } from './wild-models';
+import { WildPool } from './wild-pool';
 import { buildFar, buildLand } from './wild-scenery';
 
 export interface WildState extends WildFrame {
   readonly timed: boolean;
+  /** How much of the time is gone, from 0 to 1; null when no time counts. */
+  readonly gone: number | null;
 }
 interface Actor {
   readonly body: Group;
@@ -58,6 +62,12 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
   private readonly back = new Color('#cfeefb');
   private readonly backGoal = new Color('#cfeefb');
   private readonly grey = new Color('#a9b8c8');
+  private readonly pool = new WildPool(this.kit);
+  private readonly hot = new Color('#ffeab8');
+  private readonly noon = new Color('#fff3dc');
+  private readonly heat = new Color('#ffd28e');
+  private gone = 0;
+  private nextDrop = 0;
   private state?: WildState;
   private sized = false;
   private built = '';
@@ -80,7 +90,7 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     this.rain = new InstancedMesh(kit.cylinder, this.drop, DROPS);
     this.rain.frustumCulled = false;
     this.rain.visible = false;
-    scene.add(this.sky, this.land, this.herd, this.rain, this.spray);
+    scene.add(this.sky, this.land, this.pool, this.herd, this.rain, this.spray);
   }
 
   protected override layout() {
@@ -114,6 +124,7 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     const far = kit.bake(`far ${key}`, () => buildFar(kit, { land: state.land, tiers: state.tiers, half })); // prettier-ignore
     land.clear();
     land.add(far, ground);
+    this.pool.place({ key: `${key} ${at.scale} ${height}`, land: state.land, water: state.water, at, half }); // prettier-ignore
     const { sky } = LAND_LOOKS[state.land];
     this.backGoal.set(sky);
     this.back.copy(this.backGoal);
@@ -297,15 +308,23 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     }
   }
 
-  private weather({ rain }: WildState, dt: number, t: number) {
+  private weather({ rain, gone }: WildState, dt: number, t: number) {
     const { calm } = this;
     this.bright = calm ? (rain ? 0.7 : 1) : approach(this.bright, rain ? 0.7 : 1, 2.5, dt);
     this.sun.intensity = 2 * this.bright * this.bright;
     this.sky.intensity = 2 * this.bright;
+    // The hotter it gets, the less water there is; the rain fills it up again.
+    this.gone = followGone(this.gone, gone, dt, calm, rain ? 1.1 : 4);
+    this.pool.show(this.gone);
+    this.sun.color.copy(this.noon).lerp(this.heat, this.gone);
     if (this.scene.background instanceof Color)
-      this.scene.background.copy(this.back).lerp(this.grey, (1 - this.bright) * 2.4);
+      this.scene.background
+        .copy(this.back)
+        .lerp(this.hot, this.gone * 0.75)
+        .lerp(this.grey, (1 - this.bright) * 2.4);
     this.rain.visible = rain;
     if (!rain) return;
+    if (!calm && t > this.nextDrop) this.splash(t);
     const { put, half, high } = this;
     const fall = high + 5;
     for (let n = 0; n < DROPS; n++) {
@@ -319,6 +338,26 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
       this.rain.setMatrixAt(n, put.matrix);
     }
     this.rain.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Where a drop falls into the pool, a little water jumps up. */
+  private splash(t: number) {
+    const { spray } = this;
+    const { pool } = this.pool;
+    this.nextDrop = t + 0.09;
+    if (!pool) return;
+    const [a, far] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random()) * 0.85];
+    const [x, z] = [Math.cos(a) * far * pool.rx, pool.z + Math.sin(a) * far * pool.rz];
+    for (const side of [-1, 1]) {
+      const spec = spray.spec.reset();
+      spec.shape = ParticleShape.Puff;
+      spec.cover = 0.9;
+      spec.life = 0.35;
+      spec.size = 0.09;
+      spec.fall = 6;
+      spec.color.set('#dff3ff');
+      spray.emit(x, 0.06, z, side * 0.45, 1.1, 0);
+    }
   }
 
   override dispose() {

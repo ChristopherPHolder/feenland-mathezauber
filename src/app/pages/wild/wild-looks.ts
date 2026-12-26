@@ -66,3 +66,17 @@ export const LAND_LOOKS: Readonly<Record<LandId, LandLook>> = {
 export const WATER = ['#48a7d8', '#5cb7e2', '#74c7ea', '#8ed6f1'] as const;
 export const WATER_SIDE = '#3b93c4';
 export const FOAM = '#e8f8ff';
+/** The bottom of the pool, or the shore, when the water goes back; and the cracks in it. */
+export const BOTTOM: Readonly<Record<LandId, readonly [dry: string, wet: string, crack: string]>> =
+  {
+    pond: ['#cfa671', '#a27c4e', '#8f6a42'],
+    meadow: ['#d3a872', '#a87d4d', '#93693f'],
+    forest: ['#b98f66', '#8d6845', '#785638'],
+    sea: ['#ead9b4', '#cdb88e', '#b39f78'],
+    kelp: ['#f0dfae', '#d3bf88', '#b8a470'],
+    savanna: ['#d99f63', '#b57c45', '#9a6636'],
+    ice: ['#f4fbff', '#c4dff0', '#a9cfe8'],
+  };
+/** The still water of the pool, and its light rim. */
+export const POOL_WATER = '#4fb0de';
+export const POOL_RIM = '#a9def3';

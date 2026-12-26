@@ -932,7 +932,7 @@ A game about who lives on whom (issue #865), after board games in which a habita
 - **Who eats whom is true.** The kinds in a place really live together, and no two are put there of which one would eat the other without the game saying so. What they eat is made simpler, and the picture under every kind shows it.
 - **The lamp shows where to look, and no number.** In a place it points at a hunter and its food, from the top down. Of the cards it takes a wrong one away, or, in a chain, only the stranger.
 
-With the optional clock a rain cloud is on its way. When it arrives it rains, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
+With the optional clock a hot day is on: the pool in front of the animals dries up to a puddle in cracked ground, and in the lands with water a beach comes out at the foot of every step. When the rain cloud arrives it fills everything up again, which costs the bonus and not the star. Every level adds a photo with something true about an animal to the child's collection.
 
 ### The Dark Doll's House: 14 levels (`pages/volt/volt-stages.ts`)
 

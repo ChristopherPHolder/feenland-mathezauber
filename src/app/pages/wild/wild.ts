@@ -253,9 +253,16 @@ export class WildPlace {
       timed: this.tracked(),
     }),
   );
+  /** How much of the time is gone: the pool dries up. Null without a clock, in the rain and when all is well. */
+  protected readonly gone = computed(() => {
+    const { phase, late } = this.round();
+    const counts = this.timed() && this.clock.total() > 0 && !late;
+    return counts && ['play', 'day', 'trouble'].includes(phase) ? 1 - this.timeShare() : null;
+  });
   protected readonly view = computed<WildState>(() => ({
     ...this.frame(),
     timed: this.tracked(),
+    gone: this.gone(),
   }));
   protected readonly loadWorld = earlyWorld<WildState>(() =>
     import('./wild-world').then((m) => m.WildWorld),
