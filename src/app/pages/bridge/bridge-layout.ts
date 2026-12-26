@@ -165,6 +165,8 @@ export interface GapPlace {
   readonly placed: number;
   /** Steps still open. */
   readonly length: number;
+  /** Steps a second piece bridges at the far end. */
+  readonly after?: number;
 }
 
 export interface Overlay {
@@ -205,7 +207,8 @@ export function overlayFor(
   const logZero = at(0, LOG_RULER.y, LOG_RULER.z);
   const logEnd = at(place.span, LOG_RULER.y, LOG_RULER.z);
   const post = at(place.gapAt, GAP_RULER.y, GAP_RULER.z);
-  const far = at(place.gapAt + place.placed + place.length, GAP_RULER.y, GAP_RULER.z);
+  const whole = place.placed + place.length + (place.after ?? 0);
+  const far = at(place.gapAt + whole, GAP_RULER.y, GAP_RULER.z);
   const open = at(place.gapAt + place.placed + place.length / 2, SIGN.y, SIGN.z);
   return {
     log: {
@@ -217,7 +220,7 @@ export function overlayFor(
     },
     gap: {
       post: post.x,
-      step: (far.x - post.x) / (place.placed + place.length),
+      step: (far.x - post.x) / whole,
       deck: post.y,
     },
     sign: open,

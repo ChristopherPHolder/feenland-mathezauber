@@ -58,6 +58,8 @@ export interface DemoStep {
   readonly ghost: boolean;
   /** The hedgehogs walk over the mended gap. */
   readonly cross: boolean;
+  /** How many of the fitting logs are picked, where two go in together. */
+  readonly picks: number;
 }
 
 /** What a film is made of: its rulers and its gap. Every number is made up and fixed. */
@@ -68,13 +70,21 @@ export interface DemoSet {
   /** Steps a piece already bridges, and its label. */
   readonly placed: number;
   readonly pieceLabel: string;
+  /** The placed part is this many pieces of one length. */
+  readonly pieces?: number;
+  /** Steps a second piece bridges at the far end of the gap, and its label. */
+  readonly after?: number;
+  readonly lastLabel?: string;
+  /** The first mark of the ruler under the log, where its start is broken off. */
+  readonly logFrom?: number;
   /** Steps still open: what the right cut measures. */
   readonly length: number;
   readonly tell: 'ruler' | 'sign' | 'body' | 'none';
   /** Hands and fingers across the gap. */
   readonly parts?: readonly BodyPart[];
-  /** Lengths to pick from in place of the cut mark; the last one fits. */
+  /** Lengths to pick from in place of the cut mark; the last one fits, or the ones in `fits`. */
   readonly logs?: readonly string[];
+  readonly fits?: readonly number[];
   /** The mark of the ruler across the gap at the gap's left end, and the last mark it shows. */
   readonly from: number;
   readonly last: number;
@@ -201,6 +211,86 @@ const SETS: Readonly<Record<DemoKind, DemoSet>> = {
     logs: [unit(4, 'cm'), unit(103, 'mm'), unit(130, 'mm')],
     summary: 'summaryPick',
   },
+  half: {
+    // Eight centimetres with a little mark in the middle of each.
+    ruler: { ...RULERS.half12, span: 16 },
+    gapAt: 4,
+    placed: 0,
+    pieceLabel: '',
+    length: 9,
+    tell: 'ruler',
+    from: 0,
+    last: 12,
+    sign: '',
+    summary: 'summaryHalf',
+  },
+  broken: {
+    ruler: RULERS.cm10,
+    gapAt: 3,
+    placed: 0,
+    pieceLabel: '',
+    length: 5,
+    tell: 'sign',
+    logFrom: 3,
+    from: 0,
+    last: 0,
+    sign: unit(5, 'cm'),
+    summary: 'summaryBroken',
+  },
+  fish: {
+    ruler: RULERS.cm15,
+    gapAt: 2,
+    placed: 0,
+    pieceLabel: '',
+    length: 12,
+    tell: 'body',
+    parts: [{ measure: 'fish', count: 4, each: 30 }],
+    from: 0,
+    last: 0,
+    sign: '',
+    summary: 'summaryFish',
+  },
+  middle: {
+    ruler: RULERS.cm15,
+    gapAt: 2,
+    placed: 4,
+    pieceLabel: unit(4, 'cm'),
+    after: 3,
+    lastLabel: unit(3, 'cm'),
+    length: 5,
+    tell: 'sign',
+    from: 0,
+    last: 0,
+    sign: unit(12, 'cm'),
+    summary: 'summaryMiddle',
+  },
+  equal: {
+    ruler: RULERS.cm15,
+    gapAt: 2,
+    placed: 8,
+    pieceLabel: '=',
+    pieces: 2,
+    length: 4,
+    tell: 'sign',
+    from: 0,
+    last: 0,
+    sign: unit(12, 'cm'),
+    summary: 'summaryEqual',
+  },
+  pair: {
+    ruler: RULERS.cm15,
+    gapAt: 3,
+    placed: 0,
+    pieceLabel: '',
+    length: 11,
+    tell: 'sign',
+    from: 0,
+    last: 0,
+    sign: unit(11, 'cm'),
+    logs: [unit(4, 'cm'), unit(5, 'cm'), unit(7, 'cm')],
+    fits: [0, 2],
+    summary: 'summaryPair',
+  },
 };
 
 /** The rulers and the gap of a film. */
@@ -227,6 +317,7 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
       open: false,
       ghost: false,
       cross: false,
+      picks: 0,
       ...more,
     }) satisfies DemoStep;
   const slide = (caption: BridgeDemoKey, ms: number, cut: number, more: Partial<DemoStep> = {}) =>
@@ -309,6 +400,51 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         still('capPick', 2200, 13, { finger: 'pick', gnaw: true }),
         fits(),
       ];
+    case 'half':
+      return [
+        still('capHalfMark', 2200, 6, { gapPulse: 9 }),
+        slide('capHalf', 2600, 9, { gapPulse: 9, logPulse: 9 }),
+        chomp(9),
+        fits(),
+      ];
+    case 'broken':
+      return [
+        still('capBroken', 2200, 7, { logPulse: 3 }),
+        slide('capFromThree', 3200, 5, { logHops: { from: 3, to: 8 } }),
+        chomp(5),
+        fits(),
+      ];
+    case 'fish':
+      return [
+        still('capFish', 1900, 7),
+        slide('capOneFish', 1500, 3, { logPulse: 3 }),
+        slide('capNextFish', 1500, 6, { logPulse: 6 }),
+        slide('capAllFish', 2000, 12, { logPulse: 12 }),
+        chomp(12),
+        fits(),
+      ];
+    case 'middle':
+      return [
+        still('capTwoPieces', 1800, 9),
+        still('capTogether', 2200, 9, { open: true }),
+        slide('capTakeAway', 2200, 5, { open: true }),
+        chomp(5),
+        fits(),
+      ];
+    case 'equal':
+      return [
+        still('capAlike', 2200, 8, { open: true }),
+        slide('capThrees', 2600, 4, { open: true }),
+        chomp(4),
+        fits(),
+      ];
+    case 'pair':
+      return [
+        still('capSign', 1800, 0),
+        still('capFirstLog', 2200, 4, { finger: 'pick', picks: 1 }),
+        still('capSecondLog', 2400, 11, { finger: 'pick', gnaw: true, picks: 2 }),
+        fits(),
+      ];
   }
 }
 
@@ -321,6 +457,9 @@ const DECK_TOP = 46;
 const LOG_TOP = 108;
 const LOG_HEIGHT = 17;
 const RULER_HEIGHT = 40;
+/** The logs to pick from: where the first stands, and how far apart they are. */
+const PICK_TOP = 92;
+const PICK_STEP = 28;
 /** How long Benno gnaws before a piece flies, in seconds. */
 const GNAW = 0.7;
 
@@ -348,12 +487,12 @@ const GNAW = 0.7;
         <div class="far"></div>
         <div class="water"></div>
         <div class="pile" [style.left.px]="gapLeft() - 12"></div>
-        <div class="pile" [style.left.px]="gapRight() + 5"></div>
+        <div class="pile" [style.left.px]="gapFar() + 5"></div>
         <div class="deck left" [style.width.px]="gapLeft()"></div>
-        <div class="deck right" [style.left.px]="gapRight()"></div>
-        @if (set().placed) {
-          <div class="lying" [style.left.px]="gapLeft()" [style.width.px]="openLeft() - gapLeft()">
-            <span>{{ set().pieceLabel }}</span>
+        <div class="deck right" [style.left.px]="gapFar()"></div>
+        @for (piece of lying(); track $index) {
+          <div class="lying" [style.left.px]="piece.left" [style.width.px]="piece.width">
+            <span>{{ piece.label }}</span>
           </div>
         }
         @if (step().open) {
@@ -470,10 +609,14 @@ const GNAW = 0.7;
         >
           <i class="knob"></i>
         </div>
+        @if (set().fits && step().piece === 'log') {
+          <div class="laid" [style.left.px]="zero" [style.width.px]="cutX() - zero"></div>
+        }
         <app-bridge-ruler
           class="log-ruler"
           edge="top"
-          [ruler]="set().ruler"
+          [ruler]="logRuler()"
+          [first]="set().logFrom ?? 0"
           [step]="stepPx()"
           [hops]="step().logHops"
           [pulse]="step().logPulse"
@@ -484,8 +627,8 @@ const GNAW = 0.7;
           @for (log of logs; track log) {
             <span
               class="pick"
-              [class.pressed]="$last && step().finger === 'pick'"
-              [style.top.px]="92 + $index * 28"
+              [class.pressed]="picked($index)"
+              [style.top.px]="pickAt + $index * pickStep"
               >{{ log }}</span
             >
           }
@@ -526,6 +669,8 @@ export class BridgeDemo {
   protected readonly rulerWidth = RULER_WIDTH;
   protected readonly cap = RULER_CAP;
   protected readonly gnawSeconds = GNAW;
+  protected readonly pickAt = PICK_TOP;
+  protected readonly pickStep = PICK_STEP;
 
   protected readonly set = computed(() => demoSet(this.kind()));
   protected readonly steps = computed(() => demoSteps(this.kind()));
@@ -558,18 +703,52 @@ export class BridgeDemo {
   protected readonly gapRight = computed(() =>
     this.at(this.set().gapAt + this.set().placed + this.set().length),
   );
+  /** The far edge of the gap: past a second piece that lies there. */
+  protected readonly gapFar = computed(() => this.gapRight() + this.steps2px(this.set().after));
+  private steps2px(steps = 0) {
+    return steps * this.stepPx();
+  }
+  /** The pieces that lie in the gap already. */
+  protected readonly lying = computed(() => {
+    const { placed, pieces = 1, pieceLabel, after, lastLabel = '' } = this.set();
+    const width = this.steps2px(placed) / pieces;
+    const list = placed
+      ? Array.from({ length: pieces }, (_, index) => ({
+          left: this.gapLeft() + index * width,
+          width,
+          label: pieceLabel,
+        }))
+      : [];
+    if (after) list.push({ left: this.gapRight(), width: this.steps2px(after), label: lastLabel });
+    return list;
+  });
+  protected readonly logRuler = computed(() => {
+    const { ruler, logFrom = 0 } = this.set();
+    return { ...ruler, span: ruler.span + logFrom };
+  });
+  /** Whether a finger is on this log, or was, where two are picked. */
+  protected picked(index: number): boolean {
+    const { fits, logs } = this.set();
+    if (fits) return fits.slice(0, this.step().picks).includes(index);
+    return index === logs!.length - 1 && this.step().finger === 'pick';
+  }
   protected readonly cutX = computed(() => this.at(this.step().cut));
-  protected readonly signX = computed(() => (this.gapLeft() + this.gapRight()) / 2);
+  protected readonly signX = computed(() => (this.gapLeft() + this.gapFar()) / 2);
   /** How far up a piece goes from the bench: into the gap, or (too long) to lie on the deck. */
   protected readonly pieceRise = computed(
     () => DECK_TOP - LOG_TOP - (this.step().piece === 'long' ? LOG_HEIGHT - 3 : 0),
   );
+  /** Where the log the finger taps stands. */
+  private readonly pickTop = computed(() => {
+    const { fits } = this.set();
+    return PICK_TOP + PICK_STEP * (fits ? fits[Math.max(0, this.step().picks - 1)] : 2);
+  });
   protected readonly finger = computed(() => {
     switch (this.step().finger) {
       case 'mark':
         return `${this.cutX() - 9}px ${LOG_TOP + 6}px`;
       case 'pick':
-        return `376px ${LOG_TOP + 50}px`;
+        return `376px ${this.pickTop() + 10}px`;
       case 'chomp':
         return `334px ${LOG_TOP + 14}px`;
       default:

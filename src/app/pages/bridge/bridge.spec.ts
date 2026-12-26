@@ -178,6 +178,58 @@ const whichLog: Task = {
     { parts: [{ value: 5, unit: 'cm' }], steps: 5 },
   ],
 };
+const twoLogs: Task = {
+  ...seven,
+  ruler: 'cm20',
+  length: 15,
+  tell: { kind: 'sign', parts: [{ value: 15, unit: 'cm' }] },
+  rule: 'pair',
+  logs: [9, 7, 6, 3].map((steps) => ({ parts: [{ value: steps, unit: 'cm' }], steps })),
+  pick: 2,
+};
+const broken: Task = {
+  ...seven,
+  ruler: 'cm15',
+  tell: { kind: 'sign', parts: [{ value: 7, unit: 'cm' }] },
+  rule: 'broken',
+  logFrom: 4,
+};
+const middle: Task = {
+  ...seven,
+  ruler: 'cm20',
+  gapAt: 1,
+  placed: 5,
+  after: 6,
+  tell: {
+    kind: 'rest',
+    whole: [{ value: 18, unit: 'cm' }],
+    piece: [{ value: 5, unit: 'cm' }],
+    last: [{ value: 6, unit: 'cm' }],
+  },
+  rule: 'middle',
+};
+const equal: Task = {
+  ...seven,
+  ruler: 'cm20',
+  gapAt: 2,
+  length: 5,
+  placed: 10,
+  tell: { kind: 'equal', whole: [{ value: 15, unit: 'cm' }], pieces: 3 },
+  rule: 'equal',
+};
+const fishRow: Task = {
+  ...seven,
+  ruler: 'cm20',
+  length: 11,
+  tell: {
+    kind: 'body',
+    parts: [
+      { measure: 'fish', count: 1, each: 50 },
+      { measure: 'fish', count: 3, each: 20 },
+    ],
+  },
+  rule: 'fish',
+};
 const handAndFingers: Task = {
   ...fourteen,
   length: 13,
@@ -214,10 +266,10 @@ describe('Beaver Bridge', () => {
   it('opens on the level card with the film, the friends and the timer choice, timer off', () => {
     const fixture = setup('bridge-3');
     const page = el(fixture);
-    expect(page.querySelectorAll('.ui-level')).toHaveLength(14);
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(20);
     expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-bridge-demo')).not.toBeNull();
-    expect(page.querySelectorAll('.friend')).toHaveLength(14);
+    expect(page.querySelectorAll('.friend')).toHaveLength(20);
     expect(page.querySelectorAll('.friend.is-here')).toHaveLength(0);
     const paces = [...page.querySelectorAll<HTMLInputElement>('.ui-pace-card input')];
     expect(paces).toHaveLength(4);
@@ -282,6 +334,90 @@ describe('Beaver Bridge', () => {
     step(fixture, LAND);
     expect(internals(fixture).frame()).toMatchObject({ mended: true, fits: 1 });
     expect(round(fixture).score).toBe(10);
+  });
+
+  it('takes two logs for one gap: the first waits, a wrong pair clears, the right one fits', () => {
+    const fixture = setup('bridge-20');
+    const choices = () => [...el(fixture).querySelectorAll<HTMLButtonElement>('.pick-log')];
+    const pressed = () => choices().map((button) => button.getAttribute('aria-pressed'));
+    start(fixture);
+    useTask(fixture, twoLogs);
+    expect(status(fixture)).toBe(en.askPair);
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false']);
+    press(fixture, '1');
+    // The first log is laid along the ruler; nothing is cut yet, and a second tap puts it back.
+    expect(internals(fixture).frame()).toMatchObject({ cut: 9, attempt: null, cuts: 0 });
+    expect(pressed()).toEqual(['true', 'false', 'false', 'false']);
+    expect(el(fixture).querySelector('.cut-length')).not.toBeNull();
+    press(fixture, '1');
+    expect(internals(fixture).frame()).toMatchObject({ cut: 0, cuts: 0 });
+    press(fixture, '1');
+    press(fixture, '2');
+    expect(internals(fixture).frame()).toMatchObject({ attempt: { piece: 16, verdict: 'long' } });
+    step(fixture, LAND);
+    expect(hint(fixture)).toContain(en.helpPair);
+    step(fixture, DROP);
+    // Both logs are free again: each may still belong to the right pair.
+    expect(choices().every((button) => !button.disabled)).toBe(true);
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false']);
+    press(fixture, '1');
+    press(fixture, '3');
+    step(fixture, LAND);
+    expect(internals(fixture).frame()).toMatchObject({ mended: true, fits: 1 });
+  });
+
+  it('starts the broken ruler at its own number and names the mark, not the length', () => {
+    const fixture = setup('bridge-16');
+    start(fixture);
+    useTask(fixture, broken);
+    expect(status(fixture)).toBe(en.askBroken);
+    const marks = ruler(fixture, '.log-ruler')!;
+    expect([marks.first(), marks.last()]).toEqual([4, 19]);
+    expect(el(fixture).querySelector('.play-area')!.textContent).toContain('its mark 4\u00a0cm');
+    // Cut where the mark says 7: only three steps from the log's end.
+    chompAt(fixture, 3);
+    expect(hint(fixture)).toContain(en.helpBroken);
+    expect(hint(fixture)).not.toMatch(/7|11/);
+    step(fixture, DROP);
+    cutTo(fixture, 7);
+    expect(el(fixture).querySelector('.cut input')!.getAttribute('aria-valuetext')).toBe(
+      '11\u00a0cm',
+    );
+    click(fixture, '.chomp');
+    step(fixture, LAND);
+    expect(internals(fixture).frame().mended).toBe(true);
+  });
+
+  it('labels both pieces round a hole, and equal pieces only with an equals sign', () => {
+    const fixture = setup('bridge-18');
+    const chips = () =>
+      [...el(fixture).querySelectorAll('.piece-chip')].map((chip) =>
+        chip.lastChild!.textContent!.trim(),
+      );
+    start(fixture);
+    useTask(fixture, middle);
+    expect(status(fixture)).toBe(en.askMiddle);
+    expect(chips()).toEqual(['5\u00a0cm', '6\u00a0cm']);
+    expect(internals(fixture).frame()).toMatchObject({ placed: 5, after: 6, signpost: true });
+    useTask(fixture, equal);
+    expect(chips()).toEqual(['=', '=']);
+    expect(status(fixture)).toBe('3 equal pieces fill the gap. Cut the missing one.');
+    expect(internals(fixture).frame()).toMatchObject({ placed: 10, pieces: 2 });
+    chompAt(fixture, 6);
+    expect(hint(fixture)).toContain(en.helpEqual);
+  });
+
+  it('puts the length of a fish on the first one of its kind', () => {
+    const fixture = setup('bridge-17');
+    start(fixture);
+    useTask(fixture, fishRow);
+    expect(status(fixture)).toBe(en.askFish);
+    expect(el(fixture).querySelectorAll('app-bridge-body .unit')).toHaveLength(4);
+    const tags = [...el(fixture).querySelectorAll('app-bridge-body .tag')];
+    expect(tags.map((tag) => tag.textContent)).toEqual(['5\u00a0cm', '2\u00a0cm']);
+    expect(el(fixture).querySelector('.play-area')!.textContent).toContain(
+      '1 fish, 5\u00a0cm long + 3 fish, each 2\u00a0cm long',
+    );
   });
 
   it('lays hands and fingers across the gap and reads them out', () => {

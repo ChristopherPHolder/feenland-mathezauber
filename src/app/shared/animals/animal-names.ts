@@ -23,6 +23,7 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     lion: 'Lion',
     cow: 'Cow',
     penguin: 'Penguin',
+    hamster: 'Hamster',
   },
   de: {
     hedgehog: 'Igel',
@@ -45,6 +46,7 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     lion: 'Löwe',
     cow: 'Kuh',
     penguin: 'Pinguin',
+    hamster: 'Hamster',
   },
   es: {
     hedgehog: 'Erizo',
@@ -67,6 +69,7 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     lion: 'León',
     cow: 'Vaca',
     penguin: 'Pingüino',
+    hamster: 'Hámster',
   },
   fr: {
     hedgehog: 'Hérisson',
@@ -89,5 +92,6 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     lion: 'Lion',
     cow: 'Vache',
     penguin: 'Pingouin',
+    hamster: 'Hamster',
   },
 };

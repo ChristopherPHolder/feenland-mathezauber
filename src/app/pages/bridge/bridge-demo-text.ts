@@ -39,6 +39,32 @@ const en = {
   capHand: 'One hand: about 10 cm.',
   capFingers: 'Then three fingers more.',
   capPick: 'Tap the log that fits.',
+  capHalfMark: 'It ends between two numbers.',
+  capHalf: '4 and a half centimetres.',
+  capBroken: 'The start is gone!',
+  capFromThree: 'Count 5 steps from 3.',
+  capFish: 'Each fish is 3 cm.',
+  capOneFish: 'One fish: 3.',
+  capNextFish: 'Next fish: 6.',
+  capAllFish: 'Four fish: 12.',
+  capTwoPieces: 'Two pieces lie there already.',
+  capTogether: '4 and 3 make 7.',
+  capAlike: 'All pieces are equally long.',
+  capThrees: '4 + 4 + 4 = 12',
+  capFirstLog: 'Tap one log.',
+  capSecondLog: '4 and 7 make 11!',
+  summaryHalf:
+    'A short film: a ruler lies across a gap in the bridge, with a little mark in the middle of every centimetre. The gap ends at the little mark after 4, which is 4 and a half centimetres. The cut mark on the log slides to the same place and a finger taps Chomp. The piece fits and the hedgehogs walk across.',
+  summaryBroken:
+    'A short film: a sign over the gap says 5 cm, but the ruler under the log is broken and starts at 3. Five steps are counted from 3, so the cut mark stands at 8. A finger taps Chomp, the piece fits and the hedgehogs walk across.',
+  summaryFish:
+    'A short film: four fish lie in a row across the gap, and a tag says one is 3 cm long. The cut mark jumps along the ruler fish by fish: 3, 6 and on to 12. A finger taps Chomp, the piece fits and the hedgehogs walk across.',
+  summaryMiddle:
+    'A short film: the sign says the whole gap is 12 cm. A piece of 4 cm lies at its left end and a piece of 3 cm at its right end, 7 cm together. 12 take away 7 is what is missing in the middle. The cut mark slides there, a finger taps Chomp, the piece fills the hole and the hedgehogs walk across.',
+  summaryEqual:
+    'A short film: the sign says the whole gap is 12 cm. Two pieces of the same length already lie in it, and one just like them is missing. 4 and 4 and 4 make 12, so the cut mark slides to 4. A finger taps Chomp, the piece fits and the hedgehogs walk across.',
+  summaryPair:
+    'A short film: the sign over the gap says 11 cm, and three logs lie ready: 4 cm, 5 cm and 7 cm. A finger taps the log of 4 cm, which is laid along the ruler, and then the log of 7 cm behind it: 11 cm together. They fit and the hedgehogs walk across.',
   summaryBody:
     'A short film: one hand and three fingers lie across a gap in the bridge. A hand is about 10 cm wide and a finger about 1 cm. The cut mark on the log slides to 10 for the hand and three centimetres further for the fingers, and a finger taps Chomp. The piece fits and the hedgehogs walk across.',
   summaryPick:
@@ -95,6 +121,32 @@ const de: Text = {
   capHand: 'Eine Hand: etwa 10 cm.',
   capFingers: 'Dann noch drei Finger.',
   capPick: 'Tippe den passenden Stamm an.',
+  capHalfMark: 'Sie endet zwischen zwei Zahlen.',
+  capHalf: '4 und ein halber Zentimeter.',
+  capBroken: 'Der Anfang ist weg!',
+  capFromThree: 'Zähle 5 Schritte ab 3.',
+  capFish: 'Jeder Fisch: 3 cm.',
+  capOneFish: 'Ein Fisch: 3.',
+  capNextFish: 'Nächster Fisch: 6.',
+  capAllFish: 'Vier Fische: 12.',
+  capTwoPieces: 'Zwei Stücke liegen schon da.',
+  capTogether: '4 und 3 sind 7.',
+  capAlike: 'Alle Stücke sind gleich lang.',
+  capThrees: '4 + 4 + 4 = 12',
+  capFirstLog: 'Tippe einen Stamm an.',
+  capSecondLog: '4 und 7 sind 11!',
+  summaryHalf:
+    'Ein kurzer Film: Über einer Lücke in der Brücke liegt ein Lineal mit einem kleinen Strich in der Mitte jedes Zentimeters. Die Lücke endet beim kleinen Strich nach der 4, das sind 4 und ein halber Zentimeter. Die Schnittmarke am Stamm gleitet an dieselbe Stelle, und ein Finger tippt auf Nagen. Das Stück passt und die Igel laufen hinüber.',
+  summaryBroken:
+    'Ein kurzer Film: Auf einem Schild über der Lücke steht 5 cm, aber das Lineal unter dem Stamm ist abgebrochen und beginnt bei 3. Von 3 werden fünf Schritte gezählt, die Schnittmarke steht also bei 8. Ein Finger tippt auf Nagen, das Stück passt und die Igel laufen hinüber.',
+  summaryFish:
+    'Ein kurzer Film: Vier Fische liegen in einer Reihe über der Lücke, und auf einem Schildchen steht, dass einer 3 cm lang ist. Die Schnittmarke hüpft Fisch für Fisch am Lineal entlang: 3, 6 und weiter bis 12. Ein Finger tippt auf Nagen, das Stück passt und die Igel laufen hinüber.',
+  summaryMiddle:
+    'Ein kurzer Film: Auf dem Schild steht, dass die ganze Lücke 12 cm breit ist. Links liegt ein Stück von 4 cm und rechts eines von 3 cm, zusammen 7 cm. 12 minus 7 fehlt in der Mitte. Die Schnittmarke gleitet dorthin, ein Finger tippt auf Nagen, das Stück füllt das Loch und die Igel laufen hinüber.',
+  summaryEqual:
+    'Ein kurzer Film: Auf dem Schild steht, dass die ganze Lücke 12 cm breit ist. Zwei gleich lange Stücke liegen schon darin, und noch so eines fehlt. 4 und 4 und 4 sind 12, also gleitet die Schnittmarke auf 4. Ein Finger tippt auf Nagen, das Stück passt und die Igel laufen hinüber.',
+  summaryPair:
+    'Ein kurzer Film: Auf dem Schild über der Lücke steht 11 cm, und drei Stämme liegen bereit: 4 cm, 5 cm und 7 cm. Ein Finger tippt auf den Stamm mit 4 cm, der ans Lineal gelegt wird, und dann auf den mit 7 cm dahinter: zusammen 11 cm. Sie passen und die Igel laufen hinüber.',
   summaryBody:
     'Ein kurzer Film: Eine Hand und drei Finger liegen über einer Lücke in der Brücke. Eine Hand ist etwa 10 cm breit, ein Finger etwa 1 cm. Die Schnittmarke am Stamm gleitet für die Hand auf 10 und für die Finger drei Zentimeter weiter, und ein Finger tippt auf Nagen. Das Stück passt und die Igel laufen hinüber.',
   summaryPick:
@@ -148,6 +200,32 @@ const es: Text = {
   capHand: 'Una mano: unos 10 cm.',
   capFingers: 'Y tres dedos más.',
   capPick: 'Toca el tronco que encaja.',
+  capHalfMark: 'Acaba entre dos números.',
+  capHalf: '4 centímetros y medio.',
+  capBroken: '¡Falta el principio!',
+  capFromThree: 'Cuenta 5 pasos desde 3.',
+  capFish: 'Cada pez: 3 cm.',
+  capOneFish: 'Un pez: 3.',
+  capNextFish: 'Otro pez: 6.',
+  capAllFish: 'Cuatro peces: 12.',
+  capTwoPieces: 'Ya hay dos trozos.',
+  capTogether: '4 y 3 son 7.',
+  capAlike: 'Todos los trozos son iguales.',
+  capThrees: '4 + 4 + 4 = 12',
+  capFirstLog: 'Toca un tronco.',
+  capSecondLog: '¡4 y 7 son 11!',
+  summaryHalf:
+    'Una película corta: sobre un hueco del puente hay una regla con una rayita en medio de cada centímetro. El hueco acaba en la rayita después del 4, que son 4 centímetros y medio. La marca de corte del tronco se desliza al mismo sitio y un dedo toca «A roer». El trozo encaja y los erizos cruzan.',
+  summaryBroken:
+    'Una película corta: un cartel sobre el hueco dice 5 cm, pero la regla bajo el tronco está rota y empieza en 3. Se cuentan cinco pasos desde 3, así que la marca de corte queda en 8. Un dedo toca «A roer», el trozo encaja y los erizos cruzan.',
+  summaryFish:
+    'Una película corta: cuatro peces cubren el hueco en fila y una etiqueta dice que uno mide 3 cm. La marca de corte salta por la regla pez a pez: 3, 6 y así hasta 12. Un dedo toca «A roer», el trozo encaja y los erizos cruzan.',
+  summaryMiddle:
+    'Una película corta: el cartel dice que todo el hueco mide 12 cm. A la izquierda hay un trozo de 4 cm y a la derecha uno de 3 cm, 7 cm en total. 12 menos 7 es lo que falta en medio. La marca de corte se desliza hasta allí, un dedo toca «A roer», el trozo tapa el agujero y los erizos cruzan.',
+  summaryEqual:
+    'Una película corta: el cartel dice que todo el hueco mide 12 cm. Ya hay dos trozos iguales y falta otro como ellos. 4 y 4 y 4 son 12, así que la marca de corte se desliza hasta 4. Un dedo toca «A roer», el trozo encaja y los erizos cruzan.',
+  summaryPair:
+    'Una película corta: el cartel sobre el hueco dice 11 cm y hay tres troncos listos: 4 cm, 5 cm y 7 cm. Un dedo toca el tronco de 4 cm, que se pone junto a la regla, y luego el de 7 cm detrás: 11 cm en total. Encajan y los erizos cruzan.',
   summaryBody:
     'Una película corta: una mano y tres dedos cubren un hueco del puente. Una mano mide unos 10 cm de ancho y un dedo, más o menos 1 cm. La marca de corte del tronco se desliza hasta 10 por la mano y tres centímetros más por los dedos, y un dedo toca «A roer». El trozo encaja y los erizos cruzan.',
   summaryPick:
@@ -201,6 +279,32 @@ const fr: Text = {
   capHand: 'Une main : environ 10 cm.',
   capFingers: 'Puis trois doigts de plus.',
   capPick: 'Touche le bon tronc.',
+  capHalfMark: 'Il finit entre deux nombres.',
+  capHalf: '4 centimètres et demi.',
+  capBroken: 'Le début a disparu !',
+  capFromThree: 'Compte 5 pas depuis 3.',
+  capFish: 'Chaque poisson : 3 cm.',
+  capOneFish: 'Un poisson : 3.',
+  capNextFish: 'Encore un : 6.',
+  capAllFish: 'Quatre poissons : 12.',
+  capTwoPieces: 'Deux morceaux sont là.',
+  capTogether: '4 et 3 font 7.',
+  capAlike: 'Tous les morceaux sont pareils.',
+  capThrees: '4 + 4 + 4 = 12',
+  capFirstLog: 'Touche un rondin.',
+  capSecondLog: '4 et 7 font 11 !',
+  summaryHalf:
+    'Un petit film : une règle est posée sur un trou du pont, avec un petit trait au milieu de chaque centimètre. Le trou finit au petit trait après le 4, donc à 4 centimètres et demi. La marque de coupe du tronc glisse au même endroit et un doigt touche « Ronge ! ». Le morceau rentre et les hérissons traversent.',
+  summaryBroken:
+    'Un petit film : un panneau au-dessus du trou dit 5 cm, mais la règle sous le tronc est cassée et commence à 3. On compte cinq pas depuis 3, la marque de coupe est donc à 8. Un doigt touche « Ronge ! », le morceau rentre et les hérissons traversent.',
+  summaryFish:
+    'Un petit film : quatre poissons couvrent le trou à la file et une étiquette dit qu’un poisson mesure 3 cm. La marque de coupe saute le long de la règle, poisson par poisson : 3, 6, et ainsi jusqu’à 12. Un doigt touche « Ronge ! », le morceau rentre et les hérissons traversent.',
+  summaryMiddle:
+    'Un petit film : le panneau dit que tout le trou mesure 12 cm. À gauche se trouve un morceau de 4 cm et à droite un de 3 cm, 7 cm en tout. 12 moins 7, c’est ce qui manque au milieu. La marque de coupe glisse jusque-là, un doigt touche « Ronge ! », le morceau comble le vide et les hérissons traversent.',
+  summaryEqual:
+    'Un petit film : le panneau dit que tout le trou mesure 12 cm. Deux morceaux de même longueur s’y trouvent déjà et il en manque un pareil. 4 et 4 et 4 font 12, alors la marque de coupe glisse jusqu’à 4. Un doigt touche « Ronge ! », le morceau rentre et les hérissons traversent.',
+  summaryPair:
+    'Un petit film : le panneau au-dessus du trou dit 11 cm, et trois rondins sont prêts : 4 cm, 5 cm et 7 cm. Un doigt touche le rondin de 4 cm, qui se pose le long de la règle, puis celui de 7 cm derrière : 11 cm en tout. Ils rentrent et les hérissons traversent.',
   summaryBody:
     'Un petit film : une main et trois doigts couvrent un trou du pont. Une main mesure environ 10 cm de large et un doigt environ 1 cm. La marque de coupe du tronc glisse jusqu’à 10 pour la main, puis trois centimètres plus loin pour les doigts, et un doigt touche « Ronge ! ». Le morceau rentre et les hérissons traversent.',
   summaryPick:

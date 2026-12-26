@@ -69,9 +69,11 @@ import {
   judge,
   LengthUnit,
   LogChoice,
+  logRulerOf,
   mendPoints,
   parseBridgePace,
   roundStars,
+  Rule,
   Ruler,
   RULERS,
   Slip,
@@ -80,6 +82,7 @@ import {
   Task,
   TOTAL_STAGES,
   Verdict,
+  wholeGap,
   withComeback,
 } from './bridge-levels';
 import { bridgeText, BridgeMessageKey } from './bridge-messages';
@@ -109,6 +112,8 @@ interface Round {
   readonly moved: boolean;
   /** Logs already tried on this gap, where the child picks one. */
   readonly struck: readonly number[];
+  /** Logs picked so far where two of them go into the gap together. */
+  readonly picked: readonly number[];
   /** Pieces that did not fit this gap. */
   readonly slips: number;
   /** The piece on its way, or lying where it landed. */
@@ -145,6 +150,16 @@ const FIRST_CONTROL = 'app-bridge-cut input, .chomp, .pick-log';
 /** The sign stays this far inside the scene's edges, in pixels. */
 const SIGN_MARGIN = 62;
 const NO_COUNTERS: Counters = { cuts: 0, fits: 0, misses: 0 };
+
+/** The rules with one hint of their own, whatever the slip was. */
+const OWN_HELP = {
+  half: 'helpHalf',
+  broken: 'helpBroken',
+  middle: 'helpMiddle',
+  equal: 'helpEqual',
+  fish: 'helpFish',
+  pair: 'helpPair',
+} as const satisfies Partial<Record<Rule, BridgeMessageKey>>;
 
 /** The units a ruler's lengths are read out in, biggest first. */
 function rulerUnits(ruler: Ruler): readonly LengthUnit[] {
@@ -239,6 +254,11 @@ export class Bridge {
 
   protected readonly task = computed(() => this.round().tasks[this.round().index]);
   protected readonly ruler = computed(() => RULERS[this.task().ruler]);
+  /** The ruler under the log: a broken one starts at this number, not at 0. */
+  protected readonly logMarks = computed(() => {
+    const first = this.task().logFrom ?? 0;
+    return { ruler: logRulerOf(this.task()), first, last: first + this.ruler().span };
+  });
   protected readonly finale = computed(() => this.round().index === this.round().tasks.length - 1);
   protected readonly golden = computed(() => this.round().streak >= GOLDEN_STREAK);
   /** This gap is a second chance at a kind of gap that took two cuts or more. */
@@ -288,13 +308,16 @@ export class Bridge {
   protected readonly logs = computed(() => {
     const { logs } = this.task();
     if (!logs) return null;
-    const { struck } = this.round();
+    const { struck, picked } = this.round();
     return logs.map((log) => ({
       log,
       text: amountText(log.parts),
       struck: struck.includes(log.steps),
+      picked: picked.includes(log.steps),
     }));
   });
+  /** Two logs go into this gap, one after the other. */
+  protected readonly pairs = computed(() => !!this.task().pick);
   protected readonly locked = computed(() => this.round().busy || this.round().mended);
 
   /** Which control hops to say "use me next": always while learning, else after a wait. */
@@ -324,6 +347,7 @@ export class Bridge {
         gapAt: task.gapAt,
         placed: task.placed,
         length: task.length,
+        after: task.after,
       },
       this.size().width,
       this.size().height,
@@ -398,7 +422,7 @@ export class Bridge {
   /** The sign over the gap, and the label on a piece that already lies in it. */
   protected readonly sign = computed(() => {
     const tell = this.task().tell;
-    if (tell.kind !== 'sign' && tell.kind !== 'rest') return null;
+    if (tell.kind !== 'sign' && tell.kind !== 'rest' && tell.kind !== 'equal') return null;
     const overlay = this.overlay();
     const width = this.size().width || 800;
     return {
@@ -406,6 +430,13 @@ export class Bridge {
       x: Math.min(width - SIGN_MARGIN, Math.max(SIGN_MARGIN, overlay.sign.x)),
       top: overlay.sign.y - this.signPx(),
     };
+  });
+  /** A bracket from end to end of the gap: the sign means all of it, not only the open part. */
+  protected readonly wholeSpan = computed(() => {
+    const task = this.task();
+    if (task.tell.kind !== 'rest' && task.tell.kind !== 'equal') return null;
+    const { gap, sign } = this.overlay();
+    return { left: gap.post, width: wholeGap(task) * gap.step, top: sign.y };
   });
   /** Hands and fingers in a row across the gap. */
   protected readonly bodyRow = computed(() => {
@@ -425,15 +456,24 @@ export class Bridge {
       ),
     };
   });
-  protected readonly pieceChip = computed(() => {
-    const task = this.task();
-    if (task.tell.kind !== 'rest') return null;
-    const overlay = this.overlay();
-    return {
-      text: amountText(task.tell.piece),
-      x: overlay.gap.post + (task.placed / 2) * overlay.gap.step,
-      bottom: overlay.gap.deck,
-    };
+  /** The labels on the pieces that lie in the gap: their lengths, or "=" on equal ones. */
+  protected readonly pieceChips = computed(() => {
+    const { tell, placed, length, after = 0 } = this.task();
+    const { gap } = this.overlay();
+    const chip = (text: string, from: number, to: number) => ({
+      text,
+      x: gap.post + ((from + to) / 2) * gap.step,
+      bottom: gap.deck,
+    });
+    if (tell.kind === 'equal')
+      return Array.from({ length: tell.pieces - 1 }, (_, index) =>
+        chip('=', index * length, (index + 1) * length),
+      );
+    if (tell.kind !== 'rest') return [];
+    const chips = [chip(amountText(tell.piece), 0, placed)];
+    if (tell.last)
+      chips.push(chip(amountText(tell.last), placed + length, placed + length + after));
+    return chips;
   });
 
   protected readonly frame = computed<BridgeFrame>(() => {
@@ -445,10 +485,12 @@ export class Bridge {
       span: this.ruler().span,
       gapAt: task.gapAt,
       placed: task.placed,
+      pieces: task.tell.kind === 'equal' ? task.tell.pieces - 1 : undefined,
+      after: task.after,
       length: task.length,
       cut: round.cut,
       attempt: round.attempt,
-      signpost: task.tell.kind === 'sign' || task.tell.kind === 'rest',
+      signpost: ['sign', 'rest', 'equal'].includes(task.tell.kind),
       friend: this.friend(),
       mended: round.mended,
       golden: this.golden(),
@@ -494,18 +536,32 @@ export class Bridge {
       : amountText(amountsFor(ruler, steps, units));
   }
 
+  /** Where the cut mark is, as the ruler under the log says it. */
+  protected readonly cutText = computed(() =>
+    this.lengthText(this.round().cut + this.logMarks().first),
+  );
+
   private bodyText(parts: readonly BodyPart[]): string {
     const key = ({ measure, count }: BodyPart): BridgeMessageKey =>
-      measure === 'step'
-        ? 'oneStep'
-        : measure === 'hand'
-          ? count === 1
-            ? 'oneHand'
-            : 'hands'
-          : count === 1
-            ? 'oneFinger'
-            : 'fingers';
-    return parts.map((part) => this.t(key(part), { n: part.count })).join(' + ');
+      measure === 'fish'
+        ? count === 1
+          ? 'oneFish'
+          : 'fish'
+        : measure === 'step'
+          ? 'oneStep'
+          : measure === 'hand'
+            ? count === 1
+              ? 'oneHand'
+              : 'hands'
+            : count === 1
+              ? 'oneFinger'
+              : 'fingers';
+    return parts
+      .map((part) => {
+        const each = part.each ? amountText([{ value: part.each / 10, unit: 'cm' }]) : '';
+        return this.t(key(part), { n: part.count, w: each });
+      })
+      .join(' + ');
   }
 
   /** What a screen reader hears about the gap. */
@@ -513,7 +569,11 @@ export class Bridge {
     const task = this.task();
     const tell = task.tell;
     const band = this.ruler().band;
-    const flags = band ? ` ${this.t('srFlags', { unit: band.unit })}` : '';
+    const flags = task.logFrom
+      ? ` ${this.t('srBroken', { from: this.lengthText(task.logFrom) })}`
+      : band
+        ? ` ${this.t('srFlags', { unit: band.unit })}`
+        : '';
     switch (tell.kind) {
       case 'ruler':
         return (
@@ -526,8 +586,19 @@ export class Bridge {
         return this.t('srSign', { w: amountText(tell.parts) }) + flags;
       case 'rest':
         return (
-          this.t('srRest', { whole: amountText(tell.whole), piece: amountText(tell.piece) }) + flags
+          (tell.last
+            ? this.t('srMiddle', {
+                whole: amountText(tell.whole),
+                piece: amountText(tell.piece),
+                last: amountText(tell.last),
+              })
+            : this.t('srRest', {
+                whole: amountText(tell.whole),
+                piece: amountText(tell.piece),
+              })) + flags
         );
+      case 'equal':
+        return this.t('srEqual', { whole: amountText(tell.whole), n: tell.pieces }) + flags;
       case 'body':
         return this.t('srBody', { list: this.bodyText(tell.parts) }) + flags;
       case 'eye':
@@ -536,16 +607,21 @@ export class Bridge {
   });
 
   protected readonly question = computed(() => {
+    if (this.pairs()) return this.t('askPair');
     if (this.logs()) return this.t('askLogs');
-    switch (this.task().tell.kind) {
+    const { rule, tell } = this.task();
+    if (rule === 'broken') return this.t('askBroken');
+    switch (tell.kind) {
       case 'ruler':
         return this.t('askRuler');
       case 'sign':
         return this.t('askSign');
       case 'rest':
-        return this.t('askRest');
+        return this.t(tell.last ? 'askMiddle' : 'askRest');
+      case 'equal':
+        return this.t('askEqual', { n: tell.pieces });
       case 'body':
-        return this.t(this.task().rule === 'step' ? 'askStep' : 'askBody');
+        return this.t(rule === 'step' ? 'askStep' : rule === 'fish' ? 'askFish' : 'askBody');
       case 'eye':
         return this.t('askEye');
     }
@@ -705,8 +781,19 @@ export class Bridge {
   protected pickLog(log: LogChoice) {
     const round = this.round();
     if (round.busy || round.mended || round.struck.includes(log.steps)) return;
-    this.patch({ cut: log.steps });
-    this.cut();
+    if (!this.pairs()) {
+      this.patch({ cut: log.steps });
+      this.cut();
+      return;
+    }
+    // Two logs go in together: the first is laid along the ruler and waits for the second.
+    const picked = round.picked.includes(log.steps)
+      ? round.picked.filter((steps) => steps !== log.steps)
+      : [...round.picked, log.steps];
+    const cut = picked.reduce((sum, steps) => sum + steps, 0);
+    this.sounds.play('slide', cut / this.ruler().span);
+    this.patch({ picked, cut, moved: true, miss: null, slip: null });
+    if (picked.length === this.task().pick) this.cut();
   }
 
   /** Benno gnaws the log through at the mark and tosses the piece at the gap. */
@@ -795,7 +882,7 @@ export class Bridge {
       miss: verdict === 'long' ? 'long' : 'short',
       slip: slipOf(this.task(), piece),
       slips: round.slips + 1,
-      struck: this.logs() ? [...round.struck, piece] : [],
+      struck: this.logs() && !this.pairs() ? [...round.struck, piece] : [],
       streak: 0,
       moved: false,
       counters: { ...round.counters, misses: round.counters.misses + 1 },
@@ -812,7 +899,7 @@ export class Bridge {
   private retry() {
     if (!this.round().busy) return;
     // Where there are logs to pick from, Benno goes back to the end of the bench.
-    this.patch({ attempt: null, busy: false, ...(this.logs() ? { cut: 0 } : {}) });
+    this.patch({ attempt: null, busy: false, ...(this.logs() ? { cut: 0, picked: [] } : {}) });
     this.cloud.release('cut');
     this.focus(FIRST_CONTROL);
   }
@@ -828,6 +915,7 @@ export class Bridge {
         cut: startCut(round.tasks[index]),
         moved: false,
         struck: [],
+        picked: [],
         slips: 0,
         attempt: null,
         busy: false,
@@ -922,15 +1010,22 @@ export class Bridge {
     const task = this.task();
     // First the units, and after a second slip that both pieces fill the gap.
     if (task.tell.kind === 'rest' && this.round().slips > 1) return 'helpRest';
+    // The sign's own big unit: a level about something else may write "2 dm 3 cm" on it too.
+    const big = task.tell.kind === 'sign' ? task.tell.parts[0].unit : task.rule;
     const unitKey = (): BridgeMessageKey =>
-      task.rule === 'dm' ? 'helpDm' : task.rule === 'm' ? 'helpM' : 'helpMm';
+      task.rule === 'dm' || (task.rule !== 'm' && task.rule !== 'mm' && big === 'dm')
+        ? 'helpDm'
+        : task.rule === 'm'
+          ? 'helpM'
+          : 'helpMm';
     const bodyKey = task.rule === 'step' ? 'helpStep' : 'helpHand';
     switch (this.round().slip) {
       case 'endMark':
         return 'helpZero';
       case 'whole':
-        return 'helpRest';
+        return task.rule === 'middle' || task.rule === 'equal' ? OWN_HELP[task.rule] : 'helpRest';
       case 'unit':
+        if (task.rule === 'fish') return 'helpFish';
         return task.tell.kind === 'body' ? bodyKey : unitKey();
     }
     switch (task.rule) {
@@ -952,6 +1047,8 @@ export class Bridge {
         return bodyKey;
       case 'eye':
         return 'helpEye';
+      default:
+        return OWN_HELP[task.rule];
     }
   }
 
@@ -1036,6 +1133,7 @@ export class Bridge {
       cut: startCut(tasks[0]),
       moved: false,
       struck: [],
+      picked: [],
       slips: 0,
       attempt: null,
       busy: false,

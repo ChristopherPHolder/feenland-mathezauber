@@ -14,9 +14,11 @@ import {
   GAPS,
   isMastered,
   judge,
+  logRulerOf,
   LOGS,
   MAX_COMEBACKS,
   mendPoints,
+  PAIR_LOGS,
   parseBridgePace,
   POINTS,
   ROUND_LENGTH,
@@ -32,6 +34,7 @@ import {
   taskKey,
   TOTAL_STAGES,
   UNIT_MM,
+  wholeGap,
   withComeback,
   type RoundPlan,
   type Task,
@@ -170,17 +173,19 @@ describe('bridge verdicts', () => {
 });
 
 describe('bridge levels', () => {
-  it('lists fourteen levels for the catalog, the master builder last', () => {
-    expect(TOTAL_STAGES).toBe(14);
+  it('lists twenty levels for the catalog, the master builder last', () => {
+    expect(TOTAL_STAGES).toBe(20);
     expect(bridgeLevels.map((level) => level.id)).toEqual(
-      [1, 2, 3, 4, 5, 12, 6, 7, 8, 13, 9, 10, 14, 11].map((stage) => `bridge-${stage}`),
+      [1, 2, 3, 4, 15, 16, 5, 12, 17, 6, 7, 8, 18, 19, 13, 9, 10, 14, 20, 11].map(
+        (stage) => `bridge-${stage}`,
+      ),
     );
     expect(bridgeLevels.every((level) => level.format === 'bridge' && !!level.group)).toBe(true);
     expect(bridgeStage('bridge-4')?.stage).toBe(4);
-    expect(bridgeStage('bridge-15')).toBeUndefined();
+    expect(bridgeStage('bridge-21')).toBeUndefined();
     expect(bridgeStage('scales-1')).toBeUndefined();
-    expect(bridgePosition(bridgeStage('bridge-11')!)).toBe(14);
-    expect(bridgePosition(bridgeStage('bridge-12')!)).toBe(6);
+    expect(bridgePosition(bridgeStage('bridge-11')!)).toBe(20);
+    expect(bridgePosition(bridgeStage('bridge-12')!)).toBe(8);
   });
 
   it.each(bridgeStages.map((stage) => [stage.stage, stage] as const))(
@@ -199,7 +204,7 @@ describe('bridge levels', () => {
           expect(task.gapAt).toBeGreaterThanOrEqual(0);
           // The ruler across the gap starts at its own zero, left of the gap.
           expect(task.gapAt).toBeGreaterThanOrEqual(from);
-          expect(task.gapAt + task.placed + task.length).toBeLessThanOrEqual(ruler.span);
+          expect(task.gapAt + wholeGap(task)).toBeLessThanOrEqual(ruler.span);
           // The far mark of an off-zero ruler is still on the log's ruler, so it can be cut.
           expect(from + task.length).toBeLessThanOrEqual(ruler.span);
           // A ruler across the gap shows past the gap's far end, or its last number is the answer.
@@ -211,9 +216,14 @@ describe('bridge levels', () => {
           expect(startCut(task)).not.toBe(task.length);
           if (task.tell.kind === 'sign') expect(stepsFor(ruler, task.tell.parts)).toBe(task.length);
           if (task.tell.kind === 'rest') {
-            expect(stepsFor(ruler, task.tell.whole)).toBe(task.placed + task.length);
+            expect(stepsFor(ruler, task.tell.whole)).toBe(wholeGap(task));
             expect(stepsFor(ruler, task.tell.piece)).toBe(task.placed);
+            expect(stepsFor(ruler, task.tell.last ?? [])).toBe(task.after ?? 0);
             expect(task.placed).toBeGreaterThan(0);
+          } else if (task.tell.kind === 'equal') {
+            expect(stepsFor(ruler, task.tell.whole)).toBe(wholeGap(task));
+            expect(task.length * task.tell.pieces).toBe(wholeGap(task));
+            expect(task.placed).toBe(task.length * (task.tell.pieces - 1));
           } else expect(task.placed).toBe(0);
           if (task.tell.kind === 'body')
             expect(bodySteps(ruler, task.tell.parts)).toBe(task.length);
@@ -323,6 +333,83 @@ describe('hands, two units and logs to pick from', () => {
   });
 });
 
+describe('half marks, a broken ruler, fish, pieces and pairs', () => {
+  const rounds = (id: string, count = 300) => {
+    const random = seeded(908);
+    return Array.from({ length: count }, () => createRound(bridgeStage(id)!, random)).flat();
+  };
+
+  it('ends every gap of the half centimetres on a little mark, and writes it with ½', () => {
+    const tasks = rounds('bridge-15');
+    expect(new Set(tasks.map(({ tell }) => tell.kind))).toEqual(new Set(['ruler', 'sign']));
+    for (const task of tasks) {
+      expect(task.length % 2).toBe(1);
+      expect(rulerNumber(RULERS.half12, task.length)).toBeNull();
+      if (task.tell.kind === 'sign') expect(amountText(task.tell.parts)).toMatch(/^\d+½\u00a0cm$/);
+    }
+    expect(amountText([{ value: 7.5, unit: 'cm' }])).toBe('7½\u00a0cm');
+    expect(amountText([{ value: 0.5, unit: 'cm' }])).toBe('½\u00a0cm');
+  });
+
+  it('breaks the start off the ruler under the log, never off the one on the gap', () => {
+    const tasks = rounds('bridge-16');
+    for (const task of tasks) {
+      expect(task.logFrom).toBeGreaterThan(0);
+      expect(logRulerOf(task).span).toBe(RULERS[task.ruler].span + task.logFrom!);
+      if (task.tell.kind === 'ruler') expect(task.tell.from).toBe(0);
+    }
+    expect(new Set(tasks.map(({ logFrom }) => logFrom)).size).toBeGreaterThan(5);
+    expect(logRulerOf(ruled())).toBe(RULERS.cm15);
+  });
+
+  it('lays rows of equally long fish across the gap, later two kinds in one row', () => {
+    const tasks = rounds('bridge-17');
+    const kinds = new Set<number>();
+    for (const task of tasks) {
+      if (task.tell.kind !== 'body') throw new Error('no fish');
+      kinds.add(task.tell.parts.length);
+      expect(task.tell.parts.every(({ measure }) => measure === 'fish')).toBe(true);
+      // More than one fish: its tag is never the answer.
+      expect(task.tell.parts.reduce((sum, { count }) => sum + count, 0)).toBeGreaterThan(1);
+      const each = task.tell.parts.map((part) => part.each);
+      expect(new Set(each).size).toBe(each.length);
+    }
+    expect(kinds).toEqual(new Set([1, 2]));
+  });
+
+  it('leaves the hole between two pieces', () => {
+    for (const task of rounds('bridge-18')) {
+      expect(task.placed).toBeGreaterThanOrEqual(2);
+      expect(task.after).toBeGreaterThanOrEqual(2);
+      expect(task.length).toBeGreaterThanOrEqual(3);
+      expect(slipOf(task, wholeGap(task))).toBe('whole');
+    }
+  });
+
+  it('shares a gap between two to five pieces of one length', () => {
+    const pieces = new Set<number>();
+    for (const task of rounds('bridge-19')) {
+      if (task.tell.kind !== 'equal') throw new Error('not equal');
+      pieces.add(task.tell.pieces);
+    }
+    expect(pieces).toEqual(new Set([2, 3, 4, 5]));
+  });
+
+  it('has exactly one pair of logs that fills the gap, and no log that does it alone', () => {
+    for (const task of rounds('bridge-20')) {
+      const steps = task.logs!.map((log) => log.steps);
+      expect(steps).toHaveLength(PAIR_LOGS);
+      expect(new Set(steps).size).toBe(PAIR_LOGS);
+      expect(task.pick).toBe(2);
+      const sums = steps.flatMap((a, at) => steps.slice(at + 1).map((b) => a + b));
+      expect(sums.filter((sum) => judge(task, sum) === 'fit')).toHaveLength(1);
+      expect(steps.some((length) => judge(task, length) === 'fit')).toBe(false);
+      // Benno cuts what is picked, so any two logs have to be on the ruler.
+      for (const sum of sums) expect(sum).toBeLessThanOrEqual(RULERS[task.ruler].span);
+    }
+  });
+});
+
 describe('second chances at the bridge', () => {
   const planOf = (tasks: readonly Task[]): RoundPlan => ({
     tasks,
@@ -343,7 +430,7 @@ describe('second chances at the bridge', () => {
           expect(sameKind(back, missed)).toBe(true);
           expect(back.length).not.toBe(missed.length);
           expect(back.gapAt).toBeGreaterThanOrEqual(from);
-          expect(back.gapAt + back.placed + back.length).toBeLessThanOrEqual(ruler.span);
+          expect(back.gapAt + wholeGap(back)).toBeLessThanOrEqual(ruler.span);
           expect(judge(back, back.length)).toBe('fit');
           expect(judge(back, startCut(back))).not.toBe('fit');
         }

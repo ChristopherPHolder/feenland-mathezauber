@@ -176,7 +176,9 @@ const siteKey = (frame: BridgeFrame) =>
     frame.span,
     frame.gapAt,
     frame.placed,
+    frame.pieces,
     frame.length,
+    frame.after,
     frame.finale,
     frame.signpost,
   ].join(':');
@@ -438,16 +440,23 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     const span = gapSpan(frame);
     const own: { dispose(): void }[] = [];
     // A pale ring where each end of the deck was cut.
-    for (const x of [span.left - 0.025, span.right + 0.025])
+    for (const x of [span.left - 0.025, span.far + 0.025])
       for (const z of BEAM_Z) {
         const ring = new Mesh(this.edgeRing, this.kit.mat(TONES.cut));
         ring.position.set(x, BEAM_Y, z);
         group.add(ring);
       }
-    if (frame.placed > 0) {
+    const pieces = frame.pieces ?? 1;
+    const each = (span.open - span.left) / pieces;
+    const lying = frame.placed
+      ? Array.from({ length: pieces }, (_, index) => ({ from: span.left + index * each, each }))
+      : [];
+    if (frame.after) lying.push({ from: span.right, each: span.far - span.right });
+    for (const { from, each } of lying) {
       const placed = new Piece(this.bark, DECK.radius, TONES.barkPlaced);
-      placed.setLength(span.open - span.left);
-      placed.root.position.set((span.left + span.open) / 2, PIECE.y, PIECE.z);
+      // A hair of air between two pieces, so they can be counted.
+      placed.setLength(each - (lying.length > 1 ? 0.03 : 0));
+      placed.root.position.set(from + each / 2, PIECE.y, PIECE.z);
       group.add(placed.root);
       own.push(placed.mesh.geometry);
     }
@@ -507,6 +516,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       left: site.span.left + site.group.position.x,
       open: site.span.open + site.group.position.x,
       right: site.span.right + site.group.position.x,
+      far: site.span.far + site.group.position.x,
+      props: site.span.props.map((x) => x + site.group.position.x),
     }));
     const bank = sites.find((site) => site.lodge);
     const to = bank ? bank.group.position.x + BANK_EDGE : DECK_REACH.right;
@@ -1181,7 +1192,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       if (partying && site.lodge) {
         // Off the bridge and up to the lodge's door, then a dance.
         const k = clamp01((t - this.finishAt - index * 0.12) / FINISH_SECONDS);
-        const from = crossedSpot(site.span.right, index);
+        const from = crossedSpot(site.span.far, index);
         const door = BANK_EDGE + site.lodge.door.x - 0.2 + (FRIENDS - 1 - index) * 0.62;
         const jump = calm ? calmCross(k) : null;
         const share = jump ? (jump.over ? 1 : 0) : smooth(k);
@@ -1202,8 +1213,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
         if (jump) size = jump.size;
         x =
           from +
-          (crossedSpot(site.span.right, index) - from) *
-            (jump ? (jump.over ? 1 : 0) : smooth(share));
+          (crossedSpot(site.span.far, index) - from) * (jump ? (jump.over ? 1 : 0) : smooth(share));
         if (share <= 0 && !calm) hop = Math.abs(Math.sin((t - site.crossAt) * 12)) * 0.12;
       } else {
         x = waitSpot(site.span.left, index);

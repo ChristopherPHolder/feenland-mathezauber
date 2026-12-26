@@ -151,6 +151,10 @@ svg {
   stroke: #5a3a1c;
   stroke-width: 1;
 }
+/* Where two pieces meet, so they can be counted. */
+.placed-end {
+  fill: #5a3a1c;
+}
 
 /* The hedgehogs walk over once the gap is mended. */
 .hog {

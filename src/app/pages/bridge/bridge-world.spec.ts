@@ -24,12 +24,36 @@ import {
 
 const gap = { span: 20, gapAt: 6, placed: 3, length: 5 };
 
+describe('gaps with more than one piece in them', () => {
+  it('props up both ends of a hole in the middle, and lays the deck from the far edge', () => {
+    const middle = gapSpan({ span: 20, gapAt: 2, placed: 4, length: 5, after: 3 });
+    const at = (step: number) => stepX(20, step);
+    expect([middle.open, middle.right, middle.far].map((x) => x.toFixed(6))).toEqual(
+      [at(6), at(11), at(14)].map((x) => x.toFixed(6)),
+    );
+    expect(middle.props).toEqual([middle.open, middle.right]);
+    for (const section of deckSections([middle]))
+      expect(section.to <= middle.left + 1e-6 || section.from >= middle.far - 1e-6).toBe(true);
+    expect(pilingSpots([middle])).toEqual(expect.arrayContaining([middle.open, middle.right]));
+  });
+
+  it('puts a piling under every joint of equal pieces', () => {
+    const equal = gapSpan({ span: 20, gapAt: 2, placed: 10, pieces: 2, length: 5 });
+    expect(equal.props.map((x) => x.toFixed(6))).toEqual(
+      [stepX(20, 7), stepX(20, 12)].map((x) => x.toFixed(6)),
+    );
+  });
+});
+
 describe('where a gap is on the bridge', () => {
   it('has its edges on the ruler steps the page measures with', () => {
     const span = gapSpan(gap);
     expect(span.left).toBeCloseTo(stepX(20, 6), 9);
     expect(span.open).toBeCloseTo(stepX(20, 9), 9);
     expect(span.right).toBeCloseTo(stepX(20, 14), 9);
+    // Nothing lies at the far end, so the open part goes up to the deck, with no props in between.
+    expect(span.far).toBe(span.right);
+    expect(span.props).toEqual([]);
   });
 
   it('moves along with the bridge while the next gap slides in', () => {
