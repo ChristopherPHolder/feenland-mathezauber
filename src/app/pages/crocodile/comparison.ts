@@ -1,3 +1,4 @@
+import { cleverQuestion } from './clever-snacks';
 import {
   type ComparisonSkill,
   type ComparisonStage,
@@ -202,6 +203,8 @@ function question(
   config: ComparisonStage,
   answer: Comparison,
 ): ComparisonQuestion | undefined {
+  const clever = cleverQuestion(random, config.skill, answer);
+  if (clever) return clever;
   const [low, high] = {
     numbers10: [0, 10],
     numbers20: [0, 20],
@@ -220,6 +223,9 @@ function question(
     halves: [2, 20],
     share: [2, 10],
     timesOrShare: [4, 20],
+    leaf: [0, 0],
+    units: [0, 0],
+    clever: [0, 0],
   }[config.skill];
   const leftValue = int(random, low, high);
   const rightValue =
@@ -251,7 +257,8 @@ export function createComparisonRound(
 ): readonly ComparisonQuestion[] {
   const length = config.snacks;
   const plainNumbers = config.skill.startsWith('numbers');
-  const equals = plainNumbers || config.max >= 100 ? 2 : 3;
+  const equals =
+    config.skill === 'clever' ? 4 : plainNumbers || config.max === 100 || config.skill === 'leaf' ? 2 : 3;
   const less = Math.floor((length - equals) / 2);
   const plan: Comparison[] = [
     ...Array<Comparison>(equals).fill('='),

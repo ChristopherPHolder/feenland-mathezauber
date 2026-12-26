@@ -21,13 +21,17 @@ export type ComparisonSkill =
   | 'times100'
   | 'halves'
   | 'share'
-  | 'timesOrShare';
+  | 'timesOrShare'
+  | 'leaf'
+  | 'units'
+  | 'clever';
 export type ComparisonGroup =
   | 'crocNumbers'
   | 'crocWorkOut'
   | 'crocHundred'
   | 'crocTimes'
-  | 'crocShare';
+  | 'crocShare'
+  | 'crocClever';
 export interface ComparisonStage {
   /** The number in the level id `crocodile-<n>`; saved progress uses it, so never change it. */
   readonly stage: number;
@@ -61,6 +65,14 @@ export const comparisonStages: readonly ComparisonStage[] = (
       skill: 'numbers1000',
       max: 1000,
       example: '408 ○ 480',
+      snacks: 12,
+    },
+    {
+      stage: 18,
+      group: 'crocNumbers',
+      skill: 'leaf',
+      max: 1000,
+      example: '5🍃 ○ 48',
       snacks: 12,
     },
     { stage: 10, group: 'crocWorkOut', skill: 'sums10', max: 10, example: '3 + 4 ○ 8', snacks: 12 },
@@ -145,6 +157,22 @@ export const comparisonStages: readonly ComparisonStage[] = (
       max: 100,
       example: '4 × 3 ○ 24 ÷ 2',
       snacks: 10,
+    },
+    {
+      stage: 19,
+      group: 'crocClever',
+      skill: 'units',
+      max: 1000,
+      example: '2 m ○ 150 cm',
+      snacks: 12,
+    },
+    {
+      stage: 20,
+      group: 'crocClever',
+      skill: 'clever',
+      max: 100,
+      example: '48 + 27 ○ 49 + 27',
+      snacks: 12,
     },
   ] as const
 ).map((stage, index) => ({ ...stage, position: index + 1 }));

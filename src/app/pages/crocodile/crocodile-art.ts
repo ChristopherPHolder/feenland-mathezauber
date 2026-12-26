@@ -255,6 +255,48 @@ import type { HatId } from './crocodile-score';
           <svg:circle cx="-9" cy="-3.5" r="1" fill="#ffd166" />
           <svg:circle cx="9" cy="-3.5" r="1" fill="#ffd166" />
         }
+        @case ('leaf') {
+          <svg:path
+            d="M-19 4 Q-15 -13 3 -15 Q15 -16 21 -9 Q19 3 5 5 Q-7 7 -19 4z"
+            fill="#6fbf4b"
+            stroke="#2d7a46"
+            stroke-width="1.4"
+          />
+          <svg:path
+            d="M-19 4 Q0 -4 21 -9 M-7 0 L-6 -10 M2 -3 L5 -13 M-4 -1 L2 4 M7 -5 L13 2"
+            fill="none"
+            stroke="#2d7a46"
+            stroke-width="1.3"
+            stroke-linecap="round"
+          />
+          <svg:path
+            d="M-19 4 q-5 1 -6 6"
+            fill="none"
+            stroke="#2d7a46"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          />
+          <svg:ellipse cx="9" cy="-11" rx="4" ry="3" fill="#e0457b" />
+          <svg:path d="M9 -14 v6 M7 -11.5 h.1 M11 -11.5 h.1" stroke="#172555" stroke-width="1.4" />
+        }
+        @case ('builder') {
+          <svg:path d="M-14 1 Q-14 -18 0 -18 Q14 -18 14 1z" fill="#ffc93c" />
+          <svg:rect x="-3" y="-20" width="6" height="21" rx="2.5" fill="#f4a21e" />
+          <svg:path d="M-19 4 Q0 -4 19 4 Q0 1 -19 4z" fill="#f4a21e" />
+          <svg:rect x="-18" y="0" width="36" height="4" rx="2" fill="#f4a21e" />
+          <svg:rect x="7" y="-14" width="5" height="7" rx="1" fill="#ffffff" opacity="0.7" />
+        }
+        @case ('detective') {
+          <svg:path d="M-13 1 Q-13 -17 0 -17 Q13 -17 13 1z" fill="#b98a56" />
+          <svg:path d="M-12 1 Q-24 3 -22 7 Q-14 8 -8 1z M12 1 Q24 3 22 7 Q14 8 8 1z" fill="#8a5a2b" />
+          <svg:path
+            d="M-7 1 V-15 M0 1 V-17 M7 1 V-15 M-12.6 -5 H12.6 M-10.6 -11 H10.6"
+            stroke="#8a5a2b"
+            stroke-width="1.3"
+          />
+          <svg:rect x="-13" y="-2" width="26" height="4" fill="#5a3415" />
+          <svg:path d="M0 -17 l-6 -4 v6z M0 -17 l6 -4 v6z" fill="#5a3415" />
+        }
       }
     </ng-template>`,
   imports: [NgTemplateOutlet],
