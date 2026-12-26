@@ -3,6 +3,7 @@ import type { PaintFrame } from './paint-frame';
 import { type PaintLayout, plotsOf, pointOn, riverLine } from './paint-layout';
 import { drumOf, HOUSES, laneOf, LOOK, RAINBOW, roadOf, TWO } from './paint-look';
 import type { Point, Street, Town } from './paint-net';
+import { dropsAt, frontAt, RIM, shadowOutline } from './paint-shadow';
 
 /** What is drawn on this street three times: an arrow, a star, or a round or square spot. */
 function signOf(town: Town, street: number): { readonly d: string; readonly color: string } | null {
@@ -192,6 +193,13 @@ function signOf(town: Town, street: number): { readonly d: string; readonly colo
           </g>
         </g>
       }
+      <g class="shadow" [style.transform]="front()">
+        <path [attr.d]="shadow().rim" fill="#e9eef8" />
+        <path [attr.d]="shadow().core" fill="#c6d0e8" />
+      </g>
+      @for (drop of drops(); track $index) {
+        <path class="drop" [attr.d]="drop" />
+      }
     </svg>
   `,
   styles: `
@@ -200,6 +208,14 @@ function signOf(town: Town, street: number): { readonly d: string; readonly colo
       display: block;
       width: 100%;
       height: 100%;
+    }
+    .shadow path {
+      mix-blend-mode: multiply;
+    }
+    .drop {
+      stroke: #3f8fd4;
+      stroke-width: 2.5;
+      stroke-linecap: round;
     }
     .ring {
       fill: none;
@@ -230,6 +246,9 @@ function signOf(town: Town, street: number): { readonly d: string; readonly colo
       .truck {
         transition: transform 0.42s linear;
       }
+      .shadow {
+        transition: transform 0.5s linear;
+      }
       .ground,
       .plot path,
       .plot circle {
@@ -246,6 +265,7 @@ function signOf(town: Town, street: number): { readonly d: string; readonly colo
     }
     :host-context(.calm-motion) .bar,
     :host-context(.calm-motion) .truck,
+    :host-context(.calm-motion) .shadow,
     :host-context(.calm-motion) .ground,
     :host-context(.calm-motion) .plot path,
     :host-context(.calm-motion) .plot circle {
@@ -259,7 +279,30 @@ function signOf(town: Town, street: number): { readonly d: string; readonly colo
 export class PaintScene {
   readonly layout = input.required<PaintLayout>();
   readonly frame = input.required<PaintFrame>();
+  /** How far the shadow of the rain cloud has come, 0 to 1. */
+  readonly cloud = input(0);
   protected readonly look = LOOK;
+
+  protected readonly shadow = computed(() => {
+    const { width, height, unit } = this.layout();
+    const path = (rim: number) =>
+      `M${shadowOutline(width + unit * 2, height, unit, rim)
+        .map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`)
+        .join('L')}z`;
+    return { core: path(0), rim: path(RIM) };
+  });
+  protected readonly front = computed(() => {
+    const { width, unit } = this.layout();
+    return `translate(${frontAt(this.cloud(), 0, width, unit).toFixed(1)}px, 0)`;
+  });
+  protected readonly drops = computed(() => {
+    const { width, height, unit } = this.layout();
+    const wide = Math.min(width, frontAt(this.cloud(), 0, width, unit));
+    return Array.from({ length: dropsAt(this.cloud(), 34) }, (_, n) => {
+      const [x, y] = [((n * 0.618) % 1) * wide, ((n * 0.755) % 1) * height];
+      return `M${x.toFixed(1)} ${y.toFixed(1)}l-2 11`;
+    });
+  });
 
   private readonly glad = computed(() => ['glad', 'party'].includes(this.frame().mood));
   protected readonly ground = computed(() => {

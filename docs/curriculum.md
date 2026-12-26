@@ -1182,7 +1182,7 @@ A game about networks (issue #879): every street of a town exactly once. The puz
 - **Exactly one right choice.** Of the three streets to build or to close, one makes the town possible (`paint-stages.spec.ts`).
 - **No help shows the way**, and no hint points at a street or a corner.
 
-With the optional clock a rain cloud comes closer. When it is there it rains: the bonus and the rainbow are gone then, and not the star.
+With the optional clock the shadow of a rain cloud travels over the town and the sunny part gets smaller. When it has come to the other edge it rains: the bonus and the rainbow are gone then, and not the star.
 
 ### The Ghost Hotel: 14 levels (`pages/hotel/hotel-stages.ts`)
 
