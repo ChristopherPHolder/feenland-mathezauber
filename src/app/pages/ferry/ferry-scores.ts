@@ -46,7 +46,7 @@ export class FerryScores {
   /** Records a finished round: the special passenger of this level is home. */
   finish(position: number, score: number): { best: boolean; first: boolean } {
     const levelId = LEVEL_IDS[position - 1]!;
-    const who = passengerOf(position);
+    const who = passengerOf(Number(levelId.split('-')[1]));
     const { best, passengers } = this.state();
     const better = (best[levelId] ?? -1) < score;
     const first = !passengers.includes(who);

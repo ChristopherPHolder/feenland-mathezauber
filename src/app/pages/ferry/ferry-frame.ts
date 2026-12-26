@@ -10,6 +10,8 @@ export interface FerryFrame {
   readonly turn: number;
   /** All penguins of this turn, on the quay and on the ferries. */
   readonly n: number;
+  /** So many of them came only just now, to fill the last ferry. */
+  readonly late: number;
   /** The ferries out on the water, in the order they left. */
   readonly convoy: readonly Ferry[];
   /** The penguins are dealt out, one to each ferry in turn, and do not fill one after the other. */
@@ -42,6 +44,12 @@ export interface Harbour {
   readonly decks: readonly number[];
   /** Ferries lie at the quay while others are out: the water is shared. */
   readonly busy: boolean;
+  /** Fish crates stand on so many seats of every ferry, always the last ones. */
+  readonly cargo?: number;
+  /** Every lane is a landing place that has to get a ferry. */
+  readonly docks?: boolean;
+  /** The night ferry sails only so many times. */
+  readonly nights?: number;
 }
 
 /** A ferry whose seats nobody has counted yet: an open deck, as long as one for ten. */

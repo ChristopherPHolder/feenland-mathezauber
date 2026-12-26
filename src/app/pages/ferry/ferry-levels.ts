@@ -14,11 +14,27 @@ export type Recipe =
   /** Call the penguins aboard, ferry by ferry, until the next one would not be full. */
   | { readonly kind: 'board'; readonly seats: readonly number[]; readonly trips: Span }
   /** How many ferries sail full, and how many penguins have to wait? */
-  | { readonly kind: 'trips'; readonly seats: readonly number[]; readonly trips: Span }
+  | {
+      readonly kind: 'trips';
+      readonly seats: readonly number[];
+      readonly trips: Span;
+      /** Fish crates stand on so many seats of every ferry. */
+      readonly cargo?: Span;
+    }
+  /** The last ferry is not full yet: how many penguins still have to come? */
+  | { readonly kind: 'fill'; readonly seats: readonly number[]; readonly trips: Span }
   /** The night ferry also sails half empty: how many trips until everyone is home? */
   | { readonly kind: 'home'; readonly seats: readonly number[]; readonly trips: Span }
+  /** The night ferry sails only so many times: which of three is just big enough? */
+  | { readonly kind: 'moon'; readonly seats: readonly number[]; readonly trips: Span }
   /** Several ferries leave at once, with the same number on each. */
-  | { readonly kind: 'share'; readonly ferries: readonly number[]; readonly each: Span }
+  | {
+      readonly kind: 'share';
+      readonly ferries: readonly number[];
+      readonly each: Span;
+      /** Nobody stays: those left over spread out, so some ferries carry one more. */
+      readonly night?: boolean;
+    }
   /** Which of three ferries leaves nobody behind, or exactly so many? */
   | {
       readonly kind: 'pick';
@@ -32,6 +48,8 @@ export type Recipe =
       readonly seats: readonly number[];
       readonly trips: Span;
       readonly rest: Span;
+      /** At night nobody waits: `rest` is the number of empty seats on the last ferry. */
+      readonly night?: boolean;
     }
   /** Ferries of different sizes: every seat taken and nobody left behind. */
   | {
@@ -40,10 +58,16 @@ export type Recipe =
       readonly crowd: Span;
       /** Only numbers where always sending the biggest ferry does not work. */
       readonly tricky?: boolean;
+    }
+  /** The same, but exactly so many ferries sail: every landing place gets one. */
+  | {
+      readonly kind: 'fleet';
+      readonly fleets: readonly (readonly number[])[];
+      readonly docks: Span;
     };
 export type TaskKind = Recipe['kind'];
-/** The films: one for each kind, and one where some shall stay on the ice. */
-export type DemoKind = TaskKind | 'leave';
+/** The films: one for each kind, and one for each twist on it. */
+export type DemoKind = TaskKind | 'leave' | 'cargo' | 'fair' | 'gaps' | 'docks';
 
 export interface FerryStage {
   readonly stage: number;
@@ -64,6 +88,22 @@ const trips = (seats: readonly number[], ...span: Span): Recipe => ({
   seats,
   trips: span,
 });
+const load = (seats: readonly number[], cargo: Span, ...span: Span): Recipe => ({
+  kind: 'trips',
+  seats,
+  trips: span,
+  cargo,
+});
+const fill = (seats: readonly number[], ...span: Span): Recipe => ({
+  kind: 'fill',
+  seats,
+  trips: span,
+});
+const moon = (seats: readonly number[], ...span: Span): Recipe => ({
+  kind: 'moon',
+  seats,
+  trips: span,
+});
 const home = (seats: readonly number[], ...span: Span): Recipe => ({
   kind: 'home',
   seats,
@@ -73,6 +113,12 @@ const share = (ferries: readonly number[], ...each: Span): Recipe => ({
   kind: 'share',
   ferries,
   each,
+});
+const fair = (ferries: readonly number[], ...each: Span): Recipe => ({
+  kind: 'share',
+  ferries,
+  each,
+  night: true,
 });
 const pick = (seats: readonly number[], crowd: Span, rest: Span = [0, 0]): Recipe => ({
   kind: 'pick',
@@ -85,6 +131,18 @@ const crowd = (seats: readonly number[], span: Span, rest: Span): Recipe => ({
   seats,
   trips: span,
   rest,
+});
+const gaps = (seats: readonly number[], span: Span, rest: Span): Recipe => ({
+  kind: 'crowd',
+  seats,
+  trips: span,
+  rest,
+  night: true,
+});
+const docks = (fleets: readonly (readonly number[])[], ...span: Span): Recipe => ({
+  kind: 'fleet',
+  fleets,
+  docks: span,
 });
 const fleet = (fleets: readonly (readonly number[])[], span: Span, tricky?: boolean): Recipe => ({
   kind: 'fleet',
@@ -127,6 +185,19 @@ export const ferryStages = stagesFrom<FerryStage>(ferryLevels, [
     masteryStars: 2,
   },
   {
+    stage: 15,
+    turns: [
+      fill([5], 2, 3),
+      fill([10], 1, 3),
+      fill([3], 3, 6),
+      fill([4], 3, 6),
+      fill([5, 10], 4, 7),
+      fill([3, 4], 5, 8),
+    ],
+    demo: 'fill',
+    masteryStars: 2,
+  },
+  {
     stage: 4,
     turns: [
       trips([6], 2, 4),
@@ -137,6 +208,19 @@ export const ferryStages = stagesFrom<FerryStage>(ferryLevels, [
       trips([8, 9], 5, 8),
     ],
     demo: 'trips',
+    masteryStars: 2,
+  },
+  {
+    stage: 16,
+    turns: [
+      load([6], [1, 1], 2, 4),
+      load([7], [2, 2], 3, 5),
+      load([5], [1, 2], 3, 6),
+      load([8], [2, 4], 3, 6),
+      load([9], [1, 3], 3, 6),
+      load([10], [1, 4], 4, 7),
+    ],
+    demo: 'cargo',
     masteryStars: 2,
   },
   {
@@ -167,6 +251,19 @@ export const ferryStages = stagesFrom<FerryStage>(ferryLevels, [
     masteryStars: 2,
   },
   {
+    stage: 17,
+    turns: [
+      moon([2, 5, 10], 2, 3),
+      moon([3, 4, 5, 6], 2, 3),
+      moon([3, 4, 5, 6, 10], 3, 4),
+      moon([5, 6, 7, 8], 2, 4),
+      moon([4, 5, 6, 7], 4, 6),
+      moon([6, 7, 8, 9], 3, 6),
+    ],
+    demo: 'moon',
+    masteryStars: 2,
+  },
+  {
     stage: 7,
     turns: [
       share([2], 3, 5),
@@ -190,6 +287,19 @@ export const ferryStages = stagesFrom<FerryStage>(ferryLevels, [
       share([6], 5, 8),
     ],
     demo: 'share',
+    masteryStars: 2,
+  },
+  {
+    stage: 18,
+    turns: [
+      fair([3], 2, 4),
+      fair([4], 2, 4),
+      fair([3], 4, 7),
+      fair([5], 3, 5),
+      fair([4, 5], 4, 7),
+      fair([6], 4, 7),
+    ],
+    demo: 'fair',
     masteryStars: 2,
   },
   {
@@ -232,6 +342,19 @@ export const ferryStages = stagesFrom<FerryStage>(ferryLevels, [
     masteryStars: 2,
   },
   {
+    stage: 19,
+    turns: [
+      gaps([5], [2, 4], [1, 3]),
+      gaps([10], [2, 5], [1, 4]),
+      gaps([4], [3, 6], [1, 2]),
+      gaps([6], [3, 6], [1, 4]),
+      gaps([7, 8], [3, 5], [1, 4]),
+      gaps([8, 9], [4, 8], [1, 5]),
+    ],
+    demo: 'gaps',
+    masteryStars: 2,
+  },
+  {
     stage: 12,
     turns: [
       fleet([[2, 5]], [7, 12]),
@@ -270,14 +393,47 @@ export const ferryStages = stagesFrom<FerryStage>(ferryLevels, [
     masteryStars: 2,
   },
   {
+    stage: 20,
+    turns: [
+      docks([[2, 5]], 3, 4),
+      docks([[3, 5]], 4, 4),
+      docks(
+        [
+          [2, 4],
+          [3, 6],
+        ],
+        4,
+        5,
+      ),
+      docks(
+        [
+          [4, 7],
+          [3, 8],
+        ],
+        4,
+        5,
+      ),
+      docks(
+        [
+          [4, 6, 9],
+          [3, 5, 8],
+        ],
+        5,
+        6,
+      ),
+    ],
+    demo: 'docks',
+    masteryStars: 2,
+  },
+  {
     stage: 14,
     mixed: true,
     turns: [
-      trips([6, 7, 8, 9], 4, 8),
+      load([7, 8, 9, 10], [1, 3], 4, 7),
       home([6, 7, 8, 9], 3, 6),
-      share([4, 5, 6], 5, 8),
+      fair([4, 5, 6], 5, 8),
       pick([5, 6, 7, 8, 9], [24, 56], [1, 4]),
-      crowd([6, 7, 8], [4, 7], [1, 5]),
+      gaps([6, 7, 8], [4, 7], [1, 4]),
       fleet(
         [
           [4, 7],

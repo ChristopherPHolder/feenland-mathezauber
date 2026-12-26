@@ -1198,6 +1198,18 @@ export const curriculumEs: CurriculumMessages = {
   ferry13Help: '¿Siempre primero el ferri más grande? Aquí no funciona.',
   ferry14: 'Capitán del puerto',
   ferry14Help: 'Todo mezclado. Tres estrellas para dominarlo.',
+  ferry15: '¿Quién falta?',
+  ferry15Help: 'El último ferri no va lleno. ¿Cuántos pingüinos más tienen que venir?',
+  ferry16: 'Pescado a bordo',
+  ferry16Help: 'En cada ferri hay cajas en algunos asientos. ¿Cuántos quedan libres?',
+  ferry17: 'El ferri de la luna',
+  ferry17Help: 'Esta noche hay pocos viajes. ¿Qué ferri basta justo para todos?',
+  ferry18: 'El reparto de noche',
+  ferry18Help: 'No se queda nadie, así que algunos ferris llevan uno más. ¿Cuántos son?',
+  ferry19: 'Unos asientos vacíos',
+  ferry19Help: 'El último ferri de la noche no va lleno. ¿Cuántos pingüinos había?',
+  ferry20: 'Ni uno más, ni uno menos',
+  ferry20Help: 'En cada sitio, un ferri, y nadie se queda en el muelle.',
 
   // The Flying Carpets: multiplying and dividing past the times tables.
   carpetChapter: 'Las alfombras voladoras',

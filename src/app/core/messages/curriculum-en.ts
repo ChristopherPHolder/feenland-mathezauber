@@ -1183,6 +1183,18 @@ export const curriculumEn = {
   ferry13Help: 'Always the biggest ferry first? That does not work here.',
   ferry14: 'Harbour master',
   ferry14Help: 'Everything mixed. Three stars to master it.',
+  ferry15: 'Who is still missing?',
+  ferry15Help: 'The last ferry is not full. How many more penguins have to come?',
+  ferry16: 'Fish on board',
+  ferry16Help: 'Crates stand on some seats of every ferry. How many places are left?',
+  ferry17: 'The moon ferry',
+  ferry17Help: 'Only so many trips tonight. Which ferry is just big enough for everybody?',
+  ferry18: 'Fair at night',
+  ferry18Help: 'Nobody stays behind, so some ferries carry one more. How many of them?',
+  ferry19: 'A few empty seats',
+  ferry19Help: 'The last ferry of the night is not full. How many penguins were there?',
+  ferry20: 'Exactly so many',
+  ferry20Help: 'Every landing place gets a ferry, and nobody is left on the quay.',
 
   // The Flying Carpets: multiplying and dividing past the times tables.
   carpetChapter: 'The Flying Carpets',

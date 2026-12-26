@@ -1239,6 +1239,18 @@ export const curriculumFr: CurriculumMessages = {
   ferry13Help: 'Toujours le plus grand ferry d’abord ? Ici, ça ne marche pas.',
   ferry14: 'Maître du port',
   ferry14Help: 'Tout est mélangé. Trois étoiles pour le maîtriser.',
+  ferry15: 'Qui manque encore ?',
+  ferry15Help: 'Le dernier ferry n’est pas plein. Combien de manchots doivent encore venir ?',
+  ferry16: 'Du poisson à bord',
+  ferry16Help: 'Sur chaque ferry, des caisses prennent des places. Combien en reste-t-il ?',
+  ferry17: 'Le ferry de la lune',
+  ferry17Help: 'Peu de voyages cette nuit. Quel ferry suffit tout juste pour tout le monde ?',
+  ferry18: 'Le partage de nuit',
+  ferry18Help: 'Personne ne reste, alors certains ferrys en portent un de plus. Combien ?',
+  ferry19: 'Quelques places vides',
+  ferry19Help: 'Le dernier ferry de la nuit n’est pas plein. Combien de manchots y avait-il ?',
+  ferry20: 'Le compte exact',
+  ferry20Help: 'Un ferry à chaque place du port, et personne ne reste sur le quai.',
 
   // The Flying Carpets: multiplying and dividing past the times tables.
   carpetChapter: 'Les tapis volants',

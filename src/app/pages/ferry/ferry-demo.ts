@@ -22,7 +22,7 @@ import { FerryLabels } from './ferry-labels';
 import type { DemoKind } from './ferry-levels';
 import { ferryText, type FerryMessageKey } from './ferry-messages';
 import { FerryScene } from './ferry-scene';
-import { asksOf, type Ask, type Task } from './ferry-tasks';
+import { asksOf, byNight, type Ask, type Task } from './ferry-tasks';
 
 /** One picture of a film: how far the turn is, and which button the finger is on. */
 export interface DemoStep {
@@ -31,6 +31,8 @@ export interface DemoStep {
   readonly work: Work;
   /** The place of a button in the row; null while the finger waits. */
   readonly finger: number | null;
+  /** The ferries as they would sail if nothing changed: the last one is not full. */
+  readonly peek?: true;
 }
 
 /** The film's crowds: small, fixed, and never the numbers of a level. */
@@ -43,6 +45,12 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
   leave: { kind: 'pick', n: 14, boats: [4, 5, 8], rest: 2 },
   crowd: { kind: 'crowd', n: 17, seats: 5, trips: 3, rest: 2 },
   fleet: { kind: 'fleet', n: 10, boats: [3, 4] },
+  fill: { kind: 'fill', n: 13, seats: 5 },
+  cargo: { kind: 'trips', n: 13, seats: 6, cargo: 2 },
+  moon: { kind: 'moon', n: 9, boats: [4, 5, 8], trips: 2 },
+  fair: { kind: 'share', n: 11, ferries: 3, night: true },
+  gaps: { kind: 'crowd', n: 13, seats: 5, trips: 3, rest: 0, empty: 2 },
+  docks: { kind: 'fleet', n: 12, boats: [2, 4], docks: 4 },
 };
 const SUMMARY: Readonly<Record<DemoKind, FerryMessageKey>> = {
   board: 'summaryBoard',
@@ -53,6 +61,12 @@ const SUMMARY: Readonly<Record<DemoKind, FerryMessageKey>> = {
   leave: 'summaryPick',
   crowd: 'summaryCrowd',
   fleet: 'summaryFleet',
+  fill: 'summaryFill',
+  cargo: 'summaryCargo',
+  moon: 'summaryMoon',
+  fair: 'summaryFair',
+  gaps: 'summaryGaps',
+  docks: 'summaryDocks',
 };
 
 /** The film's pictures for each kind of level. The last one is where the film rests. */
@@ -119,15 +133,63 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         step('capFull', 1500, 0, { sent: [4, 3] }),
         step('capDone', 2400, 0, { sent: [4, 3, 3], solved }),
       ];
+    case 'fill':
+      return [
+        step('capFull', 2000),
+        { ...step('capGapSeen', 2700), peek: true },
+        { ...step('capGapAsk', 2300, 1), peek: true },
+        step('capDone', 3400, null, { answered: { need: 2 }, solved }),
+      ];
+    case 'cargo':
+      return [
+        step('capCrates', 2500),
+        step('capHowMany', 2300, 2),
+        step('capWho', 1300, null, { answered: { full: 3 } }),
+        step('capWho', 1800, 1, { answered: { full: 3 } }),
+        step('capCratesFull', 2800, null, { answered: { full: 3, wait: 1 }, solved }),
+      ];
+    case 'moon':
+      return [
+        step('capMoons', 2600),
+        step('capJustRight', 2500, 1),
+        step('capDone', 2800, null, { answered: { ferry: 5 }, solved }),
+      ];
+    case 'fair':
+      return [
+        step('capNight', 2100),
+        step('capSame', 1900, 2),
+        step('capOver', 1700, null, { answered: { each: 3 } }),
+        step('capSpread', 2300, 1, { answered: { each: 3 } }),
+        step('capSpread', 3200, null, { answered: { each: 3, more: 2 }, solved }),
+      ];
+    case 'gaps':
+      return [
+        step('capEmptyLast', 2600),
+        step('capMinus', 2600, 0),
+        step('capMinus', 2600, null, { answered: { count: 13 }, solved }),
+      ];
+    case 'docks':
+      return [
+        step('capDocks', 2300),
+        step('capDocks', 1300, 1, { sent: [4] }),
+        step('capDocks', 1300, 1, { sent: [4, 4] }),
+        step('capDockFree', 2300, 1, { sent: [4, 4, 4] }),
+        step('capDockFree', 1700, 2, { sent: [4, 4] }),
+        step('capMixed', 1500, 0, { sent: [4, 4, 2] }),
+        step('capDone', 2400, 0, { sent: [4, 4, 2, 2], solved }),
+      ];
   }
 }
 
 /** The film's own units: everything is laid out for this size and scaled to the box it gets. */
 export const STAGE = { width: 400, height: 190 } as const;
 
-export function demoFrame(kind: DemoKind, { work }: DemoStep): FerryFrame {
+export function demoFrame(kind: DemoKind, { work, peek }: DemoStep): FerryFrame {
+  const task = DEMO_TASKS[kind];
+  const view = harbourView(task, work);
   return {
-    ...harbourView(DEMO_TASKS[kind], work),
+    ...view,
+    ...(peek && task.kind === 'fill' ? { convoy: byNight(task.n, task.seats), moored: false } : {}),
     turn: 0,
     called: null,
     mood: work.solved ? 'happy' : 'wait',

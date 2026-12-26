@@ -1205,6 +1205,19 @@ export const curriculumDe: CurriculumMessages = {
   ferry13Help: 'Immer zuerst die größte Fähre? Das klappt hier nicht.',
   ferry14: 'Hafenmeister',
   ferry14Help: 'Alles gemischt. Drei Sterne zum Meistern.',
+  ferry15: 'Wer fehlt noch?',
+  ferry15Help: 'Die letzte Fähre ist nicht voll. Wie viele Pinguine müssen noch kommen?',
+  ferry16: 'Fisch an Bord',
+  ferry16Help: 'Auf jeder Fähre stehen Kisten auf ein paar Plätzen. Wie viele Plätze bleiben?',
+  ferry17: 'Die Mondfähre',
+  ferry17Help:
+    'Heute Nacht gibt es nur wenige Fahrten. Welche Fähre ist gerade groß genug für alle?',
+  ferry18: 'Gerecht bei Nacht',
+  ferry18Help: 'Niemand bleibt zurück, also tragen manche Fähren einen mehr. Wie viele sind das?',
+  ferry19: 'Ein paar leere Plätze',
+  ferry19Help: 'Die letzte Fähre der Nacht ist nicht voll. Wie viele Pinguine waren es?',
+  ferry20: 'Genau so viele',
+  ferry20Help: 'An jedem Anlegeplatz eine Fähre, und niemand bleibt am Ufer.',
 
   // The Flying Carpets: multiplying and dividing past the times tables.
   carpetChapter: 'Die fliegenden Teppiche',

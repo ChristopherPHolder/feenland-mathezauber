@@ -3,6 +3,8 @@ import type { PassengerId } from './ferry-passengers';
 
 /** Scarves, so that a crowd is a crowd of somebodies. */
 export const SCARVES = ['#e8556d', '#f2a93b', '#3fae8a', '#8a6be0', '#4f8fe6', '#f07fb0'] as const;
+/** Who comes at the last moment is easy to spot. */
+export const LATE_SCARF = '#ffe03a';
 export const scarfOf = (index: number): string => SCARVES[(index * 7 + 2) % SCARVES.length]!;
 
 /** One penguin, 100 units tall, its feet at 0, 0. Special ones bring what they are known by. */
@@ -142,6 +144,92 @@ export const scarfOf = (index: number): string => SCARVES[(index * 7 + 2) % SCAR
         <svg:circle class="line thin" cx="-10" cy="-78" r="9" stroke="#8a4a6b" />
         <svg:circle class="line thin" cx="10" cy="-78" r="9" stroke="#8a4a6b" />
       }
+      @case ('firefighter') {
+        <svg:path fill="#d8342b" d="M-36 -88Q-30 -120 0 -120Q30 -120 36 -88Q0 -98 -36 -88Z" />
+        <svg:path fill="#a81f1c" d="M-4 -124H4V-96H-4Z" />
+        <svg:path
+          fill="#ffd23f"
+          stroke="#b97a00"
+          stroke-width="2"
+          d="M-10 -112H10V-102Q10 -95 0 -92Q-10 -95 -10 -102Z"
+        />
+        <svg:path class="line" stroke="#d8342b" d="M34 -26Q50 -30 46 -46T54 -62" />
+        <svg:path fill="#ffd23f" d="M48 -62H60L57 -74H51Z" />
+      }
+      @case ('knight') {
+        <svg:path fill="#e8556d" d="M0 -112C-4 -136 22 -142 30 -124C20 -128 12 -122 8 -110Z" />
+        <svg:path
+          fill="#c3cedd"
+          stroke="#7f8da3"
+          stroke-width="2"
+          d="M-30 -68V-88Q-28 -116 0 -116Q28 -116 30 -88V-68L20 -64V-88H-20V-64Z"
+        />
+        <svg:path fill="#9fadc2" d="M-24 -94H24V-87H-24Z" />
+        <svg:path
+          fill="#4f8fe6"
+          stroke="#ffffff"
+          stroke-width="3"
+          d="M28 -50H56V-30Q54 -16 42 -10Q30 -16 28 -30Z"
+        />
+        <svg:path fill="#ffd23f" d="M40 -46H45V-36H53V-31H45V-18H40V-31H31V-36H40Z" />
+      }
+      @case ('drummer') {
+        <svg:path fill="#c23a6a" d="M-20 -94V-122H20V-94Z" />
+        <svg:path fill="#ffd23f" d="M-22 -99H22V-92H-22ZM-20 -122H20V-118H-20Z" />
+        <svg:path fill="#ffffff" d="M-5 -122Q-8 -140 0 -142Q8 -140 5 -122Z" />
+        <svg:path fill="#e2574c" d="M-24 -36H24V-10Q0 -2 -24 -10Z" />
+        <svg:path class="line thin" stroke="#ffd23f" d="M-24 -32L-12 -8L0 -30L12 -8L24 -32" />
+        <svg:ellipse
+          cx="0"
+          cy="-36"
+          rx="25"
+          ry="7"
+          fill="#fff7e6"
+          stroke="#b97a00"
+          stroke-width="2"
+        />
+        <svg:path class="line" stroke="#a87b4a" d="M-40 -56L-10 -38M40 -56L10 -38" />
+      }
+      @case ('postie') {
+        <svg:path fill="#ffc531" d="M-27 -94Q-26 -116 0 -116Q26 -116 27 -94Z" />
+        <svg:path
+          fill="#26304d"
+          d="M-27 -98H27V-91H-27ZM-22 -91H22Q12 -84 0 -84Q-12 -84 -22 -91Z"
+        />
+        <svg:path class="line" stroke="#7a5630" d="M-26 -56L28 -26" />
+        <svg:rect
+          x="24"
+          y="-46"
+          width="36"
+          height="26"
+          rx="3"
+          fill="#ffffff"
+          stroke="#8b98ad"
+          stroke-width="2"
+        />
+        <svg:path class="line thin" stroke="#8b98ad" d="M25 -44L42 -31L59 -44" />
+        <svg:circle cx="42" cy="-31" r="4" fill="#e8556d" />
+      }
+      @case ('beekeeper') {
+        <svg:path fill="#ffffff" fill-opacity="0.4" d="M-34 -94H34L30 -58Q0 -48 -30 -58Z" />
+        <svg:path
+          class="line thin"
+          stroke="#c9b27a"
+          d="M-34 -94L-30 -58M34 -94L30 -58M-17 -92V-56M17 -92V-56"
+        />
+        <svg:ellipse cx="0" cy="-95" rx="40" ry="8" fill="#f3dfa4" />
+        <svg:path fill="#f3dfa4" d="M-20 -96Q-20 -118 0 -118Q20 -118 20 -96Z" />
+        <svg:path fill="#a87b4a" d="M-20 -102H20V-96H-20Z" />
+        <svg:ellipse cx="46" cy="-122" rx="6" ry="9" fill="#d9f3ff" />
+        <svg:ellipse cx="46" cy="-112" rx="11" ry="8" fill="#ffd23f" />
+        <svg:path class="line thin" stroke="#26304d" d="M42 -119V-105M49 -119V-105" />
+      }
+      @case ('chick') {
+        <svg:path class="line" stroke="#aab4c6" d="M-6 -98L-12 -112M0 -99V-116M6 -98L12 -112" />
+        <svg:circle cx="-21" cy="-68" r="6" fill="#f7a8cc" />
+        <svg:circle cx="21" cy="-68" r="6" fill="#f7a8cc" />
+        <svg:path fill="#fff7e6" stroke="#d9c79c" stroke-width="2" [attr.d]="shell" />
+      }
     }
   `,
   styles: `
@@ -160,7 +248,13 @@ export class FerryPenguin {
   readonly who = input<PassengerId | null>(null);
   readonly scarf = input<string>(SCARVES[0]);
   protected readonly asleep = computed(() => this.who() === 'sleeper');
-  protected readonly coat = computed(() => (this.who() === 'grandma' ? '#5b6787' : '#35426b'));
+  protected readonly coat = computed(() => {
+    const who = this.who();
+    return who === 'grandma' ? '#5b6787' : who === 'chick' ? '#a7b1c4' : '#35426b';
+  });
+  /** The chick still sits in the lower half of its egg. */
+  protected readonly shell =
+    'M-40 -34L-30 -44L-20 -34L-10 -44L0 -34L10 -44L20 -34L30 -44L40 -34Q38 0 0 2Q-38 0 -40 -34Z';
 }
 
 /** A page of the album: the passenger on its floe, or an empty floe with the level's number. */

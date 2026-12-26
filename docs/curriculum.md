@@ -592,23 +592,23 @@ The first strategy game (issue #764), after the paper game in which two markers 
 - **Stars** are one for playing, one for winning and one for getting at least 80 % of the pads right the first time. A level is mastered by its sums, whoever wins.
 - **A friend** can play the moons on the same screen. Then nothing is scored or recorded for anybody, as only one child is signed in.
 
-### The Penguin Ferry: 14 levels (`pages/ferry/ferry-levels.ts`)
+### The Penguin Ferry: 20 levels (`pages/ferry/ferry-levels.ts`)
 
-| Topic           | Levels, easiest first                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Full ferries    | send full ferries yourself (2, 3, 5, 10 seats) · how many get full and who waits, with 2, 5 and 10 · with 3 and 4 · with 6 to 9 |
-| Everybody home  | the night ferry takes the rest too · day and night mixed                                                                        |
-| Several at once | 2 to 5 ferries with the same number on each · 3 to 6 ferries, more on each                                                      |
-| The right ferry | which of three leaves nobody behind · which leaves exactly so many · how big was the crowd                                      |
-| The fleet       | two sizes, nobody left · crowds where the big ferry first does not work · everything mixed (three stars)                        |
+| Topic           | Levels, easiest first                                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full ferries    | send full ferries yourself (2, 3, 5, 10 seats) · how many get full and who waits, with 2, 5 and 10 · with 3 and 4 · how many must still come to fill the last ferry · with 6 to 9 · fish crates take some of the seats |
+| Everybody home  | the night ferry takes the rest too · day and night mixed · only so many trips (moons): which ferry is just big enough                                                                                                  |
+| Several at once | 2 to 5 ferries with the same number on each · 3 to 6 ferries, more on each · shared fairly at night: how many carry one more                                                                                           |
+| The right ferry | which of three leaves nobody behind · which leaves exactly so many · how big was the crowd · how big, if the last ferry has empty seats                                                                                |
+| The fleet       | two sizes, nobody left · crowds where the big ferry first does not work · exactly so many ferries · everything mixed (three stars)                                                                                     |
 
 Division with a remainder (issue #772), which no other game taught. The three things a child has to learn about it each have a place of their own:
 
 - **The rest is smaller than the ferry.** A ferry sails only when it is full, so a rest that is too big is one more ferry, and the hint says so.
-- **What the rest means depends on the story.** By day it waits; at night it needs a trip of its own. Level 6 mixes the two, so the question has to be read.
-- **Dividing has two pictures.** Levels 1–6 fill ferries of a size (how many groups?), levels 7 and 8 put a crowd on a number of ferries (how many in each?). Every ferry of the convoy gets one penguin after the other. Its decks are open and carry no seats that could be counted.
+- **What the rest means depends on the story.** By day it waits; at night it needs a trip of its own. `ferry-6` mixes the two, so the question has to be read. With several ferries at night (`ferry-18`) those left over spread out, one to a ferry, and with a limited number of trips (`ferry-17`) the division gives the size of the ferry.
+- **Dividing has two pictures.** The first nine levels fill ferries of a size (how many groups?), the three under “Several at once” put a crowd on a number of ferries (how many in each?). Every ferry of the convoy gets one penguin after the other. Its decks are open and carry no seats that could be counted.
 
-Levels 9–11 run the sum backwards, and in the fleet several answers are right. Two sizes that cannot carry a crowd are never asked, and in the tricky ones always sending the biggest ferry gets stuck, so a ferry has to be fetched back. Fetching one back costs nothing.
+The levels under “The right ferry” run the sum backwards, and in the fleet several answers are right, also where exactly so many ferries have to sail (`ferry-20`: every landing place is drawn on the water and has to get one). Two sizes that cannot carry a crowd are never asked, and in the tricky ones always sending the biggest ferry gets stuck, so a ferry has to be fetched back. Fetching one back costs nothing.
 
 A slip leaves the crowd where it is and says what to look at, never the number. A crowd that needed more than one try brings another of its kind back before the last one (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. All levels practise the skill `remainder`, which the parents' report counts with sharing.
 
