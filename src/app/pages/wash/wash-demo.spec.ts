@@ -2,12 +2,23 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
-import { type DemoKind, demoOf, demoSteps, WashDemo } from './wash-demo';
+import { type DemoKind, demoOf, demoSteps, ropesOf, WashDemo } from './wash-demo';
 import { hang, isHung, lineOf, type Play } from './wash-game';
 import { washTranslations } from './wash-messages';
-import { washStages } from './wash-stages';
+import { placeOf, washStages } from './wash-stages';
 
-const KINDS: readonly DemoKind[] = ['row', 'set', 'step', 'lift'];
+const KINDS: readonly DemoKind[] = [
+  'row',
+  'set',
+  'step',
+  'lift',
+  'dots',
+  'sums',
+  'wild',
+  'ice',
+  'boards',
+  'pegs',
+];
 const en = washTranslations.en;
 
 describe('the film of Washing Day', () => {
@@ -15,7 +26,7 @@ describe('the film of Washing Day', () => {
     const steps = demoSteps(kind);
     expect(steps.reduce((ms, { ms: more }) => ms + more, 0)).toBeLessThan(16_000);
     const { lines, basket } = steps[0]!;
-    let play: Play = { step: kind === 'step' ? 2 : 1, lines, basket, before: null };
+    let play: Play = { ...ropesOf(kind), lines, basket, before: null };
     for (const [n, step] of steps.entries()) {
       for (const sock of step.lines.flat()) {
         const to = step.lines.findIndex((line) => line.includes(sock));
@@ -33,10 +44,16 @@ describe('the film of Washing Day', () => {
 
   it('shows on every level how that level is played', () => {
     const kinds = washStages.map(demoOf);
-    expect(kinds[0]).toBe('row');
-    expect(kinds[3]).toBe('set');
-    expect(kinds[5]).toBe('lift');
-    expect(kinds[8]).toBe('step');
+    const of = (stage: number) => kinds[placeOf(stage) - 1];
+    expect([1, 4, 6, 9].map(of)).toEqual(['row', 'set', 'lift', 'step']);
+    expect([15, 16, 17, 18, 19, 20].map(of)).toEqual([
+      'dots',
+      'sums',
+      'wild',
+      'ice',
+      'boards',
+      'pegs',
+    ]);
     expect(new Set(kinds)).toEqual(new Set(KINDS));
   });
 

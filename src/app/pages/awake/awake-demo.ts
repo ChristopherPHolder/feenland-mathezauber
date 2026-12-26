@@ -17,16 +17,54 @@ import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
 import { AwakeAsk } from './awake-art';
 import type { AwakeFrame } from './awake-frame';
-import { ask, lastReply, type Play, putOut, sleepersOf, startOf } from './awake-game';
-import { type Question, questionId, type Resident } from './awake-house';
+import {
+  ask,
+  freshReplies,
+  isUpsideDown,
+  lastReply,
+  type Play,
+  putOut,
+  replyTo,
+  sendLetter,
+  sleepersOf,
+  startOf,
+} from './awake-game';
+import {
+  cardsOf,
+  placesOf,
+  type Question,
+  questionId,
+  type Resident,
+  type Single,
+} from './awake-house';
 import { layoutFor, project, windowAt } from './awake-layout';
 import { awakeText, type AwakeMessageKey } from './awake-messages';
 import { AwakeScene } from './awake-scene';
 import type { AwakeStage, Search } from './awake-stages';
 
 /** The films: put out the lights, ask for half of them, look at the numbers, cut the house in two. */
-export type DemoKind = 'look' | 'half' | 'number' | 'dial';
+export type DemoKind =
+  | 'look'
+  | 'half'
+  | 'number'
+  | 'dial'
+  | 'place'
+  | 'pair'
+  | 'inside'
+  | 'fib'
+  | 'letter'
+  | 'spread';
+/** What is new in one level only has a film of its own. */
+const OWN: Readonly<Record<number, DemoKind>> = {
+  15: 'place',
+  16: 'pair',
+  17: 'inside',
+  18: 'fib',
+  19: 'letter',
+  20: 'spread',
+};
 export function demoOf({ stage, searches }: Pick<AwakeStage, 'stage' | 'searches'>): DemoKind {
+  if (stage in OWN) return OWN[stage]!;
   if (searches.some(({ dial }) => dial)) return 'dial';
   if (searches[0]!.numbers !== 'none') return 'number';
   return stage < 4 ? 'look' : 'half';
@@ -39,8 +77,10 @@ export interface DemoStep {
   readonly play: Play;
   /** The number on the dial. */
   readonly cut?: number;
+  /** The cards taken for one question or for the letter. */
+  readonly picks?: readonly Single[];
   /** The finger is on a card, on a window, or on the button of the dial. */
-  readonly finger?: { readonly card: Question } | { readonly window: number } | 'dial' | 'go';
+  readonly finger?: { readonly card: Single } | { readonly window: number } | 'dial' | 'go';
 }
 
 const PLAIN = {
@@ -52,13 +92,19 @@ const PLAIN = {
 } as const;
 const living = (list: readonly Partial<Resident>[]): readonly Resident[] =>
   list.map((one, id) => ({ ...PLAIN, n: id + 1, ...one, id }));
-const CROWN: Question = { kind: 'hat', is: 'crown' };
-const CAP: Question = { kind: 'hat', is: 'cap' };
-const GLASSES: Question = { kind: 'glasses' };
-const BOOK: Question = { kind: 'thing', is: 'book' };
-const MUG: Question = { kind: 'thing', is: 'mug' };
-const EVEN: Question = { kind: 'even' };
-const OVER: Question = { kind: 'over', n: 10 };
+const BEAR: Single = { kind: 'animal', is: 'bear' };
+const FOX: Single = { kind: 'animal', is: 'fox' };
+const LEFT: Single = { kind: 'place', is: 'left' };
+const TOP: Single = { kind: 'place', is: 'top' };
+const EDGE: Single = { kind: 'place', is: 'edge' };
+const TENS: Single = { kind: 'inside', is: 'tens' };
+const CROWN: Single = { kind: 'hat', is: 'crown' };
+const CAP: Single = { kind: 'hat', is: 'cap' };
+const GLASSES: Single = { kind: 'glasses' };
+const BOOK: Single = { kind: 'thing', is: 'book' };
+const MUG: Single = { kind: 'thing', is: 'mug' };
+const EVEN: Single = { kind: 'even' };
+const OVER: Single = { kind: 'over', n: 10 };
 
 const house = (
   cols: number,
@@ -75,6 +121,11 @@ const house = (
   questions: [],
   dial: false,
   to: residents.length,
+  by: 1,
+  placed: false,
+  pairs: false,
+  letter: 0,
+  fibs: null,
   goal: 4,
   magpie: null,
   magpieSeeks: 0,
@@ -118,6 +169,68 @@ const HOUSES: Readonly<Record<DemoKind, Search>> = {
   dial: house(5, 2, living(Array.from({ length: 10 }, () => ({ animal: 'cat' }))), {
     numbers: 'inOrder',
     dial: true,
+  }),
+  place: house(
+    4,
+    6,
+    living(
+      Array.from({ length: 8 }, (_, id) => ({
+        animal: 'bunny' as const,
+        places: placesOf(id, 2, 4),
+      })),
+    ),
+    { placed: true, questions: [TOP, LEFT, EDGE] },
+  ),
+  pair: house(
+    4,
+    2,
+    living([
+      { animal: 'cat', thing: 'mug' },
+      { animal: 'bear', thing: 'book' },
+      { animal: 'fox' },
+      { animal: 'frog' },
+      { animal: 'bunny', thing: 'book' },
+      { animal: 'fox', thing: 'mug' },
+      { animal: 'cat' },
+      { animal: 'bear' },
+    ]),
+    { pairs: true, questions: [BEAR, FOX, MUG] },
+  ),
+  inside: house(4, 2, living([73, 38, 52, 27, 15, 91, 49, 60].map((n) => ({ n, animal: 'fox' }))), {
+    numbers: 'mixed',
+    to: 99,
+    questions: [TENS, EVEN],
+  }),
+  fib: house(
+    3,
+    4,
+    living([
+      { animal: 'fox', hat: 'crown', glasses: true },
+      { animal: 'bunny' },
+      { hat: 'cap', glasses: true },
+      { animal: 'frog', glasses: true },
+      { animal: 'cat', hat: 'crown' },
+      { animal: 'fox', hat: 'cap' },
+    ]),
+    { fibs: 'always', questions: [CROWN, GLASSES] },
+  ),
+  letter: house(
+    3,
+    1,
+    living([
+      { animal: 'fox', glasses: true, hat: 'crown' },
+      { animal: 'bunny', glasses: true, thing: 'mug' },
+      { animal: 'frog', hat: 'crown' },
+      { animal: 'cat', thing: 'mug' },
+      { hat: 'crown', thing: 'mug' },
+      { animal: 'bunny', glasses: true },
+    ]),
+    { letter: 3, goal: 3, questions: [CROWN, BOOK, GLASSES, MUG] },
+  ),
+  spread: house(4, 1, living([9, 4, 38, 2, 6, 12, 11, 5].map((n) => ({ n, animal: 'frog' }))), {
+    numbers: 'mixed',
+    dial: true,
+    to: 40,
   }),
 };
 
@@ -176,6 +289,63 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
       play = putOut(play, 7);
       show('capGone', 2400, { cut: 5 });
       break;
+    case 'place':
+      show('capTwins', 2000);
+      show('capLeft', 1700, { finger: { card: LEFT } });
+      asks(LEFT);
+      show('capLeftOut', 1500);
+      sleep('capLeftOut');
+      show('capGone', 2200);
+      break;
+    case 'pair':
+      show('capPairOne', 2200, { finger: { card: BEAR } });
+      show('capPairTwo', 2400, { finger: { card: FOX }, picks: [BEAR] });
+      asks({ kind: 'either', of: [BEAR, FOX] });
+      show('capNeither', 1900);
+      sleep('capNeither');
+      show('capGone', 2000);
+      break;
+    case 'inside':
+      show('capTens', 2200, { finger: { card: TENS } });
+      asks(TENS);
+      show('capTensOut', 1200);
+      show('capTensOut', 1200, { finger: { window: 1 } });
+      sleep('capTensOut');
+      show('capGone', 2000);
+      break;
+    case 'fib':
+      show('capMoon', 2400);
+      show('capAsk', 1400, { finger: { card: GLASSES } });
+      asks(GLASSES);
+      show('capFibSays', 2600);
+      sleep('capGlassesOut');
+      show('capGone', 2000);
+      break;
+    case 'letter': {
+      const letter = [CROWN, GLASSES, MUG];
+      letter.forEach((card, n) =>
+        show('capLetter', 1200, { finger: { card }, picks: letter.slice(0, n) }),
+      );
+      show('capSend', 1300, { finger: 'go', picks: letter });
+      play = sendLetter(play, letter);
+      show('capBack', 2300);
+      sleep('capFits');
+      show('capFound', 2200);
+      break;
+    }
+    case 'spread':
+      show('capRange', 2600, { cut: 20 });
+      show('capSpread', 900, { cut: 13, finger: 'dial' });
+      show('capSpread', 1500, { cut: 6, finger: 'dial' });
+      show('capSpread', 700, { cut: 6, finger: 'go' });
+      asks({ kind: 'over', n: 6 });
+      show('capSpreadOut', 1500, { cut: 6 });
+      for (const id of sleepersOf(play)) {
+        show('capSpreadOut', 520, { cut: 6, finger: { window: id } });
+        play = putOut(play, id);
+      }
+      show('capGone', 2200, { cut: 6 });
+      break;
   }
   return steps;
 }
@@ -207,6 +377,7 @@ export function demoFrame({ play, cut }: DemoStep): AwakeFrame {
     found,
     dawn: null,
     magpie: null,
+    upsideDown: search.fibs ? isUpsideDown(play) : null,
     story: 1,
     mood: found === null ? 'play' : 'found',
   };
@@ -217,6 +388,12 @@ const SUMMARY: Readonly<Record<DemoKind, AwakeMessageKey>> = {
   half: 'summaryHalf',
   number: 'summaryNumber',
   dial: 'summaryDial',
+  place: 'summaryPlace',
+  pair: 'summaryPair',
+  inside: 'summaryInside',
+  fib: 'summaryFib',
+  letter: 'summaryLetter',
+  spread: 'summarySpread',
 };
 
 /**
@@ -233,18 +410,35 @@ const SUMMARY: Readonly<Record<DemoKind, AwakeMessageKey>> = {
       <div class="stage" [style.--k]="scale()">
         <app-awake-scene [frame]="frame()" [width]="stage.width" [height]="sceneHigh" />
         @if (reply(); as reply) {
-          <span class="reply" [class.yes]="reply.yes">{{ t(reply.yes ? 'yes' : 'no') }}</span>
+          <span class="reply" [class.yes]="reply.says">{{ t(reply.says ? 'yes' : 'no') }}</span>
         }
         <div class="desk">
           @if (step().cut; as cut) {
             <span class="number">&gt;&#8202;{{ cut }}<i>?</i></span>
-            <span class="track"><i [style.left.%]="(cut - 1) * 12.5"></i></span>
+            <span class="track"><i [style.left.%]="share(cut) * 100"></i></span>
             <span class="go">{{ t('askIt') }}</span>
           } @else {
             @for (card of cards(); track card.id) {
-              <span class="card" [class.now]="card.now" [style.left.px]="card.x">
+              <span
+                class="card"
+                [class.now]="card.now"
+                [class.picked]="card.picked"
+                [style.left.px]="card.x"
+              >
                 <app-awake-ask [question]="card.question" />
+                @if (card.said !== null) {
+                  <svg class="stamp" [class.yes]="card.said" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="11" />
+                    <path [attr.d]="card.said ? 'M7 12.500l3.500 4L17 8' : 'M8 8l8 8M16 8l-8 8'" />
+                  </svg>
+                }
               </span>
+            }
+            @if (step().play.search.letter) {
+              <span class="go"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M2.500 5h19v14h-19zM2.500 5.500l9.500 8 9.500-8" /></svg
+              ></span>
             }
           }
         </div>
@@ -309,26 +503,32 @@ export class AwakeDemo {
   private readonly film = viewChild.required<ElementRef<HTMLElement>>('film');
 
   protected readonly cards = computed(() => {
-    const { play } = this.step();
-    const now = play.open ? questionId(lastReply(play)!.question) : null;
-    const { questions } = play.search;
+    const { play, picks = [] } = this.step();
+    const now = play.open
+      ? freshReplies(play).flatMap(({ question }) => cardsOf(question).map(questionId))
+      : [];
+    const { questions, letter } = play.search;
     return questions.map((question, n) => ({
       question,
       id: questionId(question),
-      now: questionId(question) === now,
-      x: STAGE.width / 2 + (n - (questions.length - 1) / 2) * CARD_GAP,
+      now: now.includes(questionId(question)),
+      picked: picks.includes(question),
+      // Several answers at once are stamped on their cards.
+      said: letter ? (replyTo(play, question)?.says ?? null) : null,
+      // The button of a letter takes the right end of the desk.
+      x: (letter ? 152 : STAGE.width / 2) + (n - (questions.length - 1) / 2) * CARD_GAP,
     }));
   });
   protected readonly reply = computed(() => {
     const { play } = this.step();
-    return play.open ? lastReply(play) : null;
+    return play.open && !play.search.letter ? lastReply(play) : null;
   });
   protected readonly finger = computed(() => {
     const { finger, play, cut } = this.step();
     const place = (x: number, y: number) => `${x - 8}px ${y}px`;
     if (!finger) return place(372, STAGE.height + 30);
     if (finger === 'go') return place(338, HOUSE_HIGH + 40);
-    if (finger === 'dial') return place(126 + ((cut ?? 1) - 1) * 18, HOUSE_HIGH + 42);
+    if (finger === 'dial') return place(126 + this.share(cut ?? 1) * 150, HOUSE_HIGH + 42);
     if ('card' in finger) {
       const card = this.cards().find(({ id }) => id === questionId(finger.card));
       return place(card!.x + 6, HOUSE_HIGH + 34);
@@ -405,6 +605,10 @@ export class AwakeDemo {
     });
   }
 
+  /** Where the number is on the dial, from 0 to 1. */
+  protected share(cut: number) {
+    return (cut - 1) / (this.step().play.search.to - 2);
+  }
   /** What happens under one caption is one dot, however many lights go out. */
   protected shot(step: number) {
     const steps = this.steps();

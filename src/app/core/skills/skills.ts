@@ -136,7 +136,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   'make-ten': 'mixed',
   measurement: { length: 'length', weight: 'weight', equality: 'weight' },
   // Magic Walls: the brick above is the sum of the two below, and any of the three is missing.
-  addition: { 'missing-addend': 'missing' },
+  addition: { 'missing-addend': 'missing', 'to-20': 'plus20' },
   'bridging-ten': {
     fill9: 'plus20',
     fill8: 'plus20',

@@ -1,6 +1,6 @@
 import type { StoryNumbers, Told } from './theatre-rounds';
-import { type Play, playOf, type PuppetKind, type ThingKind } from './theatre-plays';
-import { type Op, sumValue } from './theatre-sums';
+import { answerOf, type Play, playOf, type PuppetKind, type ThingKind } from './theatre-plays';
+import { type Op, sumKey } from './theatre-sums';
 
 /*
  * What the puppets do in each play, as a list of tableaux: where every puppet, thing, number
@@ -90,6 +90,10 @@ export interface BoardSpot {
   readonly arrow: 'in' | 'out' | null;
   /** The difference between two puppets: the thick end is at the one who has more. */
   readonly wedge: 'left' | 'right' | null;
+  /** So many times as many: one little pile at one side, `value` of them at this one. */
+  readonly times: 'left' | 'right' | null;
+  /** A whole sum hangs there instead of a number. */
+  readonly text: string | null;
   /** What was there before, in a thought cloud. */
   readonly before: boolean;
   readonly down: boolean;
@@ -127,6 +131,10 @@ export interface Performance {
   readonly story: readonly Beat[];
   /** What happens once the child found the answer. */
   readonly ending: readonly Beat[];
+  /** Two amounts and a sum, while the child looks for the question it answers. */
+  readonly given: Tableau | null;
+  /** The question again, once the missing number is told. */
+  readonly found: Tableau | null;
 }
 
 /** A spot that is still being moved, while the script is written. */
@@ -214,6 +222,8 @@ class Rehearsal {
       tint: null,
       arrow: null,
       wedge: null,
+      times: null,
+      text: null,
       before: false,
       down: false,
       ...extra,
@@ -615,7 +625,8 @@ function camePlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: 
 
 /** Two puppets, two amounts. */
 function comparePlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: number) {
-  const known = play.shape === 'diff';
+  const known = play.shape === 'diff' || play.shape === 'both';
+  const times = play.shape === 'times' || play.shape === 'part';
   const most = Math.max(a, b, answer);
   const big = most > BASKETS_FROM;
   const leftCount = known ? (play.smallFirst ? b : a) : a;
@@ -623,8 +634,9 @@ function comparePlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answe
   const owner = stage.puppet(play.cast[0], -PUPPET_X);
   const other = stage.puppet(play.cast[1], WINGS + 1.7);
   // Both boards are the same size, so an empty board tells nothing.
-  stage.tray('main', play.thing, LEFT, big ? 5 : Math.max(most, 15));
-  const side = stage.tray('side', play.thing, RIGHT, big ? 5 : Math.max(most, 15), false);
+  const room = big ? 5 : times ? 20 : Math.max(most, 15);
+  stage.tray('main', play.thing, LEFT, room);
+  const side = stage.tray('side', play.thing, RIGHT, room, false);
   const left = big ? [] : stage.add(play.thing, leftCount);
   const right = big ? [] : stage.add(play.thing, rightCount);
   place(left, LEFT);
@@ -649,6 +661,18 @@ function comparePlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answe
     if (big) baskets[1].x = RIGHT;
     stage.board('b', 2.45, rightCount, { icon: play.thing, down: true });
     stage.mark(1, 2.4);
+    if (play.shape === 'both') {
+      const cover = stage.cloth('main', 0, 7.2, COVER.height);
+      cover.down = true;
+      cover.ask = true;
+      stage.act('wonder', owner, other);
+      stage.mark('ask', 1.2);
+      finish(stage, () => {
+        cover.down = false;
+        stage.board('n', 0, answer, endBoard(play));
+      });
+      return;
+    }
     const gap = stage.board('q', 0, null, {
       wedge: leftCount > rightCount ? 'left' : 'right',
       down: true,
@@ -668,7 +692,8 @@ function comparePlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answe
   stage.mark(1, 1);
   place(right, RIGHT);
   if (big) baskets[1].x = RIGHT;
-  stage.board('b', 0, b, { wedge: play.shape === 'more' ? 'right' : 'left', down: true });
+  const bigger = play.shape === 'more' || play.shape === 'times' ? 'right' : 'left';
+  stage.board('b', 0, b, { [times ? 'times' : 'wedge']: bigger, down: true });
   stage.act('show', owner);
   stage.mark(1, 2.2);
   cover.ask = true;
@@ -676,6 +701,9 @@ function comparePlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answe
   stage.mark('ask', 1);
   finish(stage, () => {
     cover.down = false;
+    // Row upon row of the smaller amount, so everybody sees how often it fits.
+    if (play.shape === 'times') place(right, RIGHT, { columns: a });
+    if (play.shape === 'part') place(left, LEFT, { columns: answer });
     stage.board('n', 2.45, answer, { icon: play.thing, down: true, scale: 1.2 });
   });
 }
@@ -689,9 +717,13 @@ const spread = (count: number, from: number, to: number): number[] => {
 /** Small things in front of a small puppet: at most five in a row. */
 const LITTLE = { size: 0.8, pitch: 0.33 } as const;
 
-/** Everybody brings the same. */
-function groupsPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: number) {
-  const spots = spread(a, -4.55, 4.55);
+/** Everybody brings the same; in a longer story some more come after that, or some go. */
+function groupsPlay(stage: Rehearsal, play: Play, { a, b, c }: StoryNumbers, answer: number) {
+  // Room at the right for those that come or go.
+  const to = c === undefined ? 4.55 : 1.4;
+  const middle = (to - 4.55) / 2;
+  const spots = spread(a, -4.55, to);
+  const helper = play.cast[0] ? stage.puppet(play.cast[0], WINGS + 1.7) : undefined;
   const troupe = spots.map((x) => stage.puppet(play.crowd!, x + WINGS * 1.3, 0.74, 0.86));
   const lots = spots.map(() => stage.add(play.thing, b));
   const spotLot = (lot: Loose<ThingSpot>[], x: number) =>
@@ -705,8 +737,8 @@ function groupsPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer
   stage.trays.push({
     id: 'main',
     kind: play.thing,
-    x: 0,
-    width: 9.3,
+    x: middle,
+    width: to + 4.55 + 0.2,
     height: 0.92,
     rows: 0,
     up: true,
@@ -720,22 +752,63 @@ function groupsPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer
     stage.board(`g${index}`, x, b, { icon: play.thing, scale: 0.86, down: true }),
   );
   stage.mark(1, 2.8);
-  const cover = stage.cloth('main', 0, 9.3, 0.98);
+  const cover = stage.cloth('main', middle, to + 4.55 + 0.2, 0.98);
   cover.down = true;
+  if (c !== undefined) {
+    const side = stage.tray('side', play.thing, 2.85, 10, false);
+    side.width = 2.5;
+    const joining = play.steps![1] === '+';
+    const told = stage.board('c', 2.85, c, { icon: play.thing, arrow: joining ? 'in' : 'out' });
+    if (helper) helper.x = PUPPET_X;
+    if (joining) {
+      const come = stage.add(play.thing, c);
+      rewind(stage, come, null);
+      place(come, 2.85, { from: 0 });
+      side.up = true;
+      told.down = true;
+      stage.act('show', helper);
+      stage.mark(2, 2.4);
+      // Behind the cloth they stand over the others.
+      place(come, middle, { ...LITTLE, columns: 6, lift: LITTLE.pitch });
+      side.up = false;
+      stage.mark(2, 1.1);
+    } else {
+      stage.act('show', helper ?? troupe[0]);
+      stage.mark(2, 1);
+      const go = lots.flat().slice(-c);
+      if (helper) {
+        side.up = true;
+        place(go, 2.85);
+      } else leave(go, 'self');
+      told.down = true;
+      stage.mark(2, 2.4);
+    }
+  }
   cover.ask = true;
-  stage.act('wonder', ...troupe);
+  stage.act('wonder', ...stage.puppets);
   stage.mark('ask', 1.2);
   finish(stage, () => {
     cover.down = false;
     for (const board of boards) board.down = false;
-    stage.board('n', 0, answer, { icon: play.thing, y: BOARD_Y - 0.12, scale: 1.25, down: true });
+    stage.board('n', middle, answer, {
+      icon: play.thing,
+      y: BOARD_Y - 0.12,
+      scale: 1.25,
+      down: true,
+    });
   });
 }
 
 /** Where the sharers stand or the dishes are, beside the first puppet and its pile. */
 const TABLE = { from: -0.95, to: 4.6 } as const;
 
-/** Shared out fairly between b. */
+/** What is left over takes the place of the number of the whole pile, right above it. */
+function restBoard(stage: Rehearsal, play: Play, whole: Loose<BoardSpot>, answer: number) {
+  whole.down = false;
+  stage.board('n', LEFT, answer, { ...endBoard(play), y: BOARD_Y - 0.12 });
+}
+
+/** Shared out fairly between b; what is left over stays on the pile. */
 function sharingPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: number) {
   const owner = stage.puppet(play.cast[0], -PUPPET_X);
   const spots = spread(b, TABLE.from, TABLE.to);
@@ -748,9 +821,12 @@ function sharingPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answe
   table.width = TABLE.to - TABLE.from + 0.05;
   table.height = 0.92;
   table.rows = 0;
-  stage.board('a', -2.45, a, { icon: play.thing, down: true });
+  const whole = stage.board('a', -2.45, a, { icon: play.thing, down: true });
   const width = Math.min(1.3, (TABLE.to - TABLE.from) / b - 0.1);
   const cloths = spots.map((x, index) => stage.cloth(`c${index}`, x, width, 0.98));
+  const uneven = play.shape !== 'sharing';
+  const rest = uneven ? things.slice(a - (a % b)) : [];
+  if (uneven) cloths.push(stage.cloth('pile', LEFT, 2.8, COVER.height));
   stage.act('show', owner);
   stage.mark(0, 2.3);
   troupe.forEach((puppet, index) => (puppet.x = spots[index]));
@@ -760,18 +836,23 @@ function sharingPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answe
   for (const cloth of cloths) cloth.down = true;
   stage.mark(1, 0.7);
   // One for you, one for you: round after round, behind the cloths.
-  const shares = spots.map((_, index) => things.filter((_, at) => at % b === index));
+  const shares = spots.map((_, index) =>
+    things.filter((thing, at) => at % b === index && !rest.includes(thing)),
+  );
   shares.forEach((share, index) =>
     place(share, spots[index], { columns: 4, size: 0.6, pitch: 0.25 }),
   );
+  place(rest, LEFT);
   stage.mark(1, 1.6);
-  for (const cloth of cloths) cloth.ask = true;
+  // The question is about the pile, or about what each of them has.
+  for (const cloth of cloths) cloth.ask = (cloth.id === 'pile') === (play.shape === 'restOver');
   stage.act('wonder', owner, ...troupe);
   stage.mark('ask', 1);
   finish(stage, () => {
     for (const cloth of cloths) cloth.down = false;
     const middle = (TABLE.from + TABLE.to) / 2;
-    stage.board('n', middle, answer, { icon: play.thing, scale: 1.2, down: true });
+    if (play.shape === 'restOver') restBoard(stage, play, whole, answer);
+    else stage.board('n', middle, answer, { icon: play.thing, scale: 1.2, down: true });
   });
 }
 
@@ -785,7 +866,7 @@ const LIFT: Partial<Record<TraySpot['kind'], number>> = { vase: 0.42, nest: 0.06
 /** Never more dishes than there is room for. */
 export const MOST_DISHES = 5;
 
-/** Always b in one dish. */
+/** Always b in one dish; what is left over stays on the pile, or gets a dish of its own. */
 function packPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: number) {
   const owner = stage.puppet(play.cast[0], -PUPPET_X);
   const spots = spread(MOST_DISHES, TABLE.from, TABLE.to);
@@ -793,15 +874,16 @@ function packPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: 
   const things = stage.add(play.thing, a);
   place(things, LEFT);
   const dish = DISHES[play.thing] ?? 'plate';
-  const dishes = Array.from({ length: answer }, (_, index) => {
+  const over = play.shape === 'restOver';
+  const dishes = Array.from({ length: over ? Math.floor(a / b) : answer }, (_, index) => {
     const spot = stage.tray(`d${index}`, dish, spots[index], 5, false);
     spot.width = 1.02;
     spot.height = 0.5;
     return spot;
   });
-  stage.board('a', -2.45, a, { icon: play.thing, down: true });
+  const whole = stage.board('a', -2.45, a, { icon: play.thing, down: true });
   const each = stage.board('b', spots[0], b, { icon: play.thing, scale: 0.86 });
-  const share = (index: number) => things.slice(a - (index + 1) * b, a - index * b);
+  const share = (index: number) => things.slice(Math.max(0, a - (index + 1) * b), a - index * b);
   const pack = (index: number) =>
     place(share(index), spots[index], {
       columns: 3,
@@ -823,24 +905,69 @@ function packPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: 
     1.5,
   );
   cover.down = true;
+  const pile = over ? stage.cloth('pile', LEFT, 2.8, COVER.height) : undefined;
+  if (pile) pile.down = true;
   stage.mark(1, 0.8);
   dishes.forEach((spot, index) => {
     spot.up = true;
     pack(index);
   });
   stage.mark(1, 1.2);
-  cover.ask = true;
+  (pile ?? cover).ask = true;
   stage.act('wonder', owner);
   stage.mark('ask', 1);
   finish(stage, () => {
     cover.down = false;
+    if (pile) pile.down = false;
     each.down = false;
-    stage.board('n', (TABLE.from + TABLE.to) / 2, answer, {
-      scale: 1.2,
-      down: true,
-    });
+    if (over) restBoard(stage, play, whole, answer);
+    else
+      stage.board('n', (TABLE.from + TABLE.to) / 2, answer, {
+        scale: 1.2,
+        down: true,
+      });
   });
 }
+
+/** Some come or go behind the cloth, and nobody says how many. */
+function gapPlay(stage: Rehearsal, play: Play, { a, b }: StoryNumbers, answer: number) {
+  const joining = play.base === 'join';
+  const owner = stage.puppet(play.cast[0], -PUPPET_X);
+  const other = play.cast[1] ? stage.puppet(play.cast[1], WINGS + 1.7) : undefined;
+  stage.tray('main', play.thing, MAIN, 20);
+  const things = stage.add(play.thing, Math.max(a, answer));
+  place(things, MAIN);
+  // Those that come are nowhere to be seen until the cloth is up at the end.
+  const moving = things.slice(Math.min(a, answer));
+  if (joining) for (const thing of moving) thing.scale = 0;
+  stage.board('a', -2.85, a, { icon: play.thing, down: true });
+  const missing = stage.board(GAP, SIDE, null, {
+    icon: play.thing,
+    arrow: joining ? 'in' : 'out',
+  });
+  const cover = stage.cloth('main', MAIN, COVER.width, COVER.height);
+  stage.act('show', owner);
+  stage.mark(0, 2.3);
+  cover.down = true;
+  if (other) other.x = 1.9;
+  stage.act('show', other ?? owner);
+  stage.mark(1, 1.2);
+  if (!joining) for (const thing of moving) thing.scale = 0;
+  if (other) other.x = PUPPET_X;
+  missing.down = true;
+  stage.mark(1, 2);
+  cover.ask = true;
+  stage.act('wonder', ...stage.puppets);
+  stage.mark('ask', 1);
+  finish(stage, () => {
+    cover.down = false;
+    missing.value = b;
+    place(joining ? things : things.slice(0, answer), MAIN);
+    stage.board('n', MAIN, answer, endBoard(play));
+  });
+}
+/** The board without a number. */
+const GAP = 'gap';
 
 const cache = new WeakMap<Told, Performance>();
 
@@ -849,7 +976,7 @@ export function performanceOf(story: Told): Performance {
   const known = cache.get(story);
   if (known) return known;
   const play = playOf(story.play);
-  const answer = sumValue(story.sum);
+  const answer = answerOf(story);
   const stage = new Rehearsal();
   const { numbers } = story;
   switch (play.shape) {
@@ -873,27 +1000,83 @@ export function performanceOf(story: Told): Performance {
       camePlay(stage, play, numbers, answer);
       break;
     case 'diff':
+    case 'both':
     case 'more':
     case 'less':
+    case 'times':
+    case 'part':
       comparePlay(stage, play, numbers, answer);
       break;
     case 'groups':
+    case 'mix':
       groupsPlay(stage, play, numbers, answer);
       break;
     case 'sharing':
       sharingPlay(stage, play, numbers, answer);
       break;
     case 'pack':
+    case 'restAll':
       packPlay(stage, play, numbers, answer);
       break;
+    case 'restOver':
+    case 'restEach':
+      (play.crowd ? sharingPlay : packPlay)(stage, play, numbers, answer);
+      break;
+    case 'gap':
+      gapPlay(stage, play, numbers, answer);
+      break;
   }
+  const beats = stage.beats.filter((beat) => beat.line !== 'end');
   const performance: Performance = {
-    story: stage.beats.filter((beat) => beat.line !== 'end'),
+    story: beats,
     ending: stage.beats.filter((beat) => beat.line === 'end'),
+    given:
+      play.shape === 'diff' || play.shape === 'both'
+        ? withSum(beats.at(-2)!.tableau, sumKey(story.sum))
+        : null,
+    found: play.shape === 'gap' ? withNumber(beats.at(-1)!.tableau, numbers.b) : null,
   };
   cache.set(story, performance);
   return performance;
 }
 
+/** Plus and minus look the same in every language, so the sum can hang on the stage itself. */
+const withSum = (tableau: Tableau, text: string): Tableau => ({
+  ...tableau,
+  boards: [
+    ...tableau.boards,
+    {
+      id: 'sum',
+      x: 0,
+      y: BOARD_Y,
+      scale: 1.3,
+      value: null,
+      icon: null,
+      tint: null,
+      arrow: null,
+      wedge: null,
+      times: null,
+      text,
+      before: false,
+      down: true,
+    },
+  ],
+});
+const withNumber = (tableau: Tableau, value: number): Tableau => ({
+  ...tableau,
+  boards: tableau.boards.map((board) => (board.id === GAP ? { ...board, value } : board)),
+});
+
 /** The picture of the question: what the stage shows while the child thinks. */
 export const questionTableau = (story: Told): Tableau => performanceOf(story).story.at(-1)!.tableau;
+
+/**
+ * The little piles under "3 times as many", from the left: one, a gap, and so many of them on the
+ * side of the one who has more. Each is 12 wide on a board of 124.
+ */
+export function pilesOf({ value, times }: BoardSpot): readonly number[] {
+  const many = Array.from({ length: value ?? 0 }, (_, n) => 14 + n * 15);
+  const row = [0, ...many.map((x) => x + 6)];
+  const width = row.at(-1)! + 12;
+  return row.map((x) => (times === 'left' ? width - 12 - x : x) - width / 2);
+}

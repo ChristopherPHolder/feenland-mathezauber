@@ -20,7 +20,7 @@ import {
 import type { Kit } from '../../shared/three/toy-kit';
 import { PLACE_LOOKS, PUPPET_LOOKS, shade, thingArt, TRAY_LOOKS } from './theatre-art';
 import type { Place, PuppetKind } from './theatre-plays';
-import type { BoardSpot, TraySpot } from './theatre-script';
+import { type BoardSpot, pilesOf, type TraySpot } from './theatre-script';
 import { folded } from './theatre-puppets';
 import { turned } from './theatre-things';
 
@@ -1031,7 +1031,7 @@ export function makeRail(kit: Kit, width: number): Mesh {
 
 /** The front of a number board: what is counted, the number, and what happens with them. */
 export function boardTexture(board: BoardSpot, text: string, bare = false): CanvasTexture {
-  const { icon, tint, wedge, before, value, arrow } = board;
+  const { icon, tint, wedge, before, value, arrow, times } = board;
   return painting(384, 256, (c) => {
     c.save();
     c.translate(192, 128);
@@ -1040,7 +1040,7 @@ export function boardTexture(board: BoardSpot, text: string, bare = false): Canv
       // Only the sign: it stands on the badge of a cloth.
     } else if (!before) {
       const grain = c.createLinearGradient(0, -40, 0, 40);
-      const golden = board.y < 3;
+      const golden = board.y < 3 || !!board.text;
       grain.addColorStop(0, golden ? '#ffeaa0' : '#fffaf0');
       grain.addColorStop(1, golden ? '#ffd45e' : '#f8e7c4');
       c.fillStyle = grain;
@@ -1049,7 +1049,7 @@ export function boardTexture(board: BoardSpot, text: string, bare = false): Canv
       c.fillStyle = '#ffffff';
       c.fillRect(-70, -46, 140, 92);
     }
-    const lift = wedge || arrow ? -9 : 0;
+    const lift = wedge || arrow || times ? -9 : 0;
     if (icon) {
       c.save();
       c.translate(-29, lift);
@@ -1069,14 +1069,15 @@ export function boardTexture(board: BoardSpot, text: string, bare = false): Canv
       }
       c.restore();
     }
-    c.fillStyle = value === null ? '#a01c4e' : '#2a1b14';
-    const size = bare ? (text.length > 2 ? 40 : 70) : text.length > 2 ? 34 : 50;
+    c.fillStyle = value === null && !board.text ? '#a01c4e' : '#2a1b14';
+    const size = board.text ? 32 : bare ? (text.length > 2 ? 40 : 70) : text.length > 2 ? 34 : 50;
     c.font = `600 ${size}px Fredoka, system-ui, sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(text, icon ? 23 : 0, lift + 3);
     c.fillStyle = '#c4285f';
     c.strokeStyle = '#c4285f';
+    if (times) for (const x of pilesOf(board)) c.fillRect(x, 17, 12, 14);
     if (wedge) {
       c.beginPath();
       const tall = wedge === 'left' ? -46 : 46;
@@ -1106,9 +1107,9 @@ export function boardTexture(board: BoardSpot, text: string, bare = false): Canv
 export function makeBoardFrame(kit: Kit, board: BoardSpot): Mesh {
   const kind = board.before
     ? 'cloud'
-    : board.value === null
+    : board.value === null && !board.text
       ? 'ask'
-      : board.y < 3
+      : board.y < 3 || board.text
         ? 'gold'
         : 'wood';
   const mesh = kit.bake(`board-${kind}`, () => {

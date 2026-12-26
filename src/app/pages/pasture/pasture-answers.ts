@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
-import { PastureIcon } from './pasture-icon';
+import { answerIcon, PastureIcon } from './pasture-icon';
 import { pastureText } from './pasture-messages';
 import { colOf, rowOf, trimmed, type Cells, type Grid } from './pasture-shapes';
 import { answersOf, askOf, type Answer, type Task } from './pasture-tasks';
@@ -169,10 +169,7 @@ export class PastureAnswers {
   readonly choose = output<Answer>();
 
   protected readonly label = computed(() => pastureText(this.i.locale(), 'answers'));
-  protected readonly icon = computed(() => {
-    const what = askOf(this.task())?.what;
-    return what === 'fence' || what === 'missing' ? 'fence' : 'tile';
-  });
+  protected readonly icon = computed(() => answerIcon(this.task()));
   protected readonly items = computed(() => {
     const task = this.task();
     const words = new PastureWords(this.i.locale());

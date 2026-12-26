@@ -5,6 +5,8 @@ import {
   colOf,
   edgesOf,
   fenceLength,
+  grassIn,
+  halfCell,
   isRectangle,
   rowOf,
   sidesInTurn,
@@ -14,6 +16,7 @@ import {
   type Grid,
 } from './pasture-shapes';
 import {
+  fenceIn,
   leastFence,
   mostFence,
   type Answer,
@@ -56,6 +59,13 @@ export class PastureWords {
       case 'fence':
         return asking ? this.t('askStepsCount') : this.t('askSteps', { name });
       case 'count':
+        if (task.from === 'double') return this.t('askDouble');
+        if (task.from === 'halves') return this.t('askHalves');
+        if (task.wall) return this.t('askWall');
+        if (task.from === 'hidden')
+          return task.standing.length
+            ? this.t('askHiddenFence', { n: fenceLength(task.grid, task.cells) })
+            : this.t('askHiddenTiles', { n: task.cells.length });
         if (task.from === 'plot') return this.t('askPlot');
         if (task.from === 'missing') return this.t('askMissing');
         if (task.signs) return this.t(task.ask.what === 'fence' ? 'askSignFence' : 'askSignTiles');
@@ -64,12 +74,19 @@ export class PastureWords {
       case 'lay':
         if (task.order.shape === 'plot')
           return asking ? this.t('askCoverCount') : this.t('askCover', { name });
+        if (task.order.full)
+          return this.t(task.wall ? 'askBiggestWall' : 'askBiggest', {
+            f: Number(task.order.fence),
+          });
         return this.order(task.from, task.order, name);
     }
   }
   private order(from: Task['from'], order: Order, name: string): string {
     const n = order.tiles ?? 0;
     const f = typeof order.fence === 'number' ? order.fence : 0;
+    if (order.shape === 'mirror') return this.t('askMirror', { name });
+    if (order.shape === 'giant') return this.t('askGiant', { name });
+    if (from === 'lean') return this.t('askLean', { name, n, f });
     if (order.fence === 'least') return this.t('askLeast', { n });
     if (order.fence === 'most') return this.t('askMost', { n });
     if (order.not) return this.t('askOther', { name, n, a: order.not[0], b: order.not[1] });
@@ -88,6 +105,7 @@ export class PastureWords {
 
   answer(what: Ask['what'], value: Answer): string {
     if (typeof value === 'string') return this.t(value);
+    if (what === 'rows') return this.t('answerRows', { n: value });
     return this.t(what === 'tiles' || what === 'needed' ? 'answerTiles' : 'answerFence', {
       n: value,
     });
@@ -102,11 +120,23 @@ export class PastureWords {
   proof(task: Task, cells: Cells): string {
     const { grid } = task;
     const n = cells.length;
-    const f = fenceLength(grid, cells);
+    const f = fenceIn(task, cells).length;
     switch (task.kind) {
       case 'fence':
         return this.t('proofFence', { n: f });
       case 'count':
+        if (task.from === 'double') return this.t('proofDouble', { a: n / 2, n });
+        if (task.halves)
+          return this.t('proofHalves', {
+            a: n - task.halves.length,
+            h: task.halves.length,
+            n: grassIn(cells, task.halves),
+          });
+        if (task.wall) return this.t('proofWall', { n: f });
+        if (task.from === 'hidden' && task.standing.length) {
+          const { wide, high } = boxOf(grid, cells);
+          return this.t('proofHidden', { a: high, b: wide, n: f });
+        }
         if (task.ask.what === 'missing')
           return this.t('proofMissing', { n: f - task.standing.length });
         return task.ask.what === 'fence' ? this.t('proofFence', { n: f }) : this.tiles(grid, cells);
@@ -118,6 +148,10 @@ export class PastureWords {
         return this.t(tiles * fence < 0 ? 'proofTrap' : 'proofPlain');
       }
       case 'lay':
+        if (task.from === 'mirror') return this.t('proofDouble', { a: n / 2, n });
+        if (task.from === 'giant') return this.t('proofGiant', { a: n / 4, n });
+        if (task.order.full) return this.t('proofBiggest', { n, f });
+        if (task.wall) return this.t('proofWall', { n: f });
         if (task.order.fence === 'least') return this.t('proofLeast', { n, f: leastFence(n) });
         if (task.order.fence === 'most') return this.t('proofMost', { n, f: mostFence(n) });
         if (task.from === 'sameTiles') return this.t('proofSameTiles');
@@ -166,6 +200,13 @@ export class PastureWords {
   }
   /** What lies on the hill now. */
   scene(task: Task, laid: Cells, fence: Edges): string {
+    const ground = this.ground(task, laid, fence);
+    if (task.wall) return `${this.t('srWall')} ${ground}`;
+    return task.brook
+      ? `${this.t(task.brook === 'up' ? 'srBrookUp' : 'srBrookAcross')} ${ground}`
+      : ground;
+  }
+  private ground(task: Task, laid: Cells, fence: Edges): string {
     const { grid } = task;
     if (task.kind === 'compare')
       return [
@@ -174,12 +215,23 @@ export class PastureWords {
       ].join(' ');
     if (task.kind === 'lay') {
       const free = task.plot.filter((cell) => !laid.includes(cell));
-      const grass = this.t('srMeadow', { list: this.places(grid, laid) });
+      const all = [...(task.given ?? []), ...laid];
+      const grass = this.t('srMeadow', { list: this.places(grid, all) });
       return free.length
         ? `${grass} ${this.t('srEarth', { list: this.places(grid, free) })}`
         : grass;
     }
     if (task.kind === 'count') {
+      if (task.seen)
+        return `${this.t('srMeadow', { list: this.places(grid, task.seen) })} ${this.t('srClouds')}`;
+      if (task.halves) {
+        const cut = task.halves.map(halfCell);
+        const whole = this.places(
+          grid,
+          task.cells.filter((cell) => !cut.includes(cell)),
+        );
+        return `${this.t('srMeadow', { list: whole })} ${this.t('srHalves', { list: this.places(grid, cut) })}`;
+      }
       if (task.bare) return this.t('srEarth', { list: this.places(grid, task.cells) });
       if (task.signs)
         return this.t('srSides', {

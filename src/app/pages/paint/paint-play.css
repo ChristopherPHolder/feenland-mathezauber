@@ -225,6 +225,24 @@
 .tank .full {
   fill: #ef5a8a;
 }
+.two svg {
+  width: 26px;
+  opacity: 0.4;
+  scale: 0.75;
+}
+.two .now {
+  opacity: 1;
+  scale: 1.1;
+}
+.thing svg {
+  width: 48px;
+  stroke: #6b4320;
+  stroke-linejoin: round;
+}
+.gone svg {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
 .acts {
   display: flex;
   align-items: stretch;

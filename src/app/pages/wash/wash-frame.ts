@@ -1,4 +1,4 @@
-import type { Line, LineState } from './wash-lines';
+import type { Line, LineState, Ropes } from './wash-lines';
 
 /** A sock in the air: under a finger, or held up because it was tapped. */
 export interface Held {
@@ -11,13 +11,11 @@ export interface Held {
  * Everything a scene needs to draw one moment. The 3D world and the flat scene draw the same frame
  * and decide nothing.
  */
-export interface WashFrame {
+export interface WashFrame extends Ropes {
   /** A number of its own for every wash: Wilma spins new lines for it. */
   readonly game: number;
   readonly lines: readonly Line[];
   readonly states: readonly LineState[];
-  /** From one number of a row to the next, for the sign on the post. */
-  readonly step: number;
   readonly held: Held | null;
   /** Where the last one was let go; null when it was only tapped. */
   readonly came: { readonly id: number; readonly x: number; readonly y: number } | null;

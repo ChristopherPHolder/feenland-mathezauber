@@ -18,12 +18,12 @@ export function hillLayout(boxWidth: number, boxHeight: number, count: number): 
   const height = boxHeight || 480;
   const crest = Math.max(34, height * 0.13);
   const sin = Math.sin(PITCH);
-  const best = [3, 4, 5, 7]
+  const best = [3, 4, 5, 7, 10]
     .map((cols) => {
       const rows = Math.ceil(count / cols);
       const scale = Math.min(
         (width - 10) / (cols * 1.02),
-        (height - crest - 6) / ((rows + 0.12) * sin),
+        (height - crest - 6) / ((rows + 0.18) * sin),
       );
       return { cols, rows, scale };
     })

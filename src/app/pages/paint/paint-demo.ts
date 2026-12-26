@@ -19,7 +19,7 @@ import { frameOf } from './paint-frame';
 import { again, chooseStreet, helpFor, paint, type PaintPlay, standAt, startPlay, turnTo } from './paint-game'; // prettier-ignore
 import { paintLayout, pointOn } from './paint-layout';
 import { type PaintMessageKey, paintText } from './paint-messages';
-import { openStreets, otherEnd, type Town } from './paint-net';
+import { goesTo, openStreets, type Town } from './paint-net';
 import { PLAIN } from './paint-pots';
 import { PaintScene } from './paint-scene';
 import type { FilmKind } from './paint-stages';
@@ -158,6 +158,75 @@ export const FILMS: Readonly<Record<FilmKind, Film>> = {
       { says: 'capOther', drives: [1, 2, 3, 1, 0] },
     ],
   },
+  // Behind the wrong street there is only the golden one left, and it is not its turn yet.
+  last: {
+    town: town(SQUARE, 'AB BC CD DA BE EC', { starts: [1], last: 5 }),
+    shots: [
+      { says: 'capLast' },
+      { says: 'capLast', drives: [4] },
+      { says: 'capStuck' },
+      'again',
+      { says: 'capOther', drives: [0, 3, 2, 1] },
+      { says: 'capLast', drives: [4, 2] },
+    ],
+  },
+  // Everything has its colour, but the truck is not at the flag: begin somewhere else.
+  goal: {
+    town: town(SQUARE, 'AB BC CD DA BE', { starts: [null], goal: 1 }),
+    shots: [
+      { says: 'capStart', start: 1 },
+      { says: 'capGoal', drives: [0, 3, 2, 1, 4] },
+      { says: 'capFlag' },
+      'again',
+      { says: 'capOther', start: 4 },
+      { says: 'capFlag', drives: [1, 2, 3, 0, 1] },
+    ],
+  },
+  colors: {
+    town: town(SQUARE, 'AB BC CD DA BE', { starts: [1], colors: [0, 1, 0, 1, 0] }),
+    shots: [
+      { says: 'capColors' },
+      { says: 'capColors', drives: [4] },
+      { says: 'capStuck' },
+      'again',
+      { says: 'capColors', drives: [0, 3, 2, 1, 4] },
+    ],
+  },
+  key: {
+    town: town(LADDER, 'AB BC CF FE ED DA BE', { starts: [1], gate: { street: 2, key: 3 } }),
+    shots: [
+      { says: 'capGoal', drives: [2] },
+      { says: 'capGate' },
+      'again',
+      { says: 'capKey', drives: [0, 3] },
+      { says: 'capOther', drives: [4, 1, 2, 5, 4] },
+    ],
+  },
+  // The first half goes in the middle of the way: out of the tunnel at last, and home.
+  tunnel: {
+    town: town([[0, 0.5], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1]], 'AB BC CA DE EF FD', { tunnel: [1, 3], river: 1.5 }), // prettier-ignore
+    shots: [
+      { says: 'capGoal', drives: [1, 2, 0] },
+      { says: 'capStuck' },
+      'again',
+      { says: 'capOther', drives: [1] },
+      { says: 'capTunnel', drives: [4, 5, 3] },
+      { says: 'capGoal', drives: [2, 0] },
+    ],
+  },
+  plank: {
+    town: town([...SQUARE, [2, 1]], 'AB BC CD DA BE CF', { starts: [2], planks: 1 }),
+    shots: [
+      { says: 'capGoal', drives: [5] },
+      { says: 'capPlank', drives: [2] },
+      { says: 'capGoal', drives: [1, 4] },
+      { says: 'capStuck' },
+      'again',
+      { says: 'capOther', drives: [3, 0, 1, 4] },
+      { says: 'capPlank', drives: [1] },
+      { says: 'capGoal', drives: [2, 5] },
+    ],
+  },
 };
 
 export function demoSteps(kind: FilmKind): readonly DemoStep[] {
@@ -189,8 +258,7 @@ export function demoSteps(kind: FilmKind): readonly DemoStep[] {
     } else if (shot.drives) {
       for (const corner of shot.drives) {
         show(shot.says, 750, { corner });
-        const from = play.at[play.turn]!;
-        const street = openStreets(play, play.turn).find((n) => otherEnd(town.streets[n]!, from) === corner)!; // prettier-ignore
+        const street = openStreets(play, play.turn).find((n) => goesTo(play, play.turn, n) === corner)!; // prettier-ignore
         play = paint(play, street).play;
         show(shot.says, 550);
       }

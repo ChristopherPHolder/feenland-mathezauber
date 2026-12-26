@@ -3,7 +3,9 @@ import {
   besides,
   cellOf,
   cellsIn,
+  type Grid,
   squaresOf,
+  stepsTo,
   swapped,
   type Thing,
   waysToLie,
@@ -25,6 +27,8 @@ export interface Hole {
   /** Which of the things lies there. */
   readonly thing: number | null;
   readonly nose: Nose | null;
+  /** So often the dog barks: once for every step that is left. */
+  readonly far: number | null;
 }
 export interface SnowPlay {
   readonly task: SnowTask;
@@ -81,7 +85,8 @@ export function send(
     kind === 'nose' && !right && goal !== null
       ? { x: sign(xOf(grid, goal) - xOf(grid, n)), y: sign(yOf(grid, goal) - yOf(grid, n)) }
       : null;
-  const next: SnowPlay = { ...play, holes: [...holes, { n, by, thing, nose }] };
+  const far = kind === 'bark' && !right && goal !== null ? stepsTo(grid, n, goal) : null;
+  const next: SnowPlay = { ...play, holes: [...holes, { n, by, thing, nose, far }] };
   if (right) {
     if (goal !== null) return { play: next, outcome: 'found' };
     return { play: next, outcome: isOut(next, task.things[thing!]!) ? 'whole' : 'part' };
@@ -114,29 +119,120 @@ export function storm(play: SnowPlay): SnowPlay {
 
 // ---- What can be known ----------------------------------------------------------------------------------
 
-/** Where the dog's nose still allows the thing to be. */
+/** Where the dog's nose, or its barking, still allows the thing to be. */
 export function noseArea({ task, holes }: SnowPlay): readonly number[] {
   const { grid } = task;
   return cellsIn(grid).filter((n) =>
     holes.every(
       (hole) =>
         hole.n !== n &&
+        (hole.far === null || stepsTo(grid, hole.n, n) === hole.far) &&
         (!hole.nose ||
           (sign(xOf(grid, n) - xOf(grid, hole.n)) === hole.nose.x &&
             sign(yOf(grid, n) - yOf(grid, hole.n)) === hole.nose.y)),
     ),
   );
 }
+/** What the numbers at the edge say: so many squares of every column and every row are taken. */
+export interface Counts {
+  readonly columns: readonly number[];
+  readonly rows: readonly number[];
+}
+export function countSquares(grid: Grid, squares: readonly number[]): Counts {
+  const many = (length: number, of: (n: number) => number) =>
+    Array.from({ length }, (_, k) => squares.filter((n) => of(n) === k).length);
+  return {
+    columns: many(grid.columns, (n) => xOf(grid, n)),
+    rows: many(grid.rows, (n) => yOf(grid, n)),
+  };
+}
+export const countsOf = ({ grid, things }: SnowTask): Counts =>
+  countSquares(
+    grid,
+    things.flatMap((thing) => squaresOf(grid, thing)),
+  );
+/** The numbers at the edge as they are drawn: `full` when all of a row has been found. */
+export interface Edge {
+  readonly columns: readonly { readonly n: number; readonly full: boolean }[];
+  readonly rows: readonly { readonly n: number; readonly full: boolean }[];
+}
+export function edgeOf({ task, holes }: SnowPlay): Edge | null {
+  if (!task.counts) return null;
+  const total = countsOf(task);
+  const found = countSquares(
+    task.grid,
+    holes.filter(({ thing }) => thing !== null).map(({ n }) => n),
+  );
+  const marks = (all: readonly number[], mine: readonly number[]) =>
+    all.map((n, k) => ({ n, full: n > 0 && mine[k] === n }));
+  return {
+    columns: marks(total.columns, found.columns),
+    rows: marks(total.rows, found.rows),
+  };
+}
+/**
+ * With the numbers at the edge: on how many of all the ways to lay out what is still hidden there is
+ * something on each square. Only from what the child can see.
+ */
+function layouts(play: SnowPlay): ReadonlyMap<number, number> {
+  const { task, holes } = play;
+  const { grid, things } = task;
+  const out = things.filter((thing) => isOut(play, thing));
+  const hidden = things.filter((thing) => !isOut(play, thing));
+  const done = out.flatMap((thing) => squaresOf(grid, thing));
+  const shut = new Set([
+    ...holes.filter(({ thing }) => thing === null).map(({ n }) => n),
+    ...task.trees,
+    ...done,
+    ...around(grid, done),
+  ]);
+  const parts = holes.filter(({ n, thing }) => thing !== null && !done.includes(n));
+  const total = countsOf(task);
+  const gone = countSquares(grid, done);
+  const columns = total.columns.map((n, k) => n - gone.columns[k]!);
+  const rows = total.rows.map((n, k) => n - gone.rows[k]!);
+  const all = new Map<number, number>();
+  const taken = new Set<number>();
+  const lay = (at: number) => {
+    const thing = hidden[at];
+    if (!thing) {
+      if (parts.some(({ n }) => !taken.has(n))) return;
+      for (const n of taken) if (!holeAt(play, n)) all.set(n, (all.get(n) ?? 0) + 1);
+      return;
+    }
+    for (const way of waysToLie(grid, thing.long)) {
+      if (way.some((n) => shut.has(n) || taken.has(n))) continue;
+      if ([...around(grid, way)].some((n) => taken.has(n))) continue;
+      for (const n of way) {
+        columns[xOf(grid, n)]!--;
+        rows[yOf(grid, n)]!--;
+        taken.add(n);
+      }
+      if (way.every((n) => columns[xOf(grid, n)]! >= 0 && rows[yOf(grid, n)]! >= 0)) lay(at + 1);
+      for (const n of way) {
+        columns[xOf(grid, n)]!++;
+        rows[yOf(grid, n)]!++;
+        taken.delete(n);
+      }
+    }
+  };
+  lay(0);
+  return all;
+}
 /**
  * How many ways there still are for something to lie on each square, from the holes alone. Where a
  * part of something shows only the ways through all of it count.
  */
 export function chances(play: SnowPlay): ReadonlyMap<number, number> {
+  if (play.task.counts) return layouts(play);
   const { task, holes } = play;
   const { grid, things } = task;
   const out = things.filter((thing) => isOut(play, thing));
   const hidden = things.filter((thing) => !isOut(play, thing));
-  const shut = new Set(holes.filter(({ thing }) => thing === null).map(({ n }) => n));
+  const shut = new Set([
+    ...holes.filter(({ thing }) => thing === null).map(({ n }) => n),
+    ...task.trees,
+  ]);
   for (const thing of out) {
     const squares = squaresOf(grid, thing);
     for (const n of [...squares, ...around(grid, squares)]) shut.add(n);
@@ -178,6 +274,21 @@ export function bestSquares(play: SnowPlay, most = 4): readonly number[] {
     .map(([n]) => n);
 }
 
+/** The way from the flag to the square: along first, and then up or down. */
+export type StepWay = 'right' | 'left' | 'up' | 'down';
+export interface Step {
+  readonly way: StepWay;
+  readonly n: number;
+}
+export function stepsOf({ grid, from, goal }: SnowTask): readonly Step[] {
+  if (from === null || goal === null) return [];
+  const [dx, dy] = [xOf(grid, goal) - xOf(grid, from), yOf(grid, goal) - yOf(grid, from)];
+  return [
+    { way: dx > 0 ? 'right' : 'left', n: Math.abs(dx) },
+    { way: dy > 0 ? 'up' : 'down', n: Math.abs(dy) },
+  ];
+}
+
 // ---- The help ----------------------------------------------------------------------------------------------
 
 /** What the whistle shows: squares that light up, and the letter or the number to look at. */
@@ -195,12 +306,21 @@ const between = (from: number, to: number): readonly number[] => {
 };
 const upTo = (n: number): readonly number[] => Array.from({ length: n }, (_, k) => k);
 
+/** The squares of one line from here to there, without the last one. */
+const lineTo = (grid: Grid, [x, y]: Place, [tx, ty]: Place): readonly number[] => {
+  const long = Math.max(Math.abs(tx - x), Math.abs(ty - y));
+  return Array.from({ length: long }, (_, k) =>
+    cellOf(grid, x + Math.sign(tx - x) * k, y + Math.sign(ty - y) * k),
+  );
+};
+type Place = readonly [x: number, y: number];
+
 /** First one way, and asked again the other way too. The square itself never lights up. */
 export function helpFor(play: SnowPlay, again: boolean): Help {
   const { task } = play;
-  const { grid, goal, kind, poles } = task;
+  const { grid, goal, kind, poles, from, axis } = task;
   const none = { column: null, row: null };
-  if (kind === 'nose') return { squares: noseArea(play), ...none };
+  if (kind === 'nose' || kind === 'bark') return { squares: noseArea(play), ...none };
   if (goal === null) return { squares: bestSquares(play), ...none };
   const [x, y] = [xOf(grid, goal), yOf(grid, goal)];
   if (kind === 'corner') {
@@ -210,6 +330,30 @@ export function helpFor(play: SnowPlay, again: boolean): Help {
       squares: [
         ...between(yOf(grid, above), y).map((k) => cellOf(grid, x, k)),
         ...(again ? between(xOf(grid, beside), x).map((k) => cellOf(grid, k, y)) : []),
+      ],
+      ...none,
+    };
+  }
+  // From the flag along to the letter, and then on to the square.
+  if (kind === 'steps' && from !== null) {
+    const start: Place = [xOf(grid, from), yOf(grid, from)];
+    const turn = cellOf(grid, x, start[1]);
+    const along = [...lineTo(grid, start, [x, start[1]]).slice(1), turn];
+    return {
+      squares: [...along, ...(again ? lineTo(grid, [x, start[1]], [x, y]).slice(1) : [])],
+      ...none,
+    };
+  }
+  // From the lonely post to the stream, and then as far on the other side.
+  if (kind === 'mirror' && axis) {
+    const up = axis.way === 'column';
+    const twin: Place = up ? [2 * axis.at - x, y] : [x, 2 * axis.at - y];
+    const ice: Place = up ? [axis.at, y] : [x, axis.at];
+    return {
+      squares: [
+        ...lineTo(grid, twin, ice).slice(1),
+        cellOf(grid, ...ice),
+        ...(again ? lineTo(grid, ice, [x, y]).slice(1) : []),
       ],
       ...none,
     };
@@ -229,7 +373,8 @@ export function helpFor(play: SnowPlay, again: boolean): Help {
 
 /** Where the fox digs. `skill` is how often it thinks before it runs, from 0 to 1. */
 export function foxCall(play: SnowPlay, skill: number, random: () => number): number {
-  const free = cellsIn(play.task.grid).filter((n) => !holeAt(play, n));
+  const { grid, trees } = play.task;
+  const free = cellsIn(grid).filter((n) => !holeAt(play, n) && !trees.includes(n));
   const pick = (from: readonly number[]) => from[Math.floor(random() * from.length)]!;
   const good = random() < skill ? bestSquares(play) : [];
   return pick(good.length ? good : free);
@@ -262,14 +407,24 @@ export const SNOW_PACES = [
 export const parseSnowPace = (value: unknown): SnowPace =>
   SNOW_PACES.find(({ id }) => id === value)?.id ?? 'off';
 /** Seconds for one square to find or to name, and for one hole of a search. */
-const ONE = { go: 11, call: 13, corner: 18, nose: 10, search: 5, match: 5 } as const;
+const ONE = {
+  go: 11,
+  call: 13,
+  steps: 18,
+  corner: 18,
+  mirror: 20,
+  nose: 10,
+  bark: 14,
+  search: 5,
+  match: 5,
+} as const;
 export function clockSeconds(
   pace: SnowPace,
   { kind, grid }: Pick<SnowTask, 'kind' | 'grid'>,
 ): number {
   const { share } = SNOW_PACES.find(({ id }) => id === pace)!;
   const holes =
-    kind === 'nose'
+    kind === 'nose' || kind === 'bark'
       ? 3.5
       : kind === 'search' || kind === 'match'
         ? 2 + (grid.columns * grid.rows) / 3.4

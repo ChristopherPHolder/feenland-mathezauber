@@ -42,6 +42,7 @@ import {
   SnowLabels,
   SnowPads,
   SnowRadio,
+  SnowSteps,
   SnowThing,
 } from './snow-art';
 import type { DogId } from './snow-breeds';
@@ -52,6 +53,8 @@ import {
   CLEAN_POINTS,
   CLOCK_POINTS,
   clockSeconds,
+  countsOf,
+  edgeOf,
   FOUND_POINTS,
   foxCall,
   type Help,
@@ -69,18 +72,20 @@ import {
   type SnowPlay,
   starsFor,
   startPlay,
+  type StepWay,
+  stepsOf,
   storm,
   type Team,
 } from './snow-game';
 import { GUIDE_KEY, GUIDED_TASKS, IDLE_GUIDE } from './snow-guide';
 import { snowLayout, squareSpot } from './snow-layout';
-import { TOTAL_STAGES } from './snow-levels';
+import { TOTAL_STAGES } from './snow-cards';
 import { snowText, type SnowMessageKey } from './snow-messages';
 import { SNOW_MUSIC } from './snow-music';
 import { SnowScene } from './snow-scene';
 import { SnowScores } from './snow-scores';
 import { SnowSounds } from './snow-sounds';
-import { openRound, snowStage, snowStages, type SnowTask } from './snow-stages';
+import { openRound, type SnowKind, snowStage, snowStages, type SnowTask } from './snow-stages';
 import type { SnowState } from './snow-world';
 
 interface Said {
@@ -117,6 +122,14 @@ interface Round {
   readonly complete: boolean;
 }
 
+/** In these tasks one square is asked for that can be worked out, so every wrong one counts. */
+const WORKED_OUT: readonly SnowKind[] = ['go', 'call', 'steps', 'corner', 'mirror'];
+const STEP = {
+  right: 'stepsRight',
+  left: 'stepsLeft',
+  up: 'stepsUp',
+  down: 'stepsDown',
+} as const satisfies Record<StepWay, SnowMessageKey>;
 const PACE_KEY = 'feenland.snow-pace.v1';
 const BANNER_TIME = 1500;
 /** The band speeds up for the last seconds before the storm comes (at most the last third). */
@@ -149,6 +162,7 @@ let trips = 0;
     SnowPads,
     SnowRadio,
     SnowScene,
+    SnowSteps,
     SnowThing,
     ThreeStage,
     TimeTrack,
@@ -175,15 +189,16 @@ export class SnowDogs {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => snowStage(this.params()?.get('id')) ?? snowStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `snow-${this.position()}`);
-  protected readonly levelLinks = snowStages.map(({ stage }) => ({
+  /** The number in the level's id, and its place in the row, which is what the child reads. */
+  protected readonly number = computed(() => this.stage().stage);
+  protected readonly position = computed(() => snowStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `snow-${this.number()}`);
+  protected readonly levelLinks = snowStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `snow-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `snow-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -247,7 +262,10 @@ export class SnowDogs {
   protected readonly size = signal({ width: 0, height: 0 });
   protected readonly showsTrack = computed(() => this.timed() && this.round().phase !== 'party');
   protected readonly layout = computed(() =>
-    snowLayout(this.size().width, this.size().height, this.task().grid, { timed: this.tracked() }),
+    snowLayout(this.size().width, this.size().height, this.task().grid, {
+      timed: this.tracked(),
+      edge: this.task().counts,
+    }),
   );
   /** On a phone held sideways the time track runs in the bar on top, and the field gets its room. */
   protected readonly tracked = computed(() => {
@@ -281,9 +299,12 @@ export class SnowDogs {
       holes: play.holes,
       things: task.goal === null ? task.things : [],
       finds,
-      flag: task.kind === 'call' && !found ? task.goal : null,
+      trees: task.trees,
+      edge: edgeOf(play),
+      axis: task.axis,
+      flag: task.from ?? (task.kind === 'call' && !found ? task.goal : null),
       poles: task.poles,
-      post: task.kind === 'corner' && found ? task.goal : null,
+      post: (task.kind === 'corner' || task.kind === 'mirror') && found ? task.goal : null,
       mark,
       cursor: !playing ? null : this.usesKeys() ? this.focused() : this.hover(),
       help: help ?? this.opening(),
@@ -313,7 +334,7 @@ export class SnowDogs {
   });
   protected readonly rows = computed(() => {
     const { play } = this.round();
-    const { grid, kind, goal, poles } = play.task;
+    const { grid, kind, goal, poles, trees, from } = play.task;
     const { columns, rows } = grid;
     const at = this.layout();
     const focused = this.focused();
@@ -321,8 +342,10 @@ export class SnowDogs {
     const first = grid.points ? 0 : 1;
     const what = (n: number): SnowMessageKey => {
       if (poles.includes(n)) return 'isPost';
-      if (kind === 'call' && n === goal && !holeAt(play, n)) return 'isFlag';
+      if (trees.includes(n)) return 'isTree';
       const hole = holeAt(play, n);
+      if (n === from || (kind === 'call' && n === goal && !hole)) return 'isFlag';
+      if (hole?.far) return 'isBark';
       return !hole ? 'isSnow' : hole.thing === null ? 'isHole' : 'isFind';
     };
     return Array.from({ length: rows }, (_, line) => rows - 1 - line).map((y) =>
@@ -330,7 +353,11 @@ export class SnowDogs {
         const n = cellOf(grid, x, y);
         return {
           n,
-          label: this.t('square', { x: x + first, y: y + first, what: this.t(what(n)) }),
+          label: this.t('square', {
+            x: x + first,
+            y: y + first,
+            what: this.t(what(n), { n: holeAt(play, n)?.far ?? 0 }),
+          }),
           tab: n === focused ? 0 : -1,
           ...squareSpot(at, grid, n),
         };
@@ -357,6 +384,14 @@ export class SnowDogs {
         .map(({ id }) => this.thingName(id))
         .join(', '),
     };
+  });
+  /** The way from the flag, which stays in sight. */
+  protected readonly steps = computed(() => stepsOf(this.task()));
+  /** The numbers at the edge, for somebody who listens. */
+  protected readonly counted = computed(() => {
+    if (!this.task().counts) return '';
+    const { columns, rows } = countsOf(this.task());
+    return this.t('countsSay', { columns: columns.join(', '), rows: rows.join(', ') });
   });
   /** What goes into the radio just now: "C ?", or the whole name while somebody runs. */
   protected readonly called = computed(() => {
@@ -459,7 +494,7 @@ export class SnowDogs {
     return this.t(`dog.${id}`);
   }
   protected dogOf(stage: number) {
-    return snowStages[stage - 1]!.dog;
+    return snowStage(`snow-${stage}`)!.dog;
   }
   protected tells(stage: number) {
     return this.t(`tells${stage}` as SnowMessageKey);
@@ -524,10 +559,12 @@ export class SnowDogs {
   private call(n: number) {
     const { play } = this.round();
     this.patch({ picked: NOBODY });
-    if (holeAt(play, n) || play.task.poles.includes(n)) {
+    const { poles, trees } = play.task;
+    const shut = poles.includes(n) ? 'poleThere' : trees.includes(n) ? 'treeThere' : null;
+    if (shut || holeAt(play, n)) {
       this.sounds.play('knock');
       this.armIdle();
-      return this.patch({ said: { key: play.task.poles.includes(n) ? 'poleThere' : 'again' } });
+      return this.patch({ said: { key: shut ?? 'again' } });
     }
     this.go(n, 'me');
   }
@@ -554,7 +591,7 @@ export class SnowDogs {
     this.sounds.play('dig');
     this.hears(outcome, by, tin, play);
     const small = outcome === 'found' && task.things[0];
-    const out = !!small || outcome === 'whole';
+    const out = outcome === 'found' || outcome === 'whole';
     this.patch({
       play,
       trip: null,
@@ -577,7 +614,11 @@ export class SnowDogs {
     const after = DIGS * 0.8;
     if (outcome === 'part') this.sounds.play('part', partsOf(play, by), after);
     else if (outcome === 'empty')
-      this.sounds.play(tin ? 'tin' : play.task.kind === 'nose' ? 'nose' : 'empty', 0, after);
+      this.sounds.play(
+        tin ? 'tin' : play.task.goal === null ? 'empty' : play.task.biscuits ? 'nose' : 'empty',
+        0,
+        after,
+      );
     else this.sounds.play('found', this.round().found, after);
   }
   private myTurn() {
@@ -600,6 +641,7 @@ export class SnowDogs {
     if (outcome !== 'empty') {
       const thing = holeAt(play, n)?.thing;
       if (task.kind === 'corner') return { key: 'doneFence' };
+      if (task.kind === 'mirror') return { key: 'doneMirror' };
       return { key: 'whole', values: { thing: this.thingName(task.things[thing ?? 0]!.id) } };
     }
     if (tin) return { key: 'tin' };
@@ -613,6 +655,14 @@ export class SnowDogs {
           : { key: 'wrongCall', values: { here } };
       case 'corner':
         return { key: 'wrongCorner', values: { here } };
+      case 'mirror':
+        return { key: 'wrongMirror', values: { here } };
+      case 'steps':
+        return { key: 'wrongSteps', values: { here } };
+      case 'bark': {
+        const { far } = holeAt(play, n)!;
+        return far === 1 ? { key: 'barkOne' } : { key: 'bark', values: { n: far! } };
+      }
       case 'nose': {
         const { x, y } = holeAt(play, n)!.nose!;
         const up = y ? (y > 0 ? 'up' : 'down') : '';
@@ -638,14 +688,17 @@ export class SnowDogs {
     if (this.locked()) return;
     const { play, help, asks } = this.round();
     const { kind, grid } = play.task;
-    const more = !!help && (kind === 'go' || kind === 'call' || kind === 'corner');
+    const more = !!help && WORKED_OUT.includes(kind);
     this.sounds.play('whistle');
     this.armIdle();
     const said = {
       go: more ? 'helpGoMore' : grid.points ? 'helpGoPoint' : 'helpGo',
       call: more ? 'helpCallMore' : grid.points ? 'helpCallPoint' : 'helpCall',
       corner: more ? 'helpCornerMore' : 'helpCorner',
+      steps: more ? 'helpStepsMore' : 'helpSteps',
+      mirror: more ? 'helpMirrorMore' : 'helpMirror',
       nose: 'helpNose',
+      bark: 'helpNose',
       search: 'helpSearch',
       match: 'helpSearch',
     } as const satisfies Record<SnowTask['kind'], SnowMessageKey>;
@@ -690,7 +743,7 @@ export class SnowDogs {
     const won = mine > partsOf(play, 'fox');
     const clean =
       round.asks <= FREE_ASKS &&
-      (kind === 'match' ? won : kind === 'search' || kind === 'nose' ? !play.tins : !play.misses);
+      (kind === 'match' ? won : WORKED_OUT.includes(kind) ? !play.misses : !play.tins);
     const inTime = this.timed() && this.clock.total() > 0 && !round.late;
     const extra = this.timed() ? this.chain.add(inTime) : 0;
     this.clock.stop();
@@ -765,7 +818,7 @@ export class SnowDogs {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newDog.set(result.first);
     // The winner's fanfare by stars, then the new best and the new dog.
@@ -835,7 +888,7 @@ export class SnowDogs {
 
   protected readonly statusText = computed(() => {
     const { phase, play, said, trip } = this.round();
-    const { kind, grid } = play.task;
+    const { kind, grid, counts } = play.task;
     if (phase === 'party') return this.t('statusParty');
     if (trip) return this.t(trip.by === 'fox' ? 'foxCalls' : 'runs', { name: this.name(trip.to) });
     if (phase === 'done' && kind === 'match') {
@@ -848,11 +901,15 @@ export class SnowDogs {
       go: 'askGo',
       call: grid.points ? 'askCallPoint' : 'askCall',
       nose: 'askNose',
-      search: 'askSearch',
+      steps: 'askSteps',
+      bark: 'askBark',
+      search: counts ? 'askCounts' : 'askSearch',
       match: 'askMatch',
       corner: 'askCorner',
+      mirror: 'askMirror',
     } as const satisfies Record<SnowTask['kind'], SnowMessageKey>;
-    return this.t(ask[kind], { name: this.goalName() });
+    const [along = '', up = ''] = this.steps().map(({ way, n }) => this.t(STEP[way], { n }));
+    return this.t(ask[kind], { name: this.goalName(), along, up });
   });
   protected readonly nextTap = computed(
     () =>
@@ -888,10 +945,16 @@ export class SnowDogs {
   /** The dog of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return snowStages.map(({ stage, dog }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.dogName(dog) };
-      return { stage, dog, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return snowStages.map(({ stage, dog }, n) => {
+      const mine = found.includes(`snow-${stage}`);
+      const values = { n: n + 1, name: this.dogName(dog) };
+      return {
+        stage,
+        position: n + 1,
+        dog,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
 

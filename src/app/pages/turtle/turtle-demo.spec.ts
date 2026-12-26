@@ -7,7 +7,7 @@ import { animalsOn, coveredBy } from './turtle-land';
 import { turtleTranslations } from './turtle-messages';
 import { turtleStages } from './turtle-stages';
 
-const KINDS: readonly DemoKind[] = ['add', 'times', 'rival'];
+const KINDS: readonly DemoKind[] = ['add', 'times', 'rival', 'join', 'guest', 'rainbow', 'river'];
 const en = turtleTranslations.en;
 
 describe('the film of Turtle Land', () => {
@@ -29,6 +29,18 @@ describe('the film of Turtle Land', () => {
     expect(kinds[0]).toBe('add');
     turtleStages.forEach(({ rival }, index) => expect(kinds[index] === 'rival').toBe(!!rival));
     expect(new Set(kinds)).toEqual(new Set(KINDS));
+  });
+
+  it('shows what is new: a house for the guest, a rainbow for both, a river that falls', () => {
+    const last = (kind: DemoKind) => demoFrame(demoSteps(kind).at(-1)!);
+    expect(last('guest').counting).toMatchObject({ houses: 2, fields: [4, 5, 6, 7] });
+    expect(last('join').counting).toMatchObject({ houses: 2, fields: [4, 5, 6, 7] });
+    const [wood, lake] = demoSteps('rainbow')
+      .slice(-2)
+      .map((step) => demoFrame(step).counting!);
+    expect(wood).toMatchObject({ land: 'forest', houses: 2, fields: [4, 5, 6] });
+    expect(lake).toMatchObject({ land: 'lake', houses: 1, fields: [5, 9, 10] });
+    expect(last('river').falls).toEqual([4, 7]);
   });
 
   describe('on the page', () => {

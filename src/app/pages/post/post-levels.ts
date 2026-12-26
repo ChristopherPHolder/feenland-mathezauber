@@ -1,5 +1,4 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { type LevelCards, levelsFrom } from '../../core/level-cards';
 
 /** The film a level shows on its card and behind "?". */
 export type DemoKind =
@@ -11,45 +10,68 @@ export type DemoKind =
   | 'where'
   | 'plan'
   | 'names'
-  | 'loop';
+  | 'loop'
+  | 'stops'
+  | 'compass'
+  | 'without'
+  | 'rainbow'
+  | 'pack'
+  | 'times';
 
 /**
- * What the catalog knows about a level. Its village and its letters are made in
- * `post-letters.ts`, so the first bundle does not carry them.
+ * What the catalog knows about the levels: the way of an example in arrows, and the film. The
+ * villages and the letters are made in `post-letters.ts`, so the first bundle does not carry them.
  */
-export interface PostCardInfo {
-  readonly group: MessageKey;
-  /** A little route in arrows, for the level's card. */
-  readonly example: string;
-  readonly demo: DemoKind;
-  readonly masteryStars?: 3;
-}
-
-export const POST_CARDS: readonly PostCardInfo[] = [
-  { group: 'postFly', example: '↑ ↑ ↱', demo: 'first' },
-  { group: 'postFly', example: '↑ ↑ ↱ ↑', demo: 'lay' },
-  { group: 'postFly', example: '↰ ↑ ↰ ↑', demo: 'lay' },
-  { group: 'postFly', example: '↑ ✉ ↱ ↑', demo: 'lay' },
-  { group: 'postTurn', example: '↓ ↰ ?', demo: 'towards' },
-  { group: 'postTurn', example: '↰ ? ↱', demo: 'gaps' },
-  { group: 'postTurn', example: '↑ ✗ ↑', demo: 'mend' },
-  { group: 'postTurn', example: '↑ ↱ ↑ → ?', demo: 'where' },
-  { group: 'postPlan', example: '▦ ?', demo: 'plan' },
-  { group: 'postPlan', example: '▦ ↻ ?', demo: 'plan' },
-  { group: 'postPlan', example: 'B3', demo: 'names' },
-  { group: 'postClever', example: '↑ ≋ ↱', demo: 'lay' },
-  { group: 'postClever', example: '3 × ↑ ↱', demo: 'loop' },
-  { group: 'postClever', example: '★ ★ ★', demo: 'loop', masteryStars: 3 },
+const CARDS: LevelCards = [
+  [
+    'postFly',
+    [
+      [1, '↑ ↑ ↱', 'first'],
+      [2, '↑ ↑ ↱ ↑', 'lay'],
+      [3, '↰ ↑ ↰ ↑', 'lay'],
+      [4, '↑ ✉ ↱ ↑', 'lay'],
+      [15, '✉ 1 → ✉ 2', 'stops'],
+    ],
+  ],
+  [
+    'postTurn',
+    [
+      [5, '↓ ↰ ?', 'towards'],
+      [6, '↰ ? ↱', 'gaps'],
+      [17, '↰ ↰ ↰ = ↱', 'without'],
+      [7, '↑ ✗ ↑', 'mend'],
+      [8, '↑ ↱ ↑ → ?', 'where'],
+    ],
+  ],
+  [
+    'postPlan',
+    [
+      [9, '▦ ?', 'plan'],
+      [10, '▦ ↻ ?', 'plan'],
+      [16, '🧭 ?', 'compass'],
+      [11, 'B3', 'names'],
+    ],
+  ],
+  [
+    'postClever',
+    [
+      [12, '↑ ≋ ↱', 'lay'],
+      [18, '↑ 🌈 ↑', 'rainbow'],
+      [20, '? × ↑', 'times'],
+      [13, '3 × ↑ ↱', 'loop'],
+      [19, '[↑ ↱ ↑]', 'pack'],
+      [14, '★ ★ ★', 'loop'],
+    ],
+  ],
 ];
+export const postLevels = levelsFrom('post', 'post', CARDS, (demo) => ['directions', demo]);
 
+export interface PostCardInfo {
+  readonly stage: number;
+  readonly demo: DemoKind;
+}
+/** Which film goes with which level, in the order the levels are played. */
+export const POST_CARDS: readonly PostCardInfo[] = CARDS.flatMap(([, rows]) =>
+  rows.map(([stage, , demo]) => ({ stage, demo: demo as DemoKind })),
+);
 export const TOTAL_STAGES = POST_CARDS.length;
-
-export const postLevels: readonly Level[] = POST_CARDS.map((card, index) => ({
-  id: `post-${index + 1}`,
-  example: card.example,
-  title: `post${index + 1}` as MessageKey,
-  description: `post${index + 1}Help` as MessageKey,
-  skills: ['directions', card.demo],
-  format: 'post',
-  group: card.group,
-}));

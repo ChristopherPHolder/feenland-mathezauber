@@ -3,6 +3,7 @@ import { seeded } from '../../core/random';
 import { nextHang } from './testing/next-hang';
 import {
   hang,
+  isFrozen,
   isFull,
   isHung,
   lampOn,
@@ -13,6 +14,7 @@ import {
   rainSeconds,
   starsFor,
   startOf,
+  statesOf,
   takeDown,
   WASH_PACES,
 } from './wash-game';
@@ -85,6 +87,41 @@ describe('playing a wash', () => {
   });
 });
 
+describe('the twists', () => {
+  it('leaves a frozen sock where it hangs', () => {
+    const play = playOf('r5 b5 y5 g5', '', 'r6 r7');
+    const [first, ...rest] = play.lines[0]!;
+    const cold: Play = { ...play, lines: [[{ ...first!, ice: true }, ...rest], []] };
+    expect(isFrozen(cold, 0)).toBe(true);
+    expect(hang(cold, 0, 1)).toBe(null);
+    expect(takeDown(cold, 0)).toBe(null);
+    expect(hang(cold, 1, 1)).not.toBe(null);
+    // The lamp never sends for it.
+    expect(lampOn(cold, false)!.socks).not.toContain(0);
+  });
+
+  it('takes as many socks as a line has pegs, and is done when all are full', () => {
+    const play: Play = { ...playOf('r1 r2 r3', 'b1 b2 b3', 'r4'), pegs: [3, 4] };
+    expect(isFull(play, 0)).toBe(true);
+    expect(hang(play, 20, 0)).toBe(null);
+    expect(statesOf(play)).toEqual(['good', 'open']);
+    expect(isHung(hang(play, 20, 1)!)).toBe(false);
+  });
+
+  it('counts every row in the step of its own line', () => {
+    const play: Play = { ...playOf('r2 r4 r6', 'b2 b4 b6', ''), steps: [2, 1] };
+    expect(statesOf(play)).toEqual(['good', 'open']);
+  });
+
+  it('hangs the magic sock where one is missing', () => {
+    const play = playOf('r4 r6', '', '');
+    const magic: Play = { ...play, basket: [{ id: 9, hue: 0, n: 0, wild: true }] };
+    const next = hang(magic, 9, 0)!;
+    expect(next.lines[0]!.map(({ id }) => id)).toEqual([0, 9, 1]);
+    expect(isHung(next)).toBe(true);
+  });
+});
+
 describe('the lamp', () => {
   it('shows first the sock that has to come down, then who belongs together', () => {
     const play = playOf('r5 b5 y5 g5', '', 'r6 r7');
@@ -116,7 +153,8 @@ describe('the lamp', () => {
           // The strong light never lies: these make one good line.
           const all = [...play.basket, ...play.lines.flat()];
           const lit = hint.socks.map((id) => all.find((sock) => sock.id === id)!);
-          expect(stateOf(lit, play.step), `level ${stage.stage}`).toBe('good');
+          const states = (play.steps ?? [play.step]).map((step) => stateOf(lit, step));
+          expect(states, `level ${stage.stage}`).toContain('good');
           const { id, to } = nextHang(play)!;
           play = (to < 0 ? takeDown(play, id) : hang(play, id, to))!;
         }

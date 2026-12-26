@@ -77,6 +77,39 @@ describe('the flat village', () => {
     ).toEqual(['1', '2', '3', '4', '5', 'A', 'B', 'C', 'D', 'E']);
   });
 
+  it('has signs for north on any side, a rainbow and the numbers of a mail round', () => {
+    const { root } = show(PostMap, {
+      frame: {
+        ...frame,
+        compass: { north: 1, letters: ['N', 'O', 'S', 'W'] },
+        stops: [
+          { who: 'fox', nr: 1, done: true },
+          { who: 'bear', nr: 2, done: false },
+        ],
+        village: {
+          ...frame.village,
+          rainbow: [
+            { x: 0, y: 4 },
+            { x: 4, y: 1 },
+          ],
+        },
+      },
+    });
+    // At the back, on the right, in front, on the left.
+    expect([...root.querySelectorAll('.point')].map((one) => one.textContent)).toEqual([
+      'W',
+      'N',
+      'O',
+      'S',
+    ]);
+    expect(root.querySelectorAll('.band')).toHaveLength(6);
+    expect([...root.querySelectorAll('.stop text')].map((one) => one.textContent)).toEqual([
+      '✓',
+      '2',
+    ]);
+    expect(root.querySelectorAll('.wanted')).toHaveLength(2);
+  });
+
   it('gives nothing away on the plan: all roofs alike, no dragon, no wanted house', () => {
     const { root } = show(PostMap, { frame, plan: true });
     expect(root.querySelectorAll('.roof')).toHaveLength(FILM_VILLAGE.houses.length);
@@ -172,6 +205,15 @@ describe('the laid way', () => {
     expect(tiles[2]!.getAttribute('aria-current')).toBe('step');
     expect(root.querySelectorAll('.in-loop')).toHaveLength(3);
     expect(root.querySelector('.end')!.textContent!.trim()).toBe('2/3');
+  });
+
+  it('writes the number of a loop at its end, and keeps the gap for one inside it', () => {
+    const { root, fixture } = show(PostStrip, { ...inputs, tokens: ['open', 'left', 'gap'] });
+    expect(root.querySelectorAll('.in-loop')).toHaveLength(3);
+    expect(root.querySelector('.end')).toBeNull();
+    fixture.componentRef.setInput('tokens', ['open', 'left', 'x4']);
+    fixture.detectChanges();
+    expect(root.querySelector('.end')!.textContent!.trim()).toBe('×4');
   });
 
   it('tells which place was tapped, and null for its end', () => {

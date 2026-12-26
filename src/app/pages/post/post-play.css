@@ -213,6 +213,27 @@
   flex: none;
   width: 54px;
 }
+/* A mail round: its houses side by side, each with its number. */
+.round {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.round .picture {
+  position: relative;
+}
+.nr {
+  position: absolute;
+  left: -4px;
+  top: -2px;
+  width: 25px;
+  border-radius: 50%;
+  background: #c9213a;
+  color: #fff;
+  font-size: 17px;
+  line-height: 25px;
+  text-align: center;
+}
 .field {
   display: grid;
   place-items: center;
@@ -372,6 +393,12 @@
   }
   .picture {
     width: 40px;
+  }
+  .nr {
+    left: -7px;
+    width: 19px;
+    font-size: 13px;
+    line-height: 19px;
   }
   .field {
     height: 38px;

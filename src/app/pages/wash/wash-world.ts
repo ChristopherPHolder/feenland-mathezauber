@@ -17,6 +17,8 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { DRY, SPIN, type WashFrame } from './wash-frame';
 import {
+  barePegs,
+  boardAt,
   cloudAt,
   DISTANCE,
   type Layout,
@@ -31,13 +33,13 @@ import {
   SOCK_HIGH,
   spiderAt,
 } from './wash-layout';
-import type { Sock } from './wash-lines';
-import { CLASH, GOOD, INK, PATTERNS } from './wash-looks';
+import { HUES, type Sock } from './wash-lines';
+import { CLASH, dotsOf, GOOD, INK, PATTERNS } from './wash-looks';
 import {
   BANG_GLYPH,
   CHECK_GLYPH,
-  digitsOf,
   FRONT,
+  glyphsOf,
   makeBasket,
   makeBoard,
   makeCloud,
@@ -49,6 +51,7 @@ import {
   makeTuft,
   NUMBER,
   skyTexture,
+  stepGlyphs,
   WashStamps,
 } from './wash-models';
 
@@ -277,6 +280,8 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     this.gust = this.calm ? 0 : 0.5 + 0.5 * Math.sin(t * 0.7) * Math.sin(t * 0.31 + 1);
     stamps.begin();
     this.ropes(frame, t);
+    this.wanted(frame, t);
+    this.lineBoards(frame, t);
     const places = new Map(placesOf(this.at, frame).map((place) => [place.sock.id, place]));
     let order = 0;
     for (const body of this.bodies.values()) this.hang(body, places, frame, dt, t, order++);
@@ -355,6 +360,39 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
   }
   private readonly none = new Matrix4();
 
+  /** Counted pegs without a sock: a pale one shows that somebody is wanted here. */
+  private wanted(frame: WashFrame, t: number) {
+    if (!frame.pegs || frame.mood !== 'play') return;
+    const { stamps, calm } = this;
+    const born = calm ? 1 : smooth((t - this.bornAt - SPIN * 0.6) / 0.4);
+    if (born < 0.02) return;
+    for (const { x, y, line } of barePegs(this.at, frame)) {
+      this.root.copy(this.turned(x, y + this.sway(line, x, t), 0, 0, born));
+      stamps.ghosts.put(this.root, this.m.identity());
+      stamps.pegs.put(this.root, this.m.makeTranslation(-0.03, 0.01, 0), this.tint.set('#f0c07a'));
+    }
+  }
+  /** What the wind and a landing sock add to where a peg hangs. */
+  private sway = (line: number, x: number, t: number) =>
+    sagAt(this.at, line, x) - this.dip(line, x, t);
+  /** The step of every line, on a board of its own. */
+  private lineBoards({ steps }: WashFrame, t: number) {
+    const { stamps, none } = this;
+    steps?.forEach((step, line) => {
+      const { x, y: high } = boardAt(this.at, line);
+      const y = high + this.sway(line, x, t);
+      this.m.makeScale(1.09, 1.14, 1).setPosition(x, y, 0.09);
+      stamps.boards.put(none, this.m, this.tint.set('#8a5a36'));
+      this.m.makeScale(0.96, 0.94, 1).setPosition(x, y, 0.1);
+      stamps.boards.put(none, this.m, this.tint.set('#fff3d6'));
+      this.tint.set(INK);
+      for (const [glyph, dx, size] of stepGlyphs(step)) {
+        this.m.makeScale(size, size, 1).setPosition(x + dx, y, 0.12);
+        stamps.glyphs[glyph]!.put(none, this.m, this.tint);
+      }
+    });
+  }
+
   /** One sock: flying to its peg, swinging there, in the hand, dancing, or on its way down. */
   private hang(
     body: Body,
@@ -364,7 +402,7 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     t: number,
     order: number,
   ) {
-    const { stamps, calm, at } = this;
+    const { stamps, calm } = this;
     if (t < body.from) return;
     const place = places.get(body.sock.id);
     const fall = t - body.goneAt;
@@ -377,7 +415,7 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     if (place) {
       const pulled = place.held && !!inHand?.at;
       const rate = pulled ? 30 : 11;
-      const wave = place.held ? 0 : sagAt(at, body.line, place.x) - this.dip(body.line, place.x, t);
+      const wave = place.held ? 0 : this.sway(body.line, place.x, t);
       body.x = calm ? place.x : approach(body.x, place.x, rate, dt);
       body.y = calm ? place.y : approach(body.y, place.y + wave, rate, dt);
       if (!body.settled && Math.hypot(place.x - body.x, place.y - body.y) < 0.12) {
@@ -394,11 +432,13 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     let up = 0;
     let size = body.held ? 1.1 : 1;
     let z = body.held || far > 1.2 ? 0.35 : 0;
-    const swing = calm
+    // A block of ice does not swing.
+    const stiff = calm || (!!body.sock.ice && mood === 'play');
+    const swing = stiff
       ? 0
       : Math.sin(t * 1.9 + body.phase + body.x * 0.5) * (0.03 + this.gust * 0.05);
     turn += swing;
-    let lean = calm ? 0 : Math.sin(t * 2.3 + body.phase) * (0.05 + this.gust * 0.09);
+    let lean = stiff ? 0 : Math.sin(t * 2.3 + body.phase) * (0.05 + this.gust * 0.09);
     if (body.held && !calm) turn += Math.sin(t * 7) * 0.05;
     if (body.lit && !calm) up += Math.abs(Math.sin(t * 5)) * 0.06;
     if (mood === 'dry' && !calm) {
@@ -417,17 +457,28 @@ export class WashWorld extends Stage implements StateWorld<WashState> {
     if (size < 0.02) return;
     const [x, y] = [body.x, body.y + up];
     this.root.copy(this.turned(x, y, z, turn, size, lean));
-    const { hue, n } = body.sock;
+    const { hue, n, wild, face, ice } = body.sock;
     if (body.lit || body.held) {
       this.m.makeScale(1.17, 1.13, 0.4).setPosition(0, 0.07, -0.06);
       stamps.glows.put(this.root, this.m);
     }
     this.m.identity();
-    stamps.socks[hue]!.put(this.root, this.m);
+    stamps.socks[wild ? HUES.length : hue]!.put(this.root, this.m);
     this.tint.set(INK);
-    for (const [digit, dx, high] of digitsOf(n)) {
+    for (const [digit, dx, high] of glyphsOf(body.sock)) {
       this.m.makeScale(high, high, 1).setPosition(NUMBER.x + dx, NUMBER.y, FRONT);
       stamps.glyphs[digit]!.put(this.root, this.m, this.tint);
+    }
+    if (face === 'dots')
+      for (const [dx, dy] of dotsOf(n)) {
+        this.m.makeTranslation(NUMBER.x + dx / 100, NUMBER.y - dy / 100, FRONT);
+        stamps.dots.put(this.root, this.m, this.tint);
+      }
+    // The sun melts the ice when everything hangs.
+    const cold = !ice ? 0 : mood === 'play' ? 1 : calm ? 0 : 1 - smooth((t - this.dryAt) / 0.5);
+    if (cold > 0.02) {
+      this.m.makeScale(cold, cold, 1);
+      stamps.ices.put(this.root, this.m);
     }
     if (!falls && !(mood === 'dry' && size < 0.9)) {
       this.tint.set(states[body.line] === 'good' ? '#4fd07c' : '#f0c07a');

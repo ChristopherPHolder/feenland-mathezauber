@@ -144,8 +144,12 @@
   font-variant-numeric: tabular-nums;
 }
 .tin,
-.scores {
+.scores,
+.steps {
   justify-self: start;
+}
+.steps {
+  font-size: 25px;
 }
 .tin app-snow-biscuit {
   width: 34px;

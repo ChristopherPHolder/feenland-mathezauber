@@ -61,7 +61,7 @@
 /* The collection: a story per level, a number while it is still to be read. */
 .album {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 8px;
 }
 .story {
@@ -262,7 +262,7 @@
   }
   /* The whole album in one row. */
   .album {
-    grid-template-columns: repeat(14, minmax(0, 1fr));
+    grid-template-columns: repeat(20, minmax(0, 1fr));
     gap: 5px;
   }
   .story {

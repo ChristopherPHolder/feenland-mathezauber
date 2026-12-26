@@ -201,6 +201,49 @@ describe('Wet Paint!', () => {
     expect(page.game.round().clean).toEqual([false]);
   });
 
+  it('shows the number of the place in the game, and keeps the pot of the level', () => {
+    const at = paintStages.findIndex(({ stage }) => stage === 15) + 1;
+    const page = setup('paint-15');
+    expect(page.root.textContent).toContain(`Level ${at} of ${paintStages.length}`);
+    expect(page.text('[aria-current="page"]')).toBe(`${at}`);
+  });
+
+  it('says of every special street why it has to wait', () => {
+    for (const [id, asks] of [
+      ['paint-15', en.askLast],
+      ['paint-17', en.askColors],
+      ['paint-18', en.askKey],
+      ['paint-19', en.askTunnel],
+      ['paint-20', en.askPlank],
+    ] as const) {
+      // prettier-ignore
+      const page = setup(id);
+      page.begin();
+      expect(page.text('.note'), id).toBe(asks);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('shows whose turn the colours are, and that the key was fetched', async () => {
+    const page = setup('paint-17');
+    page.begin();
+    const says = () => page.root.querySelector('.two')!.getAttribute('aria-label');
+    const first = says();
+    page.spot(`street ${solve(page.play())!.trail[0]!.street}`);
+    expect(new Set([first, says()])).toEqual(new Set([en.redNext, en.blueNext]));
+    TestBed.resetTestingModule();
+    const gate = setup('paint-18');
+    gate.begin();
+    const key = () => gate.root.querySelector('.thing')!.getAttribute('aria-label');
+    expect(key()).toBe(en.keyAway);
+    for (const { street } of solve(gate.play())!.trail) {
+      gate.spot(`street ${street}`);
+      if (key() === en.keyHere) break;
+    }
+    expect(key()).toBe(en.keyHere);
+    expect(gate.text('.note')).toBe(en.keyGot);
+  });
+
   it('means the truck that is tapped, and the street that is nearer', () => {
     const page = setup('paint-9');
     page.begin();

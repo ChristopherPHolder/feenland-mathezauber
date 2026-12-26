@@ -66,6 +66,21 @@
   width: 100%;
   max-height: 14cqi;
 }
+.film-card:has(.film-place) {
+  position: relative;
+}
+.film-place {
+  position: absolute;
+  top: -1cqi;
+  left: -1cqi;
+  width: 6.4cqi;
+  border-radius: 50%;
+  background: var(--success-strong);
+  color: var(--paper);
+  font-size: 5cqi;
+  line-height: 6.4cqi;
+  text-align: center;
+}
 .film-card.chosen {
   border-color: var(--success-strong);
   background: #eaf8e4;

@@ -25,6 +25,12 @@ export interface NutFrame {
   /** Empty places show their pegs. */
   readonly pegs: boolean;
   readonly nuts: readonly NutKind[];
+  /** So many have room on the branch. Where there is no nut yet, a ring waits for it. */
+  readonly slots: number;
+  /** Boards that the child has turned over. */
+  readonly turned: readonly number[];
+  /** The owl that a nut has woken up. */
+  readonly awake: number | null;
   /** The golden one of them. */
   readonly gold: number | null;
   /** What every basket is for: a kind, a number, or null where none stands. */
@@ -50,3 +56,7 @@ export const SHOW = 3;
 export const NEXT = 1.5;
 /** The feast at the end, before the finish card comes. */
 export const PARTY = 4;
+
+/** The owl that one of these nuts has landed on. */
+export const wokenBy = ({ rolls, until }: FrameRun): number | null =>
+  rolls.slice(0, until).flatMap(({ steps }) => steps.filter(({ owl }) => owl))[0]?.place ?? null;

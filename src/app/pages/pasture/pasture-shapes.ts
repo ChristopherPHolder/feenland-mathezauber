@@ -71,6 +71,62 @@ export function fenceOf(grid: Grid, cells: Cells, open: Cells = []): Edges {
 }
 export const fenceLength = (grid: Grid, cells: Cells): number => fenceOf(grid, cells).length;
 
+/** The pieces a stone wall at the back of the ground stands in for: nobody puts a fence there. */
+export const offWall = (grid: Grid, edges: Edges): Edges =>
+  edges.filter((edge) => edge >= grid.cols);
+
+// ---- Half tiles -----------------------------------------------------------------------------------------
+
+/**
+ * A tile cut from corner to corner, `cell * 4 + corner`. The corner is the one without grass: 0 is
+ * at the back on the left, then clockwise.
+ */
+export const halfCell = (half: number): number => half >> 2;
+export const halfCorner = (half: number): 0 | 1 | 2 | 3 => (half % 4) as 0 | 1 | 2 | 3;
+/** The two sides of its tile that have no grass; the fence takes the short way between them. */
+export function cutSides(grid: Grid, half: number): readonly [number, number] {
+  const sides = edgesOf(grid, halfCell(half));
+  const corner = halfCorner(half);
+  return [sides[(corner + 3) % 4], sides[corner]];
+}
+/** All the corners that can be cut off this meadow, so that it stays in one piece. */
+export function cuttable(grid: Grid, cells: Cells): readonly number[] {
+  const rim = new Set(fenceOf(grid, cells));
+  return cells.flatMap((cell) => {
+    const out = edgesOf(grid, cell).map((edge) => rim.has(edge));
+    if (out.every(Boolean)) return [];
+    return [0, 1, 2, 3]
+      .filter((corner) => out[corner] && out[(corner + 3) % 4])
+      .map((corner) => cell * 4 + corner);
+  });
+}
+/** How much grass there is, with two halves to a tile. */
+export const grassIn = (cells: Cells, halves: readonly number[] = []): number =>
+  cells.length - halves.length / 2;
+
+/** The same meadow on the other side of a line down the middle of the ground, or across it. */
+export function mirrored(grid: Grid, cells: Cells, line: 'up' | 'across'): Cells {
+  return cells
+    .map((cell) => {
+      const col = colOf(grid, cell);
+      const row = rowOf(grid, cell);
+      return line === 'up'
+        ? cellAt(grid, grid.cols - 1 - col, row)
+        : cellAt(grid, col, grid.rows - 1 - row);
+    })
+    .sort((a, b) => a - b);
+}
+/** Every side twice as long: each tile becomes a square of four. */
+export function doubled(grid: Grid, cells: Cells): { readonly grid: Grid; readonly cells: Cells } {
+  const big: Grid = { cols: grid.cols * 2, rows: grid.rows * 2 };
+  return {
+    grid: big,
+    cells: cells.flatMap((cell) =>
+      rectCells(big, { col: colOf(grid, cell) * 2, row: rowOf(grid, cell) * 2, wide: 2, high: 2 }),
+    ),
+  };
+}
+
 /** The same pieces, in the order somebody walks past them. */
 export function walkOrder(grid: Grid, edges: Edges): Edges {
   const left = new Set(edges);
@@ -162,8 +218,19 @@ export const hasHole = (grid: Grid, cells: Cells): boolean => inside(grid, cells
 export const pondsIn = (grid: Grid, cells: Cells): readonly Box[] =>
   partsOf(grid, inside(grid, cells)).map((part) => boxOf(grid, part));
 /** The fence of a finished meadow; the dragon can always reach its pond. */
-export const homeFence = (grid: Grid, cells: Cells): Edges =>
-  fenceOf(grid, cells, inside(grid, cells));
+export function homeFence(grid: Grid, cells: Cells, halves: readonly number[] = []): Edges {
+  const fence = fenceOf(grid, cells, inside(grid, cells));
+  // Along a slanted corner the fence goes straight across, which the scenes draw by themselves.
+  const cut = new Set(halves.flatMap((half) => [...cutSides(grid, half)]));
+  return cut.size ? fence.filter((edge) => !cut.has(edge)) : fence;
+}
+/** How much grass and how many pieces of fence a finished meadow has. */
+export const homeNumbers = (
+  home: Grid & { readonly cells: Cells; readonly halves?: readonly number[] },
+): { readonly n: number; readonly f: number } => ({
+  n: grassIn(home.cells, home.halves),
+  f: homeFence(home, home.cells, home.halves).length + (home.halves?.length ?? 0),
+});
 function inside(grid: Grid, cells: Cells): Cells {
   const grass = new Set(cells);
   const outside = new Set<number>();

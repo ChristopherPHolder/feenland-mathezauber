@@ -42,14 +42,17 @@ export function snowLayout(
   boxWidth: number,
   boxHeight: number,
   { columns, rows }: Grid,
-  { timed = false }: { timed?: boolean } = {},
+  { timed = false, edge = false }: { timed?: boolean; edge?: boolean } = {},
 ): SnowLayout {
   const width = boxWidth || DEFAULT.width;
   const height = boxHeight || DEFAULT.height;
   const inset = timed ? trackInset(height) : 0;
-  const bar = height < 300 ? 32 : 44;
-  const wide = columns + BESIDE + EDGE;
-  const deep = (rows + EDGE + BELOW + PATH) * DEPTH;
+  // The numbers at the edge are never under the strip.
+  const bar = edge ? 40 : height < 300 ? 32 : 44;
+  // Numbers at the edge need as much room on the other two sides.
+  const [side, over] = edge ? [BESIDE, BESIDE] : [EDGE, EDGE];
+  const wide = columns + BESIDE + side;
+  const deep = (rows + over + BELOW + PATH) * DEPTH;
   const top = inset + bar + 4;
   const cell = Math.min(LARGEST, (width - 8) / wide, (height - top - 4) / deep);
   const high = cell * DEPTH;
@@ -65,7 +68,7 @@ export function snowLayout(
     cell,
     high,
     left,
-    bottom: horizon + (rows + EDGE) * high,
+    bottom: horizon + (rows + over) * high,
     horizon,
     bar: inset + 3,
     lane,

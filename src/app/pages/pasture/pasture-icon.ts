@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { askOf, type Task } from './pasture-tasks';
 
 /** The small pictures of the game: they stand in the order, on the buttons and beside numbers. */
 export type PastureIconKind =
@@ -10,6 +11,10 @@ export type PastureIconKind =
   | 'run'
   | 'nest'
   | 'nook'
+  | 'mirror'
+  | 'half'
+  | 'wall'
+  | 'row'
   | 'cart'
   | 'touch';
 
@@ -84,6 +89,41 @@ const SHAPES: Readonly<
     { d: 'M15 16V4h12v12', fill: 'none', line: '#c98f4e', width: 3.4 },
     { d: 'M18.5 11.5h.1M23.5 11.5h.1', fill: 'none', line: '#fff', width: 3.4 },
   ],
+  // Three tiles on this side of the brook, their partners still to come.
+  mirror: [
+    { d: tile(4, 5, 8) + tile(4, 13, 8) + tile(4, 21, 8), fill: GREEN, line: DARK, width: 1.6 },
+    { d: 'M16 2q-2 5 0 9.500t0 9.500 0 9', fill: 'none', line: '#3aa5d8', width: 4 },
+    {
+      d: tile(20, 5, 8) + tile(20, 13, 8) + tile(20, 21, 8),
+      fill: '#d8f0cf',
+      line: DARK,
+      width: 1.6,
+    },
+  ],
+  // A tile cut from corner to corner: two halves.
+  half: [
+    { d: 'M4 28V7l21 21z', fill: GREEN, line: DARK, width: 1.8 },
+    { d: 'M8 4h21v21z', fill: '#7ccc68', line: DARK, width: 1.8 },
+  ],
+  wall: [
+    { d: 'M2 9h28v16H2z', fill: '#a6afba', line: '#5f6875', width: 2 },
+    {
+      d: 'M2 14.500h28M2 20h28M11 9v5.500M21 9v5.500M7 14.500V20M16 14.500V20M25 14.500V20M12 20v5M21 20v5',
+      fill: 'none',
+      line: '#5f6875',
+      width: 1.6,
+    },
+  ],
+  // One row is there, the others are only a guess.
+  row: [
+    {
+      d: [0, 1, 2, 3].map((n) => tile(2 + n * 7, 4, 7)).join(''),
+      fill: GREEN,
+      line: DARK,
+      width: 1.6,
+    },
+    { d: 'M2 14h28v6H2zM2 23h28v6H2z', fill: '#d8f0cf', line: '#7fae76', width: 1.4 },
+  ],
   cart: [
     { d: 'M8 6h13v8H8z', fill: GREEN, line: DARK, width: 1.6 },
     { d: 'M3 13h22l-3 9H7zM25 13l5-4', fill: '#d99a55', line: BARK, width: 2 },
@@ -104,6 +144,13 @@ const SHAPES: Readonly<
     },
   ],
 };
+
+/** What the numbers to choose from count: tiles, pieces of fence or rows. */
+export function answerIcon(task: Task): PastureIconKind {
+  const what = askOf(task)?.what;
+  if (what === 'rows') return 'row';
+  return what === 'fence' || what === 'missing' ? 'fence' : 'tile';
+}
 
 @Component({
   selector: 'app-pasture-icon',

@@ -14,6 +14,12 @@ export interface PastureFrame {
   /** Where grass can grow: bare earth, as long as nothing lies there. */
   readonly plot: Cells;
   readonly cells: Cells;
+  /** Tiles without one corner (see `halfCell`): their other half stays bare earth. */
+  readonly halves?: readonly number[];
+  /** A stone wall along the back of the ground. */
+  readonly wall?: boolean;
+  /** A brook through the middle, up the hill or across it. */
+  readonly brook?: 'up' | 'across';
   /** Mown to one lawn: no tiles to count. */
   readonly mown: boolean;
   readonly cloud: Cells;

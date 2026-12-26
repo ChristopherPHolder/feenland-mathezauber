@@ -5,10 +5,10 @@ import { columnName, type Grid, rowName, xOf, yOf } from './snow-field';
 import { faceBits, type SideDog, sideOf } from './snow-dogs';
 import type { SnowFrame } from './snow-frame';
 import { longOf, type ThingId } from './snow-field';
-import type { Team } from './snow-game';
+import type { Step, StepWay, Team } from './snow-game';
 import { thingBits } from './snow-things';
 import { BELOW, BESIDE, project, type SnowLayout } from './snow-layout';
-import { DARK_WOOD, INK, PLATE, SNOW, TEAM } from './snow-looks';
+import { DARK_WOOD, EDGE, INK, PLATE, SNOW, TEAM } from './snow-looks';
 
 /** A dog's face for the kennel, the finish card and the score; `fox` is Fips. */
 @Component({
@@ -160,6 +160,25 @@ export class SideDogArt {
       stroke: #fff;
       stroke-width: 2.5;
     }
+    [data-look='edge'] rect {
+      fill: ${EDGE.plain};
+      stroke: #fff;
+    }
+    [data-look='full'] rect {
+      fill: ${EDGE.full};
+      stroke: #fff;
+    }
+    [data-look='none'] rect {
+      fill: ${EDGE.none};
+      stroke: #fff;
+    }
+    [data-look='bark'] rect {
+      fill: ${EDGE.bark};
+      stroke: ${DARK_WOOD};
+    }
+    [data-look='edge'] text,
+    [data-look='full'] text,
+    [data-look='none'] text,
     [data-look='me'] text,
     [data-look='fox'] text {
       fill: #fff;
@@ -167,6 +186,10 @@ export class SideDogArt {
     @media (prefers-reduced-motion: no-preference) {
       rect {
         transition: fill 0.2s;
+      }
+      /* It barks when it has dug and found nothing. */
+      [data-look='bark'] {
+        animation: barks 0.3s ease-out 0.6s backwards;
       }
       [data-look='help'] rect {
         animation: calls 0.8s ease-in-out infinite alternate;
@@ -180,23 +203,33 @@ export class SideDogArt {
         fill: #ffc21a;
       }
     }
-    :host-context(.calm-motion) rect {
+    @keyframes barks {
+      from {
+        opacity: 0;
+      }
+    }
+    :host-context(.calm-motion) rect,
+    :host-context(.calm-motion) g {
       animation: none;
     }
   `,
 })
 export class SnowLabels {
   readonly at = input.required<SnowLayout>();
-  readonly frame = input.required<Pick<SnowFrame, 'grid' | 'help' | 'picked' | 'trip'>>();
+  readonly frame =
+    input.required<
+      Pick<SnowFrame, 'grid' | 'help' | 'picked' | 'trip' | 'edge' | 'holes' | 'mood'>
+    >();
 
   protected readonly plates = computed(() => {
     const at = this.at();
-    const { grid, help, picked, trip } = this.frame();
+    const { grid, help, picked, trip, edge, holes, mood } = this.frame();
     const [w, h] = [at.cell * 0.56, Math.min(at.high * 0.62, at.cell * 0.56)];
     const size = at.cell * 0.42;
     // Where a dog runs just now, its letter and its number shine in the colour of its team.
     const goes = { column: trip && xOf(grid, trip.to), row: trip && yOf(grid, trip.to) };
-    const look = (way: 'column' | 'row', n: number): 'help' | Team | null =>
+    type Look = 'help' | 'edge' | 'full' | 'none' | 'bark' | Team | null;
+    const look = (way: 'column' | 'row', n: number): Look =>
       goes[way] === n ? trip!.by : picked[way] === n ? 'me' : help?.[way] === n ? 'help' : null;
     return [
       ...Array.from({ length: grid.columns }, (_, n) => ({
@@ -217,8 +250,73 @@ export class SnowLabels {
         h,
         size,
       })),
+      // So many squares are taken: over every column, and to the right of every row.
+      ...(edge
+        ? (['columns', 'rows'] as const).flatMap((way) =>
+            edge[way].map(({ n, full }, k) => ({
+              key: `edge ${way} ${k}`,
+              text: String(n),
+              look: (full ? 'full' : n ? 'edge' : 'none') as Look,
+              ...(way === 'columns'
+                ? project(at, k + 0.5, grid.rows + BESIDE / 2 + 0.02)
+                : project(at, grid.columns + BESIDE / 2 + 0.02, k + 0.5)),
+              w,
+              h,
+              size,
+            })),
+          )
+        : []),
+      // How often it barked there: the way that is left, in steps.
+      ...(mood === 'play' ? holes : [])
+        .filter(({ far }) => far !== null)
+        .map(({ n, far }) => ({
+          key: `bark ${n}`,
+          text: String(far),
+          look: 'bark' as Look,
+          ...project(at, xOf(grid, n) + 0.5, yOf(grid, n) + 0.5),
+          w: at.cell * 0.62,
+          h: at.high * 0.72,
+          size: at.cell * 0.5,
+        })),
     ];
   });
+}
+
+const TURN: Readonly<Record<StepWay, number>> = { right: 0, down: 90, left: 180, up: 270 };
+/** So many squares along, and so many up or down: "→ 2 ↑ 3". */
+@Component({
+  selector: 'app-snow-steps',
+  template: `
+    @for (step of steps(); track $index) {
+      <svg viewBox="0 0 24 24" [style.rotate.deg]="turn[step.way]" aria-hidden="true">
+        <path d="M3 12h16M12 5l7 7-7 7" />
+      </svg>
+      <b aria-hidden="true">{{ step.n }}</b>
+    }
+  `,
+  styles: `
+    :host {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    b + svg {
+      margin-left: 8px;
+    }
+    svg {
+      width: 1.05em;
+      height: 1.05em;
+      fill: none;
+      stroke: #b01e34;
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  `,
+})
+export class SnowSteps {
+  readonly steps = input.required<readonly Step[]>();
+  protected readonly turn = TURN;
 }
 
 export interface Picked {

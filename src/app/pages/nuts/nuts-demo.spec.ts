@@ -3,13 +3,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { NutsDemo, demoSteps } from './nuts-demo';
-import { type NutPlay, startPlay, letGo, touch } from './nuts-game';
+import { type NutPlay, startPlay, letGo, lineUp, touch } from './nuts-game';
 import { rollTime } from './nuts-layout';
 import { placesIn } from './nuts-machine';
 import { nutsTranslations } from './nuts-messages';
-import { type NutFilm, nutStages } from './nuts-stages';
+import { NUT_KINDS, type NutFilm, nutStages } from './nuts-stages';
 
-const KINDS: readonly NutFilm[] = ['catch', 'cross', 'lead', 'switch', 'sort', 'count', 'share'];
+const KINDS: readonly NutFilm[] = [
+  'catch',
+  'cross',
+  'mushroom',
+  'lead',
+  'owl',
+  'fix',
+  'switch',
+  'twins',
+  'sort',
+  'order',
+  'count',
+  'share',
+  'many',
+];
 const en = nutsTranslations.en;
 const movesFrom = (play: NutPlay): NutPlay[] => {
   const { rows } = play.task;
@@ -18,6 +32,7 @@ const movesFrom = (play: NutPlay): NutPlay[] => {
       (['board', 'switch', 'cross'] as const).map((id) => touch(play, place, id).play),
     ).flat(),
     ...Array.from({ length: rows + 1 }, (_, spot) => ({ ...play, spot })),
+    ...NUT_KINDS.map((kind) => lineUp(play, kind)),
   ];
 };
 

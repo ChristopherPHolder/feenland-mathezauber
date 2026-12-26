@@ -1,7 +1,12 @@
 import { shuffle } from '../../core/random';
 import {
   canBeDone,
+  drift,
+  entry,
+  isDone,
   meeting,
+  mouths,
+  otherEnd,
   type Point,
   startOf,
   type Street,
@@ -30,25 +35,39 @@ export interface TownPlan {
   /** Slanted streets, too. */
   readonly slanted?: boolean;
   readonly lake?: boolean;
+  /** The way ends at a flag. */
+  readonly goal?: boolean;
+  /** One street is painted last of all. */
+  readonly last?: boolean;
+  /** Two colours, one after the other. */
+  readonly colors?: boolean;
+  /** One street is closed until the key is there. */
+  readonly gate?: boolean;
+  /** Two halves with a river between them, and a tunnel. */
+  readonly tunnel?: boolean;
+  /** One street has to be driven twice, the second time on a plank. */
+  readonly plank?: boolean;
 }
 
 /** All the streets there could be on this field: none of them crosses another. */
 function possible(
-  { cols, rows, slanted, lake }: TownPlan,
+  { cols, rows, slanted, lake, tunnel }: TownPlan,
   random: () => number,
 ): readonly Street[] {
   const at = (x: number, y: number) => y * cols + x;
   const all: Street[] = [];
   for (let y = 0; y < rows; y++)
     for (let x = 0; x < cols; x++) {
-      const next = [x + 1 < cols ? at(x + 1, y) : -1, y + 1 < rows ? at(x, y + 1) : -1];
+      // No street leads over the river.
+      const east = x + 1 < cols && !(tunnel && x + 1 === cols / 2);
+      const next = [east ? at(x + 1, y) : -1, y + 1 < rows ? at(x, y + 1) : -1];
       for (const b of next)
         if (b >= 0) {
           // Between islands there may be two bridges side by side.
           if (lake) all.push({ a: at(x, y), b, bend: 0.2 }, { a: at(x, y), b, bend: -0.2 });
           else all.push({ a: at(x, y), b });
         }
-      if (slanted && x + 1 < cols && y + 1 < rows)
+      if (slanted && east && y + 1 < rows)
         all.push(random() < 0.5 ? { a: at(x, y), b: at(x + 1, y + 1) } : { a: at(x + 1, y), b: at(x, y + 1) }); // prettier-ignore
     }
   return all;
@@ -78,12 +97,16 @@ function tidy(town: Town): Town {
     streets: town.streets.map((street) => ({ ...street, a: names[street.a]!, b: names[street.b]! })), // prettier-ignore
     starts: town.starts.map((n) => (n === null ? null : names[n]!)),
     shops: town.shops.map((n) => names[n]!),
+    ...(town.goal === undefined ? {} : { goal: names[town.goal]! }),
+    ...(town.gate ? { gate: { ...town.gate, key: names[town.gate.key]! } } : {}),
+    ...(town.tunnel ? { tunnel: [names[town.tunnel[0]]!, names[town.tunnel[1]]!] as const } : {}),
+    ...(town.river === undefined ? {} : { river: town.river - left }),
   };
 }
 
 /** A walk over streets nobody has used: whoever walks it has shown that it can be done. */
 function walk(
-  all: readonly Street[],
+  town: Town,
   used: Set<number>,
   from: number,
   length: number,
@@ -92,12 +115,12 @@ function walk(
   const way: number[] = [];
   let at = from;
   while (way.length < length) {
-    const next = all.flatMap(({ a, b }, n) => (!used.has(n) && (a === at || b === at) ? [n] : []));
+    const next = town.streets.flatMap((_, n) => !used.has(n) && entry(town, n, at) !== null ? [n] : []); // prettier-ignore
     if (!next.length) return null;
     const street = next[Math.floor(random() * next.length)]!;
     used.add(street);
     way.push(street);
-    at = all[street]!.a === at ? all[street]!.b : all[street]!.a;
+    at = otherEnd(town.streets[street]!, entry(town, street, at)!);
   }
   return { to: at, way };
 }
@@ -107,21 +130,39 @@ function draft(plan: TownPlan, random: () => number): Town | null {
   const all = possible(plan, random);
   const corners = field(plan);
   const any = () => Math.floor(random() * corners.length);
+  // The tunnel has one end on each side of the river.
+  const bank = (side: 0 | 1) => {
+    const half = plan.cols / 2;
+    return Math.floor(random() * plan.rows) * plan.cols + Math.floor(random() * half) + side * half;
+  };
+  const ground: Town = {
+    cols: plan.cols,
+    rows: plan.rows,
+    corners,
+    streets: all,
+    starts: [],
+    tank,
+    shops: [],
+    choice: null,
+    lake,
+    ...(plan.tunnel ? { tunnel: [bank(0), bank(1)] as const, river: plan.cols / 2 - 0.5 } : {}),
+  };
   const used = new Set<number>();
   // One street more is walked where one is going to be missing.
   const length = plan.streets + (choice === 'build' ? 1 : 0);
   const [from, second] = [any(), any()];
-  const first = walk(all, used, from, trucks === 2 ? Math.ceil(length / 2) : length, random);
+  if (plan.plank) return bridged(plan, ground, used, from, random);
+  const first = walk(ground, used, from, trucks === 2 ? Math.ceil(length / 2) : length, random);
   if (!first || (round && first.to !== from)) return null;
-  const other = trucks === 2 ? walk(all, used, second, Math.floor(length / 2), random) : null;
+  const other = trucks === 2 ? walk(ground, used, second, Math.floor(length / 2), random) : null;
   if (trucks === 2 && (!other || second === from)) return null;
 
   const way = [...first.way, ...(other?.way ?? [])];
   let at = from;
   const directed = first.way.map((n) => {
     const { a, b, bend } = all[n]!;
-    const start = at;
-    at = a === at ? b : a;
+    const start = entry(ground, n, at)!;
+    at = a === start ? b : a;
     return start === a ? { a, b, ...(bend ? { bend } : {}) } : { a: start, b: at, ...(bend ? { bend: -bend } : {}) }; // prettier-ignore
   });
   const arrows = new Set(shuffle(random, directed.map((_, n) => n)).slice(0, oneWays)); // prettier-ignore
@@ -130,15 +171,12 @@ function draft(plan: TownPlan, random: () => number): Town | null {
     k < directed.length ? (arrows.has(k) ? { ...directed[k]!, oneWay: true } : directed[k]!) : all[n]!, // prettier-ignore
   );
   let town: Town = {
-    cols: plan.cols,
-    rows: plan.rows,
-    corners,
+    ...ground,
     streets: lake ? straighten(streets) : streets,
     starts: free ? [null] : trucks === 2 ? [from, second] : [from],
-    tank,
-    shops: [],
-    choice: null,
-    lake,
+    ...(plan.goal ? { goal: first.to } : {}),
+    ...(plan.last ? { last: length - 1 } : {}),
+    ...(plan.colors ? { colors: way.map((_, n) => (n % 2) as 0 | 1) } : {}),
   };
   if (tank) {
     // The shop is where the way comes by before the tank is empty.
@@ -150,12 +188,39 @@ function draft(plan: TownPlan, random: () => number): Town | null {
     if (shop === undefined) return null;
     town = { ...town, shops: [shop] };
   }
+  if (plan.gate) {
+    // The key lies where the way comes by first, and the gate stands on a street after that.
+    const early = 1 + Math.floor(random() * (streets.length - 3));
+    const key = streets[early]!.a;
+    const street = early + 1 + Math.floor(random() * (streets.length - early - 1));
+    if (key === from || [streets[street]!.a, streets[street]!.b].includes(key)) return null;
+    town = { ...town, gate: { street, key } };
+  }
   if (choice) {
     const chosen = choose(town, all, used, choice, random);
     if (!chosen) return null;
     town = chosen;
   }
   return tidy(town);
+}
+/** A town that needs the plank: somewhere on the way a painted street is driven a second time. */
+function bridged(
+  plan: TownPlan,
+  ground: Town,
+  used: Set<number>,
+  from: number,
+  random: () => number,
+): Town | null {
+  const before = 2 + Math.floor(random() * (plan.streets - 3));
+  const first = walk(ground, used, from, before, random);
+  if (!first) return null;
+  const back = first.way.filter((n) => entry(ground, n, first.to) !== null);
+  const twice = back[Math.floor(random() * back.length)]!;
+  const second = walk(ground, used, otherEnd(ground.streets[twice]!, first.to), plan.streets - before, random); // prettier-ignore
+  if (!second) return null;
+  const streets = [...first.way, ...second.way].map((n) => ground.streets[n]!);
+  const town: Town = { ...ground, streets, starts: [from], planks: 1 };
+  return canBeDone(startOf({ ...town, planks: 0 })) ? null : tidy(town);
 }
 /** Three streets to choose from, and only one of them makes it possible. */
 function choose(
@@ -200,13 +265,36 @@ function choose(
   };
 }
 
+/** Whether the rule of this town ever stops anybody who would have been done without it. */
+function matters(town: Town, random: () => number): boolean {
+  const { gate, last, colors, tunnel, river, streets, ...plain } = town;
+  if (tunnel) {
+    // Both banks have something to paint, and somebody has to go through.
+    const west = streets.filter(({ a }) => town.corners[a]!.x < river!).length;
+    return Math.min(west, streets.length - west) >= 3;
+  }
+  if (!gate && last === undefined && !colors) return true;
+  for (let n = 0; n < 60; n++) {
+    const { trail, ...now } = drift({ ...plain, streets }, random);
+    if (!isDone({ ...now, trail })) continue;
+    if (last !== undefined && trail.at(-1)!.street !== last) return true;
+    if (colors && trail.some(({ street }, k) => colors[street] !== k % 2)) return true;
+    if (gate && trail.findIndex(({ street }) => street === gate.street) <= trail.findIndex(({ to }) => to === gate.key)) return true; // prettier-ignore
+  }
+  return false;
+}
 /** Every rule of the plan that a walk does not keep by itself. */
 export function fits(town: Town, plan: TownPlan, random: () => number): boolean {
   const degrees = meeting(town.streets, town.corners.length);
-  const odd = degrees.filter((n) => n % 2).length;
+  // Both ends of a tunnel are one corner.
+  const joined = degrees.map((n, corner) => {
+    const here = mouths(town, corner);
+    return here[0] === corner ? here.reduce((sum, one) => sum + degrees[one]!, 0) : here.length > 1 ? 0 : n; // prettier-ignore
+  });
+  const odd = joined.filter((n) => n % 2).length;
   const start = town.starts[0];
   if (Math.min(town.cols, town.rows) < 2 || town.cols + town.rows < 5) return false;
-  if (plan.trucks === 2 ? odd !== 4 : !plan.choice && !plan.round && odd !== 2) return false;
+  if (plan.trucks === 2 ? odd !== 4 : !plan.choice && !plan.round && !plan.plank && odd !== 2) return false; // prettier-ignore
   if (degrees.filter((n) => n > 2).length < (plan.streets < 8 ? 1 : 2)) return false;
   if (degrees.some((n) => n > 5)) return false;
   const deadEnd = degrees.some((n, corner) => n === 1 && corner !== start);
@@ -214,6 +302,7 @@ export function fits(town: Town, plan: TownPlan, random: () => number): boolean 
   if (plan.lake && !town.streets.some(({ bend }) => bend)) return false;
   // Without a fresh tank there must be no way.
   if (plan.tank && canBeDone(startOf({ ...town, shops: [] }))) return false;
+  if (!matters(town, random)) return false;
   const [least, most] = plan.traps;
   const share = trapShare(town, random);
   return share >= least && share <= most;

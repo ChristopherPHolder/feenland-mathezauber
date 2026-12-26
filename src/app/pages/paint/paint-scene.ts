@@ -1,8 +1,18 @@
 import { Component, computed, input } from '@angular/core';
 import type { PaintFrame } from './paint-frame';
-import { type PaintLayout, plotsOf, pointOn } from './paint-layout';
-import { HOUSES, LOOK, paintOf, RAINBOW } from './paint-look';
-import type { Street } from './paint-net';
+import { type PaintLayout, plotsOf, pointOn, riverLine } from './paint-layout';
+import { drumOf, HOUSES, laneOf, LOOK, RAINBOW, roadOf, TWO } from './paint-look';
+import type { Point, Street, Town } from './paint-net';
+
+/** What is drawn on this street three times: an arrow, a star, or a round or square spot. */
+function signOf(town: Town, street: number): { readonly d: string; readonly color: string } | null {
+  if (town.streets[street]!.oneWay) return { d: 'M-5-7L6 0L-5 7L-2 0z', color: LOOK.ink };
+  if (town.last === street)
+    return { d: 'M0-7L2-2H7L3 1L5 6L0 3L-5 6L-3 1L-7-2H-2z', color: LOOK.star };
+  if (!town.colors) return null;
+  const color = town.colors[street]!;
+  return { d: color ? 'M0-7L7 0L0 7L-7 0z' : 'M-5 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0', color: TWO[color].sign }; // prettier-ignore
+}
 
 /** The town without WebGL: the same streets in the same places, drawn flat. */
 @Component({
@@ -29,6 +39,14 @@ import type { Street } from './paint-net';
           />
         }
       }
+      @if (river(); as river) {
+        <path
+          fill="none"
+          [attr.d]="river"
+          [attr.stroke]="look.river"
+          [attr.stroke-width]="at.unit * 0.34"
+        />
+      }
       @if (bow(); as bow) {
         @for (arc of bow; track $index) {
           <path
@@ -47,7 +65,7 @@ import type { Street } from './paint-net';
               [attr.stroke]="look.kerb"
               [attr.stroke-width]="at.road + at.unit * 0.05"
             />
-            <path [attr.d]="road.d" [attr.stroke]="look.road" [attr.stroke-width]="at.road" />
+            <path [attr.d]="road.d" [attr.stroke]="road.color" [attr.stroke-width]="at.road" />
           } @else {
             <path
               [attr.d]="road.d"
@@ -64,24 +82,58 @@ import type { Street } from './paint-net';
           [attr.cy]="corner.y"
           [attr.rx]="at.plaza"
           [attr.ry]="at.plaza * 0.8"
-          [attr.fill]="frame().town.shops.includes($index) ? look.shop : look.plaza"
+          [attr.fill]="plaza($index)"
           [attr.stroke]="look.kerb"
           [attr.stroke-width]="at.unit * 0.025"
         />
       }
       <g fill="none" stroke-linecap="round">
-        @for (lane of lanes(); track lane.street) {
+        @for (lane of lanes(); track $index) {
           <path
             class="lane"
             pathLength="1"
             [attr.d]="lane.d"
             [attr.stroke]="lane.color"
-            [attr.stroke-width]="at.road * 0.94"
+            [attr.stroke-width]="at.road * lane.wide"
           />
         }
       </g>
       @for (arrow of arrows(); track $index) {
-        <path d="M-5-7L6 0L-5 7L-2 0z" [attr.fill]="look.ink" [attr.transform]="arrow" />
+        <path [attr.d]="arrow.d" [attr.fill]="arrow.color" [attr.transform]="arrow.at" />
+      }
+      @if (things(); as things) {
+        @for (spot of things.tunnel; track $index) {
+          <g [attr.transform]="spot">
+            <path d="M-17 2V-10a17 17 0 0 1 34 0V2" [attr.fill]="look.stone" />
+            <path d="M-11 3V-9a11 11 0 0 1 22 0V3a11 6 0 0 1-22 0" [attr.fill]="look.tunnel" />
+          </g>
+        }
+        @if (things.goal; as spot) {
+          <g [attr.transform]="spot">
+            <path d="M9-2V-46" [attr.stroke]="look.ink" stroke-width="3" />
+            <path d="M10-46H40V-26H10z" fill="#fff" [attr.stroke]="look.ink" stroke-width="2" />
+            <path d="M10-46h10v10H10zM30-46h10v10H30zM20-36h10v10H20z" [attr.fill]="look.ink" />
+          </g>
+        }
+        @if (things.key; as spot) {
+          <g [attr.transform]="spot" stroke="#7a5200" stroke-width="2">
+            <path
+              fill-rule="evenodd"
+              d="M-14-30a9 9 0 1 1 8 13V-17zM-9-26a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3-29H22V-18H17V-24H12V-19H8V-23H3z"
+              [attr.fill]="look.key"
+            />
+          </g>
+        }
+        @if (things.gate; as gate) {
+          <g [attr.transform]="gate">
+            <g class="bar" [class.open]="frame().open">
+              <path d="M-17-4H17V4H-17z" fill="#fff" stroke="#7a1512" stroke-width="1.500" />
+              <path d="M-17-4h7l-3 8h-4zM-4-4h7l-3 8h-7zM9-4h7l-3 8h-7z" fill="#d8302a" />
+            </g>
+            <circle cx="-17" r="5" [attr.fill]="look.ink" />
+            <circle cx="17" r="5" [attr.fill]="look.ink" />
+          </g>
+        }
       }
       @for (plot of plots(); track $index) {
         <g class="plot" [class.lit]="plot.lit" [attr.transform]="plot.at">
@@ -165,7 +217,16 @@ import type { Street } from './paint-net';
       stroke: #0002;
       stroke-width: 1.5;
     }
+    .bar {
+      transform-origin: -17px 0;
+    }
+    .bar.open {
+      transform: rotate(-78deg);
+    }
     @media (prefers-reduced-motion: no-preference) {
+      .bar {
+        transition: transform 0.4s;
+      }
       .truck {
         transition: transform 0.42s linear;
       }
@@ -183,6 +244,7 @@ import type { Street } from './paint-net';
         stroke-dasharray: 0 2;
       }
     }
+    :host-context(.calm-motion) .bar,
     :host-context(.calm-motion) .truck,
     :host-context(.calm-motion) .ground,
     :host-context(.calm-motion) .plot path,
@@ -217,38 +279,74 @@ export class PaintScene {
   }
   protected readonly roads = computed(() => {
     const { town, streets } = this.frame();
-    return town.streets.flatMap((street, n) => {
-      if (streets[n] === 'gone') return [];
-      const how = streets[n] === 'plan' && town.choice?.kind === 'close' ? 'fence' : streets[n]!;
-      const d = this.path(street, street.a);
-      return how === 'fence'
-        ? [
-            { how: 'there', d },
-            { how, d },
-          ]
-        : [{ how, d }];
-    });
+    return town.streets.flatMap(
+      (street, n): readonly { how: string; d: string; color: string }[] => {
+        if (streets[n] === 'gone') return [];
+        const how = streets[n] === 'plan' && town.choice?.kind === 'close' ? 'fence' : streets[n]!;
+        const d = this.path(street, street.a);
+        return how === 'fence'
+          ? [
+              { how: 'there', d, color: LOOK.road },
+              { how, d, color: LOOK.works },
+            ]
+          : [{ how, d, color: roadOf(town, n) }];
+      },
+    );
   });
   protected readonly lanes = computed(() => {
     const { town, trail, at } = this.frame();
     const count = [0, 0];
-    return trail.map(({ street, truck, from }) => ({
-      street,
-      d: this.path(town.streets[street]!, from),
-      color: paintOf(count[truck]!++, truck, at.length),
+    return trail.map((step) => ({
+      d: this.path(town.streets[step.street]!, step.from),
+      color: laneOf(town, step, count[step.truck]!++, at.length),
+      wide: step.over ? 0.6 : 0.94,
     }));
   });
   protected readonly arrows = computed(() => {
     const at = this.layout();
     const { town, streets } = this.frame();
     return town.streets.flatMap((street, n) => {
-      if (!street.oneWay || streets[n] === 'gone') return [];
+      const sign = signOf(town, n);
+      if (!sign || streets[n] === 'gone') return [];
       return [0.34, 0.5, 0.66].map((t) => {
         const [{ x, y }, next] = [pointOn(at, street, t), pointOn(at, street, t + 0.05)];
         const turn = (Math.atan2(next.y - y, next.x - x) * 180) / Math.PI;
-        return `translate(${x} ${y}) rotate(${turn}) scale(${at.unit / 100})`;
+        const way = street.oneWay ? turn : 0;
+        return { ...sign, at: `translate(${x} ${y}) rotate(${way}) scale(${at.unit / 100})` };
       });
     });
+  });
+  /** What stands on the corners and on a street in towns with a rule of their own. */
+  protected readonly things = computed(() => {
+    const at = this.layout();
+    const { town, open } = this.frame();
+    const { goal, gate, tunnel } = town;
+    if (goal === undefined && !gate && !tunnel) return null;
+    const size = `scale(${at.unit / 100})`;
+    const on = (corner: number) =>
+      `translate(${at.corners[corner]!.x} ${at.corners[corner]!.y}) ${size}`;
+    let bar: string | null = null;
+    if (gate) {
+      const street = town.streets[gate.street]!;
+      const [a, middle, b] = [0.45, 0.5, 0.55].map((t) => pointOn(at, street, t)) as [Point, Point, Point]; // prettier-ignore
+      const turn = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + 90;
+      bar = `translate(${middle.x} ${middle.y}) rotate(${turn}) ${size}`;
+    }
+    return {
+      goal: goal === undefined ? null : on(goal),
+      key: gate && !open ? on(gate.key) : null,
+      gate: bar,
+      tunnel: tunnel?.map(on) ?? [],
+    };
+  });
+  protected plaza(corner: number): string {
+    const { shops, goal, gate } = this.frame().town;
+    if (shops.includes(corner)) return LOOK.shop;
+    return goal === corner ? LOOK.ink : gate?.key === corner ? '#ffe9a8' : LOOK.plaza;
+  }
+  protected readonly river = computed(() => {
+    const line = riverLine(this.layout(), this.frame().town);
+    return line && `M${line.map(({ x, y }) => `${x} ${y}`).join('L')}`;
   });
   protected readonly plots = computed(() => {
     const at = this.layout();
@@ -287,7 +385,7 @@ export class PaintScene {
           at: `translate(${x + aside}px, ${y}px) scale(${(at.unit / 130).toFixed(3)})`,
           turn: `rotate(${turn.toFixed(1)})`,
           body: n ? '#8f8aa8' : truck,
-          paint: paintOf(Math.max(0, own.length - 1), n, corners.length),
+          paint: drumOf(town, town.colors ? own.length : Math.max(0, own.length - 1), n, corners.length), // prettier-ignore
         },
       ];
     });

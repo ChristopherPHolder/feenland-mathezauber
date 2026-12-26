@@ -13,16 +13,21 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   Shape,
+  ShapeGeometry,
   SphereGeometry,
   SRGBColorSpace,
 } from 'three';
 import { Heap } from '../../shared/three/heap';
 import { Stamps } from '../../shared/three/stamps';
 import type { Kit } from '../../shared/three/toy-kit';
-import { HUES } from './wash-lines';
+import { BOARD } from './wash-layout';
+import { HUES, type Sock } from './wash-lines';
 import {
   BANG,
   CHECK,
+  DOT,
+  ICE,
+  ICE_BOX,
   INK,
   NUMBER_AT,
   FEET,
@@ -35,6 +40,7 @@ import {
   SOCK_BOX,
   sockPatches,
   WILMA,
+  wildPatches,
 } from './wash-looks';
 
 // ---- Pictures drawn on a canvas -------------------------------------------------------------------------
@@ -51,20 +57,22 @@ function picture(width: number, height: number, draw: (c: CanvasRenderingContext
   return texture;
 }
 const SHARP = 2.6;
-const sockTexture = (patches: readonly Patch[]) =>
-  picture(SOCK_BOX.width * SHARP, SOCK_BOX.height * SHARP, (c) => {
+const sockTexture = (patches: readonly Patch[], box: typeof SOCK_BOX | typeof ICE_BOX = SOCK_BOX) =>
+  picture(box.width * SHARP, box.height * SHARP, (c) => {
     c.scale(SHARP, SHARP);
-    c.translate(-SOCK_BOX.x, -SOCK_BOX.y);
-    for (const { d, fill } of patches) {
+    c.translate(-box.x, -box.y);
+    for (const { d, fill, opacity = 1 } of patches) {
+      c.globalAlpha = opacity;
       c.fillStyle = fill;
       c.fill(new Path2D(d));
     }
   });
 
-/** The digits, then a check mark and an exclamation mark, all white: every copy brings its colour. */
-const GLYPHS = 12;
+/** The digits, then a check, an exclamation mark and a plus, all white: every copy has its colour. */
+const GLYPHS = 13;
 export const CHECK_GLYPH = 10;
 export const BANG_GLYPH = 11;
+export const PLUS_GLYPH = 12;
 const CELL = { width: 96, height: 128 } as const;
 const glyphTexture = () =>
   picture(CELL.width * GLYPHS, CELL.height, (c) => {
@@ -74,6 +82,7 @@ const glyphTexture = () =>
     c.textBaseline = 'middle';
     for (let n = 0; n < 10; n++)
       c.fillText(String(n), (n + 0.5) * CELL.width, CELL.height * 0.53, CELL.width);
+    c.fillText('+', (PLUS_GLYPH + 0.5) * CELL.width, CELL.height * 0.5, CELL.width);
     c.lineWidth = 6;
     c.lineCap = c.lineJoin = 'round';
     for (const [n, d] of [
@@ -151,14 +160,43 @@ const wool = (patches: readonly Patch[], side?: typeof DoubleSide) =>
     ...(side === undefined ? {} : { side }),
   });
 
-/** The digits of a number: which ones, how far from the middle, and how high. */
-export function digitsOf(
-  n: number,
-): readonly (readonly [digit: number, x: number, high: number])[] {
+type Glyph = readonly [glyph: number, x: number, high: number];
+/** What is written on a sock: which glyphs, how far from the middle, and how high. */
+export function glyphsOf({ n, face, wild }: Sock): readonly Glyph[] {
+  if (wild || face === 'dots') return [];
+  if (!face) return digitsOf(n);
+  return [face[0], PLUS_GLYPH, face[1]].map((glyph, at) => [glyph, (at - 1) * 0.175, 0.32]);
+}
+/** The digits of a number. */
+function digitsOf(n: number): readonly Glyph[] {
   const digits = [...String(n)].map(Number);
   const high = digits.length > 2 ? 0.29 : digits.length > 1 ? 0.39 : 0.42;
   const wide = high * (digits.length > 1 ? 0.57 : 0);
   return digits.map((digit, at) => [digit, (at - (digits.length - 1) / 2) * wide, high]);
+}
+/** "+10" on the board of a line. */
+export function stepGlyphs(step: number): readonly Glyph[] {
+  const glyphs = [PLUS_GLYPH, ...[...String(step)].map(Number)];
+  const wide = glyphs.length > 2 ? 0.165 : 0.2;
+  return glyphs.map((glyph, at) => [glyph, (at - (glyphs.length - 1) / 2) * wide, 0.33]);
+}
+function boardShape(): BufferGeometry {
+  const { width, height } = BOARD;
+  const [w, h, r] = [width / 2, height / 2, 0.09];
+  const shape = new Shape();
+  shape.moveTo(-w + r, -h);
+  for (const [x, y] of [
+    [w, -h],
+    [w, h],
+    [-w, h],
+    [-w, -h],
+  ] as const) {
+    const [dx, dy] = [Math.sign(x) * r, Math.sign(y) * r];
+    const across = x * y < 0;
+    shape.lineTo(across ? x - dx : x, across ? y : y - dy);
+    shape.quadraticCurveTo(x, y, across ? x : x - dx, across ? y - dy : y);
+  }
+  return new ShapeGeometry(shape, 5);
 }
 export const NUMBER = { x: NUMBER_AT.x / 100, y: -NUMBER_AT.y / 100 } as const;
 
@@ -173,6 +211,13 @@ export class WashStamps {
   readonly ropes: Stamps;
   readonly shines: Stamps;
   readonly drops: Stamps;
+  /** The dots on a sock. */
+  readonly dots: Stamps;
+  readonly ices: Stamps;
+  /** Where a sock is still wanted. */
+  readonly ghosts: Stamps;
+  /** The boards of the lines: a frame and its face. */
+  readonly boards: Stamps;
   /** Two of them make a plus. */
   readonly bars: Stamps;
   private readonly all: Stamps[] = [];
@@ -187,7 +232,10 @@ export class WashStamps {
         opacity,
         depthWrite: opacity === 1,
       });
-    this.socks = HUES.map((hue) => this.add(new Stamps(this.shape, wool(sockPatches(hue)), 30)));
+    // The four colours, and the magic sock.
+    this.socks = [...HUES.map(sockPatches), wildPatches()].map((patches, n) =>
+      this.add(new Stamps(this.shape, wool(patches), n < HUES.length ? 30 : 2)),
+    );
     this.glows = this.add(new Stamps(this.shape, paint('#fff27a', 0.95), 24), 1);
     const map = glyphTexture();
     this.glyphs = Array.from({ length: GLYPHS }, (_, n) =>
@@ -201,6 +249,25 @@ export class WashStamps {
       ),
     );
     this.discs = this.add(new Stamps(new CircleGeometry(1, 24), paint('#ffffff'), 16), 1);
+    this.dots = this.add(new Stamps(new CircleGeometry(DOT / 100, 16), paint('#ffffff'), 220), 3);
+    this.ghosts = this.add(new Stamps(this.shape, paint('#ffffff', 0.55), 30), 1);
+    this.boards = this.add(new Stamps(boardShape(), paint('#ffffff'), 14), 1);
+    this.ices = this.add(
+      new Stamps(
+        new PlaneGeometry(ICE_BOX.width / 100, ICE_BOX.height / 100).translate(
+          (ICE_BOX.x + ICE_BOX.width / 2) / 100,
+          -(ICE_BOX.y + ICE_BOX.height / 2) / 100,
+          FRONT + 0.03,
+        ),
+        new MeshBasicMaterial({
+          map: sockTexture(ICE, ICE_BOX),
+          transparent: true,
+          depthWrite: false,
+        }),
+        8,
+      ),
+      4,
+    );
     this.pegs = this.add(new Stamps(pegShape(kit), kit.painted, 60));
     const rope = new CylinderGeometry(1, 1, 1, 6, 1, true).rotateZ(Math.PI / 2);
     this.ropes = this.add(new Stamps(rope, kit.mat(ROPE), 150));

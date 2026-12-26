@@ -24,7 +24,9 @@ import {
   INK,
   LIGHT,
   LOWER,
+  ODD_MOON,
   ROOF,
+  TRUE_MOON,
   UPPER,
   wallOf,
 } from './awake-looks';
@@ -38,12 +40,14 @@ import {
       @for (star of stars(); track $index) {
         <circle [attr.cx]="star.x" [attr.cy]="star.y" [attr.r]="star.r" fill="#fff6c8" />
       }
-      <circle
-        [attr.cx]="sky().moon.x"
-        [attr.cy]="sky().moon.y"
-        [attr.r]="at().scale * 0.45"
-        fill="#fff3c0"
-      />
+      @if (frame().upsideDown === null) {
+        <circle
+          [attr.cx]="sky().moon.x"
+          [attr.cy]="sky().moon.y"
+          [attr.r]="at().scale * 0.45"
+          fill="#fff3c0"
+        />
+      }
       <path [attr.d]="land().hill" fill="#2c4a5e" />
       <path [attr.d]="land().grass" fill="#2f6b52" />
       <path [attr.d]="house().chimney" fill="#a85a4a" [attr.stroke]="ink" stroke-width="2" />
@@ -55,6 +59,18 @@ import {
         stroke-width="2.500"
         stroke-linejoin="round"
       />
+      @if (faceMoon(); as moon) {
+        <g
+          class="face-moon"
+          [attr.transform]="moon.place"
+          [attr.stroke]="ink"
+          stroke-linecap="round"
+        >
+          <circle r="30" [attr.fill]="moon.fill" stroke-width="3" />
+          <path d="M-13-6v1M13-6v1" stroke-width="8" />
+          <path d="M-11 9q11 11 22 0" fill="none" stroke-width="4" />
+        </g>
+      }
       @for (one of windows(); track one.id) {
         <g class="window" [class.out]="!one.lit" [class.no]="one.no" [class.glows]="one.found">
           <rect
@@ -136,6 +152,9 @@ import {
       width: 100%;
       height: 100%;
     }
+    :host(.odd) {
+      background: linear-gradient(#3a1a4d, #7a3f85 60%, #a05a90);
+    }
     text {
       font-weight: 700;
       font-variant-numeric: tabular-nums;
@@ -204,6 +223,7 @@ import {
       animation: none;
     }
   `,
+  host: { '[class.odd]': 'frame().upsideDown' },
 })
 export class AwakeScene {
   readonly frame = input.required<AwakeFrame>();
@@ -242,6 +262,18 @@ export class AwakeScene {
   protected readonly sky = computed(() => {
     const { moon } = skyAt(this.at(), this.frame().dawn ?? 0);
     return { moon: this.point(moon.x, moon.y) };
+  });
+  /** It hangs before the chimney, and stands on its head when yes means no. */
+  protected readonly faceMoon = computed(() => {
+    const { upsideDown } = this.frame();
+    if (upsideDown === null) return null;
+    const at = this.at();
+    const chimney = chimneyAt(at);
+    const { x, y } = this.point(chimney.x, chimney.y + 0.04);
+    return {
+      place: `translate(${x} ${y}) scale(${(at.scale * 0.36) / 30})${upsideDown ? ' rotate(180)' : ''}`,
+      fill: upsideDown ? ODD_MOON : TRUE_MOON,
+    };
   });
   protected readonly land = computed(() => {
     const { width: w, height: h, ground, scale } = this.at();
@@ -290,7 +322,7 @@ export class AwakeScene {
       const plateTop = from.y + h + 0.03 * at.scale;
       const size = at.tiny
         ? Math.min(h * 0.72, (w * 0.92) / (at.count > 99 ? 1.75 : 1.2))
-        : plateHigh * 0.95;
+        : plateHigh * (n > 99 ? 0.8 : 0.95);
       return {
         id,
         n,

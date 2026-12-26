@@ -1,16 +1,18 @@
 import { Component, computed, inject, input, model, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { AwakeAsk } from './awake-art';
-import { type Question, questionId } from './awake-house';
+import { type Question, questionId, type Single } from './awake-house';
 import { type AwakeMessageKey, awakeText, questionText } from './awake-messages';
 
 /** A question lying on the desk. */
 export interface Card {
-  readonly question: Question;
+  readonly question: Single;
   /** What the house has answered already. */
   readonly reply: boolean | null;
   /** The answer that is being worked on. */
   readonly now: boolean;
+  /** Taken for a question of two cards, or for the letter; null where one tap asks. */
+  readonly picked: boolean | null;
   /** While the lamp is on: how many would say yes, and how many no. */
   readonly split: readonly [yes: number, no: number] | null;
 }
@@ -36,7 +38,9 @@ export interface Card {
             [attr.data-ask]="id(card.question)"
             [class.asked]="card.reply !== null"
             [class.now]="card.now"
-            [class.calls]="calls() && card.reply === null"
+            [class.picked]="card.picked"
+            [attr.aria-pressed]="card.reply === null ? card.picked : null"
+            [class.calls]="calls() && card.reply === null && !card.picked"
             [style.--i]="$index"
             [attr.aria-label]="label(card)"
             [disabled]="disabled() || card.reply !== null"
@@ -158,6 +162,13 @@ export interface Card {
         inset 0 0 0 3px #c98a12,
         0 0 0 3px #ffe680;
     }
+    .card.picked {
+      background: #fff3b8;
+      box-shadow:
+        inset 0 0 0 3px #c98a12,
+        0 5px 0 #c98a12;
+      translate: 0 -3px;
+    }
     .card.now .picture {
       opacity: 1;
     }
@@ -239,7 +250,7 @@ export class AwakeCards {
   /** They hop: "take one of us". */
   readonly calls = input(false);
   readonly disabled = input(false);
-  readonly chosen = output<Question>();
+  readonly chosen = output<Single>();
   protected readonly half = computed(() => Math.ceil(this.cards().length / 2));
   protected readonly third = computed(() => Math.ceil(this.cards().length / 3));
 
@@ -259,11 +270,12 @@ export class AwakeCards {
   selector: 'app-awake-dial',
   template: `
     <div class="number">
-      @for (step of [-big(), -1]; track $index) {
+      @for (step of [-big(), -by()]; track $index) {
         <button
           type="button"
           class="step"
-          [disabled]="disabled() || value() <= 1"
+          [class.long]="step < -99"
+          [disabled]="disabled() || value() <= by()"
           [attr.aria-label]="t('less', { n: -step })"
           (click)="move(step)"
         >
@@ -271,11 +283,12 @@ export class AwakeCards {
         </button>
       }
       <output>&gt;&#8202;{{ value() }}<span class="ask">?</span></output>
-      @for (step of [1, big()]; track $index) {
+      @for (step of [by(), big()]; track $index) {
         <button
           type="button"
           class="step"
-          [disabled]="disabled() || value() >= to() - 1"
+          [class.long]="step > 99"
+          [disabled]="disabled() || value() >= to() - by()"
           [attr.aria-label]="t('more', { n: step })"
           (click)="move(step)"
         >
@@ -285,8 +298,9 @@ export class AwakeCards {
     </div>
     <input
       type="range"
-      min="1"
-      [max]="to() - 1"
+      [min]="by()"
+      [max]="to() - by()"
+      [step]="by()"
       [value]="value()"
       [disabled]="disabled()"
       [attr.aria-label]="t('dial')"
@@ -348,6 +362,10 @@ export class AwakeCards {
         inset 0 0 0 2px #7a6cc0,
         0 3px 0 #7a6cc0;
       font-size: 17px;
+    }
+    .step.long {
+      letter-spacing: -0.04em;
+      font-size: 14px;
     }
     .go {
       grid-area: go;
@@ -460,14 +478,16 @@ export class AwakeDial {
   private readonly i = inject(LocaleService);
   /** The highest number in the house. */
   readonly to = input.required<number>();
+  /** All numbers are in the table of this one. */
+  readonly by = input(1);
   readonly value = model.required<number>();
   readonly calls = input(false);
   readonly disabled = input(false);
   readonly chosen = output<Question>();
-  protected readonly big = computed(() => (this.to() > 20 ? 10 : 5));
+  protected readonly big = computed(() => this.by() * (this.to() > 20 ? 10 : 5));
 
   protected move(step: number) {
-    this.value.update((n) => Math.min(this.to() - 1, Math.max(1, n + step)));
+    this.value.update((n) => Math.min(this.to() - this.by(), Math.max(this.by(), n + step)));
   }
   protected set(event: Event) {
     this.value.set(Number((event.target as HTMLInputElement).value));
@@ -507,12 +527,34 @@ export class AwakeDial {
       </svg>
       <span>{{ t(armed() ? 'rather' : 'know') }}</span>
     </button>
+    @if (letter() !== null) {
+      <button
+        type="button"
+        class="send"
+        [class.calls]="letter() && !disabled()"
+        [disabled]="disabled() || !letter()"
+        [attr.aria-label]="t('sendLong')"
+        (click)="send.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2.500 5h19v14h-19zM2.500 5.500l9.500 8 9.500-8" />
+        </svg>
+        <span>{{ t('send') }}</span>
+      </button>
+    }
   `,
   styles: `
     :host {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
       gap: 8px;
+    }
+    :host([data-letter]) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .send:not([disabled]) {
+      background: linear-gradient(#ffe680, #ffc21a);
+      box-shadow: 0 3px 0 #a8700a;
     }
     button {
       display: flex;
@@ -585,6 +627,17 @@ export class AwakeDial {
         font-size: 15px;
       }
     }
+    /* Beside the house three buttons are narrow: the words go under the pictures. */
+    @media (min-height: 521px) and (orientation: landscape) {
+      :host([data-letter]) button {
+        flex-direction: column;
+        gap: 2px;
+        min-height: 64px;
+        padding-inline: 2px;
+        font-size: 15px;
+        text-align: center;
+      }
+    }
     @media (max-height: 520px) and (orientation: landscape) {
       button {
         flex-direction: column;
@@ -604,6 +657,7 @@ export class AwakeDial {
       }
     }
     @media (prefers-reduced-motion: no-preference) {
+      .send.calls,
       :host([data-next='lamp']) .lamp:not([disabled]) {
         animation: hop 1.6s ease-in-out infinite;
       }
@@ -621,11 +675,15 @@ export class AwakeDial {
         transform: translateY(-3px);
       }
     }
+    :host-context(.calm-motion) .send.calls,
     :host-context(.calm-motion):host([data-next='lamp']) .lamp {
       animation: none;
     }
   `,
-  host: { '[attr.data-next]': 'guide()' },
+  host: {
+    '[attr.data-next]': 'guide()',
+    '[attr.data-letter]': "letter() === null ? null : ''",
+  },
 })
 export class AwakeTools {
   private readonly i = inject(LocaleService);
@@ -639,6 +697,9 @@ export class AwakeTools {
   readonly guide = input<string | null>(null);
   readonly help = output<void>();
   readonly know = output<void>();
+  /** Is the letter full? Null where nobody writes one. */
+  readonly letter = input<boolean | null>(null);
+  readonly send = output<void>();
 
   protected t(key: AwakeMessageKey) {
     return awakeText(this.i.locale(), key);

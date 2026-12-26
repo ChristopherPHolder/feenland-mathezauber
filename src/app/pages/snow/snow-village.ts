@@ -27,7 +27,7 @@ const house = (x: number, size: number, wall: string, roof: string): readonly Bi
     box(DARK_WOOD, x, -0.13 * size, 0.13 * size, 0.27 * size, { r: 0.02, z: 0.1, deep: 0.04 }),
   ];
 };
-const tree = (x: number, size: number): readonly Bit[] =>
+export const tree = (x: number, size: number): readonly Bit[] =>
   [0, 1, 2].flatMap((n) => {
     const [w, y] = [(0.3 - n * 0.07) * size, (-0.1 - n * 0.24) * size];
     return [

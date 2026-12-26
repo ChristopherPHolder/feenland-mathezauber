@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.stage === number() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-nuts-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -94,7 +94,7 @@
                   <app-store-nut [nut]="one.stage" />
                 </button>
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.position }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -118,11 +118,11 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <app-store-nut class="won-picture" [nut]="position()" />
+        <app-store-nut class="won-picture" [nut]="number()" />
         <p class="won-name">
-          {{ newNut() ? t('newNut', { name: storeName(position()) }) : storeName(position()) }}
+          {{ newNut() ? t('newNut', { name: storeName(number()) }) : storeName(number()) }}
         </p>
-        <p class="won-tells">{{ tells(position()) }}</p>
+        <p class="won-tells">{{ tells(number()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -256,7 +256,7 @@
                   </div>
                 }
               </div>
-            } @else {
+            } @else if (!lining()) {
               <div class="spots" [class.waits]="locked()">
                 @for (one of spots(); track one.n) {
                   <button
@@ -354,8 +354,27 @@
             </button>
           </div>
         } @else {
-          <div class="cards work" [class.builds]="building()">
-            @if (building()) {
+          <div class="cards work" [class.builds]="building() || lining()" [class.lines]="lining()">
+            @if (lining()) {
+              <app-nuts-bag
+                role="group"
+                [attr.aria-label]="t('bag')"
+                [nuts]="bag()"
+                [count]="onBranch()"
+                [backLabel]="t('bagBack')"
+                (add)="queue($event)"
+                (back)="queue(null)"
+              />
+              <span class="sr-only" role="status">{{
+                t('onBranch', { n: round().play.nuts.length })
+              }}</span>
+            } @else if (kind() === 'fix') {
+              <app-nuts-turns
+                role="img"
+                [attr.aria-label]="t('turnsLeft', { n: turnsLeft() })"
+                [left]="turnsLeft()"
+              />
+            } @else if (building()) {
               <app-nuts-tray
                 role="group"
                 [attr.aria-label]="t('tray')"

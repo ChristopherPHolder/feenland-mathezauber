@@ -80,7 +80,7 @@ function setup(id: string, pace = 'off') {
     const line = lineOf(play(), where.sock);
     const socks = play().lines[line]!;
     const n = socks.findIndex((sock) => sock.id === where.sock);
-    const peg = pegAt(layout(), line, n, socks.length);
+    const peg = pegAt(layout(), line, n, play().pegs?.[line] ?? socks.length);
     return project(layout(), peg.x, peg.y - 0.6);
   };
   const finger = (type: string, { x: clientX, y: clientY }: Point) => {
@@ -357,6 +357,59 @@ describe('Washing Day', () => {
     expect(day.game.round().wash).toBe(2);
     day.take(day.play().basket[0]!.id);
     expect(day.game.frame().calls).toEqual([]);
+  });
+
+  it('does not take a frozen sock down, by tap, by pulling or with a key', () => {
+    const day = setup('wash-18');
+    day.begin();
+    const cold = day
+      .play()
+      .lines.flat()
+      .find(({ ice }) => ice)!;
+    const line = lineOf(day.play(), cold.id);
+    const before = day.play();
+    day.take(cold.id);
+    expect(day.text('.banner')).toBe(en.iceBanner);
+    expect(day.game.frame()).toMatchObject({ held: null, bump: line, bumps: 1 });
+    const from = day.spotOf({ sock: cold.id });
+    day.finger('pointerdown', from);
+    day.finger('pointermove', { x: from.x + 60, y: from.y + 60 });
+    day.finger('pointerup', { x: from.x + 60, y: from.y + 60 });
+    expect(day.game.round().bumps).toBe(2);
+    day.click(`.on-line[data-id="${cold.id}"]`);
+    expect(day.game.round().bumps).toBe(3);
+    expect(day.play()).toBe(before);
+    expect(day.page.querySelector(`[data-id="${cold.id}"]`)!.getAttribute('aria-label')).toMatch(
+      /, frozen, on line \d$/,
+    );
+  });
+
+  it('says what is new in a level until the first move, and names what a sock shows', () => {
+    const says = (id: string) => {
+      const day = setup(id);
+      day.begin();
+      const status = day.text('.status');
+      const labels = day.all('app-wash-basket .sock').map((one) => one.getAttribute('aria-label'));
+      const lines = [...day.page.querySelectorAll('.lines .sr-only')].map((one) => one.textContent);
+      TestBed.resetTestingModule();
+      return { status, labels: labels.join('; '), lines: lines.join('; ') };
+    };
+    expect(says('wash-15')).toMatchObject({ status: en.askDots });
+    expect(says('wash-15').labels).toMatch(/\d dots/);
+    expect(says('wash-16')).toMatchObject({ status: en.askSums });
+    expect(says('wash-16').labels).toMatch(/\d plus \d/);
+    expect(says('wash-17')).toMatchObject({ status: en.askWild });
+    expect(says('wash-17').labels).toContain(en.sockWild);
+    expect(says('wash-19')).toMatchObject({ status: en.askBoards });
+    expect(says('wash-19').lines).toMatch(/always go on by 2/);
+    expect(says('wash-20')).toMatchObject({ status: en.askPegs });
+    expect(says('wash-20').lines).toMatch(/It has [3-6] pegs/);
+  });
+
+  it('counts the place in the game, not the number in the address', () => {
+    const day = setup('wash-15');
+    expect(day.page.querySelector('app-game-header')!.textContent).toContain('Level 3 of 20');
+    expect(day.page.querySelector('.ui-level[aria-current]')!.textContent!.trim()).toBe('3');
   });
 
   it('waits with the end while the film is open', async () => {

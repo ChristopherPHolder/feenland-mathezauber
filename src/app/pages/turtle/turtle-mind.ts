@@ -1,11 +1,14 @@
 import type { Random } from '../../core/random';
 import {
+  beside,
   coveredBy,
   gainOf,
   hasWish,
+  isField,
   lay,
   placesOn,
   regionsOf,
+  type Land,
   type Place,
   type Shell,
   type Tile,
@@ -25,6 +28,7 @@ export interface Mind {
 export const MINDS = {
   playful: { look: 0.45, ahead: 0 },
   careful: { look: 0.65, ahead: 0.1 },
+  watchful: { look: 0.75, ahead: 0.2 },
   clever: { look: 0.85, ahead: 0.35 },
 } as const satisfies Record<string, Mind>;
 
@@ -54,6 +58,28 @@ function promise(shell: Shell): number {
   return sum;
 }
 
+/** How many fields a river still needs to get from the left edge to the right one. */
+export function riverLeft(shell: Shell, land: Land): number {
+  const { cols, spots } = shell;
+  const cost = spots.map((spot) =>
+    spot === null ? 1 : spot === 'rainbow' || (isField(spot) && spot.land === land) ? 0 : Infinity,
+  );
+  const away = spots.map((_, at) => (at % cols ? Infinity : cost[at]!));
+  // A shell is small: going over it until nothing changes is quick enough.
+  for (let more = true; more;) {
+    more = false;
+    spots.forEach((_, at) => {
+      for (const turn of [0, 1, 2, 3] as const) {
+        const next = beside(shell, at, turn);
+        if (next === null || away[at]! + cost[next]! >= away[next]!) continue;
+        away[next] = away[at]! + cost[next]!;
+        more = true;
+      }
+    });
+  }
+  return Math.min(...away.filter((_, at) => at % cols === cols - 1));
+}
+
 /** The tile and the place somebody with this mind takes; null when nothing fits any more. */
 export function think(
   shell: Shell,
@@ -79,6 +105,10 @@ export function think(
           const next = lay(shell, tile, place);
           const now = wishes.filter((wish) => hasWish(next, wish)).length;
           value += (now - granted) * WISH_PRIZE + (ahead ? promise(next) : 0);
+          // Everybody who looks sees where a river still has to flow.
+          for (const wish of wishes)
+            if (wish.kind === 'river')
+              value -= Math.min(shell.cols, riverLeft(next, wish.land)) * 2;
         }
       }
       if (value > most) [best, most] = [{ tile: index, place }, value];

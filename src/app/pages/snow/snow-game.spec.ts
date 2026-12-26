@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { type Random, seeded } from '../../core/random';
-import { besides, cellOf, cellsIn, sizeOf, squaresOf, xOf, yOf } from './snow-field';
+import {
+  besides,
+  cellOf,
+  cellsIn,
+  sizeOf,
+  squaresOf,
+  stepsTo,
+  waysToLie,
+  xOf,
+  yOf,
+} from './snow-field';
 import {
   bestSquares,
   chances,
   clockSeconds,
+  countsOf,
+  edgeOf,
   foxCall,
   helpFor,
   holeAt,
@@ -17,13 +29,22 @@ import {
   type SnowPlay,
   starsFor,
   startPlay,
+  stepsOf,
   storm,
 } from './snow-game';
-import { openRound, type SnowKind, type SnowStage, snowStages, type SnowTask } from './snow-stages';
+import {
+  openRound,
+  type SnowKind,
+  type SnowStage,
+  snowStage,
+  snowStages,
+  type SnowTask,
+} from './snow-stages';
+import { snowLevels } from './snow-cards';
 
+const stageOf = (stage: number): SnowStage => snowStage(`snow-${stage}`)!;
 const stagesOf = (kind: SnowKind) => snowStages.filter(({ kinds }) => kinds.includes(kind));
-const taskOf = (stage: number, seed = 1): SnowTask =>
-  openRound(snowStages[stage - 1]!, seeded(seed))[0]!;
+const taskOf = (stage: number, seed = 1): SnowTask => openRound(stageOf(stage), seeded(seed))[0]!;
 const empty = (play: SnowPlay) =>
   cellsIn(play.task.grid).find(
     (n) =>
@@ -103,7 +124,7 @@ describe("the dog's nose", () => {
   it.each(stagesOf('nose').map(({ stage }) => stage))(
     'level %i: whoever always takes the middle keeps a biscuit',
     (stage) => {
-      const { grid, biscuits } = snowStages[stage - 1]!;
+      const { grid, biscuits } = stageOf(stage);
       for (const goal of cellsIn(grid)) {
         let play = startPlay({
           ...taskOf(stage),
@@ -131,9 +152,127 @@ describe("the dog's nose", () => {
   );
 });
 
+describe('the barking', () => {
+  it('says how many steps it is, and leaves only the squares that are as far', () => {
+    const task = taskOf(16, 4);
+    const { grid, goal } = task;
+    const from = cellsIn(grid).find((n) => stepsTo(grid, n, goal!) === 3)!;
+    const { play } = send(startPlay(task), from);
+    expect(play.holes[0]).toMatchObject({ far: 3, nose: null });
+    const area = noseArea(play);
+    expect(area).toContain(goal);
+    expect(area.every((n) => stepsTo(grid, from, n) === 3)).toBe(true);
+    // The whistle shows the same squares.
+    expect(helpFor(play, false).squares).toEqual(area);
+  });
+
+  it('whoever only calls squares where it can still be keeps a biscuit', () => {
+    const { grid, biscuits } = stageOf(16);
+    for (const goal of cellsIn(grid)) {
+      let play = startPlay({
+        ...taskOf(16),
+        goal,
+        things: [{ id: 'hat', at: goal, long: 1, up: false }],
+      });
+      while (!isDone(play)) {
+        const area = noseArea(play);
+        play = send(play, area[Math.floor(area.length / 2)]!).play;
+      }
+      expect(play.misses).toBeLessThan(biscuits);
+    }
+  });
+});
+
+describe('the numbers at the edge', () => {
+  it('count the squares of every column and row, and say when all of them are found', () => {
+    let play = startPlay(taskOf(18, 5));
+    const { grid, things } = play.task;
+    const squares = things.flatMap((thing) => squaresOf(grid, thing));
+    const { columns, rows } = countsOf(play.task);
+    for (const all of [columns, rows])
+      expect(all.reduce((sum, n) => sum + n, 0)).toBe(squares.length);
+    expect(edgeOf(play)!.rows.every(({ full }) => !full)).toBe(true);
+    for (const n of squares) play = send(play, n).play;
+    const edge = edgeOf(play)!;
+    for (const { n, full } of [...edge.columns, ...edge.rows]) expect(full).toBe(n > 0);
+    expect(edgeOf(startPlay(taskOf(9)))).toBeNull();
+  });
+
+  it('are enough to find everything with hardly an empty hole', () => {
+    for (let seed = 1; seed <= 40; seed++)
+      for (const task of openRound(stageOf(18), seeded(seed))) {
+        let play = startPlay(task);
+        while (!isDone(play)) {
+          const ways = chances(play);
+          // Never a square where the numbers say that nothing is left.
+          const { columns, rows } = countsOf(task);
+          for (const n of ways.keys())
+            expect(columns[xOf(task.grid, n)]! * rows[yOf(task.grid, n)]!).toBeGreaterThan(0);
+          play = send(play, bestSquares(play)[0]!).play;
+        }
+        expect(play.misses).toBeLessThan(task.biscuits);
+      }
+  });
+});
+
+describe('from the flag, between the trees and over the stream', () => {
+  it('counts from the flag to the square, first only right and up', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const round = openRound(stageOf(15), seeded(seed));
+      expect(new Set(round.map(({ goal }) => goal)).size).toBe(round.length);
+      for (const [n, task] of round.entries()) {
+        const { grid, from, goal } = task;
+        const [along, up] = stepsOf(task);
+        expect([along!.way, up!.way].join() === 'right,up').toBe(n < 2);
+        const x = xOf(grid, from!) + (along!.way === 'right' ? along!.n : -along!.n);
+        const y = yOf(grid, from!) + (up!.way === 'up' ? up!.n : -up!.n);
+        expect(cellOf(grid, x, y)).toBe(goal);
+      }
+    }
+  });
+
+  it('hides nothing under a tree, and leaves only a few places for the ladder', () => {
+    for (let seed = 1; seed <= 40; seed++)
+      for (const { grid, trees, things } of openRound(stageOf(17), seeded(seed))) {
+        expect(new Set(trees).size).toBe(14);
+        for (const thing of things)
+          expect(squaresOf(grid, thing).some((n) => trees.includes(n))).toBe(false);
+        const room = waysToLie(grid, 4).filter((way) => !way.some((n) => trees.includes(n)));
+        expect(room.length).toBeLessThanOrEqual(9);
+      }
+  });
+
+  it('has a place for the twin that nobody can doubt', () => {
+    const ways = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++)
+      for (const { grid, poles, goal, axis } of openRound(stageOf(19), seeded(seed))) {
+        const { way, at } = axis!;
+        ways.add(way);
+        const twin = (n: number) =>
+          way === 'column'
+            ? cellOf(grid, 2 * at - xOf(grid, n), yOf(grid, n))
+            : cellOf(grid, xOf(grid, n), 2 * at - yOf(grid, n));
+        const alone = poles.filter((n) => !poles.includes(twin(n)));
+        expect(alone).toHaveLength(1);
+        expect(twin(alone[0]!)).toBe(goal);
+        expect(poles).toHaveLength(5);
+        // Every pair has a line of its own.
+        const lines = [goal!, ...poles].map((n) =>
+          way === 'column' ? yOf(grid, n) : xOf(grid, n),
+        );
+        const sorted = [...new Set(lines)].sort((a, b) => a - b);
+        expect(sorted).toHaveLength(3);
+        expect(sorted[1]! - sorted[0]!).toBeGreaterThan(1);
+        expect(sorted[2]! - sorted[1]!).toBeGreaterThan(1);
+        expect(stepsTo(grid, alone[0]!, goal!)).toBeGreaterThanOrEqual(4);
+      }
+    expect(ways).toEqual(new Set(['column', 'row']));
+  });
+});
+
 describe('what can be known', () => {
   it('counts only ways that fit all the holes, and always holds the truth', () => {
-    for (const stage of [6, 7, 8, 9])
+    for (const stage of [6, 7, 17, 8, 9, 18])
       for (let seed = 1; seed <= 12; seed++) {
         let play = startPlay(taskOf(stage, seed));
         const { grid, things } = play.task;
@@ -165,7 +304,7 @@ describe('the whistle', () => {
   it('lights the way to a square and never the square itself', () => {
     for (const { stage } of [...stagesOf('go'), ...stagesOf('call'), ...stagesOf('corner')])
       for (let seed = 1; seed <= 20; seed++)
-        for (const task of openRound(snowStages[stage - 1]!, seeded(seed))) {
+        for (const task of openRound(stageOf(stage), seeded(seed))) {
           const play = startPlay(task);
           const { grid, goal } = task;
           const one = helpFor(play, false);
@@ -186,6 +325,18 @@ describe('the whistle', () => {
             ]);
         }
   });
+  it('shows from the flag and to the ice where to count, and never the place itself', () => {
+    for (const { stage } of [...stagesOf('steps'), ...stagesOf('mirror')])
+      for (let seed = 1; seed <= 30; seed++)
+        for (const task of openRound(stageOf(stage), seeded(seed))) {
+          const [one, two] = [false, true].map((more) => helpFor(startPlay(task), more));
+          expect(one!.squares.length).toBeGreaterThan(0);
+          expect(two!.squares.slice(0, one!.squares.length)).toEqual(one!.squares);
+          expect(two!.squares).not.toContain(task.goal);
+          expect(two!.squares.every((n) => n >= 0 && n < sizeOf(task.grid))).toBe(true);
+          expect([two!.column, two!.row]).toEqual([null, null]);
+        }
+  });
   it('shows good squares in a search, from the holes alone', () => {
     const play = startPlay(taskOf(8));
     const { squares } = helpFor(play, false);
@@ -196,14 +347,26 @@ describe('the whistle', () => {
 
 /**
  * A child of eight: it knows that the rest lies right beside a part and mostly digs there, and
- * otherwise anywhere, though rarely right beside an empty hole.
+ * otherwise anywhere, though rarely right beside an empty hole. It follows the barking more often
+ * than not, and mostly looks at the numbers at the edge.
  */
 function childCall(play: SnowPlay, random: Random): number {
-  const { grid } = play.task;
-  const free = cellsIn(grid).filter((n) => !holeAt(play, n));
+  const { grid, trees, counts, kind } = play.task;
+  let free = cellsIn(grid).filter((n) => !holeAt(play, n) && !trees.includes(n));
   const pick = (from: readonly number[]) => from[Math.floor(random() * from.length)]!;
-  const open = [...chances(play).keys()];
-  const hot = play.holes.some(({ thing }) => thing !== null) && open.length <= 4;
+  if (kind === 'bark') return pick(random() < 0.6 ? noseArea(play) : free);
+  const parts = play.holes.filter(({ thing }) => thing !== null).map(({ n }) => n);
+  const total = countsOf(play.task);
+  const left = (n: number) =>
+    Math.min(
+      total.columns[xOf(grid, n)]! - parts.filter((one) => xOf(grid, one) === xOf(grid, n)).length,
+      total.rows[yOf(grid, n)]! - parts.filter((one) => yOf(grid, one) === yOf(grid, n)).length,
+    );
+  if (counts && random() < 0.85) free = free.filter((n) => left(n) > 0);
+  const open = [...chances(play).keys()].filter(
+    (n) => !counts || besides(grid, n).some((one) => parts.includes(one)),
+  );
+  const hot = parts.length > 0 && open.length > 0 && open.length <= 4;
   if (hot && random() < 0.85) return pick(open);
   const apart = free.filter((n) => besides(grid, n).every((one) => !holeAt(play, one)));
   return pick(apart.length && random() < 0.7 ? apart : free);
@@ -214,11 +377,11 @@ const rounds = (stage: SnowStage, many: number) =>
   ).flat();
 
 describe('the levels, played by a child of eight', () => {
-  it.each(stagesOf('search').map(({ stage }) => stage))(
+  it.each([...stagesOf('bark'), ...stagesOf('search')].map(({ stage }) => stage))(
     'level %i: the tin mostly lasts, and not always',
     (stage) => {
       const random = seeded(stage * 31);
-      const fields = rounds(snowStages[stage - 1]!, 150);
+      const fields = rounds(stageOf(stage), 150);
       const clean = fields.filter((task) => {
         let play = startPlay(task);
         while (!isDone(play)) play = send(play, childCall(play, random)).play;
@@ -234,8 +397,8 @@ describe('the levels, played by a child of eight', () => {
     'level %i: the fox can be beaten',
     (stage) => {
       const random = seeded(stage * 13);
-      const { fox } = snowStages[stage - 1]!;
-      const fields = rounds(snowStages[stage - 1]!, 150);
+      const { fox } = stageOf(stage);
+      const fields = rounds(stageOf(stage), 150);
       const won = fields.filter((task) => {
         let play = startPlay(task);
         let mine = true;
@@ -251,19 +414,28 @@ describe('the levels, played by a child of eight', () => {
         return partsOf(play, 'me') > partsOf(play, 'fox');
       }).length;
       const share = won / fields.length;
-      expect(share).toBeGreaterThan(stage === 10 ? 0.6 : 0.45);
-      expect(share).toBeLessThan(stage === 10 ? 0.88 : 0.75);
+      // With the numbers at the edge a child who reads them is ahead more often than not.
+      expect(share).toBeGreaterThan(stage === 11 ? 0.45 : 0.6);
+      expect(share).toBeLessThan(stage === 11 ? 0.75 : 0.88);
     },
   );
 });
 
 describe('the levels of the Snow Dogs', () => {
+  it('has twenty of them, each with a dog of its own', () => {
+    expect(snowStages.map(({ stage }) => `snow-${stage}`)).toEqual(snowLevels.map(({ id }) => id));
+    expect(snowStages.map(({ stage }) => stage).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 20 }, (_, n) => n + 1),
+    );
+    expect(new Set(snowStages.map(({ dog }) => dog)).size).toBe(20);
+  });
+
   it.each(snowStages.map(({ stage }) => stage))(
     'level %i: a round is as the level says',
     (stage) => {
-      const { kinds, grid, hidden } = snowStages[stage - 1]!;
+      const { kinds, grid, hidden } = stageOf(stage);
       for (let seed = 1; seed <= 30; seed++) {
-        const round = openRound(snowStages[stage - 1]!, seeded(seed));
+        const round = openRound(stageOf(stage), seeded(seed));
         expect(round.map(({ kind }) => kind)).toEqual(kinds);
         // On a phone eight squares side by side are as small as a finger likes them.
         expect(Math.max(grid.columns, grid.rows)).toBeLessThanOrEqual(8);

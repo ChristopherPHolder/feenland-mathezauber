@@ -48,6 +48,8 @@
     padding: 8px 10px;
   }
   [data-step='answer'] .controls:has(.hint) .tale,
+  [data-step='ask'] .controls:has(.hint) .tale,
+  [data-step='missing'] .controls:has(.hint) .tale-line:not(.asked),
   [data-step='sum'] .controls:has(.hint) .tale-line:not(.asked),
   [data-step='plan'] .controls:has(.hint) .tale-line:not(.asked) {
     /* Out of sight, still there for a screen reader. */

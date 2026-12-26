@@ -37,7 +37,7 @@ describe('what the post remembers', () => {
     expect(
       parsePost({
         version: 1,
-        best: { 'post-1': 50, 'post-15': 9, 'theatre-1': 9, 'post-3': -1, 'post-4': 'a' },
+        best: { 'post-1': 50, 'post-21': 9, 'theatre-1': 9, 'post-3': -1, 'post-4': 'a' },
         album: { fox: 5, owl: 6, dragon: 1, bear: 2 },
       }),
     ).toEqual({ version: 1, best: { 'post-1': 50 }, album: { fox: 5, bear: 2 } });

@@ -1,4 +1,4 @@
-import { columnOf, type Part, type Parts, type Roll, rowOf } from './nuts-machine';
+import { columnOf, type Parts, type Roll, rowOf, tipped } from './nuts-machine';
 
 /**
  * Where the machine is on the screen, in pixels. The 3D world, the flat scene and the buttons over
@@ -87,6 +87,8 @@ export const LEAN = 26;
 const RADIUS = 0.17;
 /** On a part a nut comes to lie so far above its middle. */
 const ON = 0.24;
+/** And on the head of the owl. */
+const ON_OWL = 0.52;
 /** So long until everything lies still. */
 export const rollTime = (rows: number, nuts: number): number =>
   (nuts - 1) * GAP + FALL + rows * STEP + LAND;
@@ -112,15 +114,18 @@ export interface NutPose extends Spot {
   readonly turn: number;
   readonly state: 'waits' | 'rolls' | 'lies' | 'lost';
 }
-/** Where nut `k` is, so many seconds after the flap opened. After `until` nuts it stays shut. */
+/**
+ * Where nut `k` is, so many seconds after the flap opened. After `until` nuts it stays shut. `many`
+ * have room on the branch.
+ */
 export function nutAt(
   rows: number,
   rolls: readonly Roll[],
   k: number,
   time: number,
   until = rolls.length,
+  many = rolls.length,
 ): NutPose {
-  const many = rolls.length;
   if (k >= until) time = Math.min(time, (until - 1) * GAP + 0.3);
   const { steps, lands } = rolls[k]!;
   const t = time - k * GAP;
@@ -149,6 +154,10 @@ export function nutAt(
   if (step.way === null) {
     // Nothing is there: straight down, out of the machine.
     const since = t - FALL - (steps.length - 1) * STEP;
+    if (step.owl) {
+      const hop = Math.abs(Math.sin(since * 9)) * 0.3 * Math.max(0, 1 - since * 1.6);
+      return { x: at.x, y: at.y - ON_OWL - hop, turn: base, state: 'lost' };
+    }
     const down = groundOf(rows) - RADIUS;
     const y = Math.min(down, at.y - ON + since * since * 5);
     return { x: at.x + 0.12, y, turn: base + since, state: y < down ? 'rolls' : 'lost' };
@@ -182,7 +191,7 @@ export function nutAt(
     };
   }
   const s = (share - rolls1) / (1 - rolls1);
-  const end = last ? next.y - 0.34 : next.y - ON;
+  const end = next.y - (last ? 0.34 : steps[n + 1]!.owl ? ON_OWL : ON);
   return {
     x: mix(edge.x, next.x, s),
     y: mix(edge.y, end, s * s),
@@ -194,12 +203,10 @@ export function nutAt(
 export const passesAt = (k: number, row: number): number => k * GAP + FALL + row * STEP;
 /** The parts, so many seconds after the flap opened: every nut that has come by has tipped a switch. */
 export function partsAt(parts: Parts, rolls: readonly Roll[], time: number): Parts {
-  const now: (Part | null)[] = [...parts];
+  let now = parts;
   rolls.forEach(({ steps }, k) => {
     steps.forEach(({ place, way }, row) => {
-      const part = now[place];
-      if (part?.id === 'switch' && way !== null && time > passesAt(k, row) + STEP * 0.45)
-        now[place] = { id: 'switch', way: -way as Part['way'] };
+      if (way !== null && time > passesAt(k, row) + STEP * 0.45) now = tipped(now, place);
     });
   });
   return now;

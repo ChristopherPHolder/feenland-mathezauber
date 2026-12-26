@@ -7,13 +7,22 @@ import { recordedRounds } from '../../testing/recorded-rounds';
 import { Post } from './post';
 import type { PostFrame } from './post-frame';
 import { fillings, type Letter, mendings } from './post-letters';
+import { POST_CARDS } from './post-levels';
 import { postTranslations } from './post-messages';
 import { PostScores } from './post-scores';
 import { solve } from './post-solver';
-import { fieldName, fly, houseOf, onPlan, type Token, type Village } from './post-village';
+import {
+  type Card,
+  fieldName,
+  fly,
+  houseOf,
+  onPlan,
+  type Token,
+  type Village,
+} from './post-village';
 
 const en = postTranslations.en;
-const LEVELS = Array.from({ length: 14 }, (_, index) => index + 1);
+const LEVELS = POST_CARDS.map(({ stage }) => stage);
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -78,16 +87,23 @@ function setup(id: string, pace = 'off') {
   };
   const home = () => houseOf(game.round().village, game.letter().to).at;
   const arrives = (route: readonly Token[]) =>
-    fly(game.round().village, game.letter().start, route, home(), game.letter().pickups).landing ===
-    'home';
+    fly(
+      game.round().village,
+      game.letter().start,
+      route,
+      home(),
+      game.letter().pickups,
+      game.letter().rules,
+    ).landing === 'home';
   const until = (phase: string) => {
     for (let t = 0; t < 40 && game.round().phase !== phase; t++) step(fixture, 500);
     expect(game.round().phase).toBe(phase);
   };
   const card = (one: Token) => click(`.pile-card[data-card=${one}]`);
   const route = () => {
-    const { start, pickups, loop, most } = game.letter();
-    return solve(game.round().village, start, home(), pickups, { loop, most })!.route;
+    const { start, pickups, loop, most, rules, pile } = game.letter();
+    const cards = pile.filter((one): one is Card => one !== 'open');
+    return solve(game.round().village, start, home(), pickups, { loop, most, rules, cards })!.route;
   };
   /** Lays the shortest way there is. */
   const lay = (cards = route()) => {
@@ -97,8 +113,8 @@ function setup(id: string, pace = 'off') {
     }
   };
   const fit = () => {
-    const { given, gaps } = game.letter();
-    const right = fillings(given, gaps).find(arrives)!;
+    const { given, gaps, pile } = game.letter();
+    const right = fillings(given, gaps, pile).find(arrives)!;
     for (const gap of gaps) card(right[gap]!);
   };
   const mend = (well = true) => {
@@ -193,7 +209,7 @@ describe('The Dragon Post', () => {
 
   it('opens on the level card with the film, the pace and the album, timer off', () => {
     const { page, start, game } = setup('post-3');
-    expect(page.querySelectorAll('.ui-level')).toHaveLength(14);
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(20);
     expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-post-demo')).not.toBeNull();
     expect(page.querySelectorAll('.album app-post-stamp')).toHaveLength(40);
@@ -435,6 +451,102 @@ describe('The Dragon Post', () => {
     const squares = village.houses.map(({ at }) => fieldName(onPlan(at, turn))).sort();
     expect(words).toContain(en.planHouses.replace('{at}', squares.join(', ')));
     for (const { who } of village.houses) expect(words).not.toContain(en[who]);
+  });
+
+  it('counts the levels in the order they are played, whatever their ids', () => {
+    const { page } = setup('post-15');
+    const row = [...page.querySelectorAll('.ui-level')].map((one) => one.textContent!.trim());
+    expect(row).toEqual(LEVELS.map((_, index) => `${index + 1}`));
+    expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('5');
+    expect(page.querySelector('app-game-header')!.textContent).toContain('Level 5 of 20');
+  });
+
+  it('calls at the houses of a mail round one after the other', () => {
+    const { page, start, lay, click, until, game, hint, question } = setup('post-15');
+    start();
+    const { stops, to } = game.letter();
+    expect(page.querySelectorAll('.round .picture')).toHaveLength(2);
+    expect(page.querySelector('.for')!.textContent).toBe(
+      `In this order: ${en[stops[0]!]}, ${en[to]}`,
+    );
+    expect(question()).toBe(en.askStops);
+    expect(game.frame().stops!.map(({ who, nr, done }) => [who, nr, done])).toEqual([
+      [stops[0], 1, false],
+      [to, 2, false],
+    ]);
+    expect(game.frame().loose).toEqual([]);
+    // Only as far as the first house.
+    const { village } = game.round();
+    const first = solve(village, game.letter().start, houseOf(village, stops[0]!).at)!.route;
+    lay(first);
+    click('.fly');
+    until('miss');
+    expect(game.frame().stops![0]!.done).toBe(true);
+    expect(hint()).toContain(en.sawFirstOnly);
+    until('lay');
+    expect(game.frame().stops![0]!.done).toBe(false);
+    click(`.tool[aria-label="${en.toolClear}"]`);
+    lay();
+    click('.fly');
+    until('home');
+    expect(game.frame().stops!.every(({ done }) => done)).toBe(true);
+  });
+
+  it('has compass cards, on the keyboard too, in the letters of the language', () => {
+    localStorage.setItem('feenland.locale', 'de');
+    const { page, start, press, laid, game } = setup('post-16');
+    start();
+    const cards = [...page.querySelectorAll('.pile-card')];
+    expect(cards.map((one) => one.textContent!.trim())).toEqual(['N', 'O', 'S', 'W']);
+    expect(cards[1]!.getAttribute('aria-label')).toBe('Ein Feld nach Osten');
+    expect(game.frame().compass!.letters).toEqual(['N', 'O', 'S', 'W']);
+    for (const key of ['o', 'ArrowUp', 'n']) press(key);
+    expect(laid()).toEqual(['east', 'north']);
+    expect(page.querySelector('.board .sr-only')!.textContent).toMatch(/Nach Norden geht es /);
+  });
+
+  it('leaves out the card for one turn, and says so', () => {
+    const { page, start, question } = setup('post-17');
+    start();
+    expect(page.querySelectorAll('.pile-card')).toHaveLength(2);
+    expect(page.querySelector('.pile-card[data-card=right]')).toBeNull();
+    expect(question()).toBe(en.askNoRight);
+  });
+
+  it('counts the ready-made card once and prints its three cards on it', () => {
+    const { page, start, card, game } = setup('post-19');
+    start();
+    const { rules, most } = game.letter();
+    expect(page.querySelectorAll('.pile-card[data-card=pack] g')).toHaveLength(3);
+    expect(page.querySelector('.pile-card[data-card=pack]')!.getAttribute('aria-label')).toMatch(
+      /^Three in one: .+, .+, .+$/,
+    );
+    card('pack');
+    expect(page.querySelector('.count')!.textContent).toContain(`1 / ${most}`);
+    expect(game.frame().ghost!.pose).toEqual(
+      fly(game.round().village, game.letter().start, ['pack'], game.letter().start, [], rules).end,
+    );
+  });
+
+  it('asks how often a loop goes round, and flies the wrong number too', () => {
+    const { page, start, card, click, until, game, hint, press } = setup('post-20');
+    start();
+    const { given, gaps, pile } = game.letter();
+    const right = given[gaps[0]!]!;
+    expect(page.querySelector('app-post-strip [data-card=open]')!.textContent).toContain('?');
+    expect(page.querySelectorAll('.pile-card')).toHaveLength(4);
+    card(pile.find((one) => one !== right)!);
+    click('.fly');
+    until('miss');
+    expect(hint()).toContain(en.lookTimes);
+    until('lay');
+    press(right.slice(1));
+    expect(page.querySelector('app-post-strip .end')!.textContent!.trim()).toBe(
+      `×${right.slice(1)}`,
+    );
+    click('.fly');
+    until('home');
+    expect(game.round().results).toEqual([false]);
   });
 
   it.each(LEVELS)('level %i can be played to the end', async (level) => {

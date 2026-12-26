@@ -5,9 +5,11 @@ import {
   kindOf,
   type Line,
   type LineState,
-  MOST,
+  lookAt,
+  roomOn,
+  type Ropes,
+  stepOn,
   type Sock,
-  stateOf,
   type Way,
 } from './wash-lines';
 import { openWash, type Wash, type WashStage } from './wash-stages';
@@ -19,26 +21,23 @@ export const openRound = ({ washes }: WashStage, random: Random = Math.random): 
 // ---- Playing one wash --------------------------------------------------------------------------------
 
 /** What hangs, what is in the basket, and how it was before each move. */
-export interface Play {
-  readonly step: number;
+export interface Play extends Ropes {
   readonly lines: readonly Line[];
   readonly basket: readonly Sock[];
   readonly before: Play | null;
 }
-export const startOf = ({ step, lines, basket }: Wash): Play => ({
-  step,
-  lines,
-  basket,
-  before: null,
-});
+export const startOf = ({ lift: _, ...wash }: Wash): Play => ({ ...wash, before: null });
 
 /** Which line a sock hangs on, or -1 while it is in the basket. */
 export const lineOf = ({ lines }: Play, id: number): number =>
   lines.findIndex((line) => line.some((sock) => sock.id === id));
 export const sockOf = ({ lines, basket }: Play, id: number): Sock | undefined =>
   [...basket, ...lines.flat()].find((sock) => sock.id === id);
-export const isFull = ({ lines }: Play, line: number): boolean =>
-  (lines[line]?.length ?? MOST) >= MOST;
+export const isFull = (play: Play, line: number): boolean =>
+  (play.lines[line]?.length ?? Infinity) >= roomOn(play, line);
+/** Frozen to its line. */
+export const isFrozen = (play: Play, id: number): boolean =>
+  !!sockOf(play, id)?.ice && lineOf(play, id) >= 0;
 
 const without = (line: Line, id: number): Line =>
   line.some((sock) => sock.id === id) ? line.filter((sock) => sock.id !== id) : line;
@@ -47,27 +46,29 @@ const without = (line: Line, id: number): Line =>
 export function hang(play: Play, id: number, to: number): Play | null {
   const sock = sockOf(play, id);
   if (!sock || !play.lines[to] || isFull(play, to) || lineOf(play, id) === to) return null;
+  if (isFrozen(play, id)) return null;
   return {
-    step: play.step,
+    ...play,
     basket: without(play.basket, id),
-    lines: play.lines.map((line, n) => (n === to ? inOrder([...line, sock]) : without(line, id))),
+    lines: play.lines.map((line, n) =>
+      n === to ? inOrder([...line, sock], stepOn(play, to)) : without(line, id),
+    ),
     before: play,
   };
 }
 /** Takes a sock down, back into the basket. */
 export function takeDown(play: Play, id: number): Play | null {
   const sock = sockOf(play, id);
-  if (!sock || lineOf(play, id) < 0) return null;
+  if (!sock || lineOf(play, id) < 0 || sock.ice) return null;
   return {
-    step: play.step,
+    ...play,
     basket: [...play.basket, sock],
     lines: play.lines.map((line) => without(line, id)),
     before: play,
   };
 }
 
-export const statesOf = ({ lines, step }: Play): readonly LineState[] =>
-  lines.map((line) => stateOf(line, step));
+export const statesOf = (play: Play): readonly LineState[] => lookAt(play.lines, play);
 /** Everything hangs, and every line is a row or a set. */
 export const isHung = (play: Play): boolean =>
   !play.basket.length && statesOf(play).every((state) => state === 'good' || state === 'empty');
@@ -96,21 +97,25 @@ function mates(play: Play, way: Way, at: number): readonly Sock[] {
  * it in the end. It follows the way for which the fewest socks have to come down from here.
  */
 export function lampOn(play: Play, strong: boolean): Hint | null {
-  const way = easiestWay(play.lines, play.basket, play.step);
+  const way = easiestWay(play.lines, play.basket, play);
   if (!way) return null;
   /** Hangs where it will not stay. */
   const wrong = play.lines.flatMap((line, n) => {
     const to = way.becomes[n];
     if (to === undefined || to === null) return line;
     const left = [...way.plan[to]!];
-    return line.filter((sock) => {
+    // A frozen sock takes its own place before another of its kind does.
+    const first = [...line].sort((a, b) => +!!b.ice - +!!a.ice);
+    return first.filter((sock) => {
       const at = left.indexOf(kindOf(sock));
       if (at >= 0) left.splice(at, 1);
       return at < 0;
     });
   });
   const grows = (kind: number) =>
-    way.plan.findIndex((line, n) => way.becomes.includes(n) && line.includes(kind));
+    way.plan.findIndex(
+      (line, n) => !!play.lines[way.becomes.indexOf(n)]?.length && line.includes(kind),
+    );
   // Those in the basket who go to a line that hangs already are the easiest to see.
   const next = wrong[0] ?? play.basket.find((sock) => grows(kindOf(sock)) >= 0) ?? play.basket[0];
   if (!next) return null;

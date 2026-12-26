@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(level()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.position === position() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-paint-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(level())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(level())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -100,7 +100,7 @@
                   <svg viewBox="-2 -4.1 4 4.3" aria-hidden="true"><g [appBits]="one.bits"></g></svg>
                 </button>
               } @else {
-                <span class="chip waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="chip waiting" aria-hidden="true">{{ one.position }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -130,9 +130,9 @@
           <g [appBits]="wonPot()"></g>
         </svg>
         <p class="won-name">
-          {{ newOne() ? t('newOne', { name: name(position()) }) : name(position()) }}
+          {{ newOne() ? t('newOne', { name: name(level()) }) : name(level()) }}
         </p>
-        <p class="won-tells">{{ tells(position()) }}</p>
+        <p class="won-tells">{{ tells(level()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -303,6 +303,48 @@
                   <path d="M10 2q8 10 8 15a8 8 0 0 1-16 0q0-5 8-15z" />
                 </svg>
               }
+            </span>
+          }
+          @if (color() !== null) {
+            <span
+              class="tank two"
+              role="img"
+              [attr.aria-label]="t(color() ? 'blueNext' : 'redNext')"
+            >
+              <svg viewBox="0 0 24 24" [class.now]="color() === 0">
+                <circle cx="12" cy="12" r="8" fill="#e8433f" stroke="#8e1a16" />
+              </svg>
+              <svg viewBox="0 0 24 24" [class.now]="color() === 1">
+                <path d="M12 2l10 10-10 10L2 12z" fill="#3f8fe8" stroke="#174f92" />
+              </svg>
+            </span>
+          }
+          @if (planks() !== null) {
+            <span
+              class="tank thing"
+              role="img"
+              [class.gone]="!planks()"
+              [attr.aria-label]="t(planks() ? 'plankHere' : 'plankGone')"
+            >
+              <svg viewBox="0 0 48 24">
+                <path d="M3 9L40 3l5 9L8 19z" fill="#d9a05e" />
+                <path d="M8 19v3l37-7v-3zM14 12l18-3M20 15l15-3" fill="none" />
+              </svg>
+            </span>
+          }
+          @if (key() !== null) {
+            <span
+              class="tank thing"
+              role="img"
+              [class.gone]="!key()"
+              [attr.aria-label]="t(key() ? 'keyHere' : 'keyAway')"
+            >
+              <svg viewBox="0 0 48 24">
+                <path
+                  d="M20 9a9 9 0 1 0 0 6h11v5h5v-5h3v4h5V9zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"
+                  fill="#ffc83d"
+                />
+              </svg>
             </span>
           }
         </div>

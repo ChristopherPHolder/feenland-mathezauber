@@ -47,6 +47,7 @@ import {
   hang,
   type Hint,
   isFull,
+  isFrozen,
   isHung,
   lampOn,
   lineOf,
@@ -66,13 +67,13 @@ import {
 import { GUIDE_KEY, GUIDED_WASHES, IDLE_GUIDE } from './wash-guide';
 import { layoutFor, lineBox, lineUnder, placeAt, sockBox, sockUnder } from './wash-layout';
 import { TOTAL_STAGES } from './wash-levels';
-import type { Line, LineState, Sock } from './wash-lines';
-import { type WashMessageKey, washText } from './wash-messages';
+import { type Line, type LineState, roomOn, type Sock, stepOn } from './wash-lines';
+import { sockText, type WashMessageKey, washText } from './wash-messages';
 import { WASH_MUSIC } from './wash-music';
 import { WashScene } from './wash-scene';
 import { WashScores } from './wash-scores';
 import { WashSounds } from './wash-sounds';
-import { type Wash, washStage, washStages } from './wash-stages';
+import { placeOf, type Wash, washStage, washStages } from './wash-stages';
 import type { WashState } from './wash-world';
 
 /** How a wash was sorted: without the lamp, with a hint at most, or with a whole line shown. */
@@ -163,15 +164,19 @@ export class WashingDay {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => washStage(this.params()?.get('id')) ?? washStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `wash-${this.position()}`);
-  protected readonly levelLinks = washStages.map(({ stage }) => ({
+  /** The number in its id, and its place in the game. */
+  protected readonly number = computed(() => this.stage().stage);
+  protected readonly position = computed(() => placeOf(this.number()));
+  protected readonly levelId = computed(() => `wash-${this.number()}`);
+  protected readonly levelLinks = washStages.map(({ stage }, n) => ({
     stage,
+    place: n + 1,
     route: ['/adventure', `wash-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `wash-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => {
+    const next = washStages[this.position()];
+    return next ? ['/adventure', `wash-${next.stage}`] : null;
+  });
 
   protected readonly film = computed(() => demoOf(this.stage()));
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -270,6 +275,8 @@ export class WashingDay {
       lines: play.lines,
       states: this.states(),
       step: play.step,
+      steps: play.steps,
+      pegs: play.pegs,
       held: this.held(),
       came: this.came(),
       over: this.over(),
@@ -279,7 +286,7 @@ export class WashingDay {
       bump,
       cloud: this.timed() && phase !== 'party' ? (late ? 1 : 1 - this.rainShare()) : null,
       wet: late && phase === 'play',
-      pattern: this.position(),
+      pattern: this.number(),
       mood: phase,
     };
   });
@@ -308,6 +315,7 @@ export class WashingDay {
     const from = this.held() ? lineOf(this.round().play, this.held()!.id) : -1;
     return this.lines().map((line, n) => {
       const label = this.lineText(line, this.states()[n]!, n);
+      const room = this.pegsOn(n, line);
       return {
         n,
         box: lineBox(at, n),
@@ -315,24 +323,32 @@ export class WashingDay {
         free: !!this.held() && n !== from,
         socks: line.map((sock, place) => ({
           id: sock.id,
-          box: sockBox(at, n, place, line.length),
+          box: sockBox(at, n, place, room),
           label: this.t('sockOnLine', { sock: this.sockText(sock), n: n + 1 }),
         })),
       };
     });
   });
-  private sockText({ hue, n }: Sock) {
-    return this.t('sock', { color: this.t(`hue${hue}` as WashMessageKey), n });
+  /** The places its socks are spread over. */
+  private readonly pegsOn = (line: number, { length }: Line) =>
+    this.round().play.pegs ? roomOn(this.round().play, line) : length;
+  private sockText(sock: Sock) {
+    return sockText(this.i.locale(), sock);
   }
   private lineText(line: Line, state: LineState, n: number) {
-    if (state === 'empty') return this.t('lineEmpty', { n: n + 1 });
-    return this.t('lineHas', {
-      n: n + 1,
-      state: this.t(
-        state === 'good' ? 'stateGood' : state === 'clash' ? 'stateClash' : 'stateOpen',
-      ),
-      socks: line.map((sock) => this.sockText(sock)).join('; '),
-    });
+    const { play } = this.round();
+    const text =
+      state === 'empty'
+        ? this.t('lineEmpty', { n: n + 1 })
+        : this.t('lineHas', {
+            n: n + 1,
+            state: this.t(
+              state === 'good' ? 'stateGood' : state === 'clash' ? 'stateClash' : 'stateOpen',
+            ),
+            socks: line.map((sock) => this.sockText(sock)).join('; '),
+          });
+    if (play.steps) return `${text}. ${this.t('askStep', { step: stepOn(play, n) })}`;
+    return play.pegs ? `${text}. ${this.t('linePegs', { n: roomOn(play, n) })}` : text;
   }
 
   protected readonly reward = computed(() => {
@@ -453,8 +469,8 @@ export class WashingDay {
     const place = placeAt(at, x - (box?.left ?? 0), y - (box?.top ?? 0));
     const line = lineUnder(at, place);
     const socks = line === null ? [] : this.lines()[line]!;
-    const n = line === null ? null : sockUnder(at, line, socks.length, place);
-    return { place, line, id: n === null ? null : socks[n]!.id };
+    const n = line === null ? null : sockUnder(at, line, this.pegsOn(line, socks), place);
+    return { place, line, id: n === null ? null : (socks[n]?.id ?? null) };
   }
 
   protected touch(event: PointerEvent) {
@@ -469,6 +485,10 @@ export class WashingDay {
     const { clientX: x, clientY: y } = event;
     if (!grip.pulled) {
       if (Math.hypot(x - grip.x, y - grip.y) < STEADY) return;
+      if (this.refuse(grip.id)) {
+        this.grip = null;
+        return;
+      }
       this.grip = { ...grip, pulled: true };
       this.sounds.play('take');
     }
@@ -515,7 +535,17 @@ export class WashingDay {
     if (this.held()?.id === id) return this.letGo();
     this.pickUp(id);
   }
+  /** A frozen sock does not come down: its line shakes. */
+  private refuse(id: number): boolean {
+    const { play, bumps } = this.round();
+    if (!isFrozen(play, id)) return false;
+    this.sounds.play('bump');
+    this.showBanner('iceBanner');
+    this.patch({ bumps: bumps + 1, bump: lineOf(play, id) });
+    return true;
+  }
   private pickUp(id: number) {
+    if (this.refuse(id)) return;
     this.came.set(null);
     this.sounds.play('take');
     this.held.set({ id, at: null });
@@ -675,7 +705,7 @@ export class WashingDay {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newSocks.set(result.first);
     // The winner's fanfare by stars, then the new best and the new socks.
@@ -715,6 +745,15 @@ export class WashingDay {
 
   // ---- Status and help text ---------------------------------------------------------------------
 
+  /** What is new in this wash, before the first move. */
+  private readonly news = computed<WashMessageKey | null>(() => {
+    const { faces, wild, ice, steps, pegs } = this.stage().washes[this.round().wash]!;
+    if (faces) return faces === 'dots' ? 'askDots' : 'askSums';
+    if (wild) return 'askWild';
+    if (ice) return 'askIce';
+    if (steps) return 'askBoards';
+    return pegs ? 'askPegs' : null;
+  });
   /** Rows, sets or both: what this wash is about. */
   private readonly ask = computed<WashMessageKey>(() => {
     const { kinds } = this.stage().washes[this.round().wash]!;
@@ -728,7 +767,8 @@ export class WashingDay {
     if (this.states().includes('clash')) return this.t('askClash');
     if (!play.basket.length) return this.t('askMore');
     if (play.step > 1 && !play.before) return this.t('askStep', { step: play.step });
-    return this.t(this.ask());
+    const news = this.news();
+    return this.t(news && !play.before ? news : this.ask());
   });
   protected readonly lampText = computed(() => {
     const { hint, lamp, phase } = this.round();
@@ -754,10 +794,10 @@ export class WashingDay {
   /** The socks of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return washStages.map(({ stage }) => {
+    return washStages.map(({ stage }, n) => {
       const mine = found.includes(stage);
-      const values = { n: stage, name: this.socksName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+      const values = { n: n + 1, name: this.socksName(stage) };
+      return { stage, place: n + 1, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
     });
   });
 

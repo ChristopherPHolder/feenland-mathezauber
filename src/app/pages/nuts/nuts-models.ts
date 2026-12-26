@@ -21,6 +21,8 @@ import {
   oakBits,
   partBits,
   pegBits,
+  ropeBits,
+  slotBits,
   squirrelBits,
   standBits,
 } from './nuts-things';
@@ -40,8 +42,12 @@ function made(kit: Kit, key: string, bits: () => readonly Bit[], shade = true): 
   mesh.castShadow = mesh.receiveShadow = shade;
   return mesh;
 }
-export const makePart = (kit: Kit, id: PartId, fixed: boolean): Mesh =>
-  made(kit, `part ${id} ${fixed}`, () => partBits(id, fixed));
+export const makePart = (kit: Kit, id: PartId, fixed: boolean, awake = false): Mesh =>
+  made(kit, `part ${id} ${fixed} ${awake}`, () => partBits(id, fixed, awake));
+/** From the first corner, which is at zero. */
+export const makeRope = (kit: Kit, x: number, y: number): Mesh =>
+  made(kit, `rope ${x} ${y}`, () => ropeBits([0, 0], [x, y]), false);
+export const makeSlot = (kit: Kit): Mesh => made(kit, 'slot', () => slotBits, false);
 export const makePeg = (kit: Kit): Mesh => made(kit, 'peg', () => pegBits);
 export const makeNut = (kit: Kit, kind: NutKind, gold: boolean): Mesh =>
   made(kit, gold ? 'nut gold' : `nut ${kind}`, () => nutBits(kind, gold));

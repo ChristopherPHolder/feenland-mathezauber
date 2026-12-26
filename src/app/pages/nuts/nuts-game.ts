@@ -6,14 +6,19 @@ import {
   type Roll,
   rollAll,
   sharesOf,
+  turned,
 } from './nuts-machine';
-import { builds, type NutTask, type Tray } from './nuts-stages';
+import { builds, lines, type NutKind, type NutTask, type Tray } from './nuts-stages';
 
 export interface NutPlay {
   readonly task: NutTask;
   /** The machine as it is now. */
   readonly parts: Parts;
   readonly tray: Tray;
+  /** The nuts on the branch. In some levels the child puts them there. */
+  readonly nuts: readonly NutKind[];
+  /** fix: the boards that the child has turned over, the last one at the end. */
+  readonly turned: readonly number[];
   /** Where the squirrel stands with its basket: the child's answer. */
   readonly spot: number | null;
   /** Nuts that were let go and did not end where they should. */
@@ -23,6 +28,8 @@ export const startPlay = (task: NutTask, parts: Parts = task.parts): NutPlay => 
   task: { ...task, parts },
   parts,
   tray: task.tray,
+  nuts: lines(task) ? [] : task.nuts,
+  turned: [],
   spot: null,
   misses: 0,
 });
@@ -30,7 +37,15 @@ export const startPlay = (task: NutTask, parts: Parts = task.parts): NutPlay => 
 // ---- Building ------------------------------------------------------------------------------------------
 
 /** Screwed on: it was there before the child came. */
-export const isFixed = ({ task }: NutPlay, place: number): boolean => task.parts[place] !== null;
+export const isFixed = ({ task, turned }: NutPlay, place: number): boolean =>
+  task.parts[place] !== null && !turned.includes(place);
+/** What every basket is for: a kind, a number, or null where none stands. */
+export const basketsOf = ({ kind, rows, baskets, shares }: NutTask) =>
+  kind === 'share' || kind === 'many'
+    ? shares
+    : kind === 'catch' || kind === 'count'
+      ? Array.from({ length: rows + 1 }, () => null)
+      : baskets;
 
 export type Change = 'put' | 'tip' | 'take' | 'none';
 /**
@@ -43,6 +58,10 @@ export function touch(
   hand: PartId | null,
 ): { readonly play: NutPlay; readonly change: Change } {
   const there = play.parts[place] ?? null;
+  if (play.task.kind === 'fix')
+    return there?.id === 'board'
+      ? { play: turn(play, place), change: play.turned.includes(place) ? 'take' : 'tip' }
+      : { play, change: 'none' };
   if (!builds(play.task) || isFixed(play, place)) return { play, change: 'none' };
   if (!there)
     return hand !== null && play.tray[hand] > 0
@@ -52,6 +71,14 @@ export function touch(
     return { play: lay(play, place, { ...there, way: 1 }), change: 'tip' };
   return { play: lay(play, place, null), change: 'take' };
 }
+/** Turns a board over, or back again. When no turn is left, the oldest one goes back. */
+function turn(play: NutPlay, place: number): NutPlay {
+  const { task, turned: before } = play;
+  const now = before.includes(place)
+    ? before.filter((one) => one !== place)
+    : [...before, place].slice(-task.turns);
+  return { ...play, turned: now, parts: now.reduce(turned, task.parts) };
+}
 /** Lays a part here, or nothing. What was there goes back into the tray. */
 export function lay(play: NutPlay, place: number, part: Part | null): NutPlay {
   const there = play.parts[place] ?? null;
@@ -60,6 +87,34 @@ export function lay(play: NutPlay, place: number, part: Part | null): NutPlay {
   if (part) tray[part.id]--;
   return { ...play, tray, parts: play.parts.map((one, n) => (n === place ? part : one)) };
 }
+
+// ---- The nuts on the branch ------------------------------------------------------------------------------
+
+/** So many of this kind are still in the bag. */
+export const inBag = ({ task, nuts }: NutPlay, kind: NutKind): number => {
+  const [all, out] = [task.nuts, nuts].map((some) => some.filter((one) => one === kind).length);
+  return all! - out!;
+};
+/** One more nut at the end of the row, or the last one back into the bag. */
+export const lineUp = (play: NutPlay, kind: NutKind): NutPlay =>
+  inBag(play, kind) > 0 ? { ...play, nuts: [...play.nuts, kind] } : play;
+export const takeBack = (play: NutPlay): NutPlay => ({ ...play, nuts: play.nuts.slice(0, -1) });
+/** Everything is in place, so that the nuts can be let go. */
+export const isReady = ({ task, tray, nuts, turned, spot }: NutPlay): boolean => {
+  switch (task.kind) {
+    case 'catch':
+    case 'count':
+      return spot !== null;
+    case 'order':
+      return nuts.length === task.nuts.length;
+    case 'many':
+      return nuts.length > 0;
+    case 'fix':
+      return turned.length === task.turns;
+    default:
+      return Object.values(tray).every((left) => !left);
+  }
+};
 
 // ---- Letting go ----------------------------------------------------------------------------------------
 
@@ -71,26 +126,25 @@ export interface Run {
   /** So many nuts are let go: when one of them goes wrong in a machine of the child, no more come. */
   readonly until: number;
 }
-/** Lets the nuts go. Afterwards a machine the child builds is as it was; any other stays tipped. */
+/** Lets the nuts go. Afterwards the machine is as it was; only where the squirrel waits for the next nut it stays tipped. */
 export function letGo(play: NutPlay): { readonly play: NutPlay; readonly run: Run } {
-  const { task, spot } = play;
-  const { rolls, parts } = rollAll(task.rows, play.parts, task.nuts.length);
-  const judged = judge(task, rolls, spot);
-  const wrong = builds(task) ? judged.each.indexOf(false) : -1;
+  const { task } = play;
+  const { rolls, parts } = rollAll(task.rows, play.parts, play.nuts.length);
+  const judged = judge(play, rolls);
+  const wrong = builds(task) || lines(task) ? judged.each.indexOf(false) : -1;
   const run = { rolls, ...judged, until: wrong < 0 ? rolls.length : wrong + 1 };
   return {
     run,
     play: {
       ...play,
-      parts: builds(task) ? play.parts : parts,
+      parts: task.kind === 'catch' ? parts : play.parts,
       misses: play.misses + (run.good ? 0 : 1),
     },
   };
 }
 function judge(
-  { kind, rows, nuts, gold, want, baskets, shares }: NutTask,
+  { task: { kind, rows, gold, want, baskets, shares, nuts: all }, nuts, spot }: NutPlay,
   rolls: readonly Roll[],
-  spot: number | null,
 ): Pick<Run, 'good' | 'each'> {
   const got = sharesOf(rows, rolls);
   switch (kind) {
@@ -103,10 +157,17 @@ function judge(
         each: rolls.map(() => true),
         good: spot !== null && got[spot] === want,
       };
+    case 'many':
+      return {
+        each: rolls.map(() => true),
+        good: got.every((n, at) => shares[at] === null || n === shares[at]),
+      };
     case 'lead':
+    case 'fix':
+    case 'order':
     case 'sort': {
       const each = rolls.map(({ lands }, k) => lands !== null && baskets[lands] === nuts[k]);
-      return { each, good: each.every(Boolean) };
+      return { each, good: each.length === all.length && each.every(Boolean) };
     }
     case 'share': {
       // What comes on top of a full basket is one too many.
@@ -126,7 +187,7 @@ function judge(
 export interface Help {
   /** Places that light up, one after the other. */
   readonly places: readonly number[];
-  /** count: so many nuts come by there. */
+  /** count, many: so many nuts come by there. */
   readonly numbers: Readonly<Record<number, number>>;
   /** The nut that goes wrong first, and the basket it should go to. */
   readonly nut: number | null;
@@ -135,23 +196,39 @@ export interface Help {
 const NO_HELP: Help = { places: [], numbers: {}, nut: null, basket: null };
 export function helpFor(play: NutPlay, more: boolean): Help {
   const { task, parts } = play;
-  const { kind, rows, nuts, gold, baskets, shares } = task;
+  const { kind, rows, gold, baskets, shares } = task;
+  const { nuts } = play;
   const { rolls } = rollAll(rows, parts, nuts.length);
+  const half = Math.ceil((rows - 1) / 2);
   if (kind === 'catch') {
     const { steps } = rolls[gold]!;
     // Never the last part: what that one does is for the child to say.
-    const shown = more ? rows - 1 : Math.ceil((rows - 1) / 2);
+    const shown = more ? rows - 1 : half;
     return { ...NO_HELP, places: steps.slice(0, shown).map(({ place }) => place), nut: gold };
   }
-  if (kind === 'count') {
+  if (kind === 'count' || kind === 'many') {
     const numbers: Record<number, number> = {};
     const shown = more ? rows : rows - 1;
     for (const { steps } of rolls)
       for (const { place } of steps.slice(0, shown)) numbers[place] = (numbers[place] ?? 0) + 1;
     return { ...NO_HELP, places: Object.keys(numbers).map(Number), numbers };
   }
+  const { each } = judge(play, rolls);
+  if (kind === 'order') {
+    // The way of the first nut that is not right or not there yet, without its end.
+    const k = each.indexOf(false) < 0 ? nuts.length : each.indexOf(false);
+    if (k === task.nuts.length) return NO_HELP;
+    const { steps } = rollAll(rows, parts, k + 1).rolls[k]!;
+    const places = steps.slice(0, more ? rows - 1 : half).map(({ place }) => place);
+    return { ...NO_HELP, places, nut: k };
+  }
+  if (kind === 'fix') {
+    // Where it rolls now. Which board has to turn is for the child to find.
+    const { steps } = rolls[0]!;
+    const places = steps.slice(0, more ? rows : half).map(({ place }) => place);
+    return each[0] ? NO_HELP : { ...NO_HELP, places, nut: 0 };
+  }
   // The first nut that goes wrong, and the first place where it does.
-  const { each } = judge(task, rolls, null);
   const nut = each.findIndex((good) => !good);
   if (nut < 0) return NO_HELP;
   const goals =
@@ -181,8 +258,9 @@ export function helpFor(play: NutPlay, more: boolean): Help {
 export const SOLVED_POINTS = 15;
 export const CLEAN_POINTS = 15;
 export const CLOCK_POINTS = 10;
-/** A build may be tried out once. An answer counts the first time. */
-export const freeMisses = (task: Pick<NutTask, 'kind'>): number => (builds(task) ? 1 : 0);
+/** What was built or put in a row may be tried out once. An answer counts the first time. */
+export const freeMisses = (task: Pick<NutTask, 'kind'>): number =>
+  builds(task) || task.kind === 'order' ? 1 : 0;
 
 export function starsFor(clean: readonly boolean[]): 1 | 2 | 3 {
   const good = clean.filter(Boolean).length;

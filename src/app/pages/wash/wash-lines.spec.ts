@@ -14,12 +14,21 @@ import {
 } from './wash-lines';
 
 let id = 0;
-/** 'r3 b4' is a red 3 and a blue 4. */
+/** 'r3 b4' is a red 3 and a blue 4, '*' the magic sock, and 'r3!' is frozen. */
 const read = (text: string): Line =>
   text
     .split(' ')
     .filter(Boolean)
-    .map((word) => ({ id: id++, hue: 'rbyg'.indexOf(word[0]!) as Hue, n: +word.slice(1) }));
+    .map((word) =>
+      word === '*'
+        ? { id: id++, hue: 0, n: 0, wild: true }
+        : {
+            id: id++,
+            hue: 'rbyg'.indexOf(word[0]!) as Hue,
+            n: parseInt(word.slice(1), 10),
+            ...(word.endsWith('!') && { ice: true }),
+          },
+    );
 
 describe('the rules of a washing line', () => {
   it('a row has one colour and numbers that follow each other', () => {
@@ -62,10 +71,37 @@ describe('the rules of a washing line', () => {
   });
 });
 
+describe('the magic sock', () => {
+  it('fills a gap, goes on with a row, or is the colour a set needs', () => {
+    for (const good of [
+      'r4 * r6',
+      'r4 r5 *',
+      '* r1 r2 r3',
+      'r3 b3 *',
+      'r3 b3 y3 *',
+      'r1 r2 * r4 r5',
+    ])
+      expect(stateOf(read(good), 1), good).toBe('good');
+    for (const open of ['*', 'r3 *', 'r3 * r6', 'r3 * r8'])
+      expect(stateOf(read(open), 1), open).toBe('open');
+    for (const clash of ['r3 b4 *', 'r3 r3 *', 'r3 b3 y3 g3 *', 'r3 * r9'])
+      expect(stateOf(read(clash), 1), clash).toBe('clash');
+  });
+
+  it('hangs in the gap, or at the end', () => {
+    const order = (text: string, step = 1) =>
+      inOrder(read(text), step).map(({ wild, n }) => (wild ? '*' : n));
+    expect(order('* r6 r4')).toEqual([4, '*', 6]);
+    expect(order('* r5 r4')).toEqual([4, 5, '*']);
+    expect(order('* r6 r4', 2)).toEqual([4, 6, '*']);
+    expect(order('* b6 r6')).toEqual([6, 6, '*']);
+  });
+});
+
 describe('every way to hang a wash', () => {
   const plansOf = (socks: string, lines: number, step = 1) => {
     const plans: Plan[] = [];
-    eachPlan(read(socks), step, lines, (plan) => void plans.push(plan));
+    eachPlan(read(socks), { step }, lines, (plan) => void plans.push(plan));
     return plans;
   };
 
@@ -86,12 +122,49 @@ describe('every way to hang a wash', () => {
     expect(plansOf(long, 2).length).toBeGreaterThan(0);
   });
 
+  it('tries the magic sock everywhere', () => {
+    expect(plansOf('r4 r6 *', 1)).toHaveLength(1);
+    expect(plansOf('r4 r7 *', 1)).toHaveLength(0);
+    expect(plansOf('r4 b4 *', 1)).toHaveLength(1);
+    // The five is needed in its set, so the magic sock stands in for it.
+    expect(plansOf('r4 r5 r6 * b5 y5', 2).map((plan) => plan.length)).toEqual([2, 2]);
+    expect(plansOf('r1 r2 r3 r4 r5 *', 1)).toHaveLength(1);
+    expect(plansOf('*', 1)).toHaveLength(0);
+  });
+
+  it('leaves frozen socks where they hang', () => {
+    const basket = read('r6 r7');
+    expect(easiestWay([read('r5 b5 y5 g5'), []], basket, { step: 1 })!.lift).toBe(1);
+    // The red five is frozen: the row has to come to it, and the three others leave.
+    const frozen = easiestWay([read('r5! b5 y5 g5'), []], basket, { step: 1 })!;
+    expect(frozen.lift).toBe(3);
+    expect(easiestWay([read('r5! b5 y5!'), []], basket, { step: 1 })).toBe(null);
+  });
+
+  it('fills counted pegs, each line to its last one', () => {
+    const socks = read('r1 r2 r3 r4 r5 r6 r7');
+    const way = easiestWay([[], []], socks, { step: 1, pegs: [4, 3] })!;
+    expect(way.becomes.map((n) => way.plan[n!]!.length)).toEqual([4, 3]);
+    expect(easiestWay([[], []], socks, { step: 1, pegs: [5, 3] })).toBe(null);
+    expect(stateOf(read('r1 r2 r3'), 1, 4)).toBe('open');
+    expect(stateOf(read('r1 r2 r3'), 1, 3)).toBe('good');
+    expect(stateOf(read('r1 b1'), 1, 5)).toBe('clash');
+    expect(stateOf(read('r1 r4'), 1, 3)).toBe('clash');
+  });
+
+  it('hangs every row where its step is', () => {
+    const socks = read('r2 r4 r6 r5 r10 r15');
+    const way = easiestWay([[], [], []], socks, { step: 1, steps: [5, 2, 5] })!;
+    expect(way.plan[way.becomes[1]!]).toEqual(read('r2 r4 r6').map(kindOf));
+    expect(easiestWay([[], []], socks, { step: 1, steps: [5, 5] })).toBe(null);
+  });
+
   it('takes down as few socks as possible', () => {
     // The red five can spare itself for the six and the seven.
-    const way = easiestWay([read('r5 b5 y5 g5'), []], read('r6 r7'), 1)!;
+    const way = easiestWay([read('r5 b5 y5 g5'), []], read('r6 r7'), { step: 1 })!;
     expect(way.lift).toBe(1);
     expect(way.becomes[0]).not.toBe(null);
-    expect(easiestWay([read('r5 r6 r7'), []], read('r4 r8'), 1)!.lift).toBe(0);
-    expect(easiestWay([read('r5 r6 r7'), []], read('b4'), 1)).toBe(null);
+    expect(easiestWay([read('r5 r6 r7'), []], read('r4 r8'), { step: 1 })!.lift).toBe(0);
+    expect(easiestWay([read('r5 r6 r7'), []], read('b4'), { step: 1 })).toBe(null);
   });
 });

@@ -9,12 +9,13 @@ import {
   MeshStandardMaterial,
   Shape,
   TorusGeometry,
+  Vector2,
   Vector3,
   type BufferGeometry,
   type Object3D,
 } from 'three';
 import { Kit } from '../../shared/three/toy-kit';
-import { LEAN } from './pasture-layout';
+import { brookBank, LEAN } from './pasture-layout';
 
 export { Kit };
 
@@ -169,6 +170,56 @@ export function makeSod(kit: Kit, shade: 0 | 1, look: number): Mesh {
 }
 export const SOD_TOP = SOD_HIGH;
 
+/** A slab with three corners: the half of a tile whose back left corner is missing. */
+function wedgeGeometry(size: number, high: number): BufferGeometry {
+  const half = size / 2;
+  const bevel = Math.min(high * 0.45, 0.03);
+  // The long side runs exactly through the middle, so it is plain that this is half a tile.
+  const near = half - bevel;
+  const gap = bevel * 1.42;
+  const shape = new Shape();
+  shape.moveTo(near, near - gap);
+  shape.lineTo(near, -near);
+  shape.lineTo(-near + gap, -near);
+  shape.closePath();
+  const geometry = new ExtrudeGeometry(shape, {
+    depth: Math.max(0.001, high - bevel * 2),
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+  });
+  geometry.rotateX(-Math.PI / 2);
+  geometry.translate(0, bevel, 0);
+  return geometry;
+}
+/** Half a tile of grass; `corner` is the one that is missing, clockwise from the back left. */
+export function makeHalfSod(kit: Kit, shade: 0 | 1, corner: 0 | 1 | 2 | 3): Mesh {
+  return kit.bake(`half-${shade}-${corner}`, () => {
+    const group = new Group();
+    const turf = new Group();
+    turf.rotation.y = -corner * (Math.PI / 2);
+    for (const [color, size, high, y] of [
+      [LAND.turf, 0.9, 0.08, 0],
+      [LAND.sodDark[shade], 0.95, 0.055, 0.045],
+      [LAND.sod[shade], 0.9, 0.05, SOD_HIGH - 0.05],
+    ] as const) {
+      const mesh = new Mesh(wedgeGeometry(size, high), kit.mat(color));
+      mesh.position.y = y;
+      turf.add(mesh);
+    }
+    group.add(turf);
+    // Its blades stand up straight, whichever way the tile is turned.
+    const [x, z] = [[1, 1] as const, [-1, 1] as const, [-1, -1] as const, [1, -1] as const][corner];
+    for (const [dx, dz] of [
+      [0.3, 0.02],
+      [0.02, 0.3],
+      [0.28, 0.3],
+    ])
+      group.add(tuft(kit, shade ? '#8bd76c' : '#74c95f', x * dx, z * dz, SOD_HIGH, 0.9));
+    return group;
+  });
+}
+
 export const LAWN_LOOKS = 6;
 /**
  * A tile of a mown lawn: it joins the next one without a seam, so nothing is left to count. The
@@ -274,6 +325,16 @@ export function placePanel(mesh: Mesh, x: number, y: number, z: number, across: 
     .setPosition(x, y, z);
   mesh.matrixWorldNeedsUpdate = true;
 }
+/** A piece of fence from corner to corner of a tile, a little longer than the others. */
+export function placeSlant(mesh: Mesh, x: number, y: number, z: number, corner: number) {
+  const along = new Vector3(1, 0, corner % 2 ? 1 : -1).normalize();
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix
+    .makeBasis(along, UP, new Vector3().crossVectors(along, UP).normalize())
+    .scale(new Vector3(1.32, 1, 1))
+    .setPosition(x, y, z);
+  mesh.matrixWorldNeedsUpdate = true;
+}
 /** Sets the height of a piece that is already placed, 0 to 1 and a little over. */
 export const growPanel = (() => {
   const grown = new Matrix4();
@@ -282,6 +343,74 @@ export const growPanel = (() => {
     mesh.matrixWorldNeedsUpdate = true;
   };
 })();
+
+/** A piece of the old stone wall, as long as a tile: big stones in two rows, moss on top. */
+export const WALL_LOOKS = 3;
+export function makeWall(kit: Kit, look: number): Mesh {
+  return kit.bake(`wall-${look % WALL_LOOKS}`, () => {
+    const group = new Group();
+    const tones = [LAND.rock, LAND.rockDark, '#bcc4ce', '#98a2ae'];
+    const back = new Mesh(new BoxGeometry(1.02, 0.36, 0.1), kit.mat('#6f7884'));
+    back.position.set(0, 0.18, -0.04);
+    group.add(back);
+    let n = look * 5;
+    for (const [y, high, cuts] of [
+      [0.1, 0.12, [-0.5, -0.12, 0.2, 0.5]],
+      [0.29, 0.11, [-0.5, -0.27, 0.06, 0.5]],
+    ] as const)
+      for (let at = 1; at < cuts.length; at++) {
+        const [a, b] = [cuts[at - 1], cuts[at]];
+        n++;
+        group.add(
+          kit.blob(
+            kit.mat(tones[n % tones.length]),
+            (b - a) * 0.52,
+            high * (0.92 + noise(n) * 0.16),
+            0.13,
+            (a + b) / 2,
+            y,
+            0,
+          ),
+        );
+      }
+    for (const [x, wide] of [
+      [-0.28 + noise(look) * 0.2, 0.16],
+      [0.26 - noise(look + 4) * 0.2, 0.12],
+    ])
+      group.add(kit.blob(kit.mat('#7cb65a'), wide, 0.045, 0.1, x, 0.4, 0.01));
+    return group;
+  });
+}
+/** Puts a piece of wall on its side, straight up on the slope like the fence. */
+export function placeWall(mesh: Mesh, x: number, z: number) {
+  placePanel(mesh, x, 0, z, true);
+}
+
+/** The brook through the middle of a plot: a channel of water with a sandy edge, `long` in tiles. */
+export function makeBrook(kit: Kit, long: number, line: 'up' | 'across'): Group {
+  const root = new Group();
+  const band = (name: string, half: number, more: number, high: number) =>
+    kit.shape(`${name}-${line}-${long}`, () => {
+      const points = brookBank(long, half, more).map(([side, along]) =>
+        line === 'up' ? new Vector2(side, -along) : new Vector2(along, -side),
+      );
+      return new ExtrudeGeometry(new Shape(points), {
+        depth: high,
+        bevelEnabled: false,
+      }).rotateX(-Math.PI / 2);
+    });
+  const shore = new Mesh(band('shore', 0.17, 0.21, SOD_HIGH + 0.02), kit.mat(LAND.sand));
+  shore.receiveShadow = true;
+  const water = new Mesh(
+    band('brook', 0.115, 0.15, 0.02),
+    kit.mat(LAND.water, { roughness: 0.12, metalness: 0.05 }),
+  );
+  water.position.y = SOD_HIGH + 0.015;
+  const shine = new Mesh(band('shine', 0.022, 0.02, 0.01), kit.mat(LAND.waterLight));
+  shine.position.set(line === 'up' ? -0.035 : 0, SOD_HIGH + 0.03, line === 'up' ? 0 : -0.035);
+  root.add(shore, water, shine);
+  return root;
+}
 
 /** A peg with a bright head: the fence turns or goes on here. */
 export function makePeg(kit: Kit): Mesh {

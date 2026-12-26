@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { PLACE_LOOKS, puppetArt, thingArt, TRAY_LOOKS } from './theatre-art';
 import type { TheatreFrame } from './theatre-frame';
 import type { ThingKind } from './theatre-plays';
-import { type BoardSpot, type ClothSpot, STAGE, type TraySpot } from './theatre-script';
+import { type BoardSpot, type ClothSpot, pilesOf, STAGE, type TraySpot } from './theatre-script';
 
 /** One stage unit is 100 drawing units; the boards of the stage are at this height. */
 const FLOOR = 486;
@@ -105,8 +105,8 @@ const py = (y: number) => FLOOR - y * 100;
             width="124"
             height="76"
             rx="14"
-            [attr.fill]="board.y < 3 ? '#ffe28a' : '#fff6df'"
-            [attr.stroke]="board.value === null ? '#c4285f' : '#9b6230'"
+            [attr.fill]="board.y < 3 || board.text ? '#ffe28a' : '#fff6df'"
+            [attr.stroke]="board.value === null && !board.text ? '#c4285f' : '#9b6230'"
             stroke-width="6"
           />
         }
@@ -125,12 +125,12 @@ const py = (y: number) => FLOOR - y * 100;
         }
         <text
           class="number"
-          [class.asks]="board.value === null"
+          [class.asks]="board.value === null && !board.text"
           [attr.x]="board.icon ? 22 : 0"
-          [attr.y]="board.wedge ? 6 : 17"
+          [attr.y]="board.wedge || board.times ? 6 : board.text ? 11 : 17"
           [attr.font-size]="textSize(board)"
         >
-          {{ board.value ?? frame().asked }}
+          {{ board.text ?? board.value ?? frame().asked }}
         </text>
         @if (board.arrow; as arrow) {
           <path
@@ -139,6 +139,9 @@ const py = (y: number) => FLOOR - y * 100;
             "
             class="arrow"
           />
+        }
+        @if (board.times) {
+          <path [attr.d]="pilesPath(board)" fill="#c4285f" />
         }
         @if (board.wedge; as wedge) {
           <path
@@ -413,8 +416,14 @@ export class TheatreScene {
     return this.at(board.x, board.y + (board.down ? 0 : 3), board.scale);
   }
   protected textSize(board: BoardSpot): number {
+    if (board.text) return 30;
     const length = `${board.value ?? this.frame().asked}`.length;
-    return (length > 2 ? 32 : 50) * (board.wedge ? 0.86 : 1);
+    return (length > 2 ? 32 : 50) * (board.wedge || board.times ? 0.86 : 1);
+  }
+  protected pilesPath(board: BoardSpot): string {
+    return pilesOf(board)
+      .map((x) => `M${x} 14h12v14h-12z`)
+      .join('');
   }
   protected askSize(cloth: ClothSpot): number {
     return Math.min(56, cloth.height * 40, cloth.width * 38);

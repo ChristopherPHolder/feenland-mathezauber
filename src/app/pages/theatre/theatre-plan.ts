@@ -65,6 +65,25 @@ export function planParts(plan: Plan): readonly Happening[] {
           </g>
           <path class="arrow" d="M52 50h60m-7-7l7 7l-7 7M59 43l-7 7l7 7" />
         }
+        @case ('unknown') {
+          <rect class="ring" x="6" y="12" width="44" height="48" rx="12" />
+          <g class="one">
+            <circle cx="20" cy="28" r="7" />
+            <circle cx="36" cy="28" r="7" />
+            <circle cx="28" cy="46" r="7" />
+          </g>
+          <rect class="nobody" x="62" y="12" width="52" height="48" rx="12" />
+          <path class="ask" d="M80 28q0-9 9-9t9 8q0 6-9 9v5M89 49v.5" />
+        }
+        @case ('start') {
+          <rect class="ring" x="28" y="8" width="64" height="56" rx="14" />
+          <g class="one">
+            <circle cx="46" cy="24" r="8" />
+            <circle cx="74" cy="24" r="8" />
+            <circle cx="46" cy="48" r="8" />
+            <circle cx="74" cy="48" r="8" />
+          </g>
+        }
         @case ('groups') {
           @for (x of [21, 60, 99]; track x) {
             <rect class="ring" [attr.x]="x - 17" y="10" width="34" height="52" rx="14" />
@@ -126,6 +145,19 @@ export function planParts(plan: Plan): readonly Happening[] {
       stroke: #b08a4a;
       stroke-width: 2.5;
     }
+    .nobody {
+      fill: #fff;
+      stroke: #c4285f;
+      stroke-width: 2.5;
+      stroke-dasharray: 6 5;
+    }
+    .ask {
+      fill: none;
+      stroke: #c4285f;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .gone {
       fill: none;
       stroke: #a99cc4;
@@ -142,8 +174,9 @@ export function planParts(plan: Plan): readonly Happening[] {
   `,
 })
 export class TheatrePlan {
-  readonly plan = input.required<Plan>();
-  protected readonly parts = computed(() => planParts(this.plan()));
+  /** A plan, or for the film the picture of how a story starts. */
+  readonly plan = input.required<Plan | 'start'>();
+  protected readonly parts = computed(() => this.plan().split('-') as (Happening | 'start')[]);
 }
 
 /** One box of a strip picture; null is the part nobody knows. */
@@ -171,7 +204,7 @@ export function stripsOf(story: Told): readonly (readonly Strip[])[] | null {
     [strip(all, 1, 'gap')],
     [strip(first, 0.58, 'one'), strip(second, 0.42, 'two')],
   ];
-  const shape = play.shape === 'extra' ? play.base! : play.shape;
+  const shape = play.shape === 'extra' || play.shape === 'gap' ? play.base! : play.shape;
   switch (shape) {
     case 'join':
     case 'parts':
@@ -190,12 +223,17 @@ export function stripsOf(story: Told): readonly (readonly Strip[])[] | null {
       return [[strip(null, 1, 'one')], [strip(a, 0.6, 'two'), strip(b, 0.4, 'gap')]];
     case 'less':
       return [[strip(a, 1, 'one')], [strip(null, 0.6, 'two'), strip(b, 0.4, 'gap')]];
+    case 'times':
+      return [[strip(null, 1, 'gap')], Array.from({ length: b }, () => strip(a, 1 / b, 'one'))];
+    case 'part':
+      return [[strip(a, 1, 'gap')], Array.from({ length: b }, () => strip(null, 1 / b, 'one'))];
     case 'groups':
       return [[strip(null, 1, 'gap')], Array.from({ length: a }, () => strip(b, 1 / a, 'one'))];
     case 'sharing':
       return [[strip(a, 1, 'gap')], Array.from({ length: b }, () => strip(null, 1 / b, 'one'))];
     default:
-      // Packing would show how many there are, and two steps do not fit in one picture.
+      // Packing would show how many there are, a rest does not come out, and two steps do not
+      // fit in one picture.
       return null;
   }
 }

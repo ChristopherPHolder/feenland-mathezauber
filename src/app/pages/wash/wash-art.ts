@@ -1,7 +1,10 @@
 import { Component, computed, input } from '@angular/core';
-import type { Hue } from './wash-lines';
+import type { Sock } from './wash-lines';
 import {
+  DOT,
+  dotsOf,
   FEET,
+  ICE,
   INK,
   NUMBER_AT,
   patternPatches,
@@ -10,6 +13,7 @@ import {
   SOCK_PATH,
   sockPatches,
   WILMA,
+  wildPatches,
 } from './wash-looks';
 
 const BOX = `${SOCK_BOX.x} ${SOCK_BOX.y} ${SOCK_BOX.width} ${SOCK_BOX.height}`;
@@ -32,17 +36,30 @@ let clips = 0;
       stroke-width="4"
       stroke-linejoin="round"
     />
-    @if (number(); as n) {
+    @for (dot of dots(); track $index) {
+      <circle
+        [attr.cx]="at.x + dot[0]"
+        [attr.cy]="at.y + dot[1]"
+        [attr.r]="dot0"
+        [attr.fill]="ink"
+      />
+    }
+    @if (text(); as text) {
       <text
         [attr.x]="at.x"
         [attr.y]="at.y"
         [attr.fill]="ink"
-        [attr.font-size]="n > 99 ? 29 : 40"
+        [attr.font-size]="text.length > 2 ? 29 : 40"
         text-anchor="middle"
         dominant-baseline="central"
       >
-        {{ n }}
+        {{ text }}
       </text>
+    }
+    @if (sock()?.ice) {
+      @for (patch of iced; track $index) {
+        <path [attr.d]="patch.d" [attr.fill]="patch.fill" [attr.fill-opacity]="patch.opacity" />
+      }
     }
   </svg>`,
   styles: `
@@ -61,8 +78,7 @@ let clips = 0;
   `,
 })
 export class WashSock {
-  readonly hue = input<Hue>(0);
-  readonly number = input<number>();
+  readonly sock = input<Sock>();
   /** The number of a level: then it is one of Wilma's own. */
   readonly pattern = input<number>();
 
@@ -70,10 +86,23 @@ export class WashSock {
   protected readonly outline = SOCK_PATH;
   protected readonly ink = INK;
   protected readonly at = NUMBER_AT;
+  protected readonly dot0 = DOT;
+  protected readonly iced = ICE;
   protected readonly clip = `wash-sock-${++clips}`;
   protected readonly patches = computed(() => {
     const pattern = this.pattern();
-    return pattern ? patternPatches(pattern) : sockPatches(this.hue());
+    if (pattern) return patternPatches(pattern);
+    const sock = this.sock();
+    return sock?.wild ? wildPatches() : sockPatches(sock?.hue ?? 0);
+  });
+  protected readonly dots = computed(() => {
+    const sock = this.sock();
+    return sock?.face === 'dots' ? dotsOf(sock.n) : [];
+  });
+  protected readonly text = computed(() => {
+    const sock = this.sock();
+    if (!sock || sock.wild || sock.face === 'dots') return '';
+    return sock.face ? sock.face.join('+') : `${sock.n}`;
   });
 }
 

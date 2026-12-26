@@ -10,10 +10,19 @@ import { Pasture } from './pasture';
 import { DEMO_TASKS } from './pasture-demo';
 import { MISS_SECONDS, type PastureFrame } from './pasture-frame';
 import { workFor, type Work } from './pasture-frames';
-import { pastureStages, type DemoKind } from './pasture-levels';
+import { pastureStage, pastureStages, type DemoKind } from './pasture-levels';
 import { pastureTranslations } from './pasture-messages';
-import { PastureScores } from './pasture-scores';
-import { colOf, fenceLength, rectCells, rowOf, type Cells } from './pasture-shapes';
+import { parsePasture, PastureScores } from './pasture-scores';
+import {
+  allCells,
+  colOf,
+  fenceLength,
+  homeNumbers,
+  mirrored,
+  rectCells,
+  rowOf,
+  type Cells,
+} from './pasture-shapes';
 import { PastureSounds } from './pasture-sounds';
 import {
   answerOf,
@@ -71,6 +80,7 @@ function setup(id: string): Page {
   return fixture;
 }
 
+const turnsOf = (stage: number) => pastureStage(`pasture-${stage}`)!.turns;
 const el = (fixture: Page) => fixture.nativeElement as HTMLElement;
 const inside = (fixture: Page) => fixture.componentInstance as unknown as Internals;
 const round = (fixture: Page) => inside(fixture).round();
@@ -104,6 +114,7 @@ function useTask(fixture: Page, next: Task) {
 function rightMeadow(now: LayTask): Cells {
   const { grid, order, things } = now;
   if (order.shape === 'plot') return now.plot;
+  if (order.shape === 'mirror') return mirrored(grid, now.given!, now.brook!);
   if (now.brush === 'row') return now.plot.slice(0, order.tiles!);
   const blocked = things.map(({ cell }) => cell);
   // Round a pond the grass starts as the ring: growing one by chance can take for ever.
@@ -116,6 +127,18 @@ function rightMeadow(now: LayTask): Cells {
     );
   const ring = now.plot.filter(near);
   const boxes = order.shape === 'rect' ? rectangles(grid, order.tiles!) : [];
+  if (order.small) {
+    const { small } = order;
+    return allCells(grid).filter((cell) => {
+      const [col, row] = [colOf(grid, cell) >> 1, rowOf(grid, cell) >> 1];
+      return col < small.grid.cols && small.cells.includes(row * small.grid.cols + col);
+    });
+  }
+  if (order.full)
+    for (const cell of allCells(grid)) {
+      const box = { col: 0, row: 0, wide: colOf(grid, cell) + 1, high: rowOf(grid, cell) + 1 };
+      if (judge(now, rectCells(grid, box)) === null) return rectCells(grid, box);
+    }
   for (let n = 0; n < 60_000; n++) {
     const box = boxes[n % Math.max(1, boxes.length)];
     const cells = box
@@ -137,7 +160,7 @@ function rightMeadow(now: LayTask): Cells {
 function wrongMeadow(now: LayTask): Cells {
   if (now.brush === 'row') return now.plot.filter((cell) => rowOf(now.grid, cell) === 0);
   for (let n = 0; n < 5000; n++) {
-    const cells = [...now.plot].sort(() => Math.random() - 0.5).slice(0, now.order.tiles!);
+    const cells = [...now.plot].sort(() => Math.random() - 0.5).slice(0, now.order.tiles ?? 4);
     const help = judge(now, cells);
     if (help && !isUnfinished(help)) return cells;
   }
@@ -211,7 +234,7 @@ describe('Dragon Meadows', () => {
       const id = `pasture-${stage}`;
       const fixture = setup(id);
       start(fixture);
-      const { length } = pastureStages[stage - 1].turns;
+      const { length } = turnsOf(stage);
       let last: Cells = [];
       for (let turn = 0; turn < length; turn++) {
         expect(round(fixture).index).toBe(turn);
@@ -235,7 +258,7 @@ describe('Dragon Meadows', () => {
   it('brings a missed kind of order back before the big one, and it wins the star back', () => {
     const rounds = recordedRounds();
     const fixture = setup('pasture-7');
-    const { length } = pastureStages[6].turns;
+    const { length } = turnsOf(7);
     start(fixture);
     slip(fixture);
     expect(round(fixture)).toMatchObject({ slips: 1, misses: 1, busy: false });
@@ -311,6 +334,36 @@ describe('Dragon Meadows', () => {
     expect(text(fixture, '.tap-ground')).toContain(en.tapMove);
     tapGround(fixture, 1);
     expect(text(fixture, '.tap-ground')).toContain(en.tapGrass);
+  });
+
+  it('fences in slanted corners and remembers them on the hill', () => {
+    const fixture = setup('pasture-16');
+    start(fixture);
+    const halves = DEMO_TASKS.halves;
+    inside(fixture).round.update((state) => ({ ...state, index: state.tasks.length - 1 }));
+    useTask(fixture, halves);
+    solve(fixture);
+    // A mountain of 2 + 4 tiles: two pieces straight up the sides, four below, four slanted ones.
+    expect(inside(fixture).frame().fence).toHaveLength(4);
+    goOn(fixture);
+    const home = TestBed.inject(PastureScores).meadows()['pasture-16'];
+    expect(home.halves).toHaveLength(4);
+    expect(homeNumbers(home)).toEqual({ n: 4, f: 8 });
+    expect(parsePasture(JSON.parse(localStorage.getItem('feenland.pasture.v1')!)).meadows).toEqual({
+      'pasture-16': home,
+    });
+  });
+
+  it('leaves the first half at the brook where it is', () => {
+    const fixture = setup('pasture-15');
+    start(fixture);
+    useTask(fixture, DEMO_TASKS.mirror);
+    expect(inside(fixture).frame().cells).toEqual([1, 4, 5]);
+    expect(el(fixture).querySelector('app-pasture-grid button[data-id="1"]')).toBeNull();
+    tapGround(fixture, 2);
+    click(fixture, '.go');
+    expect(text(fixture, '.hint')).toBe(en.helpPartner);
+    expect(round(fixture)).toMatchObject({ slips: 0, solved: false });
   });
 
   it('says kindly that tiles touching at a corner are not one meadow', () => {

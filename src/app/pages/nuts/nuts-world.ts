@@ -23,6 +23,7 @@ import {
   nutAt,
   nutLayout,
   type NutLayout,
+  partsAt,
   passesAt,
   PERCH,
   rollTime,
@@ -31,7 +32,7 @@ import {
   waiting,
 } from './nuts-layout';
 import { LEAVES, LIGHT, SKY, WOODLAND } from './nuts-looks';
-import type { Part } from './nuts-machine';
+import { leans, type Part } from './nuts-machine';
 import {
   makeBasket,
   makeDrawing,
@@ -41,7 +42,9 @@ import {
   makeOak,
   makePart,
   makePeg,
+  makeRope,
   makeSky,
+  makeSlot,
   makeStand,
   SquirrelModel,
 } from './nuts-models';
@@ -64,11 +67,19 @@ const FALLING = 16;
 
 interface Placed {
   readonly part: Part | null;
-  readonly fixed: boolean;
+  /** What it looks like: another look is another mesh. */
+  readonly look: string;
   readonly mesh: Object3D | null;
   /** When it was put here. */
   readonly since: number;
   lean: number;
+}
+
+/** A nut on the branch, and since when it is there. */
+interface Waiting {
+  readonly look: string;
+  readonly mesh: Mesh;
+  born: number;
 }
 
 /**
@@ -99,7 +110,8 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
   private pegs: Mesh[] = [];
   private glows: Mesh[] = [];
   private numbers = new Map<number, Mesh>();
-  private nuts: Mesh[] = [];
+  private nuts: Waiting[] = [];
+  private slots: Mesh[] = [];
   private stands: Mesh[] = [];
   private baskets: (Group | null)[] = [];
   private readonly glowMaterials = {
@@ -122,7 +134,6 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
   private at?: NutLayout;
   private sized = false;
   private game = Number.NaN;
-  private bornAt = NEVER;
   private run = 0;
   private runAt = NEVER;
   private heard = 0;
@@ -205,8 +216,9 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
 
   private sync(frame: NutFrame) {
     const now = this.elapsed;
-    if (frame.game !== this.game) this.renew(frame, now);
-    frame.parts.forEach((part, place) => this.put(place, part, frame.fixed[place]!, now));
+    if (frame.game !== this.game) this.renew(frame);
+    frame.parts.forEach((part, place) => this.put(place, part, frame, now));
+    this.queue(frame, now);
     if (frame.run && frame.run.id !== this.run) {
       this.run = frame.run.id;
       this.runAt = now;
@@ -214,7 +226,7 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
     } else if (!frame.run && this.runAt !== NEVER) {
       // The next nuts climb up to the flap.
       this.runAt = NEVER;
-      this.bornAt = now;
+      this.nuts.forEach((nut, k) => (nut.born = now + 0.1 + k * 0.06));
     }
     if (this.gusts.take(frame.gusts)) this.gustAt = now;
     if (frame.mood !== 'glad' && frame.mood !== 'party') this.gladAt = NEVER;
@@ -226,16 +238,15 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
     this.squirrel.basket.visible = frame.squirrel !== null;
     this.shine(frame);
   }
-  private renew(frame: NutFrame, now: number) {
+  private renew(frame: NutFrame) {
     const { kit, machine } = this;
-    const { rows, nuts, gold, baskets, stands, pegs, parts } = frame;
+    const { rows, slots, baskets, stands, pegs, parts } = frame;
     this.game = frame.game;
-    this.bornAt = now;
     machine.clear();
     this.numbers.clear();
     this.places = parts.map(() => ({
       part: null,
-      fixed: false,
+      look: '',
       mesh: null,
       since: NEVER,
       lean: 0,
@@ -243,9 +254,7 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
     machine.add(makeOak(kit, rows, DROP, groundOf(rows)));
     this.crown = makeDrawing(kit, `crown ${rows}`, () => crownBits(rows));
     machine.add(this.crown);
-    if (nuts.length > 1)
-      machine.add(makeDrawing(kit, `branch ${nuts.length}`, () => branchBits(nuts.length)));
-    else machine.add(makeDrawing(kit, 'branch 1', () => branchBits(1)));
+    machine.add(makeDrawing(kit, `branch ${slots}`, () => branchBits(slots)));
     const place = (mesh: Object3D, { x, y }: Spot, z = 0) => {
       mesh.position.set(x, -y, z);
       machine.add(mesh);
@@ -265,11 +274,14 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
           return mesh;
         })
       : [];
-    this.nuts = nuts.map((kind, k) => {
-      const mesh = makeNut(kit, kind, k === gold);
-      machine.add(mesh);
+    this.nuts = [];
+    this.slots = Array.from({ length: slots }, (_, k) => {
+      const mesh = makeSlot(kit);
+      place(mesh, waiting(k, slots), 0.05);
       return mesh;
     });
+    const [one, other] = parts.flatMap((part, n) => (part?.id === 'twin' ? [spotOf(n)] : []));
+    if (one && other) place(makeRope(kit, other.x - one.x, other.y - one.y), one);
     this.stands = stands
       ? Array.from({ length: rows + 1 }, (_, n) => {
           const mesh = makeStand(kit);
@@ -284,27 +296,43 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
       return root;
     });
   }
-  private put(place: number, part: Part | null, fixed: boolean, now: number) {
+  /** The nuts on the branch: what is there already stays, and only a new one pops up. */
+  private queue({ nuts, gold, run }: NutFrame, now: number) {
+    const fresh = !this.nuts.length;
+    for (const gone of this.nuts.splice(nuts.length)) gone.mesh.removeFromParent();
+    nuts.forEach((kind, k) => {
+      const look = k === gold ? 'gold' : kind;
+      const there = this.nuts[k];
+      if (there?.look === look) return;
+      there?.mesh.removeFromParent();
+      const mesh = makeNut(this.kit, kind, k === gold);
+      this.machine.add(mesh);
+      this.nuts[k] = { look, mesh, born: fresh ? now + 0.1 + k * 0.06 : now };
+    });
+    this.slots.forEach((slot, k) => (slot.visible = !run && k >= nuts.length));
+  }
+  private put(place: number, part: Part | null, { fixed, awake }: NutFrame, now: number) {
     const there = this.places[place]!;
-    if (part?.id === there.part?.id && fixed === there.fixed) {
+    const look = part ? `${part.id} ${fixed[place]} ${awake === place}` : '';
+    if (look === there.look) {
       // The same thing, perhaps tipped over.
       this.places[place] = { ...there, part };
       return;
     }
     there.mesh?.removeFromParent();
-    const mesh = part ? makePart(this.kit, part.id, fixed) : null;
+    const mesh = part ? makePart(this.kit, part.id, fixed[place]!, awake === place) : null;
     if (mesh) {
       const { x, y } = spotOf(place);
       mesh.position.set(x, -y, 0);
       this.machine.add(mesh);
     }
-    const lean = part && part.id !== 'cross' ? -part.way * LEAN * DEG : 0;
-    this.places[place] = { part, fixed, mesh, since: now, lean };
+    const lean = part && leans(part) ? -part.way * LEAN * DEG : 0;
+    this.places[place] = { part, look, mesh, since: now, lean };
   }
-  private shine({ help, cursor, run, mood }: NutFrame) {
+  private shine({ help, cursor, run, mood, turned }: NutFrame) {
     const lit = new Set(mood === 'play' && !run ? help?.places : []);
     this.glows.forEach((glow, n) => {
-      glow.visible = lit.has(n) || (cursor === n && !run);
+      glow.visible = lit.has(n) || (cursor === n && !run) || turned.includes(n);
       glow.material = lit.has(n) ? this.glowMaterials.help : this.glowMaterials.cursor;
       const number = lit.has(n) ? help?.numbers[n] : undefined;
       const shown = this.numbers.get(n);
@@ -338,38 +366,48 @@ export class NutsWorld extends Stage implements StateWorld<NutState> {
 
   private roll(frame: NutFrame, dt: number, t: number) {
     const { calm } = this;
-    const { rows, run, mood, help } = frame;
+    const { rows, run, mood, help, slots } = frame;
     const time = run ? t - this.runAt : -1;
     const gone = run ? run.rolls.slice(0, run.until) : [];
     const near =
       frame.near === null || run || mood !== 'play' ? 0 : smooth((frame.near - 0.6) / 0.4);
+    const parts = partsAt(frame.parts, gone, time);
     this.places.forEach((one, place) => {
-      if (!one.mesh || !one.part) return;
-      let way = one.part.way;
-      if (run && one.part.id === 'switch')
-        gone.forEach(({ steps }, k) =>
-          steps.forEach((step, row) => {
-            if (step.place === place && time > passesAt(k, row) + 0.2) way = -way as Part['way'];
-          }),
-        );
-      const goal = one.part.id === 'cross' ? 0 : -way * LEAN * DEG;
+      const part = parts[place];
+      if (!one.mesh || !part) return;
+      const goal = leans(part) ? -part.way * LEAN * DEG : 0;
       one.lean += (goal - one.lean) * (calm ? 1 : Math.min(1, dt * 16));
       // Before the wind comes everything begins to rattle.
       const rattle = calm ? 0 : Math.sin(t * 31 + place * 2) * 0.05 * near;
       one.mesh.rotation.z = one.lean + rattle;
       const size = calm ? 1 : easeOutBack(clamp01((t - one.since) / 0.28));
       one.mesh.scale.setScalar(Math.max(0.001, size));
+      // A mushroom gives way under a nut, and springs back.
+      if (part.id === 'mushroom' && !calm)
+        gone.forEach(({ steps }, k) =>
+          steps.forEach((step, row) => {
+            if (step.place === place)
+              one.mesh!.scale.y *= 1 - pop((time - passesAt(k, row) + 0.08) * 1.4) * 0.3;
+          }),
+        );
     });
-    this.nuts.forEach((nut, k) => {
+    this.nuts.forEach(({ mesh: nut, born: since }, k) => {
       const many = this.nuts.length;
       if (run) {
-        const pose = nutAt(rows, run.rolls, k, Math.min(time, rollTime(rows, many)), run.until);
+        const pose = nutAt(
+          rows,
+          run.rolls,
+          k,
+          Math.min(time, rollTime(rows, many)),
+          run.until,
+          slots,
+        );
         const glad = this.gladAt === NEVER ? 0 : pop(t - this.gladAt - 0.1 - k * 0.09) * 0.35;
         nut.position.set(pose.x, -pose.y + (calm ? 0 : glad), FRONT);
         nut.rotation.z = -pose.turn * Math.PI * 2;
       } else {
-        const { x, y } = waiting(k, many);
-        const born = calm ? 1 : easeOutBack(clamp01((t - this.bornAt - 0.1 - k * 0.06) / 0.3));
+        const { x, y } = waiting(k, slots);
+        const born = calm ? 1 : easeOutBack(clamp01((t - since) / 0.3));
         const looked = help?.nut === k && !calm ? Math.abs(Math.sin(t * 5)) * 0.12 : 0;
         nut.position.set(x, -y + (1 - born) * 0.8 + looked, k ? 0.1 : FRONT);
         nut.rotation.z = calm ? 0 : Math.sin(t * 2 + k) * 0.1 * (k ? 0 : 1);

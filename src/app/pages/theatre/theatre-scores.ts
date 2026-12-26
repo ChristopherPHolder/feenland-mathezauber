@@ -1,9 +1,9 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './theatre-levels';
+import { isLevelOf } from '../../core/level-cards';
+import { theatreLevels } from './theatre-levels';
 
 const KEY = 'feenland.theatre.v1';
-const LEVEL_ID = /^theatre-([1-9]|1[0-4])$/;
 
 export interface TheatreRecord {
   readonly version: 1;
@@ -21,7 +21,9 @@ function numbers(raw: unknown, fine: (value: number) => boolean): Record<string,
   return Object.fromEntries(
     Object.entries(raw).filter(
       (entry): entry is [string, number] =>
-        LEVEL_ID.test(entry[0]) && Number.isInteger(entry[1]) && fine(entry[1] as number),
+        isLevelOf(theatreLevels, entry[0]) &&
+        Number.isInteger(entry[1]) &&
+        fine(entry[1] as number),
     ),
   );
 }
@@ -45,12 +47,12 @@ export function parseTheatre(value: unknown): TheatreRecord {
 export class TheatreScores {
   private readonly state = saved(KEY, parseTheatre);
   readonly best = computed(() => this.state().best);
-  /** The stars on each level's poster, in level order; 0 while its place is empty. */
+  /** Each level's number and the stars on its poster, in level order; 0 for an empty place. */
   readonly wall = computed(() =>
-    Array.from(
-      { length: TOTAL_STAGES },
-      (_, index) => this.state().posters[`theatre-${index + 1}`] ?? 0,
-    ),
+    theatreLevels.map(({ id }) => ({
+      stage: Number(id.slice('theatre-'.length)),
+      stars: this.state().posters[id] ?? 0,
+    })),
   );
   readonly posters = computed(() => Object.keys(this.state().posters).length);
 

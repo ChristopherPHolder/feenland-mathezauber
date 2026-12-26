@@ -12,17 +12,27 @@ import { Land } from './pasture-land';
 import { cellMiddle, DISTANCE, PITCH, worldX, worldZ } from './pasture-layout';
 import {
   Kit,
+  makeHalfSod,
   makePanel,
   makePond,
   makePeg,
   makeSod,
   makeSoil,
   placePanel,
+  placeSlant,
   SOD_LOOKS,
   SOD_TOP,
 } from './pasture-models';
 import type { Meadow } from './pasture-scores';
-import { colOf, homeFence, placeOfEdge, pondsIn, rowOf } from './pasture-shapes';
+import {
+  colOf,
+  halfCell,
+  halfCorner,
+  homeFence,
+  placeOfEdge,
+  pondsIn,
+  rowOf,
+} from './pasture-shapes';
 import { funIn, type Play } from './pasture-tasks';
 import { lightHill } from './pasture-light';
 
@@ -57,7 +67,7 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
   private readonly plots = new Group();
   private readonly merged: BufferGeometry[] = [];
   private residents = new Map<number, Resident>();
-  private at: HillLayout = hillLayout(0, 0, 14);
+  private at: HillLayout = hillLayout(0, 0, 0);
   private state?: HillState;
   private homes?: HillState['homes'];
   private readonly hellos = new EventCounter();
@@ -78,7 +88,7 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
   }
 
   protected override layout() {
-    this.at = hillLayout(this.width, this.height, this.state?.homes.length ?? 14);
+    this.at = hillLayout(this.width, this.height, this.state?.homes.length ?? 0);
     aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     this.land.layout(this.at, this.camera);
     this.homes = undefined;
@@ -87,6 +97,8 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
 
   setState(state: HillState) {
     this.state = state;
+    // The first homes: there is a plot for each of them only now. This comes back here.
+    if (this.at.slots.length !== state.homes.length) return this.layout();
     if (state.homes !== this.homes) {
       this.homes = state.homes;
       this.build(state.homes);
@@ -112,19 +124,30 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
 
   /** One mesh for all the grass and one for the fence, however many tiles there are. */
   private settle({ meadow, who, stage }: Home, slot: Slot, n: number) {
-    const { cols, rows, cells } = meadow;
+    const { cols, rows, cells, halves } = meadow;
+    const cut = new Map(halves?.map((half) => [halfCell(half), halfCorner(half)]));
     const grid = { cols, rows };
     const size = tileSize(meadow);
     const parts: Mesh[] = [];
     for (const cell of cells) {
       const shade = ((colOf(grid, cell) + rowOf(grid, cell)) % 2) as 0 | 1;
-      const sod = makeSod(this.kit, shade, cell % SOD_LOOKS);
+      const corner = cut.get(cell);
+      const sod =
+        corner === undefined
+          ? makeSod(this.kit, shade, cell % SOD_LOOKS)
+          : makeHalfSod(this.kit, shade, corner);
       const { x, z } = cellMiddle(grid, cell);
       sod.position.set(x, 0, z);
       sod.updateMatrix();
       parts.push(sod);
     }
-    for (const edge of homeFence(grid, cells)) {
+    for (const [cell, corner] of cut) {
+      const { x, z } = cellMiddle(grid, cell);
+      const panel = makePanel(this.kit);
+      placeSlant(panel, x, 0.05, z, corner);
+      parts.push(panel);
+    }
+    for (const edge of homeFence(grid, cells, halves)) {
       const { x, z, across } = placeOfEdge(grid, edge);
       const panel = makePanel(this.kit);
       placePanel(panel, worldX(grid, x), 0.05, worldZ(grid, z), across);

@@ -14,7 +14,7 @@ import {
 import { Heap, roundRect, type Triple } from '../../shared/three/heap';
 import { Stamps } from '../../shared/three/stamps';
 import type { Kit } from '../../shared/three/toy-kit';
-import { GROUND } from './turtle-art';
+import { BANDS, GROUND } from './turtle-art';
 import { type Land, LANDS } from './turtle-land';
 import { type Grid, RIM } from './turtle-layout';
 
@@ -209,6 +209,52 @@ export function stoneShape(kit: Kit): BufferGeometry {
   }).geometry;
 }
 
+/** The field that belongs to every landscape: a rainbow from cloud to cloud. */
+export function rainbowShape(kit: Kit): BufferGeometry {
+  return kit.bake('rainbow', () => {
+    const h = new Heap(kit);
+    h.slab('#d8b8ea', 0.97, 0.97, { top: FIELD_TOP - 0.05, thick: 0.05 });
+    h.slab('#fff4fb', 0.95, 0.95, { top: FIELD_TOP, thick: 0.05 });
+    BANDS.forEach((color, n) => {
+      const r = 0.4 - n * 0.048;
+      const on = (step: number): Triple => {
+        const a = (step / 9) * Math.PI;
+        return [Math.cos(a) * r, FIELD_TOP + 0.04 + Math.sin(a) * r * 1.15, -0.2];
+      };
+      for (let step = 0; step < 9; step++) h.rod(color, on(step), on(step + 1), 0.027);
+    });
+    for (const side of [-1, 1])
+      for (const [x, y, r] of [
+        [0.28, 0.06, 0.1],
+        [0.38, 0.05, 0.08],
+        [0.19, 0.045, 0.075],
+      ] as const)
+        h.ball('#ffffff', [side * x, FIELD_TOP + y, -0.17], [r, r * 0.8, r * 0.8]);
+    return h.root;
+  }).geometry;
+}
+/** A river runs over the rim, right of its field, and falls into the sea. */
+export function fallShape(kit: Kit): BufferGeometry {
+  return kit.bake('fall', () => {
+    const h = new Heap(kit);
+    const { base, light } = GROUND.lake;
+    h.slab(base, 0.62, 0.8, { top: FIELD_TOP - 0.01, thick: 0.05, radius: 0.12, x: 0.76 });
+    h.round(base, [1.02, -0.12, 0], [0.13, 0.25, 0.39]);
+    for (const z of [-0.24, 0, 0.22]) {
+      h.ball('#dff6ff', [0.76, FIELD_TOP, z], [0.2, 0.012, 0.03]);
+      h.ball(light, [1.12, -0.12, z], [0.045, 0.22, 0.045]);
+    }
+    for (const [x, z, r] of [
+      [1.14, -0.32, 0.11],
+      [1.22, -0.1, 0.13],
+      [1.22, 0.14, 0.12],
+      [1.13, 0.34, 0.1],
+    ] as const)
+      h.ball('#ffffff', [x, -0.36, z], [r, r * 0.7, r]);
+    return h.root;
+  }).geometry;
+}
+
 // ---- Who lives there --------------------------------------------------------------------------------
 
 const eyes = (h: Heap, y: number, z: number, apart: number, r = 0.021) => {
@@ -303,6 +349,8 @@ export class LandStamps {
   readonly houses: Stamps;
   readonly empties: Stamps;
   readonly stones: Stamps;
+  readonly rainbows: Stamps;
+  readonly falls: Stamps;
   /** A frame of light round a field. */
   readonly rings: Stamps;
   private readonly all: Stamps[] = [];
@@ -320,6 +368,8 @@ export class LandStamps {
       ) as unknown as Readonly<Record<Land, Stamps>>;
     this.empties = stamps(emptyShape(kit), spots);
     this.stones = stamps(stoneShape(kit), spots);
+    this.rainbows = stamps(rainbowShape(kit), 4);
+    this.falls = stamps(fallShape(kit), 12);
     this.fields = each(fieldShape, spots + 12);
     this.bridges = each(bridgeShape, spots * 2);
     this.houses = stamps(houseShape(kit), spots * 2);

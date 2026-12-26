@@ -19,10 +19,27 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { type PaintFrame, SPEED } from './paint-frame';
-import { type PaintLayout, paintLayout, PITCH, type Plot, plotsOf, pointOn } from './paint-layout';
-import { LOOK, paintOf, RAINBOW } from './paint-look';
-import type { Step, Street } from './paint-net';
-import { buildCone, buildPlot, buildShop } from './paint-props';
+import {
+  type PaintLayout,
+  paintLayout,
+  PITCH,
+  type Plot,
+  plotsOf,
+  pointOn,
+  riverLine,
+} from './paint-layout';
+import { drumOf, laneOf, LOOK, RAINBOW, roadOf, TWO } from './paint-look';
+import type { Point, Step, Street } from './paint-net';
+import {
+  buildBar,
+  buildCone,
+  buildFlag,
+  buildKey,
+  buildMouth,
+  buildPlot,
+  buildPosts,
+  buildShop,
+} from './paint-props';
 import { PaintTruck } from './paint-truck';
 
 export interface PaintState {
@@ -84,6 +101,9 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
   private readonly spray = new ParticleSystem({ capacity: 420 });
   private readonly geometries = new Set<BufferGeometry>();
   private stands: Stand[] = [];
+  /** The key over its corner, and the bar of the gate. */
+  private key?: Mesh;
+  private bar?: Mesh;
   private painted: Lane[] = [];
   private at?: PaintLayout;
   private state?: PaintState;
@@ -234,13 +254,31 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
       }) as [Mesh, Mesh];
       return { plot, grey, bright, lit: again ? (lit.get(`${plot.x} ${plot.y}`) ?? 0) : 0 };
     });
-    for (const shop of town.shops) {
-      const { x, y } = at.corners[shop]!;
+    const stand = (name: string, build: (kit: Kit) => Group, { x, y }: Point) => {
       const [sx, sz] = this.onGround(x, y);
-      const mesh = kit.bake('shop', () => buildShop(kit));
+      const mesh = kit.bake(name, () => build(kit));
       mesh.position.set(sx, 0, sz);
       mesh.castShadow = true;
       plots.add(mesh);
+      return mesh;
+    };
+    for (const shop of town.shops) stand('shop', buildShop, at.corners[shop]!);
+    if (town.goal !== undefined) stand('flag', buildFlag, at.corners[town.goal]!);
+    for (const mouth of town.tunnel ?? []) stand('mouth', buildMouth, at.corners[mouth]!);
+    this.key = this.bar = undefined;
+    if (town.gate) {
+      this.key = stand('key', buildKey, at.corners[town.gate.key]!);
+      const street = town.streets[town.gate.street]!;
+      const [a, middle, b] = [0.45, 0.5, 0.55].map((t) => pointOn(at, street, t)) as [Point, Point, Point]; // prettier-ignore
+      const [[ax, az], [bx, bz]] = [this.onGround(a.x, a.y), this.onGround(b.x, b.y)];
+      const posts = stand('posts', buildPosts, middle);
+      const bar = stand('bar', buildBar, middle);
+      posts.rotation.y = bar.rotation.y = Math.atan2(-(bz - az), bx - ax);
+      bar.rotation.order = 'YXZ';
+      // It turns around its own end, at the first post.
+      bar.translateZ(-0.18);
+      bar.position.y = 0.15;
+      this.bar = bar;
     }
     while (this.trucks.length < trucks.length) {
       const truck = new PaintTruck(kit);
@@ -280,6 +318,13 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
       roads.add(mesh);
       return mesh;
     };
+    const river = riverLine(at, town);
+    if (river)
+      for (const [much, high, color] of [
+        [0.42, -0.014, LOOK.shore],
+        [0.34, -0.008, LOOK.river],
+      ] as const)
+        add(this.band(river.map(({ x, y }) => this.onGround(x, y)), much, high), color); // prettier-ignore
     town.streets.forEach((street, n) => {
       const how = streets[n]!;
       const line = this.line(at, street, street.a);
@@ -292,7 +337,7 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
         return;
       }
       add(this.band(line, wide + 0.07, town.lake ? 0.05 : 0.004), LOOK.kerb);
-      add(this.band(line, wide, town.lake ? 0.06 : 0.01), LOOK.road);
+      add(this.band(line, wide, town.lake ? 0.06 : 0.01), roadOf(town, n));
       if (how === 'plan') {
         // It could be closed: cones stand on it
         for (const k of [7, 11, 15]) {
@@ -303,6 +348,20 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
           roads.add(cone);
         }
       }
+      const color = town.colors?.[n];
+      if (color !== undefined || town.last === n)
+        for (const k of [6, 11, 16]) {
+          const [x, z] = line[k]!;
+          const shape = color === undefined ? 'star' : color ? 'square' : 'spot';
+          const tone = color === undefined ? LOOK.star : TWO[color].sign;
+          const sign = new Mesh(
+            kit.shape(shape, () => signShape(shape)),
+            kit.mat(tone),
+          );
+          sign.position.set(x, 0.034, z);
+          sign.scale.setScalar(wide * 0.36);
+          roads.add(sign);
+        }
       if (street.oneWay)
         for (const k of [7, 11, 15]) {
           const [[x, z], [nx, nz]] = [line[k - 1]!, line[k + 1]!];
@@ -345,15 +404,18 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
       const step = trail[n]!;
       const k = trail.slice(0, n).filter(({ truck }) => truck === step.truck).length;
       const line = this.line(at, town.streets[step.street]!, step.from);
-      const colors = [paintOf(k, step.truck, trucks.length), paintOf(k + 1, step.truck, trucks.length)] as const; // prettier-ignore
-      const high = 0.016 + (town.lake ? 0.055 : 0);
-      const mesh = new Mesh(this.band(line, at.road / at.unit, high, colors), this.wet);
+      const plain = step.over || town.colors;
+      const colors = [laneOf(town, step, k, trucks.length), laneOf(town, step, plain ? k : k + 1, trucks.length)] as const; // prettier-ignore
+      // A plank lies on the paint and is not as wide as the street.
+      const high = (step.over ? 0.04 : 0.016) + (town.lake ? 0.055 : 0);
+      const wide = (at.road / at.unit) * (step.over ? 0.6 : 1);
+      const mesh = new Mesh(this.band(line, wide, high, colors), this.wet);
       mesh.receiveShadow = true;
       mesh.userData['key'] = this.built;
       const cap = (place: number, end: 0 | 1): Mesh => {
         const one = new Mesh(this.kit.disc, this.kit.mat(colors[end], { roughness: 0.32 }));
         one.rotation.x = -Math.PI / 2;
-        one.scale.setScalar(at.road / at.unit / 2);
+        one.scale.setScalar(wide / 2);
         one.position.set(line[place]![0], high + 0.001, line[place]![1]);
         one.receiveShadow = true;
         return one;
@@ -469,16 +531,19 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
       // Who is next stands out: it bobs, and the other one waits.
       const drives = behind > 0.02;
       const hop = !calm && frame.at.length > 1 && n === turn && !drives && !glad ? Math.abs(Math.sin(t * 4)) * 0.06 : 0; // prettier-ignore
+      // Out of the other end of the tunnel it comes bit by bit.
+      const under = drives && !!town.tunnel && k > 0 && own[k]!.from !== own[k - 1]!.to;
+      const out = under && !calm ? Math.min(1, 0.25 + part * 3) : 1;
       const together = !drives && frame.at.some((other, m) => m !== n && other === corner);
       this.aside[n] = move(this.aside[n]!, together ? (n ? 0.19 : -0.19) : 0, 6);
       const buzz = mood === 'stuck' && !calm && !drives ? Math.sin(t * 40) * 0.012 : 0;
       truck.position.set(x + buzz + this.aside[n]!, (town.lake ? 0.065 : 0.015) + hop, z);
       truck.rotation.y = this.heading[n]! + (glad && !calm ? Math.sin(t * 3 + n) * 0.25 : 0);
-      truck.scale.setScalar(TRUCK * (frame.at.length > 1 && n !== turn && !glad ? 0.88 : 1));
+      truck.scale.setScalar(TRUCK * out * (frame.at.length > 1 && n !== turn && !glad ? 0.88 : 1));
       truck.wear(n ? '#8f8aa8' : frame.truck);
-      truck.dip(paintOf(Math.max(0, Math.ceil(done) - (drives ? 1 : 0)), n, frame.at.length), calm ? 1 : Math.min(1, dt * 8)); // prettier-ignore
+      truck.dip(drumOf(town, Math.max(0, Math.ceil(done) - (drives ? 1 : 0)), n, frame.at.length), calm ? 1 : Math.min(1, dt * 8)); // prettier-ignore
       truck.pose({ rolled: this.rolled[n]!, t: t + n * 2, mood: glad ? 'glad' : drives ? 'drive' : mood === 'stuck' ? 'stuck' : 'rest', calm }); // prettier-ignore
-      if (drives && !calm) this.splash(x, z, paintOf(Math.floor(done), n, frame.at.length));
+      if (drives && !calm) this.splash(x, z, drumOf(town, Math.floor(done), n, frame.at.length));
     });
     this.painted.forEach(({ mesh, caps }, m) => {
       const share = wetUpTo.get(m) ?? 0;
@@ -486,6 +551,17 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
       mesh.visible = caps[0].visible = share > 0;
       caps[1].visible = share === 1;
     });
+
+    // The key is gone once the truck is there, and then the gate goes up.
+    const { key, bar } = this;
+    if (key && bar && town.gate) {
+      const m = trail.findIndex(({ to }) => to === town.gate!.key);
+      const got = frame.open && (m < 0 || (wetUpTo.get(m) ?? 0) === 1);
+      key.visible = !got;
+      key.position.y = 0.34 + (calm ? 0 : Math.sin(t * 2.4) * 0.04);
+      key.rotation.y = calm ? 0 : Math.sin(t * 1.3) * 0.5;
+      bar.rotation.x = move(bar.rotation.x, got ? -1.35 : 0, 6);
+    }
 
     // A house gets its colour when the streets beside it have theirs.
     const isWet = (street: number) => {
@@ -614,6 +690,23 @@ export class PaintWorld extends Stage implements StateWorld<PaintState> {
 }
 const [PAPER, MEADOW, LAKE, BLUE, ISLAND, ISLE] = [LOOK.paper, LOOK.meadow, LOOK.lake, LOOK.blue, LOOK.island, LOOK.isle].map((one) => new Color(one)) as [Color, Color, Color, Color, Color, Color]; // prettier-ignore
 
+/** A star, a square on its tip or a round spot, flat on the street and one unit from middle to edge. */
+function signShape(kind: 'star' | 'square' | 'spot'): BufferGeometry {
+  const points = kind === 'star' ? 10 : kind === 'square' ? 4 : 20;
+  const place = [0, 0, 0];
+  for (let n = 0; n < points; n++) {
+    const turn = (n / points) * Math.PI * 2 + Math.PI / 2;
+    const r = kind === 'star' ? (n % 2 ? 0.55 : 1.25) : kind === 'square' ? 1.1 : 0.85;
+    place.push(Math.cos(turn) * r, 0, -Math.sin(turn) * r);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(place, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(place.map((_, n) => (n % 3 === 1 ? 1 : 0)), 3)); // prettier-ignore
+  geometry.setIndex(
+    Array.from({ length: points }, (_, n) => [0, n + 1, ((n + 1) % points) + 1]).flat(),
+  );
+  return geometry;
+}
 /** An arrow head that lies on the street and points along +x. */
 function arrowShape(): BufferGeometry {
   const geometry = new BufferGeometry();

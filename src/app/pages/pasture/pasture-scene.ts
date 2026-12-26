@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { DragonFace } from '@feenland/ui';
 import type { PastureFrame } from './pasture-frame';
 import {
+  brookBank,
   cellMiddle,
   layoutFor,
   pegsOf,
@@ -16,6 +17,8 @@ import {
 import {
   boxOf,
   colOf,
+  halfCell,
+  halfCorner,
   homeFence,
   placeOfEdge,
   pondsIn,
@@ -67,6 +70,19 @@ function square(at: Layout, cell: number, inset: number, wide = 1, high = 1): st
   ]);
 }
 
+/** Half a tile, `corner` missing, `inset` from its short sides. */
+function wedge(at: Layout, x: number, z: number, size: number, corner: number, inset: number) {
+  const [l, r] = [x - size / 2 + inset, x + size / 2 - inset];
+  const [b, f] = [z - size / 2 + inset, z + size / 2 - inset];
+  const all = [
+    project(at, l, 0, b),
+    project(at, r, 0, b),
+    project(at, r, 0, f),
+    project(at, l, 0, f),
+  ];
+  return path(all.filter((_, n) => n !== corner));
+}
+
 /** A meadow somewhere else on the hill, and smaller: where its middle lies, and how big a tile is. */
 interface Origin {
   readonly x: number;
@@ -78,14 +94,29 @@ const HERE: Origin = { x: 0, z: 0, size: 1 };
 /** One piece of fence on its side: pickets and a rail, clear of the corners. */
 function panel(at: Layout, grid: Grid, edge: number, on: Origin = HERE): readonly Drawn[] {
   const { x, z, across } = placeOfEdge(grid, edge);
+  return pickets(at, x - grid.cols / 2, z - grid.rows / 2, across ? [1, 0] : [0, 1], on);
+}
+/** The piece that goes from corner to corner of a half tile. */
+function slant(at: Layout, grid: Grid, half: number, on: Origin = HERE): readonly Drawn[] {
+  const { x, z } = cellMiddle(grid, halfCell(half));
+  return pickets(at, x, z, [1, half % 2 ? 1 : -1], on);
+}
+function pickets(
+  at: Layout,
+  x: number,
+  z: number,
+  [dx, dz]: readonly [number, number],
+  on: Origin,
+): readonly Drawn[] {
   const s = at.scale * on.size;
-  const [px, pz] = [on.x + worldX(grid, x) * on.size, on.z + worldZ(grid, z) * on.size];
+  const across = dx !== 0;
+  const [px, pz] = [on.x + x * on.size, on.z + z * on.size];
   const spot = (along: number, up: number) => {
-    const [a, u] = [along * on.size, up * on.size];
-    return across ? project(at, ...stand(px + a, pz, u)) : project(at, ...stand(px, pz + a, u));
+    const a = along * on.size;
+    return project(at, ...stand(px + a * dx, pz + a * dz, up * on.size));
   };
   const line = Math.max(0.8, s * 0.022);
-  const pickets = [-0.33, -0.11, 0.11, 0.33].map((along): Drawn => {
+  const posts = [-0.33, -0.11, 0.11, 0.33].map((along): Drawn => {
     const foot = spot(along, 0);
     const head = spot(along, 0.34);
     const w = s * (across ? 0.062 : 0.05);
@@ -103,7 +134,7 @@ function panel(at: Layout, grid: Grid, edge: number, on: Origin = HERE): readonl
     line: '#c98f4e',
     width: s * 0.055,
   };
-  return [rail, ...pickets];
+  return [rail, ...posts];
 }
 
 /** A finished meadow with its fence, wherever it stands: on the hillside or on a card. */
@@ -112,9 +143,22 @@ export function drawMeadow(
   grid: Grid,
   cells: Cells,
   on: Origin = HERE,
+  halves: readonly number[] = [],
 ): readonly Drawn[] {
   const drawn: Drawn[] = [];
+  const cut = new Map(halves.map((half) => [halfCell(half), halfCorner(half)]));
   for (const cell of cells) {
+    const corner = cut.get(cell);
+    if (corner !== undefined) {
+      const { x, z } = cellMiddle(grid, cell);
+      drawn.push({
+        d: wedge(at, on.x + x * on.size, on.z + z * on.size, on.size, corner, 0),
+        fill: PAINT.sod[(colOf(grid, cell) + rowOf(grid, cell)) % 2],
+        line: PAINT.edge,
+        width: Math.max(0.6, at.scale * on.size * 0.03),
+      });
+      continue;
+    }
     const x = on.x + worldX(grid, colOf(grid, cell)) * on.size;
     const z = on.z + worldZ(grid, rowOf(grid, cell)) * on.size;
     drawn.push({
@@ -142,9 +186,16 @@ export function drawMeadow(
       fill: PAINT.water,
     });
   }
-  const fence = homeFence(grid, cells)
-    .map((edge) => ({ z: placeOfEdge(grid, edge).z, drawn: panel(at, grid, edge, on) }))
-    .sort((a, b) => a.z - b.z);
+  const fence = [
+    ...homeFence(grid, cells, halves).map((edge) => ({
+      z: placeOfEdge(grid, edge).z,
+      drawn: panel(at, grid, edge, on),
+    })),
+    ...halves.map((half) => ({
+      z: rowOf(grid, halfCell(half)) + 0.5,
+      drawn: slant(at, grid, half, on),
+    })),
+  ].sort((a, b) => a.z - b.z);
   return [...drawn, ...fence.flatMap((one) => one.drawn)];
 }
 
@@ -298,6 +349,45 @@ function drawEvening(at: Layout, sun: number | null, night: boolean): readonly D
   return drawn;
 }
 
+/** The brook down the middle of the plot, or across it. */
+function drawBrook(at: Layout, line: 'up' | 'across'): readonly Drawn[] {
+  const { cols, rows } = at.grid;
+  const band = (half: number, more: number) =>
+    path(
+      brookBank(line === 'up' ? rows : cols, half, more).map(([side, along]) =>
+        line === 'up' ? project(at, side, 0, along) : project(at, along, 0, side),
+      ),
+    );
+  return [
+    { d: band(0.17, 0.21), fill: PAINT.sand },
+    { d: band(0.115, 0.15), fill: PAINT.water },
+  ];
+}
+/** The old stone wall along the back of the plot. */
+function drawWall(at: Layout): readonly Drawn[] {
+  const { cols, rows } = at.grid;
+  const back = -rows / 2;
+  const block = (x: number, wide: number, low: number, high: number): string =>
+    path([
+      project(at, ...stand(x, back, high)),
+      project(at, ...stand(x + wide, back, high)),
+      project(at, ...stand(x + wide, back, low)),
+      project(at, ...stand(x, back, low)),
+    ]);
+  const line = { line: '#5f6875', width: Math.max(1, at.scale * 0.03) };
+  const drawn: Drawn[] = [{ d: block(-cols / 2 - 0.04, cols + 0.08, 0, 0.38), fill: '#5f6875' }];
+  for (let col = 0; col < cols; col++) {
+    const x = col - cols / 2;
+    drawn.push(
+      { ...line, d: block(x, 0.55, 0, 0.19), fill: '#a6afba' },
+      { ...line, d: block(x + 0.55, 0.45, 0, 0.19), fill: '#98a2ae' },
+      { ...line, d: block(x, 0.3, 0.19, 0.38), fill: '#bcc4ce' },
+      { ...line, d: block(x + 0.3, 0.7, 0.19, 0.38), fill: '#a6afba' },
+    );
+  }
+  return drawn;
+}
+
 /** Everything on the flat hillside, back to front. */
 export function drawHill(frame: PastureFrame, at: Layout): readonly Drawn[] {
   const { grid } = frame;
@@ -311,7 +401,19 @@ export function drawHill(frame: PastureFrame, at: Layout): readonly Drawn[] {
       { d: square(at, cell, 0.02), fill: PAINT.soilDark },
       { d: square(at, cell, 0.07), fill: PAINT.soil },
     );
+  const cut = new Map(frame.halves?.map((half) => [halfCell(half), halfCorner(half)]));
   for (const cell of frame.cells) {
+    const corner = cut.get(cell);
+    if (corner !== undefined) {
+      const { x, z } = cellMiddle(grid, cell);
+      drawn.push({
+        d: wedge(at, x, z, 1, corner, 0.025),
+        fill: PAINT.sod[(colOf(grid, cell) + rowOf(grid, cell)) % 2],
+        line: PAINT.edge,
+        width: Math.max(1, s * 0.025),
+      });
+      continue;
+    }
     if (frame.mown) {
       drawn.push({ d: square(at, cell, -0.005), fill: PAINT.lawn });
       continue;
@@ -338,6 +440,9 @@ export function drawHill(frame: PastureFrame, at: Layout): readonly Drawn[] {
       });
     }
   }
+
+  if (frame.brook) drawn.push(...drawBrook(at, frame.brook));
+  if (frame.wall) drawn.push(...drawWall(at));
 
   const wet = frame.things.filter(({ what }) => what === 'pond').map(({ cell }) => cell);
   if (wet.length) {
@@ -389,6 +494,12 @@ export function drawHill(frame: PastureFrame, at: Layout): readonly Drawn[] {
             ],
     });
   }
+  if (frame.fun)
+    for (const half of frame.halves ?? [])
+      standing.push({
+        z: cellMiddle(grid, halfCell(half)).z,
+        drawn: slant(at, grid, half),
+      });
   for (const edge of frame.fence)
     standing.push({ z: worldZ(grid, placeOfEdge(grid, edge).z), drawn: panel(at, grid, edge) });
   if (frame.pegs)

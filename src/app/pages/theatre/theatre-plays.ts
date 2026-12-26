@@ -1,4 +1,4 @@
-import type { Op, PlayShape } from './theatre-sums';
+import { type Op, type PlayShape, type Sum, sumValue } from './theatre-sums';
 
 /**
  * The little plays the troupe can act. A play is one fixed story: who is in it, what is counted,
@@ -42,9 +42,11 @@ export interface Play {
   readonly tints?: readonly [string, string];
   /** The story starts with the smaller amount (`diff`). */
   readonly smallFirst?: boolean;
-  /** What happens first and then (`two`). */
+  /** The play with the same sentences and the other question (`both`). */
+  readonly twin?: string;
+  /** What happens first and then (`two`, `mix`). */
   readonly steps?: readonly [Op, Op];
-  /** What the needed numbers do (`extra`), and the thing the spare number counts. */
+  /** What the needed numbers do (`extra`, `gap`), and the thing the spare number counts. */
   readonly base?: 'join' | 'away';
   readonly spare?: ThingKind;
   /** The animals that carry or share (`groups`, `sharing`). */
@@ -329,6 +331,145 @@ export const PLAYS = [
     base: 'away',
     spare: 'egg',
   },
+  // Two amounts again, and what they are together: the same story as its twin, another question.
+  {
+    id: 'bothApples',
+    shape: 'both',
+    twin: 'diffApples',
+    cast: ['fox', 'rabbit'],
+    thing: 'apple',
+    place: 'garden',
+  },
+  {
+    id: 'bothCarrots',
+    shape: 'both',
+    twin: 'diffCarrots',
+    cast: ['hedgehog', 'rabbit'],
+    thing: 'carrot',
+    place: 'garden',
+    smallFirst: true,
+  },
+  {
+    id: 'bothBalls',
+    shape: 'both',
+    twin: 'diffBalls',
+    cast: ['bear', 'frog'],
+    thing: 'ball',
+    place: 'forest',
+    smallFirst: true,
+  },
+  {
+    id: 'bothStars',
+    shape: 'both',
+    twin: 'diffStars',
+    cast: ['owl', 'mouse'],
+    thing: 'star',
+    place: 'night',
+  },
+  // "3 times as many", which is not "3 more".
+  { id: 'timesBalls', shape: 'times', cast: ['frog', 'fox'], thing: 'ball', place: 'pond' },
+  { id: 'timesStars', shape: 'times', cast: ['mouse', 'owl'], thing: 'star', place: 'night' },
+  { id: 'timesEggs', shape: 'times', cast: ['rabbit', 'bear'], thing: 'egg', place: 'kitchen' },
+  { id: 'partAcorns', shape: 'part', cast: ['hedgehog', 'mouse'], thing: 'acorn', place: 'forest' },
+  { id: 'partFlowers', shape: 'part', cast: ['rabbit', 'bear'], thing: 'flower', place: 'garden' },
+  {
+    id: 'partMushrooms',
+    shape: 'part',
+    cast: ['bear', 'hedgehog'],
+    thing: 'mushroom',
+    place: 'forest',
+  },
+  // It does not come out even. Nothing here can be cut in halves.
+  {
+    id: 'restBalls',
+    shape: 'restOver',
+    cast: ['fox'],
+    crowd: 'frog',
+    thing: 'ball',
+    place: 'pond',
+  },
+  { id: 'restEggs', shape: 'restOver', cast: ['owl'], thing: 'egg', place: 'night' },
+  {
+    id: 'restFlowers',
+    shape: 'restEach',
+    cast: ['rabbit'],
+    crowd: 'mouse',
+    thing: 'flower',
+    place: 'garden',
+  },
+  {
+    id: 'restLanterns',
+    shape: 'restEach',
+    cast: ['owl'],
+    crowd: 'hedgehog',
+    thing: 'lantern',
+    place: 'night',
+  },
+  { id: 'restNests', shape: 'restAll', cast: ['owl'], thing: 'egg', place: 'forest' },
+  { id: 'restVases', shape: 'restAll', cast: ['rabbit'], thing: 'flower', place: 'kitchen' },
+  // A number is not told, and the child has to ask for it.
+  {
+    id: 'gapApples',
+    shape: 'gap',
+    base: 'join',
+    cast: ['fox', 'rabbit'],
+    thing: 'apple',
+    place: 'garden',
+  },
+  {
+    id: 'gapLanterns',
+    shape: 'gap',
+    base: 'join',
+    cast: ['owl', 'bear'],
+    thing: 'lantern',
+    place: 'night',
+  },
+  {
+    id: 'gapCookies',
+    shape: 'gap',
+    base: 'away',
+    cast: ['bear', 'mouse'],
+    thing: 'cookie',
+    place: 'kitchen',
+  },
+  { id: 'gapBalls', shape: 'gap', base: 'away', cast: ['fox'], thing: 'ball', place: 'forest' },
+  // Everybody has the same, and then some come or go.
+  {
+    id: 'mixAcorns',
+    shape: 'mix',
+    cast: ['hedgehog'],
+    crowd: 'mouse',
+    thing: 'acorn',
+    place: 'forest',
+    steps: ['×', '+'],
+  },
+  {
+    id: 'mixApples',
+    shape: 'mix',
+    cast: ['fox'],
+    crowd: 'hedgehog',
+    thing: 'apple',
+    place: 'forest',
+    steps: ['×', '+'],
+  },
+  {
+    id: 'mixCarrots',
+    shape: 'mix',
+    cast: ['hedgehog'],
+    crowd: 'rabbit',
+    thing: 'carrot',
+    place: 'garden',
+    steps: ['×', '−'],
+  },
+  {
+    id: 'mixBalls',
+    shape: 'mix',
+    cast: [],
+    crowd: 'frog',
+    thing: 'ball',
+    place: 'pond',
+    steps: ['×', '−'],
+  },
 ] as const satisfies readonly Play[];
 
 export type PlayId = (typeof PLAYS)[number]['id'];
@@ -342,4 +483,19 @@ export function playOf(id: PlayId): Play {
 /** Every play of one shape, in the order written. */
 export function playsOf(shape: PlayShape): readonly PlayId[] {
   return PLAYS.filter((play) => play.shape === shape).map((play) => play.id);
+}
+
+/** What the question asks for. A sum that does not come out even has three answers in it. */
+export function answerOf({ play, sum }: { readonly play: PlayId; readonly sum: Sum }): number {
+  const value = sumValue(sum);
+  switch (playOf(play).shape) {
+    case 'restOver':
+      return sum.nums[0]! % sum.nums[1]!;
+    case 'restEach':
+      return Math.floor(value);
+    case 'restAll':
+      return Math.ceil(value);
+    default:
+      return value;
+  }
 }

@@ -1,6 +1,7 @@
 import { computed, Service } from '@angular/core';
+import { isLevelOf } from '../../core/level-cards';
 import { saved } from '../../core/saved';
-import { TOTAL_STAGES } from './awake-levels';
+import { awakeLevels } from './awake-levels';
 
 const KEY = 'feenland.awake.v1';
 
@@ -9,7 +10,6 @@ export interface AwakeRecord {
   /** Most points per level. A level that is in here has given its story. */
   readonly best: Readonly<Record<string, number>>;
 }
-const LEVEL_IDS = Array.from({ length: TOTAL_STAGES }, (_, n) => `awake-${n + 1}`);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -20,7 +20,7 @@ export function parseAwake(value: unknown): AwakeRecord {
     best: Object.fromEntries(
       Object.entries(isRecord(best) ? best : {}).filter(
         (entry): entry is [string, number] =>
-          LEVEL_IDS.includes(entry[0]) &&
+          isLevelOf(awakeLevels, entry[0]) &&
           Number.isInteger(entry[1]) &&
           (entry[1] as number) >= 0 &&
           (entry[1] as number) < 1e6,
@@ -35,11 +35,12 @@ export class AwakeScores {
   private readonly state = saved(KEY, parseAwake);
   readonly best = computed(() => this.state().best);
   /** The stories Flora has read, by the number of their level. */
-  readonly found = computed(() => LEVEL_IDS.flatMap((id, n) => (id in this.best() ? [n + 1] : [])));
+  readonly found = computed(() =>
+    awakeLevels.flatMap(({ id }) => (id in this.best() ? [+id.slice(6)] : [])),
+  );
   readonly saveFailed = this.state.saveFailed;
 
-  finish(position: number, score: number): { best: boolean; first: boolean } {
-    const levelId = LEVEL_IDS[position - 1]!;
+  finish(levelId: string, score: number): { best: boolean; first: boolean } {
     const { best } = this.state();
     const first = !(levelId in best);
     const better = first || best[levelId]! < score;

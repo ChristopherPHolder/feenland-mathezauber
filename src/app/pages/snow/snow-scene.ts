@@ -3,12 +3,12 @@ import { Bits } from '../../shared/bits/bits-art';
 import { SideDogArt, SnowLabels } from './snow-art';
 import { BREEDS, FOX } from './snow-breeds';
 import { cellsIn, longOf, squaresOf, type ThingId, xOf, yOf } from './snow-field';
-import type { SnowFrame } from './snow-frame';
+import { ropesOf, type SnowFrame } from './snow-frame';
 import type { Team } from './snow-game';
 import { project, snowLayout, squareSpot } from './snow-layout';
-import { ARROW, DARK_WOOD, HILLS, LIGHT, ROPE, SKY, SNOW, TEAM, WOOD } from './snow-looks';
+import { ARROW, DARK_WOOD, HILLS, ICE, LIGHT, ROPE, SKY, SNOW, TEAM, WOOD } from './snow-looks';
 import { arrowBits, thingBits } from './snow-things';
-import { mountainBits, VILLAGE } from './snow-village';
+import { mountainBits, tree, VILLAGE } from './snow-village';
 
 /** The snowfield without WebGL: the same field at the same place, drawn flat. */
 @Component({
@@ -53,6 +53,20 @@ import { mountainBits, VILLAGE } from './snow-village';
           [attr.height]="f.grid.rows * at.high + 6"
           rx="10"
           [attr.fill]="snow.edge"
+        />
+      }
+      @if (ice(); as one) {
+        <path
+          [attr.d]="one"
+          fill="none"
+          [attr.stroke]="iced.deep"
+          [attr.stroke-width]="at.cell * 0.5"
+        />
+        <path
+          [attr.d]="one"
+          fill="none"
+          [attr.stroke]="iced.light"
+          [attr.stroke-width]="at.cell * 0.36"
         />
       }
       @for (game of [f.game]; track game) {
@@ -116,6 +130,9 @@ import { mountainBits, VILLAGE } from './snow-village';
           <rect x="-.12" y="-.62" width=".24" height=".7" rx=".08" [attr.fill]="colors.wood" />
           <ellipse cx="0" cy="-.62" rx=".17" ry=".09" fill="#fff" />
         </g>
+      }
+      @for (one of trees(); track one.n) {
+        <g [attr.transform]="one.at"><g [appBits]="pine" /></g>
       }
       @if (flag(); as one) {
         <g [attr.transform]="one">
@@ -231,12 +248,17 @@ export class SnowScene {
   protected readonly hills = HILLS;
   protected readonly snow = SNOW;
   protected readonly colors = { rope: ROPE, wood: WOOD, dark: DARK_WOOD, flag: TEAM.me };
+  protected readonly iced = ICE;
+  protected readonly pine = tree(0, 1);
   protected readonly mountains = mountainBits();
   protected readonly village = VILLAGE;
   protected readonly arrow = arrowBits(ARROW);
 
   protected readonly layout = computed(() =>
-    snowLayout(this.width(), this.height(), this.frame().grid, { timed: this.timed() }),
+    snowLayout(this.width(), this.height(), this.frame().grid, {
+      timed: this.timed(),
+      edge: !!this.frame().edge,
+    }),
   );
   protected readonly behind = computed(() => {
     const { width, horizon } = this.layout();
@@ -332,19 +354,30 @@ export class SnowScene {
   });
   protected readonly ropes = computed(() => {
     const at = this.layout();
-    const { grid, poles, post } = this.frame();
-    const all = post === null ? poles : [...poles, post];
-    return all.flatMap((a) =>
-      all
-        .filter((b) => b > a && (xOf(grid, a) === xOf(grid, b) || yOf(grid, a) === yOf(grid, b)))
-        .map((b) => {
-          const [from, to] = [a, b].map((n) =>
-            project(at, xOf(grid, n) + 0.5, yOf(grid, n) + 0.75),
-          );
-          return `M${from!.x} ${from!.y}L${to!.x} ${to!.y}`;
-        }),
-    );
+    const { grid } = this.frame();
+    return ropesOf(this.frame()).map((pair) => {
+      const [from, to] = pair.map((n) => project(at, xOf(grid, n) + 0.5, yOf(grid, n) + 0.75));
+      return `M${from!.x} ${from!.y}L${to!.x} ${to!.y}`;
+    });
   });
+  /** The frozen stream runs over the edge of the field on both sides. */
+  protected readonly ice = computed(() => {
+    const at = this.layout();
+    const { grid, axis } = this.frame();
+    if (!axis) return null;
+    const on = axis.at + 0.5;
+    const [from, to] =
+      axis.way === 'column'
+        ? [project(at, on, 0.1), project(at, on, grid.rows)]
+        : [project(at, 0.1, on), project(at, grid.columns, on)];
+    return `M${from.x} ${from.y}L${to.x} ${to.y}`;
+  });
+  /** The trees at the back first. */
+  protected readonly trees = computed(() =>
+    [...this.frame().trees]
+      .sort((a, b) => b - a)
+      .map((n) => ({ n, at: `${this.stands(n)} translate(0 .18) scale(.78)` })),
+  );
   protected readonly flag = computed(() => {
     const { flag } = this.frame();
     return flag === null ? null : this.stands(flag);

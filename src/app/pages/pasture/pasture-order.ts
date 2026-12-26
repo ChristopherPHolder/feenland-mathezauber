@@ -2,8 +2,16 @@ import { Component, computed, input } from '@angular/core';
 import { Icon } from '@feenland/ui';
 import { PastureIcon, type PastureIconKind } from './pasture-icon';
 import { layoutFor } from './pasture-layout';
-import { fenceLength, isOne, isRinged, type Cells } from './pasture-shapes';
-import { grants, leastFence, mostFence, pondOf, type Task } from './pasture-tasks';
+import { colOf, isOne, isRinged, rowOf, type Cells } from './pasture-shapes';
+import {
+  fenceIn,
+  grants,
+  leastFence,
+  mostFence,
+  pondOf,
+  type Order,
+  type Task,
+} from './pasture-tasks';
 
 /** One sign in the bubble: a picture with a number, or a picture alone. */
 export interface Sign {
@@ -15,6 +23,8 @@ export interface Sign {
   readonly met?: boolean;
   /** This rectangle is crossed out: its cells, wide and high. */
   readonly not?: readonly [number, number];
+  /** This meadow, and the same one with every side twice as long. */
+  readonly small?: Order['small'];
 }
 
 /** What the dragon wants, in pictures: it says the same as the sentence, never the answer. */
@@ -23,22 +33,37 @@ export function orderSigns(task: Task, laid: Cells, asking: boolean): readonly S
   if (task.kind === 'compare')
     return [task.what === 'tiles' ? { icon: 'tile', text: 'big' } : { icon: 'fence', text: 'max' }];
   if (task.kind === 'fence') return [{ icon: 'fence', text: asking ? ASK : undefined }];
-  if (task.kind === 'count')
-    return [
-      {
-        icon: task.ask.what === 'tiles' || task.ask.what === 'needed' ? 'tile' : 'fence',
-        text: ASK,
-      },
+  if (task.kind === 'count') {
+    const { what } = task.ask;
+    if (what === 'rows')
+      return [
+        // What is known, then what is asked.
+        task.standing.length
+          ? { icon: 'fence', text: `${fenceIn(task, task.cells).length}` }
+          : { icon: 'tile', text: `${task.cells.length}` },
+        { icon: 'row', text: ASK },
+      ];
+    const signs: Sign[] = [
+      { icon: what === 'tiles' || what === 'needed' ? 'tile' : 'fence', text: ASK },
     ];
+    if (task.brook) signs.push({ icon: 'mirror' });
+    if (task.halves) signs.push({ icon: 'half' });
+    if (task.wall) signs.push({ icon: 'wall' });
+    return signs;
+  }
   const { order, grid } = task;
+  // No number of tiles: how many it takes is what there is to find out.
+  if (order.shape === 'mirror') return [{ icon: 'mirror' }];
+  if (order.small) return [{ icon: 'tile', small: order.small }];
   if (order.shape === 'plot') return [{ icon: 'tile', text: asking ? ASK : undefined }];
   const n = laid.length;
-  const fence = n ? fenceLength(grid, laid) : 0;
+  const fence = n ? fenceIn(task, laid).length : 0;
   const whole = n > 0 && isOne(grid, laid);
   const signs: Sign[] = [
     {
       icon: 'tile',
-      text: `${order.tiles}`,
+      // As many as there can be: for the child to find, so no number and no tick.
+      text: order.full ? 'big' : `${order.tiles}`,
       ...(task.counts ? { now: n, met: n === order.tiles } : {}),
     },
   ];
@@ -64,6 +89,7 @@ export function orderSigns(task: Task, laid: Cells, asking: boolean): readonly S
       icon: 'ring',
       ...(task.counts ? { met: isRinged(grid, laid, pondOf(task.things)) } : {}),
     });
+  if (task.wall) signs.push({ icon: 'wall' });
   if (task.brush === 'row') signs.push({ icon: 'rows' });
   for (const wish of order.wishes)
     signs.push({ icon: wish, met: whole && grants(grid, laid, wish) });
@@ -75,6 +101,23 @@ const TAG = { page: { least: 15, pad: 8 }, film: { least: 11, pad: 4 } } as cons
 /** The bubble's padding and edge, and the space between its rows. */
 const FRAME = { x: 30, y: 24, row: 6 } as const;
 
+/** The picture of a meadow that grows is this much wider than high. */
+const TWICE_WIDE = 2.7;
+/** A small meadow, an arrow, and its outline with every side twice as long, 27 by 10. */
+function growing({ grid, cells }: NonNullable<Order['small']>) {
+  const unit = Math.min(12 / (grid.cols * 2), 9 / (grid.rows * 2));
+  const squares = (middle: number, size: number) => {
+    const [left, top] = [middle - (grid.cols * size) / 2, 5 - (grid.rows * size) / 2];
+    return cells
+      .map(
+        (cell) =>
+          `M${left + colOf(grid, cell) * size} ${top + rowOf(grid, cell) * size}h${size}v${size}h${-size}z`,
+      )
+      .join('');
+  };
+  return { small: squares(4, unit), big: squares(20, unit * 2) };
+}
+
 /** How wide and high the signs stand at this size, wrapped as the bubble wraps them. */
 export function signsBox(
   signs: readonly Sign[],
@@ -85,9 +128,9 @@ export function signsBox(
   const { least, pad } = tight ? TAG.film : TAG.page;
   const letters = Math.max(least, size * 0.42);
   let [x, widest, height, row] = [0, 0, 0, 0];
-  for (const { text, now, met } of signs) {
+  for (const { text, now, met, small } of signs) {
     const drawn = text && !/^[\d?]+$/.test(text) ? size : size * 0.56 * (text?.length ?? 0);
-    const own = size + (text ? size * 0.16 + drawn : 0);
+    const own = small ? size * TWICE_WIDE : size + (text ? size * 0.16 + drawn : 0);
     // Room for two digits and the tick, so nothing moves when the number is reached.
     const tag = now === undefined ? 0 : letters * 2.55 + pad * 2;
     const below = tag ? letters * 1.25 + 6 : met === undefined ? 0 : 24;
@@ -138,6 +181,12 @@ export function signSize(
               <rect [attr.x]="cell[0]" [attr.y]="cell[1]" width="1" height="1" />
             }
             <path [attr.d]="'M-.5-.5L' + (not[0] + 0.5) + ' ' + (not[1] + 0.5)" />
+          </svg>
+        } @else if (sign.small; as small) {
+          <svg class="twice" viewBox="0 0 27 10">
+            <path class="big" [attr.d]="growing(small).big" />
+            <path class="little" [attr.d]="growing(small).small" />
+            <path class="arrow" d="M8.800 5h3.200M10.700 3.500 12.200 5l-1.500 1.500" />
           </svg>
         } @else {
           <app-pasture-icon [kind]="sign.icon" />
@@ -199,6 +248,7 @@ export class PastureOrder {
   protected readonly signs = computed(() => orderSigns(this.task(), this.laid(), this.asking()));
   /** As big as the bubble allows, by how much stands in it. */
   protected readonly sign = computed(() => signSize(this.signs(), this.at().bubble, this.tight()));
+  protected readonly growing = growing;
   protected cellsOf([wide, high]: readonly [number, number]) {
     return Array.from({ length: wide * high }, (_, n) => [n % wide, Math.floor(n / wide)] as const);
   }

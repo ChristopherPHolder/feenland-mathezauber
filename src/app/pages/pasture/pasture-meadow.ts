@@ -75,7 +75,8 @@ export class PastureMeadow {
   });
   protected readonly shapes = computed(() => {
     const at = this.at();
-    return drawMeadow(at, at.grid, this.meadow().cells);
+    const { cells, halves } = this.meadow();
+    return drawMeadow(at, at.grid, cells, undefined, halves);
   });
   protected readonly face = computed(() => {
     const at = this.at();

@@ -1,7 +1,7 @@
 <section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [detail]="t('level', { n: place(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -16,9 +16,9 @@
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.place, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.place }}</a
           >
         }
       </ui-level-row>
@@ -276,15 +276,25 @@
         <div class="ask">
           @if (address(); as address) {
             <div class="address">
-              <span class="picture">
-                @if (letter().named && !ended()) {
-                  <span class="field" aria-hidden="true">{{ homeField() }}</span>
-                } @else {
-                  <app-post-house [who]="letter().to" />
-                }
-              </span>
+              @if (calls().length) {
+                <span class="round" aria-hidden="true">
+                  @for (who of calls(); track who) {
+                    <span class="picture"
+                      ><app-post-house [who]="who" /><b class="nr">{{ $index + 1 }}</b></span
+                    >
+                  }
+                </span>
+              } @else {
+                <span class="picture">
+                  @if (letter().named && !ended()) {
+                    <span class="field" aria-hidden="true">{{ homeField() }}</span>
+                  } @else {
+                    <app-post-house [who]="letter().to" />
+                  }
+                </span>
+              }
               <span class="address-lines">
-                <span class="for">{{ address }}</span>
+                <span class="for" [class.sr-only]="calls().length > 0">{{ address }}</span>
                 @if (!ended()) {
                   <span class="question">{{ t(question()) }}</span>
                 }
@@ -320,6 +330,7 @@
                 #strip
                 [tokens]="tokens()"
                 [names]="tokenNames()"
+                [face]="face()"
                 [label]="t('routeLabel')"
                 [endLabel]="t('endPlace')"
                 [hint]="t('routeHint')"
@@ -421,7 +432,7 @@
                       (dropped)="dropNew(one.card, $event, strip)"
                       (click)="put(one.card)"
                     >
-                      <app-post-card [card]="one.token" />
+                      <app-post-card [card]="one.token" [face]="face()" />
                     </button>
                   }
                 </div>

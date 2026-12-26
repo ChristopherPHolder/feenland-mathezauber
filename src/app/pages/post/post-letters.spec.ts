@@ -14,17 +14,24 @@ import {
 } from './post-letters';
 import { solve, turnsIn } from './post-solver';
 import {
+  type Card,
   cardsIn,
   type Field,
+  fieldName,
   fly,
   houseAt,
   houseOf,
   inside,
   next,
+  isClosing,
   onPlan,
+  overRainbow,
+  POINTS,
+  type Pose,
   same,
   type Token,
   type Village,
+  VILLAGERS,
 } from './post-village';
 
 const SEEDS = 60;
@@ -45,26 +52,31 @@ const each = (stage: PostStage, check: (letter: Letter, village: Village, name: 
   rounds(stage).forEach(({ village, letters }, seed) =>
     letters.forEach((letter) => check(letter, village, `level ${stage.stage}, seed ${seed}`)),
   );
+/** The cards of the pile that are laid one by one. */
+const basics = ({ pile }: Letter) =>
+  pile.filter((one): one is Card => one !== 'open' && !isClosing(one));
 const home = (village: Village, letter: Letter) => houseOf(village, letter.to).at;
 const lands = (village: Village, letter: Letter, route: readonly Token[]) =>
-  fly(village, letter.start, route, home(village, letter), letter.pickups).landing;
+  fly(village, letter.start, route, home(village, letter), letter.pickups, letter.rules).landing; // prettier-ignore
 
 describe('the villages', () => {
   it.each(stages)('give everything on level %i a field of its own', (_, stage) => {
     for (const { village } of rounds(stage)) {
-      const { houses, office, ponds, cats, winds } = village;
+      const { houses, office, ponds, cats, winds, rainbow } = village;
       const all: Field[] = [
         office,
         ...houses.map((house) => house.at),
         ...ponds,
         ...cats,
         ...winds.map((wind) => wind.at),
+        ...(rainbow ?? []),
       ];
       expect(all.every(inside)).toBe(true);
       expect(new Set(all.map(({ x, y }) => `${x},${y}`)).size).toBe(all.length);
       expect(new Set(houses.map((house) => house.who)).size).toBe(stage.houses);
       expect(cats).toHaveLength(stage.cats);
       expect(winds).toHaveLength(stage.winds);
+      expect(!!rainbow).toBe(stage.rainbow);
       for (const wind of winds) {
         const blown = next(wind.at, wind.to);
         expect(inside(blown)).toBe(true);
@@ -80,10 +92,12 @@ describe('the letters', () => {
   it('has as many levels as the catalog', () => {
     expect(postStages).toHaveLength(POST_CARDS.length);
     expect(postStage('post-3')!.stage).toBe(3);
-    expect(postStage('post-15')).toBeUndefined();
-    postStages.forEach((stage, index) =>
-      expect(stage.masteryStars).toBe(POST_CARDS[index]!.masteryStars ?? 2),
-    );
+    expect(postStage('post-21')).toBeUndefined();
+    postStages.forEach((stage, index) => {
+      expect(stage.stage).toBe(POST_CARDS[index]!.stage);
+      expect(stage.masteryStars).toBe(stage.stage === 14 ? 3 : 2);
+    });
+    expect(postStages.at(-1)!.stage).toBe(14);
   });
 
   it.each(stages)('never asks the same thing twice in a round of level %i', (_, stage) => {
@@ -97,9 +111,13 @@ describe('the letters', () => {
     each(stage, (letter, village, name) => {
       if (letter.mode === 'plan' || letter.mode === 'spot') return;
       const order = stage.orders[letter.slot]!;
+      // The loop with its number is laid already, and need not be the shortest way.
+      if (order.times) return;
       const best = solve(village, letter.start, home(village, letter), letter.pickups, {
         loop: letter.loop,
         most: letter.most,
+        rules: letter.rules,
+        ...(letter.mode === 'lay' ? { cards: basics(letter) } : {}),
       })!;
       expect(best, name).not.toBeNull();
       expect(best.cards, name).toBe(letter.best);
@@ -246,6 +264,110 @@ describe('the letters', () => {
       expect(solve(village, start, home(village, letter), pickups, { most }), name).toBeNull();
       expect(most, name).toBe(best + 1);
     });
+  });
+});
+
+describe('the levels with rules of their own', () => {
+  it('calls at every house in the order on the envelope', () => {
+    each(postStage('post-15')!, (letter, village, name) => {
+      const { stops, pickups, start, to, best, rules } = letter;
+      expect(stops, name).toHaveLength(pickups.length);
+      stops.forEach((who, n) => expect(houseOf(village, who).at, name).toEqual(pickups[n]));
+      expect(new Set([...stops, to]).size, name).toBe(stops.length + 1);
+      // Straight to the last door is never enough, and with three houses not any order is.
+      expect(solve(village, start, home(village, letter))!.cards, name).toBeLessThan(best);
+      const { route } = solve(village, start, home(village, letter), pickups, { rules })!;
+      const { steps } = fly(village, start, route, home(village, letter), pickups, rules);
+      expect(steps.flatMap(({ picked }) => picked), name).toEqual(pickups.map((_, n) => n)); // prettier-ignore
+      if (stops.length > 1)
+        expect(solve(village, start, home(village, letter), pickups)!.cards, name).toBeLessThan(best); // prettier-ignore
+    });
+  });
+
+  it('flies by the compass, wherever north is', () => {
+    const norths = new Set<number>();
+    each(postStage('post-16')!, ({ rules, pile, start, best }, village, name) => {
+      norths.add(rules.north!);
+      expect(pile, name).toEqual(POINTS);
+      POINTS.forEach((point, n) => {
+        const { steps } = fly(village, start, [point], start, [], rules);
+        const way = ((rules.north! + n) % 4) as 0 | 1 | 2 | 3;
+        // The dragon turns there by itself; a cat or the edge may stop it then.
+        expect(steps.at(-1)!.pose.heading, name).toBe(way);
+      });
+      expect(best, name).toBeGreaterThanOrEqual(3);
+    });
+    expect([...norths].sort((a, b) => a! - b!)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('has no card for a turn that would be handy', () => {
+    each(postStage('post-17')!, (letter, village, name) => {
+      const { pile, start, best } = letter;
+      expect(pile, name).toHaveLength(2);
+      const missing = pile.includes('left') ? 'right' : 'left';
+      expect(pile, name).not.toContain(missing);
+      expect(solve(village, start, home(village, letter))!.cards, name).toBeLessThan(best);
+      const { route } = solve(village, start, home(village, letter), [], { cards: basics(letter) })!; // prettier-ignore
+      expect(route, name).not.toContain(missing);
+    });
+  });
+
+  it('makes the rainbow worth using', () => {
+    each(postStage('post-18')!, (letter, village, name) => {
+      const [one, other] = village.rainbow!;
+      expect(overRainbow(village, one), name).toEqual(other);
+      expect(overRainbow(village, other), name).toEqual(one);
+      const walked = solve({ ...village, rainbow: undefined }, letter.start, home(village, letter));
+      expect(!walked || walked.cards > letter.best, name).toBe(true);
+      const { route } = solve(village, letter.start, home(village, letter))!;
+      const { steps } = fly(village, letter.start, route, home(village, letter));
+      expect(steps.some(({ kind }) => kind === 'slid'), name).toBe(true); // prettier-ignore
+    });
+  });
+
+  it('has no room without the ready-made card', () => {
+    each(postStage('post-19')!, (letter, village, name) => {
+      const { rules, most, best, start, pickups } = letter;
+      expect(rules.pack, name).toHaveLength(3);
+      expect(most, name).toBe(best + 1);
+      expect(solve(village, start, home(village, letter), pickups, { most }), name).toBeNull();
+    });
+  });
+
+  it('leaves the number open, and only one brings the letter home', () => {
+    const right = new Set<Token>();
+    each(postStage('post-20')!, (letter, village, name) => {
+      const { given, gaps, pile } = letter;
+      expect(gaps, name).toHaveLength(1);
+      expect(pile, name).toEqual(['x2', 'x3', 'x4', 'x5']);
+      const arrive = fillings(given, gaps, pile).filter((route) => lands(village, letter, route) === 'home'); // prettier-ignore
+      expect(arrive, name).toEqual([given]);
+      right.add(given[gaps[0]!]!);
+    });
+    expect(right.size).toBe(4);
+  });
+
+  it('has the usual three cards everywhere else', () => {
+    for (const stage of postStages.filter((one) => one.stage < 15))
+      each(stage, ({ pile, mode, loop, rules, stops }) => {
+        expect(rules).toEqual({});
+        expect(stops).toEqual([]);
+        if (mode === 'gaps') expect(pile).toEqual(['left', 'right']);
+        else expect(pile).toEqual(['left', 'ahead', 'right', ...(loop ? ['open'] : [])]);
+      });
+  });
+
+  it('knows a card with three others, and a loop with another number', () => {
+    const village: Village = { seed: 1, houses: [{ who: VILLAGERS[0], at: { x: 3, y: 2 } }], office: { x: 0, y: 4 }, ponds: [], cats: [], winds: [], rainbow: [{ x: 0, y: 2 }, { x: 4, y: 3 }] }; // prettier-ignore
+    const start: Pose = { x: 0, y: 4, heading: 0 };
+    const at = (route: Token[], rules = {}) => fieldName(fly(village, start, route, start, [], rules).end); // prettier-ignore
+    expect(at(['pack'], { pack: ['right', 'ahead', 'ahead'] })).toBe('C1');
+    expect(at(['right', 'open', 'ahead', 'x2'])).toBe('C1');
+    expect(at(['right', 'open', 'ahead', 'x4'])).toBe('E1');
+    // Onto the rainbow, over to its other end, and on from there.
+    expect(at(['ahead', 'ahead'])).toBe('E2');
+    expect(at(['ahead', 'ahead', 'ahead', 'ahead'])).toBe('E4');
+    expect(cardsIn(['pack', 'open', 'ahead', 'x5'])).toBe(3);
   });
 });
 

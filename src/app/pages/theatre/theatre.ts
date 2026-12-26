@@ -42,7 +42,7 @@ import { TimeChain } from '../../shared/time-chain';
 import { TheatreDemo } from './theatre-demo';
 import { CURTAIN_SECONDS, TheatreFrame } from './theatre-frame';
 import { GUIDE_KEY, GUIDED_STORIES, IDLE_GUIDE } from './theatre-guide';
-import { answerHint, sumHint } from './theatre-hints';
+import { answerHint, planHint, sumHint } from './theatre-hints';
 import {
   createRound,
   GOLDEN_STREAK,
@@ -60,21 +60,37 @@ import {
   type Told,
   withComeback,
 } from './theatre-rounds';
-import { THEATRE_CARDS, TOTAL_STAGES } from './theatre-levels';
+import { theatreLevels, TOTAL_STAGES } from './theatre-levels';
 import { theatreText, type TheatreMessageKey } from './theatre-messages';
 import { planParts, stripsOf, TheatrePlan, TheatreStrips } from './theatre-plan';
-import { playOf } from './theatre-plays';
+import { type PlayId, playOf } from './theatre-plays';
 import { TheatrePoster } from './theatre-poster';
 import { TheatreScene } from './theatre-scene';
 import { TheatreScores } from './theatre-scores';
-import { type Beat, performanceOf, questionTableau } from './theatre-script';
+import { type Beat, performanceOf, questionTableau, type Tableau } from './theatre-script';
 import { TheatreSounds } from './theatre-sounds';
-import { storyText } from './theatre-stories';
-import { type Happening, type Plan, type Sum, sumKey, sumText } from './theatre-sums';
+import { ASKS, storyText } from './theatre-stories';
+import { type Happening, type Plan, type Sum, sumKey, sumText, sumValue } from './theatre-sums';
 import { THEATRE_MUSIC } from './theatre-music';
 
-/** What the child does now: pick the story (when the sum is given), the plan, the sum, answer. */
-type Step = 'card' | 'plan' | 'sum' | 'answer' | 'ending';
+/**
+ * What the child does now. Every story ends with the answer; before that the child says what
+ * happens (and asks for the number that is `missing`) and finds the `sum`, or picks the story
+ * (`card`) or the question (`ask`) for a given sum, or puts the sentences in `order`.
+ */
+type Step = 'card' | 'ask' | 'order' | 'plan' | 'missing' | 'sum' | 'answer' | 'ending';
+/** The step a story begins with. */
+const firstStep = ({ cards, asks, plans, mixed }: Story): Step =>
+  cards ? 'card' : asks ? 'ask' : plans.length ? 'plan' : mixed ? 'order' : 'sum';
+
+/** A sentence or a question to choose. */
+interface LineCard {
+  readonly key: string;
+  readonly text: string;
+  readonly tried: boolean;
+  /** The sentence's place in the row, once it has one. */
+  readonly place: number | null;
+}
 type RewardKind = 'fit' | 'first' | 'golden' | 'finale';
 
 interface Round {
@@ -90,6 +106,10 @@ interface Round {
   readonly tried: readonly string[];
   /** Every slip in this story, whatever the step. */
   readonly slips: number;
+  /** Sentences that stand in their place already (`order`). */
+  readonly placed: number;
+  /** The missing number has been told. */
+  readonly found: boolean;
   /** Slips in this step alone. */
   readonly stepSlips: number;
   readonly typed: string;
@@ -125,6 +145,7 @@ const PLAN_NAMES: Readonly<Record<Happening, TheatreMessageKey>> = {
   compare: 'planCompare',
   groups: 'planGroups',
   share: 'planShare',
+  unknown: 'planUnknown',
 };
 
 @Component({
@@ -155,6 +176,7 @@ const PLAN_NAMES: Readonly<Record<Happening, TheatreMessageKey>> = {
   styleUrls: [
     './theatre.css',
     './theatre-play.css',
+    './theatre-lines.css',
     './theatre-play-motion.css',
     './theatre-fit.css',
   ],
@@ -221,7 +243,9 @@ export class Theatre {
   protected readonly curtain = signal(true);
 
   protected readonly story = computed(() => this.round().stories[this.round().index]);
-  protected readonly text = computed(() => storyText(this.i.locale(), this.story()));
+  protected readonly text = computed(() =>
+    storyText(this.i.locale(), this.story(), this.round().found),
+  );
   private readonly performance = computed(() => performanceOf(this.story()));
   private readonly beat = computed<Beat | null>(() => {
     const at = this.acting();
@@ -246,14 +270,12 @@ export class Theatre {
 
   protected readonly frame = computed<TheatreFrame>(() => {
     const round = this.round();
-    const { story, ending } = this.performance();
-    const beat = this.ended()
-      ? ending.at(-1)!
-      : (this.beat() ?? (round.step === 'card' ? story[0] : story.at(-1)))!;
+    const { ending } = this.performance();
+    const beat = this.ended() ? ending.at(-1)! : this.beat();
     return {
       story: round.show * 100 + round.index,
       place: playOf(this.story().play).place,
-      tableau: beat.tableau,
+      tableau: beat?.tableau ?? this.standing(),
       asked: round.off === null ? '?' : `${round.off}`,
       curtain: this.curtain() || round.complete,
       patience:
@@ -267,6 +289,16 @@ export class Theatre {
       slips: round.slipCount,
     };
   });
+  /** The stage while nobody moves. */
+  private standing(): Tableau {
+    const { step, placed, found } = this.round();
+    const { story, given, found: told } = this.performance();
+    const last = story.at(-1)!;
+    if (step === 'card' || (step === 'order' && !placed)) return story[0]!.tableau;
+    if (step === 'order') return story.filter(({ line }) => line === placed - 1).at(-1)!.tableau;
+    if (step === 'ask') return given!;
+    return (found ? told! : last.tableau) as Tableau;
+  }
   protected readonly loadWorld = earlyWorld<TheatreFrame>(() =>
     import('./theatre-world').then((m) => m.TheatreWorld),
   );
@@ -301,7 +333,40 @@ export class Theatre {
       tried: tried.includes(told.play),
     }));
   });
+  /** Sentences or questions to choose from, where a step has them. */
+  protected readonly lineCards = computed<readonly LineCard[] | null>(() => {
+    const { step, tried, placed } = this.round();
+    const story = this.story();
+    const locale = this.i.locale();
+    const card = (key: string, text: string, place: number | null = null): LineCard => ({
+      key,
+      text,
+      tried: tried.includes(key),
+      place,
+    });
+    if (step === 'ask')
+      return story.asks!.map((play) =>
+        play
+          ? card(play, storyText(locale, { ...story, play }).question)
+          : card('odd', this.oddQuestion(story)),
+      );
+    if (step === 'missing') {
+      const questions = ASKS[locale].gaps[story.play]!.slice(1);
+      return story.mixed!.map((at) => card(`${at}`, questions[at]!));
+    }
+    if (step !== 'order') return null;
+    const { lines, question } = this.text();
+    return story.mixed!.map((at) =>
+      card(`${at}`, lines[at] ?? question, at < placed ? at + 1 : null),
+    );
+  });
+  private oddQuestion({ play }: Story) {
+    const odd = ASKS[this.i.locale()].odd;
+    return odd[play] ?? odd[playOf(play).twin as PlayId]!;
+  }
   protected readonly sumText = computed(() => this.sumLine(this.story().sum));
+  /** A sum that does not come out even gets no "=" before its answer. */
+  protected readonly uneven = computed(() => !Number.isInteger(sumValue(this.story().sum)));
   /** From the second slip at the sum on: how the numbers belong together, as paper strips. */
   protected readonly strips = computed(() => {
     const { step, stepSlips } = this.round();
@@ -312,6 +377,13 @@ export class Theatre {
     switch (this.round().step) {
       case 'card':
         return this.t('askCard');
+      case 'ask':
+        // The sum stays in one piece at the end of a line.
+        return this.t('askQuestion', { sum: this.sumText().replaceAll(' ', '\u00a0') });
+      case 'missing':
+        return this.t('askMissing');
+      case 'order':
+        return this.t(this.round().placed ? 'askNext' : 'askFirst');
       case 'plan':
         return this.t('askPlan');
       case 'sum':
@@ -333,13 +405,19 @@ export class Theatre {
    */
   protected readonly nextTap = computed(() => {
     if (!this.started() || this.round().complete || this.coachOpen()) return null;
-    if (this.acting() !== null || this.curtain() !== (this.round().step === 'card')) return null;
+    if (this.acting() !== null || this.curtain() !== this.behindCurtain()) return null;
     if (!this.learning() && !this.idle()) return null;
     const round = this.round();
     if (round.step === 'ending') return 'next';
     if (round.step === 'answer') return round.typed ? null : 'pad';
     return round.tried.length ? null : 'cards';
   });
+
+  /** The child finds the story before the curtain opens. */
+  private behindCurtain(): boolean {
+    const { step, placed } = this.round();
+    return step === 'card' || (step === 'order' && !placed);
+  }
 
   // ---- Results --------------------------------------------------------------------------------
 
@@ -396,7 +474,7 @@ export class Theatre {
   /** The programme of the show: each story's sum with its answer, starred for a first try. */
   protected readonly programme = computed(() => {
     const { stories, comebackOf, results } = this.round();
-    const line = (story: Story) => `${this.sumLine(story.sum)} = ${story.answer}`;
+    const line = (story: Story) => this.solvedLine(story);
     return stories.flatMap((story, index) => {
       if (comebackOf[index] !== null) return [];
       const back = comebackOf.indexOf(index);
@@ -460,9 +538,17 @@ export class Theatre {
     return `tip${stage}` as TheatreMessageKey;
   }
   protected readonly example = computed(() => {
-    const { example } = THEATRE_CARDS[this.position() - 1]!;
-    return example ? this.sumLine(example) : '★ ★ ★';
+    const { example } = theatreLevels[this.position() - 1]!;
+    return typeof example === 'function' ? example((key) => this.i.t(key)) : example;
   });
+  /** The sum worked out; with what is left over when it does not come out even. */
+  protected solvedLine({ sum, answer }: Story): string {
+    const [whole, by] = sum.nums as [number, number];
+    const line = this.sumLine(sum);
+    return Number.isInteger(sumValue(sum))
+      ? `${line} = ${answer}`
+      : this.t('restSum', { sum: line, n: Math.floor(whole / by), r: whole % by });
+  }
   protected sumLine(sum: Sum) {
     return sumText(sum, { times: this.i.t('theatreTimes'), share: this.i.t('divide') });
   }
@@ -510,8 +596,8 @@ export class Theatre {
     this.told = false;
     this.acting.set(null);
     this.patience.clear();
-    if (this.making()) {
-      // The poster with the sum hangs before the curtain; choosing the story is the thinking.
+    if (this.behindCurtain()) {
+      // Finding the story, or how it goes, is the thinking.
       this.beginPatience();
       this.focus('.cards button');
       return;
@@ -569,6 +655,11 @@ export class Theatre {
 
   protected skip() {
     if (this.acting() === null) return;
+    if (this.round().step === 'order') {
+      clearTimeout(this.beatTimer);
+      this.acting.set(null);
+      return;
+    }
     this.whenSceneShows.cancel();
     clearTimeout(this.curtainTimer);
     this.actedOut();
@@ -605,14 +696,74 @@ export class Theatre {
     this.raise(500);
   }
 
+  protected pickLine(key: string) {
+    const { step, placed } = this.round();
+    if (this.wasTried(key) || this.round().complete) return;
+    if (step === 'order') this.pickSentence(+key, placed);
+    else if (!this.open) return;
+    else if (step === 'ask') {
+      if (key !== this.story().play) return this.slip(key, ['hintQuestion']);
+      this.sounds.play('card', 0);
+      this.toStep('answer');
+      this.focus('ui-number-pad button');
+    } else if (step === 'missing') {
+      if (key !== '0') return this.slip(key, ['hintAsk']);
+      this.sounds.play('card', 0);
+      this.toStep('sum');
+      this.patch({ found: true });
+      this.focus('.cards button');
+    }
+  }
+
+  /** The next sentence of the story: the puppets act it as soon as it stands in its place. */
+  private pickSentence(line: number, placed: number) {
+    if (line < placed) return;
+    if (line > placed) return this.slip(`${line}`, ['hintSentence']);
+    this.sounds.play('card', line);
+    this.patch({ placed: placed + 1, tried: [], hint: [] });
+    if (line === this.text().lines.length) {
+      // The question stands: the story is whole, and the stage goes to its end.
+      clearTimeout(this.beatTimer);
+      this.acting.set(null);
+      this.curtain.set(false);
+      this.told = true;
+      this.toStep('sum');
+      this.focus('.cards button');
+      return;
+    }
+    this.whenSceneShows(() => {
+      const opens = this.curtain();
+      this.curtain.set(false);
+      if (opens) this.sounds.play('curtain');
+      this.actLine(line, opens ? CURTAIN : 0);
+    });
+  }
+
+  /** Acts one sentence, and stays where it ends. */
+  private actLine(line: number, extra: number) {
+    clearTimeout(this.beatTimer);
+    const beats = this.performance().story;
+    const move = (at: number, more = 0) => {
+      const beat = beats[at];
+      if (beat?.line !== line) return this.acting.set(null);
+      this.acting.set(at);
+      if (at > 0) this.sounds.play(this.clothFalls(at) ? 'cloth' : 'move', at);
+      this.beatTimer = setTimeout(() => move(at + 1), beat.seconds * 1000 + more);
+    };
+    move(
+      beats.findIndex((beat) => beat.line === line),
+      extra,
+    );
+  }
+
   protected pickPlan(plan: Plan) {
     if (this.round().step !== 'plan' || !this.open || this.wasTried(plan)) return;
     if (plan !== this.story().plan) {
-      this.slip(plan, ['hintPlan']);
+      this.slip(plan, [planHint(this.story(), plan)]);
       return;
     }
     this.sounds.play('card', 0);
-    this.toStep('sum');
+    this.toStep(plan === 'unknown' ? 'missing' : 'sum');
     this.focus('.cards button');
   }
 
@@ -648,14 +799,19 @@ export class Theatre {
       this.solved();
       return;
     }
-    this.slip(round.typed, [value < story.answer ? 'tooFew' : 'tooMany', answerHint(story)]);
+    const help = answerHint(story, value);
+    this.slip(
+      round.typed,
+      help === 'hintOther' ? [help] : [value < story.answer ? 'tooFew' : 'tooMany', help],
+    );
     this.patch({ typed: '', off: value });
   }
 
   /** A plain sum answered for the first time, before any help with it, goes into the memory. */
   private remember({ sum }: Story, right: boolean) {
     const key = sumKey(sum);
-    if (this.round().stepSlips || sum.ops.length > 1 || !isChartFact(factKey(key))) return;
+    if (this.uneven() || this.round().stepSlips || sum.ops.length > 1) return;
+    if (!isChartFact(factKey(key))) return;
     if (right) this.facts.known(key);
     else this.facts.missed(key);
   }
@@ -732,9 +888,11 @@ export class Theatre {
       this.curtainTimer = setTimeout(() => {
         this.patch({
           index,
-          step: round.stories[index].cards ? 'card' : 'plan',
+          step: firstStep(round.stories[index]),
           tried: [],
           slips: 0,
+          placed: 0,
+          found: false,
           stepSlips: 0,
           typed: '',
           off: null,
@@ -841,8 +999,7 @@ export class Theatre {
 
   protected openCoach() {
     // Not while the curtain runs: the next set is being put up behind it.
-    if (!this.started() || this.coachOpen() || (this.curtain() && this.round().step !== 'card'))
-      return;
+    if (!this.started() || this.coachOpen() || (this.curtain() && !this.behindCurtain())) return;
     // A story that is being acted jumps to its question; "Watch again" plays it afterwards.
     this.skip();
     clearTimeout(this.idleTimer);
@@ -901,9 +1058,11 @@ export class Theatre {
       stories,
       comebackOf: stories.map(() => null),
       index: 0,
-      step: stories[0].cards ? 'card' : 'plan',
+      step: firstStep(stories[0]),
       tried: [],
       slips: 0,
+      placed: 0,
+      found: false,
       stepSlips: 0,
       typed: '',
       off: null,

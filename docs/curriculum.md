@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 1,012 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 1,066 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -51,7 +51,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Penguin Ferry     | 4–5 crowds and the special passenger's, plus up to 2 kinds again                                     | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
 | The Flying Carpets    | 4–6 carpets, the last one the special one, plus up to 2 kinds again                                  | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                                                                      |
 | The Deep Dive         | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again                      | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                        |
-| Turtle Land           | one land of 3–12 tiles, then 1–6 sums; from level 12 in turns with a neighbour                       | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate)  |
+| Turtle Land           | one land of 3–12 tiles, then 1–6 sums; on the last four levels with a neighbour                      | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate)  |
 | Caterpillar Jam       | 3–4 leaves, each solved in 1–13 moves                                                                | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                        |
 | Washing Day           | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang                                  | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                    |
 | Who Is Still Awake?   | 2–3 searches, each 4–7 questions and up to 19 lights to put out                                      | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                    |
@@ -59,8 +59,8 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Sleepy Robots     | 2–3 robots, each 2–7 parts to turn, flip and fit                                                     | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                 |
 | The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                               | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
 | Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                             | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
-| Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches or 6 fences                               | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
-| The Nut Machine       | 4–8 nuts to catch, 4 ways to build, or 3 machines for 4 to 8 nuts                                    | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
+| Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                      | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
+| The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                 | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
 | The Butterfly Ball    | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios                               | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
 | The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
@@ -455,18 +455,29 @@ Five kinds look at a pattern from another side. `holes` leaves beads out anywher
 
 A round is six turns and the festival ribbon (`ROUND_LENGTH` 7), which pays double. A missed kind of turn comes back once before it with other beads or numbers (`withComeback`, `MAX_COMEBACKS` 2) and then counts for the turn it stands for, so three stars need six of seven and two need four. The skill report leaves the second chances out. The wind (`WEAVER_PACES`: 50, 30 or 18 s for a middling turn, shared out by kind) only carries off the bonus thread, worth 15 points.
 
-### The Story Theatre: 14 levels (`pages/theatre/theatre-rounds.ts`)
+### The Story Theatre: 20 levels (`pages/theatre/theatre-rounds.ts`)
 
-| Topic             | Levels, easiest first                                                                                                            |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Together and away | all together to 10 · some go away: how many are left, how many went · stories to 20 · what was there before (start unknown)      |
-| How many more?    | who has more, to 10 · more or fewer to 20, also turned round ("that is 5 more than Mila has") · big numbers to 100               |
-| Groups            | the same for everyone · sharing out, by people and by plates · plus or times, the same two numbers in two stories                |
-| The big show      | two things happen 9 + 4 − 3 · one number too many · find the story for a sum · the grand premiere (all kinds, needs three stars) |
+| Topic             | Levels, easiest first                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Together and away | all together to 10 · some go away: how many are left, how many went · stories to 20 · what was there before (start unknown)                                                                                                                 |
+| How many more?    | who has more, to 10 · more or fewer to 20, also turned round ("that is 5 more than Mila has") · which question fits this sum? · big numbers to 100                                                                                          |
+| Groups            | the same for everyone · sharing out, by people and by plates · plus or times, the same two numbers in two stories · 3 more or 3 times as many · some are left over                                                                          |
+| The big show      | two things happen 9 + 4 − 3 · a mixed-up story to put in order · everyone the same, and then some more 3 × 4 + 5 · one number too many · a number is missing · find the story for a sum · the grand premiere (all kinds, needs three stars) |
 
 The first game about word problems (issue #632). A story is a `Play` (`theatre-plays.ts`: who, what, where and its `shape`) with its numbers. The shapes follow the types research on word problems uses ([Carpenter and Moser 1984](https://doi.org/10.2307/748348)): join and part-whole, take away, change unknown (`gone`, `came`), start unknown (`beforeAway`, `beforeJoin`), compare with the difference, the bigger or the smaller amount unknown (`diff`, `more`, `less`), equal groups, and both ways of dividing (`sharing`, `pack`). Start-unknown and turned-round compare stories are the hardest and get their own levels. The child says what happens before choosing a sum, because the sign can be the opposite of the word: in "Kiko took 3 away, 4 are left" things go away and the sum is plus.
 
 The wrong sums (`sumsFor`) are the slips children make: the other signs on the same two numbers, the numbers the wrong way round (3 − 8) and, with a spare number, the sums that use it. The set is the same whatever happens in the story, so the cards never give it away. No story has a 1 in it (every noun stays a plural), no plus or minus story contains its own answer, and `theatre-rounds.spec.ts` acts out thousands of seeded stories by plain counting and checks each against its sum, its one right card and the level's range. Whole sentences are written per play and per language (`theatre-stories-<locale>.ts`); nothing is glued together from nouns.
+
+The levels 15 to 20 came later (issue #908) and stand where they fit in difficulty, so the place in the game is not the number of the level. Each asks for something else before the answer:
+
+- 15 "Which question?" hangs a sum on the stage, and the child picks its question. Both `diff` and `both` plays tell the same two sentences, so only the question decides; the third one cannot be answered from the story at all.
+- 16 "So many times as many" sets `times` and `part` beside `more` and `less`, always as a pair with the same two numbers. The board shows a wedge for "3 more" and three equal piles for "3 times".
+- 17 "Some are left over" asks one of three things about the same uneven pile: what is left, what each gets, or how many dishes it takes for all. The three answers always differ, and none of them is told or comes from taking away once. Whoever types one of the other two hears that the sum is worked out well and is asked to read the question again.
+- 18 "A number is missing": in three of the six stories one number is not told ("some of them roll away"). Then "Nobody can know" is the right thing to say, the child picks the question that finds the number, and only then does it hang on its board.
+- 19 "Mixed-up story" lays the four sentences in any order. Each one that is tapped in its turn is acted at once, so the stage shows whether the story makes sense.
+- 20 "Everyone, and then some more" has equal groups first and then some who come or go. The cards 3 + 4 + 5 and 3 × 5 + 4 are the slips.
+
+Levels 16 and 17 leave out "What happens in the story?", because for them the sum itself is that choice.
 
 What the puppets do is a script (`theatre-script.ts`): a list of tableaux with the place of every puppet, thing, board and cloth. The 3D stage, the flat stage, the film and the story cards all draw the same tableaux, and the spec counts what a child can see: every number needed hangs on a board, what nobody knows is under the cloth, and at the end the right amount stands there. More than 20 things in one place become a full basket with its number.
 
@@ -490,18 +501,20 @@ Draws are random (`core/random.ts`) and know nothing of the child's answer. They
 
 A round is six guests and the big wish, which pays double. A guest who needed more than one try brings another one of the same kind back before the big wish (`withComeback`, `MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The lantern (`FAIR_PACES`: 50, 30 or 18 s for a middling turn, more for building many ways) only carries off the bonus of 15 points. Each finished level switches on one of the twenty parts of the child's own fair, and the try-out stall lets the child fill a bag freely and draw from it.
 
-### The Dragon Post: 14 levels (`pages/post/post-letters.ts`)
+### The Dragon Post: 20 levels (`pages/post/post-letters.ts`)
 
-| Topic           | Levels, easiest first                                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Learning to fly | straight ahead, then one turn, with every card shown on the map · one turn · two or three turns around a cat · pick up a letter on the way |
-| Left and right  | the dragon looks at the child, so its left is on the other side · the turns are missing · one card is wrong · say where a laid way ends    |
-| Reading a plan  | the village plan · the turned plan · squares with names (B3)                                                                               |
-| Clever routes   | the shortest way, where the wind carries the dragon a field for free · "do this 3 times" · a round of every kind (needs three stars)       |
+| Topic           | Levels, easiest first                                                                                                                                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Learning to fly | straight ahead, then one turn, with every card shown on the map · one turn · two or three turns around a cat · pick up a letter on the way · a mail round: two or three houses in the order of their numbers (15)                                                                      |
+| Left and right  | the dragon looks at the child, so its left is on the other side · the turns are missing · no card for one of the two turns, so three the other way (17) · one card is wrong · say where a laid way ends                                                                                |
+| Reading a plan  | the village plan · the turned plan · north, east, south and west, with north on another side later (16) · squares with names (B3)                                                                                                                                                      |
+| Clever routes   | the shortest way, where the wind carries the dragon a field for free · the rainbow, a slide to the far end of the village (18) · a loop is laid, how many times does it go round? (20) · "do this 3 times" · one card that does three (19) · a round of every kind (needs three stars) |
 
 The game about directions, plans and first programs (issue #645). The child lays a way with picture cards and the dragon flies exactly that, one card at a time, with the card being flown lit. Nothing is corrected in flight, so a wrong way ends somewhere, and the child mends it there. The cards stay on the desk after a miss.
 
-`post-village.ts` holds the 5 × 5 village and the one function that flies a way (`fly`); the game, the film, the hints and the specs all use it. `post-solver.ts` finds the shortest way. `post-letters.ts` makes the letters of a level from its orders, and the specs check thousands of seeded letters: each can be delivered, a way with one wrong card has a mend, "where does it end?" has one right house, and a level's numbers of cards and turns are kept. Any way that arrives counts, also a longer one. Only level 12 says how short the shortest way is.
+`post-village.ts` holds the 5 × 5 village and the one function that flies a way (`fly`); the game, the film, the hints and the specs all use it. `post-solver.ts` finds the shortest way. `post-letters.ts` makes the letters of a level from its orders, and the specs check thousands of seeded letters: each can be delivered, a way with one wrong card has a mend, "where does it end?" has one right house, and a level's numbers of cards and turns are kept. Any way that arrives counts, also a longer one. Only `post-12` and `post-18` say how short the shortest way is.
+
+The levels are played in the order of `post-levels.ts`; the number in an id only says when a level was made. What a card means can differ from letter to letter (`Rules`): where north is, which three cards the wide one does, and whether houses have to be called at in order. The specs prove for each such letter that the new thing is needed: the rainbow makes the way shorter, there is no room without the wide card, the other houses do not lie on the way, and only one number brings the loop home.
 
 The usual slips are counting the square the dragon starts on, forgetting that a turn does not move it, and mixing up left and right when it flies towards the child. `flightHint` knows them by trying them on the way that was laid, and says where to look, never which card is wrong. After a wrong house the hint does not point at the right one either.
 
@@ -528,23 +541,32 @@ A visitor who needed more than one try comes back with another question of the s
 
 A child may put in their birthday and up to three family days, without a year. Levels 8 and 9 then ask about one of them. These days are kept under `feenland.this-device.`, a prefix that is never sent to an account (see [Players](architecture/players.md)).
 
-### Dragon Meadows: 14 levels (`pages/pasture/pasture-levels.ts`)
+### Dragon Meadows: 20 levels (`pages/pasture/pasture-levels.ts`)
 
-| Topic                              | Levels, easiest first                                                                                                                                                        |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Laying grass (area)                | cover a plot and count · whole rows, also under a cloud · a rectangle of 6 to 20 tiles, and another one · round the pond, the rock and the tree                              |
-| Once all the way round (perimeter) | build the fence piece by piece · how many pieces are missing? · say it before the fence stands                                                                               |
-| Inside and around                  | the same tiles, another fence · the same fence, more or fewer tiles · which is bigger, which fence is longer?                                                                |
-| Big orders                         | meadows with a corner missing · a lawn with numbers instead of tiles, cut in two · the shortest (and once the longest) fence · tiles, fence and a wish at once (three stars) |
+| Topic                              | Levels, easiest first                                                                                                                                                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laying grass (area)                | cover a plot and count · whole rows, also under a cloud · a rectangle of 6 to 20 tiles, and another one · the other half across a brook (15) · round the pond, the rock and the tree · slanted corners, two halves make one (16)                               |
+| Once all the way round (perimeter) | build the fence piece by piece · how many pieces are missing? · say it before the fence stands · at a stone wall, where one side needs no fence (17)                                                                                                           |
+| Inside and around                  | the same tiles, another fence · the same fence, more or fewer tiles · which is bigger, which fence is longer? · the same meadow with every side twice as long (18)                                                                                             |
+| Big orders                         | meadows with a corner missing · a lawn with numbers instead of tiles, cut in two · how many rows are under the clouds? (19) · the shortest (and once the longest) fence · the most grass a fence can hold (20) · tiles, fence and a wish at once (three stars) |
 
 The game about area and perimeter (issue #651). The child lays square tiles on a hillside and the fence goes round, so the space inside and the way around are two things to look at, one after the other and then together. A tile is moved with one or two taps and nothing starts over.
 
 `pasture-shapes.ts` holds the geometry: tiles, sides, parts, holes, the walk along a fence. `pasture-tasks.ts` makes the orders from a level's recipes and judges what was laid (`judge`); every shape that fits is right. Its spec solves thousands of generated rounds: every order can be built on its ground with the tiles in the cart, wrong numbers are wrong, and no order comes twice in a round.
 
 - **What counts as fence:** one piece on every side where the grass ends. Sides at the pond stay open, because the dragon drinks there, and no order with a pond says anything about fence. Shapes that are shown never have a hole.
-- **Running numbers** of tiles and fence stand under the order only in the riddles (levels 8, 9, 13 and 14), where trying a shape and seeing both numbers move is the point. In levels 1 to 7 and 10 to 12 the child counts.
+- **Running numbers** of tiles and fence stand under the order only in the riddles (levels 8, 9, 13, 14 and 20, and the meadows to lay at the wall in 17), where trying a shape and seeing both numbers move is the point. In the other levels the child counts.
 - **Wrong numbers are real slips:** tiles instead of fence, corners counted twice or left out, only two sides added, a row too few, the part of the fence that stands instead of the missing one. Each has its own rule as a hint (`Help`), which never names a number, a side or a tile.
 - An empty cart, bare earth that is left or grass still in the cart is "not finished yet" and no slip.
+
+The numbers 15 to 20 came later (issue #908) and stand where they fit in difficulty, so the place in the game is not the number of the level:
+
+- **The mirror brook (15)** shows one half of the meadow; every tile gets a partner just as far from the water. Only the mirrored tiles are right. A partner that is still missing is "not finished yet" and no slip.
+- **Slanted corners (16)** are tiles cut from corner to corner, always an even number of them, so the answer is always a whole number of tiles. Nothing is ever asked about the length of a slanted fence.
+- **The stone wall (17)** stands along the back of the plot. `fenceIn` leaves out the sides at the wall, for counting and for laying alike.
+- **The dragon has grown (18)** takes the doubled meadow anywhere on the plot, turned or flipped too. The four times as much grass is only named afterwards.
+- **Rows under clouds (19)** gives all the tiles or the whole fence. The clouds always cover the same number of rows, so they do not give the answer away.
+- **Room for the most grass (20)** takes every meadow with the most tiles its fence can hold; at the wall that can be two different rectangles. The spec compares `mostTiles` with every meadow there is on a small plot.
 
 An order that needed more than one try brings another of its kind back before the big order (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The evening sun (`PASTURE_PACES`: 60, 36 or 22 s for a middling order) only ends the bonus of 15 points. The meadow of the big order stays on the child's hillside, one plot per level, with the dragon that lives there; free building has no order, no points and no stars.
 
@@ -675,26 +697,27 @@ Numbers up to 10,000, rounding and estimating (issue #798). The other games stop
 
 A slip says how to look ("how far is it from one mark to the next?"), never the number. A kind that needed more than one try comes back once before the last dive (`MAX_COMEBACKS` 2). Rounding and guessing count as `about` in the skill report, everything else as `large-numbers`.
 
-### Turtle Land: 14 levels (`pages/turtle/turtle-stages.ts`)
+### Turtle Land: 20 levels (`pages/turtle/turtle-stages.ts`)
 
-| Topic               | Levels, easiest first                                                                                             |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Making it bigger    | two landscapes on 4 × 3 · three on 4 × 4 · four between stones; the houses stand on the shell already             |
-| Fields times houses | the sum is written out: two houses to join · houses come from the sea · a shell of 5 × 5                          |
-| Look for yourself   | the child counts fields and houses · five landscapes and stones · up to three houses on a field                   |
-| Matilda's wishes    | no free spot (+10) · a lake of seven fields and no free spot                                                      |
-| Against Hector      | in turns from the same three tiles, against a playful, a careful and a clever turtle (the last needs three stars) |
+| Topic               | Levels, easiest first                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Making it bigger    | two landscapes on 4 × 3 · three on 4 × 4 · four between stones · every landscape is there twice, to be joined; the houses stand on the shell already                                   |
+| Fields times houses | the sum is written out: two houses to join · houses come from the sea · animals wait for their landscape and build a house there · a shell of 5 × 5                                    |
+| Look for yourself   | the child counts fields and houses · five landscapes and stones · a rainbow that counts for every landscape beside it · up to three houses on a field                                  |
+| Matilda's wishes    | no free spot (+10) · a river of lake from the left edge to the right one (+10) · a lake of seven fields and no free spot · a river, no free spot, a rainbow and two who wait, on 6 × 5 |
+| Against Hector      | in turns from the same three tiles, against a playful, a careful, a watchful (with rainbow and guests) and a clever turtle (the last needs three stars)                                |
 
 A game about laying double tiles, after board games like Kingdomino and Dragomino (issue #801), with names, pictures and level rules of our own. It is not a row of tasks: one round is one land, and what the child decides early decides the sums at the end. It trains planning ahead (keeping an edge open, giving up a small gain for a big one), seeing which fields hang together, and why it pays to multiply: every house sends one animal to every field of its landscape, so a landscape is worth fields × houses.
 
 - **Every tile that fits may be laid.** There is no wrong place, only better ones. The film and the light round the fields a tile would join show what it does before it is laid.
-- **Multiplying grows out of the picture.** On levels 1–3 the animals hop out while the land grows and are only added up at the end. Levels 4–6 say "4 fields × 2 houses", from level 7 the child finds both numbers in its own land. Landscapes with one house are never asked, and the total only where at most four numbers are added.
-- **Joining two landscapes joins their houses too.** 3 × 1 and 2 × 2 become 5 × 3, which is the discovery of the game.
+- **Multiplying grows out of the picture.** In the first topic the animals hop out while the land grows and are only added up at the end. The second topic says "4 fields × 2 houses", from the third on the child finds both numbers in its own land. Landscapes with one house are never asked, and the total only where at most four numbers are added.
+- **Joining two landscapes joins their houses too.** 3 × 1 and 2 × 2 become 5 × 3, which is the discovery of the game. The fourth level is made for it: two woods and two lakes with a house each lie at the corners, and the animals double the moment two of them meet.
+- **What is new can be seen before it counts.** A guest's house already stands on the tile while it hovers over the right spot, the rainbow lights up with every landscape it belongs to, and a finished river falls over both edges of the shell into the sea. `turtle-balance.spec.ts` checks that somebody who looks gets the river in most lands, and that nobody gets it by chance.
 - **Stars are fair for every sea.** The goals are measured with the very tiles of the round: a computer that always takes the best next tile plays them four times, and 90 % of its land brings three stars (`THREE_STARS`). Against Hector the bigger land counts.
 
-A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first three levels and as `times` after that. The optional gull takes one of the loose tiles away when time is up, never the one in the child's hand, and only its bonus is gone.
+A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first four levels and as `times` after that. The optional gull takes one of the loose tiles away when time is up, never the one in the child's hand, and only its bonus is gone.
 
-`turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful and 43 % against the clever one, and planning ahead wins most.
+`turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful, half against the watchful and 43 % against the clever one, and planning ahead wins most.
 
 ### Caterpillar Jam: 20 levels (`pages/jam/jam-stages.ts`)
 
@@ -719,35 +742,37 @@ A sliding-block puzzle after games like Rush Hour (issue #809), with names, pict
 
 The optional snail eats a corner of the leaf when time is up. Only the bonus goes with it, and the leaf stays as it is.
 
-### Washing Day: 14 levels (`pages/wash/wash-stages.ts`)
+### Washing Day: 20 levels (`pages/wash/wash-stages.ts`)
 
-| Topic         | Levels, easiest first                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Rows          | one colour in order up to 10, two colours · four colours · from 8 to 20                                                   |
-| Equal numbers | the same number in 3 or 4 colours · rows and equal numbers together                                                       |
-| Rehanging     | one or two socks have to come down · one to three, long rows are cut · two to five, up to 20                              |
-| Rows in steps | by 2 · by 10 and 5 · by 3, 4 and 6                                                                                        |
-| The big wash  | four lines and 3–5 socks to rehang · five lines and 4–6 · by 7, then five lines and 5–8 to rehang (needs all three stars) |
+| Topic         | Levels, easiest first                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows          | one colour in order up to 10, two colours · four colours · some numbers as dots, up to 9 · from 8 to 20                                                                                     |
+| Equal numbers | the same number in 3 or 4 colours · some numbers as sums, up to 18 · rows and equal numbers together                                                                                        |
+| Rehanging     | one or two socks have to come down · one to three, long rows are cut · a magic sock that can be any other · two to five, up to 20 · frozen socks that stay, with numbers past 30, 40 and 60 |
+| Rows in steps | by 2 · by 10 and 5 · by 3, 4 and 6 · every line has a board and a step of its own                                                                                                           |
+| The big wash  | four lines and 3–5 socks to rehang · counted pegs and no spare line · five lines and 4–6 · by 7, then five lines and 5–8 to rehang (needs all three stars)                                  |
 
 A sorting game after tile games like Rummikub (issue #815), with a story, pictures and washes of our own and for one child alone. A sock fits in two ways, by its colour and by its number, and the child has to see both at once. It trains the order of numbers up to 20 and in steps, and above all to give up an arrangement that is right for a better one. The Pattern Weaver asks how one ribbon goes on, this game how everything fits together.
 
 - **Every wash can be hung, and the game knows with how little.** A wash is made from one that hangs. `easiestWay` in `wash-lines.ts` then goes through all the ways to hang it and counts how many socks have to come down; a level only takes washes within its rules. `wash-stages.spec.ts` checks many washes of every level.
-- **There is always one line more than it takes**, so there is room to sort, and at most six socks to a line.
+- **There is always one line more than it takes**, so there is room to sort, and at most six socks to a line. Only where the pegs are counted (`wash-20`) there is none: every peg needs a sock, and the basket is the place to sort.
+- **Six levels bring a rule of their own** (issue #908). Dots and sums (`wash-15`, `wash-16`) show a number in another way, and a screen reader hears the sum, never what it comes to. The magic sock (`wash-17`) fills a gap, goes on with a row or is the colour a set needs; from the third wash on it hangs already and has to be won back. Frozen socks (`wash-18`) cannot be taken down, and one is only frozen when that makes the wash harder. With a board on every line (`wash-19`) the same colour goes on in two steps, so the boards have to be read. Each has its own film, and the status says what is new until the first move.
 - **Any right way counts**, not only the one the game was made from.
 - **There is no wrong answer and no dead end.** A line that does not go together says that, never which sock is wrong. Every move can be taken back, one by one or all at once.
 - **The lamp thinks along.** It first shows one sock that is needed on another line, or one from the basket that is easy to place, and asked again before the next move all who belong on one line. After the second time the wash counts for the stars only when the child starts it again.
 
 The optional cloud brings rain when time is up. Only the bonus goes with it, and the socks hang as they hung.
 
-### Who Is Still Awake?: 14 levels (`pages/awake/awake-stages.ts`)
+### Who Is Still Awake?: 20 levels (`pages/awake/awake-stages.ts`)
 
-| Topic             | Levels, easiest first                                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Look closely      | 6–8 windows, animals and hats · 8–12, glasses and what somebody holds · 12, pyjamas too, up to five features at once |
-| Ask cleverly      | 12–15 windows · 16 · 16–20, no question to spare                                                                     |
-| House numbers     | even, bigger than, table of five, up to 20 · tens and ones up to 50 · tables of 3, 4, 5 and 10 up to 40              |
-| Bigger or smaller | 10 and 20 windows in order · 20 and 50 · 50 and 100, the child sets the number itself                                |
-| The race          | against a sleepy, then a careful magpie · against a careful, then a clever one (needs all three stars)               |
+| Topic             | Levels, easiest first                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Look closely      | 6–8 windows, animals and hats · 8–12, glasses and what somebody holds · twins, only the place of the window counts · 12, pyjamas too, up to five features at once  |
+| Ask cleverly      | 12–15 windows · 16 · 16–20, no question to spare · two cards make one question, this or that                                                                       |
+| House numbers     | even, bigger than, table of five, up to 20 · tens and ones up to 50 · what the two digits have to do with each other, 10 to 99 · tables of 3, 4, 5 and 10 up to 40 |
+| Bigger or smaller | 10 and 20 windows in order · 20 and 50 · 50 and 100, the child sets the number itself · mixed numbers with gaps, up to 50, 100 and 990                             |
+| Strange nights    | yes means no, always or with every other answer · all questions in one letter of 4, 5 and 6 cards                                                                  |
+| The race          | against a sleepy, then a careful magpie · against a careful, then a clever one (needs all three stars)                                                             |
 
 A questioning game after games like Guess Who (issue #818), with a story, pictures and houses of our own and for one child alone. It trains two things no other game here has: to work out what a yes or a no says about everybody else, and to choose the question that helps most whatever the answer. With house numbers the same thinking meets even and odd, tens and ones and the times tables, and in a street of numbers it becomes the search by halves: seven questions find one of a hundred.
 
@@ -755,6 +780,7 @@ A questioning game after games like Guess Who (issue #818), with a story, pictur
 - **The goal is what a clever head needs with bad luck.** `cleverNeeds` always halves as well as possible; the first levels allow one or two questions more. Within the goal a search counts for the stars, and two lights tried too early are forgiven.
 - **The child puts the lights out itself.** The game never does it by itself, because that is the thinking. A light that has to stay on stays on, and the child looks at the answer again.
 - **The lamp counts, it does not choose.** It shows on every card how many windows say yes and how many no; while an answer is open it says in words whom it sends to sleep.
+- **Six levels bring a way to ask of their own** (issue #908). In a house of twins (`awake-15`) the cards show the place: top, ground floor, left half, the ends of a row. With two cards for one question (`awake-16`) a pair always saves a question, or the house is not taken. `awake-17` asks whether the tens digit is the bigger one and whether both digits make more than 9. In the mixed street (`awake-20`) most numbers are small, so half of the biggest number is a poor question and the child looks for the middle of the numbers themselves. On the upside-down night (`awake-18`) the moon stands on its head while yes means no, and a line under the house says so. For the letter (`awake-19`) all questions are chosen before the first answer comes; 30 to 75 of a hundred choices tell every window apart, and whoever chose others writes a second letter. There the lamp counts how many windows can still be mixed up.
 - **The race is fair.** A simulated child that asks one of the better third of the questions beats the sleepy magpie more than three times in four and the clever one about as often as not or better (`awake-game.spec.ts`). Losing the race costs its bonus only.
 
 The optional sunrise only takes its bonus with it.
@@ -1119,30 +1145,40 @@ A game about light (issue #881), after puzzles with a laser and mirrors that exi
 
 With the optional clock the sun goes down. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
 
-### Wet Paint!: 14 levels (`pages/paint/paint-stages.ts`)
+### Wet Paint!: 20 levels (`pages/paint/paint-stages.ts`)
 
-| Level | Topic              | What is new                                                            |
-| ----- | ------------------ | ---------------------------------------------------------------------- |
-| 1     | Every street once  | Four to seven streets, and one of them leads into a trap               |
-| 2     | Every street once  | A dead end: it has to come last                                        |
-| 3     | Every street once  | The way ends where it began                                            |
-| 4     | Where do we start? | The child chooses the corner: two of them work, the others never do    |
-| 5     | Where do we start? | The house of Santa Claus, a fish, a crown, a kite, a boat, a butterfly |
-| 6     | Where do we start? | Ten to thirteen streets                                                |
-| 7     | Special streets    | One-way streets                                                        |
-| 8     | Special streets    | The tank is good for four streets, and there is one shop               |
-| 9     | Special streets    | Two trucks, and neither can do it alone                                |
-| 10    | Plan the town      | One street is missing: which of three has to be built?                 |
-| 11    | Plan the town      | One street is too many: which of three has to be closed?               |
-| 12    | Plan the town      | Islands and bridges, some of them side by side                         |
-| 13    | Special streets    | A small tank and one-way streets                                       |
-| 14    | Plan the town      | A bit of everything                                                    |
+Levels 1–14 keep the ids they were born with, so a card’s place in the game and its id are not always the same number.
+
+| Level | Topic              | What is new                                                                                   |
+| ----- | ------------------ | --------------------------------------------------------------------------------------------- |
+| 1     | Every street once  | Four to seven streets, and one of them leads into a trap                                      |
+| 2     | Every street once  | A dead end: it has to come last                                                               |
+| 3     | Every street once  | The way ends where it began                                                                   |
+| 4     | Every street once  | `paint-15`: the golden street comes last of all, so the way there has to be thought backwards |
+| 5     | Where do we start? | `paint-4`: the child chooses the corner: two of them work, the others never do                |
+| 6     | Where do we start? | `paint-5`: the house of Santa Claus, a fish, a crown, a kite, a boat, a butterfly             |
+| 7     | Where do we start? | `paint-16`: a flag says where to end; only one corner leads there                             |
+| 8     | Where do we start? | `paint-6`: ten to thirteen streets                                                            |
+| 9     | Special streets    | `paint-7`: one-way streets                                                                    |
+| 10    | Special streets    | `paint-17`: red and blue in turn, and every street wants one of them                          |
+| 11    | Special streets    | `paint-8`: the tank is good for four streets, and there is one shop                           |
+| 12    | Special streets    | `paint-18`: a gate that opens only once the key has been fetched                              |
+| 13    | Special streets    | `paint-9`: two trucks, and neither can do it alone                                            |
+| 14    | Special streets    | `paint-13`: a small tank and one-way streets                                                  |
+| 15    | Plan the town      | `paint-10`: one street is missing: which of three has to be built?                            |
+| 16    | Plan the town      | `paint-11`: one street is too many: which of three has to be closed?                          |
+| 17    | Plan the town      | `paint-12`: islands and bridges, some of them side by side                                    |
+| 18    | Plan the town      | `paint-19`: a river, and a tunnel whose two ends count as one corner                          |
+| 19    | Plan the town      | `paint-20`: a town that cannot be done without driving one street twice, and one plank for it |
+| 20    | Plan the town      | `paint-14`: a bit of everything                                                               |
 
 A game about networks (issue #879): every street of a town exactly once. The puzzle is old and belongs to everybody. Children in Germany draw the [house of Santa Claus](https://mathematische-basteleien.de/house.html) without lifting the pencil, and Euler wrote about the bridges of Königsberg in 1736. NRICH has it for ages seven to eleven as [Networks and Nodes](https://nrich.maths.org/1068), with the question "Is there a node we can start at that won't work?". The town, the chameleon, the levels and all rules around them are our own.
 
-- **The rule is to be found, not told.** Where an odd number of streets meet, the way has to begin or end. No text says so. Help writes the number of white streets on every corner, and levels 4, 10 and 11 only make sense to whoever has begun to notice it.
+- **The rule is to be found, not told.** Where an odd number of streets meet, the way has to begin or end. No text says so. Help writes the number of white streets on every corner, and `paint-4`, `paint-10`, `paint-11` and `paint-16` only make sense to whoever has begun to notice it.
 - **Every town can be done, and none by driving anywhere.** `buildTown` walks a way first and draws the town from it. Then it counts how often somebody who drives at random gets stuck, and takes only towns in the range of the level (`paint-stages.spec.ts` checks many seeds).
 - **Looking ahead is worth it.** Going back is free until the truck is stuck, so a child who notices in time still gets the star for that town.
+- **Every special rule matters.** A town with a golden street, a flag, two colours, a gate, a tunnel or a plank is taken only if that rule changes something: without the tunnel or the plank it cannot be done at all, and with the others some ways that would do without the rule fail (`paint-stages.spec.ts`).
+- **A street that has to wait says why** when it is tapped: it is the last one, it wants the other colour, or the key is still lying somewhere. Colours have shapes, too: a circle for red, a diamond for blue.
 - **Exactly one right choice.** Of the three streets to build or to close, one makes the town possible (`paint-stages.spec.ts`).
 - **No help shows the way**, and no hint points at a street or a corner.
 
@@ -1207,39 +1243,39 @@ A game about the order of time (issue #874), after card games in which invention
 
 With the optional clock the moon sinks until the sun comes up. Then the bonus is gone and not the star. Every level adds a bone to the skeleton in the entrance hall, with something true to tell.
 
-### Snow Dogs: 14 levels (`pages/snow/snow-stages.ts`)
+### Snow Dogs: 20 levels (`pages/snow/snow-stages.ts`)
 
-| Topic                     | Levels, easiest first                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Letter and number         | go where the radio calls, 4 × 4 · call the square with the flag, 5 × 5 · both in turn, 8 × 8                       |
-| Follow your nose          | the dog points on from every hole, 5 × 5 with 4 biscuits · 8 × 8 with 5                                            |
-| What lies under the snow? | a sledge, then skis and a shovel, 5 × 5 · up to three things, 6 × 6 · the ladder, 7 × 7 · up to five things, 8 × 8 |
-| Against Fips the fox      | turn by turn on one field, 6 × 6 · the fox thinks before it runs, 8 × 8                                            |
-| Two numbers               | go and call on the lines, from 0 to 5 · follow the nose from line to line, 0 to 7 · the missing post of a fence    |
+| Topic                     | Levels, easiest first                                                                                                                                                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Letter and number         | go where the radio calls, 4 × 4 · call the square with the flag, 5 × 5 · both in turn, 8 × 8 · so many squares along and up from a flag, 7 × 7                                                                                          |
+| Follow your nose          | the dog points on from every hole, 5 × 5 with 4 biscuits · 8 × 8 with 5 · it barks once for every step that is left, 6 × 6 with 4                                                                                                       |
+| What lies under the snow? | a sledge, then skis and a shovel, 5 × 5 · up to three things, 6 × 6 · between fourteen trees, 7 × 7 · the ladder, 7 × 7 · up to five things, 8 × 8 · numbers at the edge say how many squares of a row are taken, 6 × 6 with 4 biscuits |
+| Against Fips the fox      | turn by turn on one field, 6 × 6 · the fox thinks before it runs, 8 × 8 · both read the numbers at the edge, 7 × 7                                                                                                                      |
+| Two numbers               | go and call on the lines, from 0 to 5 · follow the nose from line to line, 0 to 7 · the missing post of a fence · the twin of a post on the other side of a frozen stream                                                               |
 
 A search game on a grid, after Battleships and treasure hunts (issue #838). Finding and naming squares such as C4 is common in German primary schools with town maps, chessboards and "sink the ships" ([worksheets on plans and grid squares](https://www.school-scout.de/vorschau/80882/plaene-lesen-und-wege-beschreiben-wo-ist.pdf), [a grid game for primary maths](https://www.friedrich-verlag.de/friedrich-plus/grundschule/mathematik/geometrie/vierer-komplett-6786)). Pairs of numbers on the lines come after it, because they are read the same way: along first, then up.
 
 - **The mix-up can be seen.** Whoever swaps letter and number sees the dog run to the wrong square, and the game says which square that is.
-- **Every call tells something.** A nose rules out all but an area, a long thing goes on beside its first part, and no two things touch, not even at a corner. `snow-game.spec.ts` checks that whoever always goes to the middle of what the nose leaves keeps a biscuit, and plays the search levels as a child of eight: the tin mostly lasts, and not always.
-- **The whistle never names the square.** For a call it lights up squares in line with it, but no letter and no number, for a nose the area it leaves, and for a search the squares worth trying. The first one in a task is free, the second costs the clean star.
-- **The fox can be beaten.** It thinks before one run in four in level 10 and before six in ten in level 11, and an odd number of parts means there is always a winner.
+- **Every call tells something.** A nose rules out all but an area, a long thing goes on beside its first part, and no two things touch, not even at a corner. `snow-game.spec.ts` checks that whoever always goes to the middle of what the nose leaves keeps a biscuit, and plays the search levels as a child of eight: the tin mostly lasts, and not always. Barking leaves a slanted ring of squares, and two rings cross in very few; the trees leave between four and nine places for the ladder; and with the numbers at the edge somebody who reads them all needs hardly an empty hole.
+- **The whistle never names the square.** For a call it lights up squares in line with it, but no letter and no number, for a nose or a barking the squares it leaves, from a flag or a post the way up to the square before, and for a search the squares worth trying. The first one in a task is free, the second costs the clean star.
+- **The fox can be beaten.** It thinks before one run in four when it first joins in, before six in ten in the next match and before two in three when both can read the numbers, and an odd number of parts means there is always a winner.
 
 The optional snowstorm fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
 
-### The Nut Machine: 14 levels (`pages/nuts/nuts-stages.ts`)
+### The Nut Machine: 20 levels (`pages/nuts/nuts-stages.ts`)
 
-| Topic             | Levels, easiest first                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Follow the nut    | three rows of boards · five rows with crossings                                                                    |
-| Build the way     | two boards in three rows · four rows · five rows with a crossing to put in                                         |
-| The switch        | one switch, three nuts in a row · two or three switches, four nuts · the golden nut is the third or fourth of five |
-| Two kinds of nuts | two kinds, one switch · three kinds, two switches · six nuts, two switches and a crossing                          |
-| Halves of halves  | where do exactly 4 of the 8 come out? · build it for numbers such as 2, 2 and 4 · the same with four rows          |
+| Topic             | Levels, easiest first                                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Follow the nut    | three rows of boards · five rows with crossings · four rows with mushrooms, which send a nut back to where it came from                                              |
+| Build the way     | two boards in three rows · four rows · past two or three sleeping owls · five rows with a crossing to put in · all is built, but one board or two lean the wrong way |
+| The switch        | one switch, three nuts in a row · two or three switches, four nuts · two switches on one rope tip together · the golden nut is the third or fourth of five           |
+| Two kinds of nuts | two kinds, one switch · three kinds, two switches · the machine is ready, put five nuts in the right order · six nuts, two switches and a crossing                   |
+| Halves of halves  | where do exactly 4 of the 8 come out? · build it for numbers such as 2, 2 and 4 · how many nuts have to roll until 3 are in the basket? · the same with four rows    |
 
 A machine for thinking ahead, after Turing Tumble (issue #840), whose [educator guide](https://upperstory.com/turingtumble/assets/ed-guide-full-eng.pdf) names the ideas in the same order: follow a ball, build a way, a part that changes with every ball ([overview](https://en.wikipedia.org/wiki/Turing_Tumble)). The levels, the oak and the parts are our own. It trains three things: following a rule step by step in the head, finding the one place where a plan goes wrong, and seeing that a switch halves what comes in.
 
 - **First think, then see.** The child decides, lets go, and the machine answers with every nut. After a wrong guess there is a fresh machine, so the answer is never read off; at the switches the next nut comes through the machine as the last one left it, because that is what the level is about.
-- **Every machine works out.** The generator lets the nuts roll through a whole machine and then takes parts out. `nuts-stages.spec.ts` solves every level with only what lies in the tray, and checks that answers vary, that few ways work and that a count belongs to one place only.
+- **Every machine works out.** The generator lets the nuts roll through a whole machine and then takes parts out. `nuts-stages.spec.ts` solves every level with only what lies in the tray, and checks that answers vary, that few ways work and that a count belongs to one place only. The owls leave one way or two, a broken machine cannot be mended with fewer turns than it says, only one order of the nuts works, and the number of nuts is never simply the number on the basket. Any other machine that works is right too.
 - **A mistake is information.** A machine that is not right yet stops at the first nut that goes wrong and stays as it was built. One try is free, because trying out is how machines are built.
 - **The lantern never names the answer.** It lights up the beginning of the way but not the last part, how many nuts come by but not where to stand, or the first place that is not right but not the part it needs.
 

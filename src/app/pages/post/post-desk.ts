@@ -1,4 +1,4 @@
-import { type Card, cardsIn, type Token } from './post-village';
+import { type Card, cardsIn, isClosing, type Token } from './post-village';
 
 /**
  * The route on the desk and where the child is working in it. `mark` is the card they tapped:
@@ -42,8 +42,8 @@ export function takeOut({ route, mark }: Desk): Desk {
   const at = mark ?? route.length - 1;
   const token = route[at];
   if (token === undefined) return { route, mark };
-  if (token === 'open' || token === 'close') {
-    const next = route.filter((one) => one !== 'open' && one !== 'close');
+  if (token === 'open' || isClosing(token)) {
+    const next = route.filter((one) => one !== 'open' && !isClosing(one));
     const open = route.indexOf('open');
     return { route: next, mark: mark === null || !next.length || open === 0 ? null : open - 1 };
   }
@@ -99,5 +99,5 @@ export const markAt = ({ route, mark }: Desk, at: number): Desk => ({
 /** Is this place between the two ends of the loop card? */
 export const inLoop = (route: readonly Token[], at: number) => {
   const open = route.indexOf('open');
-  return open >= 0 && at > open && at < route.indexOf('close');
+  return open >= 0 && at > open && at < route.findIndex(isClosing);
 };

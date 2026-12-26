@@ -57,7 +57,7 @@ import { nameOf } from './pasture-names';
 import { PastureOrder } from './pasture-order';
 import { PastureScene } from './pasture-scene';
 import { PastureScores } from './pasture-scores';
-import { homeFence, rowOf, trimmed } from './pasture-shapes';
+import { homeNumbers, rowOf, trimmed } from './pasture-shapes';
 import { PASTURE_MUSIC } from './pasture-music';
 import { PastureSounds } from './pasture-sounds';
 import {
@@ -652,12 +652,15 @@ export class Pasture {
     }
     const task = this.task();
     const home = trimmed(task.grid, finished(task, round.laid));
+    // A meadow with slanted corners fills its ground, so its halves keep their numbers.
+    const halves = task.kind === 'count' ? task.halves : undefined;
     this.patch({ complete: true, reward: null });
     this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score, {
       cols: home.grid.cols,
       rows: home.grid.rows,
       cells: home.cells,
+      ...(halves ? { halves } : {}),
       dragon: this.dragon().id,
     });
     this.newBest.set(result.best);
@@ -746,8 +749,7 @@ export class Pasture {
         label: who
           ? this.t('plotHome', {
               name: nameOf(who, this.hatchery, this.i.locale()),
-              n: meadow.cells.length,
-              f: homeFence(meadow, meadow.cells).length,
+              ...homeNumbers(meadow),
             })
           : this.t('plotFree', { n: position }),
       };

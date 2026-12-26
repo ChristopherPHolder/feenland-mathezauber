@@ -10,6 +10,8 @@ export interface Meadow {
   readonly rows: number;
   /** The tiles of its own small grid, `row * cols + col`. */
   readonly cells: readonly number[];
+  /** Tiles cut from corner to corner, `cell * 4 + corner` (since level 16). */
+  readonly halves?: readonly number[];
   /** Who lives there. */
   readonly dragon: string;
 }
@@ -28,13 +30,15 @@ const isCount = (value: unknown, most: number): value is number =>
 
 function parseMeadow(value: unknown): Meadow | null {
   if (!isRecord(value)) return null;
-  const { cols, rows, cells, dragon } = value;
+  const { cols, rows, cells, halves, dragon } = value;
   if (!isCount(cols, 6) || !isCount(rows, 6) || !cols || !rows) return null;
   if (!Array.isArray(cells) || typeof dragon !== 'string' || dragon.length > 40) return null;
   const grass = [...new Set(cells)].filter((cell) => isCount(cell, cols * rows - 1));
-  return grass.length && grass.length === cells.length
-    ? { cols, rows, cells: grass, dragon }
-    : null;
+  if (!grass.length || grass.length !== cells.length) return null;
+  const cut = Array.isArray(halves)
+    ? halves.filter((half) => isCount(half, 143) && grass.includes(half >> 2))
+    : [];
+  return { cols, rows, cells: grass, ...(cut.length ? { halves: cut } : {}), dragon };
 }
 
 export function parsePasture(value: unknown): PastureRecord {

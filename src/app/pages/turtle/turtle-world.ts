@@ -27,7 +27,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { DROP, MOST_ANIMALS, type TurtleFrame, WALK } from './turtle-frame';
-import { beside, coveredBy, isField, type Shell, type Turn } from './turtle-land';
+import { beside, coveredBy, isField, regionsOf, type Shell, type Turn } from './turtle-land';
 import { COS, DISTANCE, type Layout, layoutFor, PITCH, RIM, SIN, spotAt } from './turtle-layout';
 import {
   FIELD_TOP,
@@ -206,14 +206,20 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
   private steps(shell: Shell, from: readonly number[]): number[] {
     const away = shell.spots.map(() => -1);
     const open = [...from];
+    const joined = new Set(
+      regionsOf(shell)
+        .filter(({ fields }) => from.some((at) => fields.includes(at)))
+        .flatMap(({ fields }) => fields),
+    );
     from.forEach((at) => (away[at] = 0));
     for (let at = open.shift(); at !== undefined; at = open.shift()) {
       const field = shell.spots[at]!;
       for (const turn of [0, 1, 2, 3] as const) {
         const next = beside(shell, at, turn as Turn);
         const other = next === null ? null : shell.spots[next]!;
-        if (next === null || away[next]! >= 0 || !isField(other) || !isField(field)) continue;
-        if (other.land !== field.land) continue;
+        if (next === null || away[next]! >= 0 || !other || !joined.has(next)) continue;
+        // Over a rainbow the wave runs on.
+        if (isField(other) && isField(field) && other.land !== field.land) continue;
         away[next] = away[at]! + 1;
         open.push(next);
       }
@@ -385,17 +391,34 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
     shell.spots.forEach((spot, at) => {
       const { x, z } = spotAt(shell, at);
       if (spot === 'stone') return stamps.stones.put(to, this.local(x, 0, z, 1, at));
-      if (!isField(spot)) return stamps.empties.put(to, this.local(x, 0, z, 1));
+      if (spot === null) {
+        stamps.empties.put(to, this.local(x, 0, z, 1));
+        const guest = shell.guests?.[at];
+        if (!guest) return;
+        // A patch of what it is waiting for, and now and then a little jump.
+        const jump = calm ? 0 : Math.max(0, Math.sin(t * 2.4 + at) - 0.55) * 0.3;
+        stamps.fields[guest].put(to, this.local(x, 0, z, 0.68));
+        stamps.animals[guest].put(
+          to,
+          this.local(x, FIELD_TOP * 0.68 + jump, z + 0.12, 1.45, Math.sin(at) * 0.3),
+        );
+        return;
+      }
       const y = height(at);
       const squash = calm ? 1 : impactSquash(t, land.landsAt[at]!, 0.3, 0.55);
-      stamps.fields[spot.land].put(to, this.local(x, y, z, 1, 0, squash));
+      const field = isField(spot) ? spot : null;
+      const lies = field ? stamps.fields[field.land] : stamps.rainbows;
+      lies.put(to, this.local(x, y, z, 1, 0, squash));
+      if (frame?.falls.includes(at) && land.landsAt[at]! <= t)
+        stamps.falls.put(to, this.local(x, 0, z, 1, at % shell.cols ? 0 : Math.PI));
       for (const turn of [0, 1] as const) {
+        if (!field) break;
         const next = beside(shell, at, turn);
         const other = next === null ? null : shell.spots[next]!;
-        if (next === null || !isField(other) || other.land !== spot.land) continue;
+        if (next === null || !isField(other) || other.land !== field.land) continue;
         // The gap closes when both are down.
         if (land.landsAt[at]! > t || land.landsAt[next]! > t) continue;
-        stamps.bridges[spot.land].put(
+        stamps.bridges[field.land].put(
           to,
           this.local(
             x + (turn ? 0 : 0.5),
@@ -406,15 +429,16 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
           ),
         );
       }
-      for (let n = 0; n < spot.houses; n++)
+      const houses = field?.houses ?? 0;
+      for (let n = 0; n < houses; n++)
         stamps.houses.put(
           to,
           this.local(
-            x + houseAt(n, spot.houses),
+            x + houseAt(n, houses),
             y + FIELD_TOP * squash,
             z + 0.3,
-            spot.houses > 2 ? 0.92 : 1.08,
-            (n - (spot.houses - 1) / 2) * -0.15,
+            houses > 2 ? 0.92 : 1.08,
+            (n - (houses - 1) / 2) * -0.15,
             squash,
           ),
         );
@@ -428,12 +452,13 @@ export class TurtleWorld extends Stage implements StateWorld<TurtleState> {
         const idle = calm ? 0 : Math.max(0, Math.sin(t * 1.7 + own) - 0.86) * 0.7;
         const born = calm ? 1 : clamp01(age / 0.4);
         const arc = Math.sin(born * Math.PI) * 0.25;
-        const place = animalAt(n, shown, spot.houses > 0);
-        stamps.animals[spot.land].put(
+        const place = animalAt(n, shown, houses > 0 || !field);
+        const kind = field?.land ?? frame!.visitors[at]![n]!;
+        stamps.animals[kind].put(
           to,
           this.local(
             x + place.x,
-            y + FIELD_TOP + arc + (calm ? 0 : beat) + idle * (spot.land === 'lake' ? 0.15 : 1),
+            y + FIELD_TOP + arc + (calm ? 0 : beat) + idle * (kind === 'lake' ? 0.15 : 1),
             z + place.z,
             Math.max(0.001, easeOutBack(born)) * (shown > 2 ? 0.88 : 1.08),
             Math.sin(own) * 0.35 + (calm ? 0 : Math.sin(t * 0.8 + own) * 0.12),

@@ -15,10 +15,11 @@ import { FilmCaption, FilmControls } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
-import { SnowBiscuit, SnowRadio, DogFace } from './snow-art';
+import { SnowBiscuit, SnowRadio, SnowSteps, DogFace } from './snow-art';
 import { cellOf, columnName, type Grid, nameOf, rowName, type Thing, xOf, yOf } from './snow-field';
 import type { SnowFrame } from './snow-frame';
 import {
+  edgeOf,
   type Help,
   helpFor,
   isDone,
@@ -27,12 +28,13 @@ import {
   send,
   type SnowPlay,
   startPlay,
+  stepsOf,
   type Team,
 } from './snow-game';
 import { snowLayout, squareSpot } from './snow-layout';
 import { snowText, type SnowMessageKey } from './snow-messages';
 import { SnowScene } from './snow-scene';
-import type { SnowFilm, SnowKind, SnowTask } from './snow-stages';
+import { NOTHING, type SnowFilm, type SnowKind, type SnowTask } from './snow-stages';
 
 /** A key of the desk. */
 interface Key {
@@ -57,8 +59,8 @@ const task = (
   kind: SnowKind,
   grid: Grid,
   goal: number | null,
-  more: Partial<Pick<SnowTask, 'things' | 'poles' | 'biscuits'>> = {},
-): SnowTask => ({ kind, grid, goal, things: [], poles: [], biscuits: 0, stays: false, ...more });
+  more: Partial<Omit<SnowTask, 'kind' | 'grid' | 'goal'>> = {},
+): SnowTask => ({ ...NOTHING, kind, grid, goal, ...more });
 const squares = (columns: number, rows: number, points = false): Grid => ({
   columns,
   rows,
@@ -73,6 +75,11 @@ const lies = (id: Thing['id'], at: number, long: number, up = false): Thing => (
 });
 const FIELD = squares(5, 4);
 const LINES = squares(6, 5, true);
+/** With the numbers at the edge: a sledge and a shovel. */
+const EDGED = {
+  counts: true,
+  things: [lies('sledge', cellOf(FIELD, 1, 1), 3), lies('shovel', cellOf(FIELD, 0, 3), 2)],
+} as const;
 /** The small fields of the films. Each film plays the game itself on one of them. */
 const TASKS: Readonly<Record<SnowFilm, SnowTask>> = {
   go: task('go', FIELD, cellOf(FIELD, 1, 2), { things: small('mitten', cellOf(FIELD, 1, 2)) }),
@@ -91,6 +98,32 @@ const TASKS: Readonly<Record<SnowFilm, SnowTask>> = {
   points: task('go', LINES, cellOf(LINES, 3, 4), { things: small('bell', cellOf(LINES, 3, 4)) }),
   corner: task('corner', LINES, cellOf(LINES, 4, 1), {
     poles: [cellOf(LINES, 1, 1), cellOf(LINES, 1, 4), cellOf(LINES, 4, 4)],
+  }),
+  steps: task('steps', FIELD, cellOf(FIELD, 3, 2), {
+    from: cellOf(FIELD, 1, 0),
+    things: small('bell', cellOf(FIELD, 3, 2)),
+  }),
+  bark: task('bark', FIELD, cellOf(FIELD, 3, 2), {
+    things: small('key', cellOf(FIELD, 3, 2)),
+    biscuits: 4,
+  }),
+  woods: task('search', FIELD, null, {
+    things: [lies('sledge', cellOf(FIELD, 1, 2), 3)],
+    trees: [
+      [1, 3],
+      [3, 3],
+      [0, 2],
+      [4, 2],
+      [1, 1],
+      [2, 0],
+    ].map(([x, y]) => cellOf(FIELD, x!, y!)),
+    biscuits: 6,
+  }),
+  counts: task('search', FIELD, null, { ...EDGED, biscuits: 4 }),
+  race: task('match', FIELD, null, EDGED),
+  mirror: task('mirror', LINES, cellOf(LINES, 4, 1), {
+    axis: { way: 'column', at: 2 },
+    poles: [cellOf(LINES, 0, 1), cellOf(LINES, 1, 3), cellOf(LINES, 3, 3)],
   }),
 };
 
@@ -182,6 +215,52 @@ export function demoSteps(kind: SnowFilm): readonly DemoStep[] {
       run('capFox', 'capFox', cellOf(grid, 3, 0), 900, {}, 'fox');
       call('capMore', 'capMore', 0, 1, 1600);
       break;
+    case 'steps':
+      show('capFrom', 1800);
+      show('capStepsRight', 1700, { help: helpFor(play, false) });
+      show('capStepsUp', 1700, { help: helpFor(play, true) });
+      call('capStepsCall', 'capThere', 3, 2, 1900);
+      break;
+    case 'bark':
+      show('capTry', 900);
+      call('capTry', 'capBark', 1, 1, 1900);
+      show('capArea', 1900, { help: helpFor(play, false) });
+      call('capArea', 'capBarkTwo', 4, 1, 1700);
+      show('capArea', 1500, { help: helpFor(play, false) });
+      call('capArea', 'capThere', 3, 2, 1900);
+      break;
+    case 'woods':
+      show('capTrees', 2000);
+      show('capRoom', 2100, { help: helpFor(play, false) });
+      call('capRoom', 'capPart', 2, 2, 1500);
+      call('capBeside', 'capBeside', 3, 2, 700);
+      call('capBeside', 'capAll', 1, 2, 1900);
+      break;
+    case 'counts':
+      show('capEdge', 2300);
+      show('capRow', 1200);
+      call('capRow', 'capRow', 2, 1, 300);
+      call('capRow', 'capRow', 1, 1, 200);
+      call('capRow', 'capRow', 3, 1, 900);
+      call('capRowTwo', 'capRowTwo', 0, 3, 200);
+      call('capRowTwo', 'capAll', 1, 3, 1500);
+      break;
+    case 'race':
+      show('capBoth', 1800);
+      call('capFind', 'capFind', 2, 1, 300);
+      call('capFind', 'capFind', 3, 1, 300);
+      call('capFind', 'capFox', 3, 3, 800);
+      run('capFox', 'capFox', cellOf(grid, 0, 3), 500, {}, 'fox');
+      run('capFox', 'capFox', cellOf(grid, 3, 2), 700, {}, 'fox');
+      call('capMore', 'capMore', 1, 1, 300);
+      call('capMore', 'capMore', 1, 3, 1400);
+      break;
+    case 'mirror':
+      show('capTwin', 2300);
+      show('capAway', 1800, { help: helpFor(play, false) });
+      show('capSame', 2000, { help: helpFor(play, true) });
+      call('capPost', 'capPost', 4, 1, 2200);
+      break;
     case 'corner':
       show('capFence', 2000);
       show('capLine', 1300, { help: helpFor(play, false) });
@@ -204,7 +283,7 @@ const keyAt = (grid: Grid, { way, n }: Key): number =>
 
 export function demoFrame({ play, picked, help, trip, last }: DemoStep): SnowFrame {
   const { task: one, holes } = play;
-  const { grid, goal, kind, things, poles } = one;
+  const { grid, goal, kind, things, poles, trees, axis, from } = one;
   const done = isDone(play);
   const found = goal !== null && done;
   return {
@@ -215,9 +294,12 @@ export function demoFrame({ play, picked, help, trip, last }: DemoStep): SnowFra
     holes,
     things: goal === null ? things : [],
     finds: found ? things.map(({ id, at }) => ({ n: at, id })) : [],
-    flag: kind === 'call' && !found ? goal : null,
+    trees,
+    edge: edgeOf(play),
+    axis,
+    flag: from ?? (kind === 'call' && !found ? goal : null),
     poles,
-    post: kind === 'corner' && found ? goal : null,
+    post: (kind === 'corner' || kind === 'mirror') && found ? goal : null,
     mark: null,
     cursor: null,
     help,
@@ -238,6 +320,12 @@ const SUMMARY: Readonly<Record<SnowFilm, SnowMessageKey>> = {
   match: 'summaryMatch',
   points: 'summaryPoints',
   corner: 'summaryCorner',
+  steps: 'summarySteps',
+  bark: 'summaryBark',
+  woods: 'summaryWoods',
+  counts: 'summaryCounts',
+  race: 'summaryRace',
+  mirror: 'summaryMirror',
 };
 
 /**
@@ -248,7 +336,7 @@ const SUMMARY: Readonly<Record<SnowFilm, SnowMessageKey>> = {
  */
 @Component({
   selector: 'app-snow-demo',
-  imports: [DogFace, FilmCaption, FilmControls, SnowBiscuit, SnowRadio, SnowScene],
+  imports: [DogFace, FilmCaption, FilmControls, SnowBiscuit, SnowRadio, SnowScene, SnowSteps],
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
@@ -258,11 +346,13 @@ const SUMMARY: Readonly<Record<SnowFilm, SnowMessageKey>> = {
           [height]="sceneHigh"
           [labels]="true"
         />
-        @if (kind() === 'match') {
+        @if (duel()) {
           <div class="chip">
             <app-dog-face dog="husky" /><b class="me">{{ scores().me }}</b>
             <app-dog-face dog="fox" /><b class="fox">{{ scores().fox }}</b>
           </div>
+        } @else if (walk().length) {
+          <div class="chip"><app-snow-steps [steps]="walk()" /></div>
         } @else if (step().play.biscuits) {
           <div class="chip"><app-snow-biscuit />{{ step().play.biscuits }}</div>
         }
@@ -342,6 +432,8 @@ export class SnowDemo {
   private readonly film = viewChild.required<ElementRef<HTMLElement>>('film');
 
   private readonly task = computed(() => TASKS[this.kind()]);
+  protected readonly duel = computed(() => this.task().kind === 'match');
+  protected readonly walk = computed(() => stepsOf(this.task()));
   /** The child calls the square itself. */
   protected readonly calls = computed(() => this.task().kind !== 'go');
   protected readonly goalName = computed(() => {
@@ -366,7 +458,9 @@ export class SnowDemo {
       })),
     );
   });
-  private readonly layout = computed(() => snowLayout(STAGE.width, SCENE_HIGH, this.task().grid));
+  private readonly layout = computed(() =>
+    snowLayout(STAGE.width, SCENE_HIGH, this.task().grid, { edge: this.task().counts }),
+  );
   protected readonly finger = computed(() => {
     const { finger } = this.step();
     const { grid } = this.task();

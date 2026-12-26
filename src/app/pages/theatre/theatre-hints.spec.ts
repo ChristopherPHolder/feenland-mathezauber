@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { answerHint, sumHint } from './theatre-hints';
+import { answerHint, planHint, sumHint } from './theatre-hints';
 import { theatreText, theatreTranslations } from './theatre-messages';
-import { createRound, sumOf, theatreStages, type StoryNumbers } from './theatre-rounds';
+import { createRound, type Story, sumOf, theatreStages, type StoryNumbers } from './theatre-rounds';
 import type { PlayId } from './theatre-plays';
 import { type Op, sum, sumKey } from './theatre-sums';
 
@@ -35,7 +35,14 @@ describe('the help after a slip', () => {
             ...story.sums
               .filter((choice) => sumKey(choice) !== sumKey(story.sum))
               .map((choice) => sumHint(story, choice)),
-            answerHint(story),
+            answerHint(story, story.answer + 1),
+            answerHint(story, story.answer - 1),
+            ...story.plans
+              .filter((plan) => plan !== story.plan)
+              .map((plan) => planHint(story, plan)),
+            'hintQuestion' as const,
+            'hintSentence' as const,
+            'hintAsk' as const,
             'tooFew' as const,
             'tooMany' as const,
             'hintPlan' as const,
@@ -45,6 +52,24 @@ describe('the help after a slip', () => {
             for (const key of keys) expect(theatreText(locale, key), key).not.toMatch(/[\d+−×÷·=]/);
         }
     }
+  });
+
+  it('knows the new kinds of stories', () => {
+    expect(sumHint(told('timesBalls', { a: 3, b: 4 }), slip(3, '+', 4))).toBe('hintTimes');
+    expect(sumHint(told('partAcorns', { a: 12, b: 4 }), slip(12, '−', 4))).toBe('hintTimes');
+    expect(sumHint(told('restBalls', { a: 14, b: 4 }), slip(14, '−', 4))).toBe('hintRest');
+    expect(sumHint(told('gapBalls', { a: 14, b: 4 }), slip(14, '+', 4))).toBe('hintAway');
+    expect(sumHint(told('gapApples', { a: 14, b: 4 }), slip(14, '−', 4))).toBe('hintTogether');
+  });
+
+  it('sees when the answer belongs to another question about the same pile', () => {
+    // 17 for 5: three each, two left over, four dishes for all.
+    const of = (play: PlayId, answer: number) =>
+      ({ ...told(play, { a: 17, b: 5 }), answer }) as Story;
+    expect(answerHint(of('restBalls', 2), 3)).toBe('hintOther');
+    expect(answerHint(of('restFlowers', 3), 2)).toBe('hintOther');
+    expect(answerHint(of('restNests', 4), 3)).toBe('hintOther');
+    expect(answerHint(of('restNests', 4), 5)).toBe('helpRest');
   });
 
   it('is written in every language', () => {

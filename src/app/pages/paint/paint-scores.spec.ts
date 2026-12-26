@@ -44,6 +44,6 @@ describe('what Wet Paint! keeps', () => {
     scores.finish(2, 90);
     expect(scores.worn()).toBe(2);
     expect(parsePaint({ version: 1, best: {}, worn: '2' }).worn).toBeNull();
-    expect(parsePaint({ version: 1, best: {}, worn: 15 }).worn).toBeNull();
+    expect(parsePaint({ version: 1, best: {}, worn: 21 }).worn).toBeNull();
   });
 });

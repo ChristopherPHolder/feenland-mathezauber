@@ -16,7 +16,7 @@ import { roundRect } from '../../shared/three/heap';
 import type { Kit } from '../../shared/three/toy-kit';
 import type { Breed } from './snow-breeds';
 import type { ThingId } from './snow-field';
-import { ARROW, DARK_WOOD, HILLS, INK, PINE, ROPE, SKY, SNOW, TEAM, WOOD } from './snow-looks';
+import { ARROW, DARK_WOOD, HILLS, ICE, INK, PINE, ROPE, SKY, SNOW, TEAM, WOOD } from './snow-looks';
 import { arrowBits, thingBits } from './snow-things';
 import { mountainBits, VILLAGE } from './snow-village';
 
@@ -202,6 +202,17 @@ export const makeRope = (kit: Kit): Mesh =>
       root.add(kit.rod(kit.mat(ROPE), new Vector3(0, y, 0), new Vector3(1, y, 0), 0.04));
     return root;
   });
+
+/** One unit of the frozen stream along x, its middle at zero. */
+export const makeIce = (kit: Kit): Mesh =>
+  kit.bake('ice', () =>
+    lying(
+      solids(kit, [
+        box(ICE.deep, 0, 0, 1, 0.52, { z: 0.015, deep: 0.02 }),
+        box(ICE.light, 0, 0, 1, 0.38, { z: 0.03, deep: 0.015 }),
+      ]),
+    ),
+  );
 
 // ---- Dogs --------------------------------------------------------------------------------------------------
 

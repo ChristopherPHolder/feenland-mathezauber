@@ -420,7 +420,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^pasture-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^pasture-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -440,7 +440,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^theatre-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^theatre-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -450,7 +450,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^post-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^post-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -510,7 +510,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^turtle-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^turtle-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -530,7 +530,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^wash-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^wash-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -540,7 +540,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^awake-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^awake-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -570,7 +570,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^snow-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^snow-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -580,7 +580,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^nuts-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^nuts-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -680,7 +680,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^paint-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+      /^paint-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },

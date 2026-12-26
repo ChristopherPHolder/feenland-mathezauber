@@ -16,16 +16,19 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
 import { TurtleTile } from './turtle-art';
-import type { TurtleFrame } from './turtle-frame';
+import { settlers, type TurtleFrame } from './turtle-frame';
 import { joinsOf } from './turtle-game';
 import {
+  coveredBy,
+  fallsOf,
   type Field,
-  isField,
   lay,
   type Land,
   type Place,
   regionsOf,
+  settled,
   type Shell,
+  type Spot,
   type Tile,
 } from './turtle-land';
 import { layoutFor, spotBox } from './turtle-layout';
@@ -33,10 +36,14 @@ import { turtleText, type TurtleMessageKey } from './turtle-messages';
 import { TurtleScene } from './turtle-scene';
 import type { TurtleStage } from './turtle-stages';
 
-/** The films: animals that hop out at once, fields times houses, and the neighbour. */
-export type DemoKind = 'add' | 'times' | 'rival';
-export const demoOf = ({ harvest, rival }: Pick<TurtleStage, 'harvest' | 'rival'>): DemoKind =>
-  rival ? 'rival' : harvest === 'add' ? 'add' : 'times';
+/** The films: animals that hop out at once, fields times houses, the neighbour, and what is new. */
+export type DemoKind = 'add' | 'times' | 'rival' | NonNullable<TurtleStage['film']>;
+export const demoOf = ({
+  film,
+  harvest,
+  rival,
+}: Pick<TurtleStage, 'film' | 'harvest' | 'rival'>): DemoKind =>
+  film ?? (rival ? 'rival' : harvest === 'add' ? 'add' : 'times');
 
 /** One picture of a film. */
 export interface DemoStep {
@@ -52,7 +59,8 @@ export interface DemoStep {
   readonly finger: number | 'lay' | { readonly spot: number } | null;
   /** Animals on every field of landscapes with a house. */
   readonly out?: boolean;
-  readonly counting?: boolean;
+  /** The landscape that is counted. */
+  readonly counting?: Land;
   readonly sum?: TurtleMessageKey;
   readonly walk?: boolean;
 }
@@ -80,7 +88,86 @@ const NEXT = tile(4, LAKE, WOOD);
 const swapped = (offer: readonly Tile[], index: number) =>
   offer.map((one, n) => (n === index ? NEXT : one));
 
+/** The film's shell with other fields on it from the start. */
+const shellWith = (at: Readonly<Record<number, Spot>>, guests?: Shell['guests']): Shell => ({
+  cols: 4,
+  rows: 3,
+  spots: Array.from({ length: 12 }, (_, spot) => at[spot] ?? null),
+  ...(guests && { guests }),
+});
+/** Takes the first tile of the row, holds it over its place and lays it. */
+function layFirst(
+  shell: Shell,
+  one: Tile,
+  place: Place,
+  caption: TurtleMessageKey,
+  out = false,
+): { readonly steps: readonly DemoStep[]; readonly after: Pick<DemoStep, 'shell' | 'offer'> } {
+  const offer = [one, OFFER[1]!, tile(3, LAKE, WOOD)];
+  const base = { shell, offer, out };
+  const [spot] = coveredBy(shell, place)!;
+  return {
+    steps: [
+      { ...base, caption: 'capPick', ms: 1500, finger: 0 },
+      { ...base, caption, ms: 2100, picked: 0, place, finger: { spot } },
+      { ...base, caption: 'capLay', ms: 1200, picked: 0, place, finger: 'lay' },
+    ],
+    after: { shell: lay(shell, one, place), offer: swapped(offer, 0) },
+  };
+}
+
 export function demoSteps(kind: DemoKind): readonly DemoStep[] {
+  if (kind === 'join') {
+    const start = shellWith({ 4: field('forest', 1), 7: field('forest', 1) });
+    const { steps, after } = layFirst(
+      start,
+      tile(1, WOOD, WOOD),
+      { at: 5, turn: 0 },
+      'capJoin',
+      true,
+    );
+    const rest = { ...after, finger: null, out: true };
+    return [
+      ...steps,
+      { ...rest, caption: 'capHouses', ms: 1900, counting: 'forest' },
+      { ...rest, caption: 'capTimes', ms: 2800, counting: 'forest', sum: 'capSum' },
+    ];
+  }
+  if (kind === 'guest') {
+    const start = shellWith({ 4: field('forest', 1), 7: WOOD }, { 6: 'forest' });
+    const { steps, after } = layFirst(
+      start,
+      tile(1, WOOD, WOOD),
+      { at: 5, turn: 0 },
+      'capGuestPlace',
+    );
+    const rest = { ...after, finger: null };
+    return [
+      { ...steps[0]!, caption: 'capGuest', ms: 2300, finger: { spot: 6 } },
+      ...steps,
+      { ...rest, caption: 'capBuilds', ms: 2200, counting: 'forest' },
+      { ...rest, caption: 'capTimes', ms: 2600, counting: 'forest', out: true, sum: 'capSum' },
+    ];
+  }
+  if (kind === 'rainbow') {
+    const start = shellWith({ 4: field('forest', 2), 5: 'rainbow', 9: field('lake', 1) });
+    const { steps, after } = layFirst(start, tile(1, WOOD, LAKE), { at: 6, turn: 1 }, 'capRainbow');
+    const rest = { ...after, finger: null, out: true };
+    return [
+      ...steps,
+      { ...rest, caption: 'capIsWood', ms: 2600, counting: 'forest', sum: 'capSumWood' },
+      { ...rest, caption: 'capIsLake', ms: 2800, counting: 'lake', sum: 'capSumLake' },
+    ];
+  }
+  if (kind === 'river') {
+    const start = shellWith({ 4: field('lake', 1), 5: LAKE, 1: MEADOW });
+    const { steps, after } = layFirst(start, tile(1, LAKE, LAKE), { at: 6, turn: 0 }, 'capRiver');
+    return [
+      { ...steps[0]!, caption: 'capWish', ms: 2300, finger: null },
+      ...steps,
+      { ...after, caption: 'capPrize', ms: 2800, finger: null, sum: 'capTen' },
+    ];
+  }
   if (kind === 'times') {
     const place: Place = { at: 5, turn: 0 };
     const third: Place = { at: 8, turn: 0 };
@@ -107,14 +194,14 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         place,
         finger: 'lay',
       },
-      { caption: 'capHouses', ms: 1900, shell: full, offer, finger: null, counting: true },
+      { caption: 'capHouses', ms: 1900, shell: full, offer, finger: null, counting: 'forest' },
       {
         caption: 'capTimes',
         ms: 2300,
         shell: full,
         offer,
         finger: null,
-        counting: true,
+        counting: 'forest',
         out: true,
       },
       {
@@ -123,7 +210,7 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         shell: full,
         offer,
         finger: null,
-        counting: true,
+        counting: 'forest',
         out: true,
         sum: 'capSum',
       },
@@ -203,23 +290,28 @@ export const STAGE = { width: 400, height: 214 } as const;
 export function demoFrame(step: DemoStep): TurtleFrame {
   const { shell, rival = null, offer, picked, place } = step;
   const regions = regionsOf(shell);
-  const wood = regions.find(({ houses }) => houses > 1) ?? null;
+  const counted = regions.find(({ land, houses }) => houses && land === step.counting) ?? null;
+  const covered = place && coveredBy(shell, place);
   return {
     game: 0,
     shell,
     rival,
     held:
-      picked === undefined || !place
+      picked === undefined || !covered
         ? null
-        : { tile: offer[picked]!, place, joins: joinsOf(shell, offer[picked]!, place) },
+        : {
+            tile: settled(shell, offer[picked]!, covered),
+            place,
+            joins: joinsOf(shell, offer[picked]!, place),
+          },
     last: [],
     rivalLast: [],
-    animals: shell.spots.map((spot, at) => {
-      if (!step.out || !isField(spot)) return 0;
-      const home = regions.find(({ fields }) => fields.includes(at))!;
-      return step.counting && home !== wood ? 0 : home.houses;
-    }),
-    counting: step.counting ? wood : null,
+    ...settlers(
+      shell,
+      regions.filter((region) => step.out && (!step.counting || region === counted)),
+    ),
+    falls: fallsOf(shell, [{ kind: 'river', land: 'lake' }]),
+    counting: counted,
     laid: 0,
     misses: 0,
     cheers: 0,
@@ -232,6 +324,10 @@ const SUMMARY: Readonly<Record<DemoKind, TurtleMessageKey>> = {
   add: 'summaryAdd',
   times: 'summaryTimes',
   rival: 'summaryRival',
+  join: 'summaryJoin',
+  guest: 'summaryGuest',
+  rainbow: 'summaryRainbow',
+  river: 'summaryRiver',
 };
 /** The middles of the three tiles and of the button in the row, in the film's units. */
 const TILES = [58, 156, 254];

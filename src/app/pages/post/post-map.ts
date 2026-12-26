@@ -20,6 +20,8 @@ const RAINFALL = Array.from({ length: 150 }, (_, drop) => {
   return [-260, 0, 260, 520].map((down) => `M${x} ${y + down}l-5 26`).join('');
 }).join('');
 
+const BANDS = ['#ef4b5f', '#ff9f3d', '#ffdc4a', '#5cc46a', '#4ba3ea', '#9a6be0'] as const;
+
 const standing = ({ x, y }: Field, spin: number) =>
   `translate(${x * CELL + 50}px, ${y * CELL + 50}px) rotate(${spin * 90}deg) scale(0.86)`;
 
@@ -46,6 +48,12 @@ const standing = ({ x, y }: Field, spin: number) =>
         <text class="name" x="-24" [attr.y]="$index * 100 + 60">{{ 5 - $index }}</text>
       }
     }
+    @for (sign of compass(); track sign.text) {
+      <g [attr.transform]="sign.at">
+        <circle class="post" [class.north]="sign.north" r="25" />
+        <text class="point" [class.north]="sign.north" y="12">{{ sign.text }}</text>
+      </g>
+    }
     @for (pond of ponds(); track $index) {
       <g [attr.transform]="pond">
         <path class="water" d="M8 52Q6 14 48 14Q94 10 94 50Q96 88 52 87Q10 90 8 52z" />
@@ -65,6 +73,23 @@ const standing = ({ x, y }: Field, spin: number) =>
         class="puddle"
         d="M80 200q0-13 22-12t20 13t-20 13t-22-14M180 400q0-14 22-13t22 14t-22 14t-22-15M280 100q0-12 20-11t20 12t-20 11t-20-12M380 300q0-14 22-13t22 14t-22 14t-22-15"
       />
+    }
+    @if (rainbow(); as rainbow) {
+      @for (end of rainbow.ends; track $index) {
+        <path
+          class="cloud-end"
+          [attr.transform]="end"
+          d="M18 82q-14-2-12-16q3-12 16-10q4-16 26-16q20 0 26 16q18-2 20 12q0 13-14 14z"
+        />
+      }
+      @for (band of rainbow.bands; track band.color) {
+        <path
+          class="band"
+          [attr.d]="rainbow.arc"
+          [attr.stroke]="band.color"
+          [attr.transform]="band.at"
+        />
+      }
     }
     @for (dot of trail(); track $index) {
       <circle class="dot" [attr.cx]="dot.x" [attr.cy]="dot.y" r="7" />
@@ -113,6 +138,12 @@ const standing = ({ x, y }: Field, spin: number) =>
             </g>
           }
         }
+      </g>
+    }
+    @for (stop of stops(); track stop.nr) {
+      <g class="stop" [class.done]="stop.done" [attr.transform]="stop.at">
+        <circle cx="20" cy="20" r="19" />
+        <text x="20" y="31">{{ stop.done ? '✓' : stop.nr }}</text>
       </g>
     }
     @for (cat of cats(); track $index) {
@@ -262,7 +293,11 @@ export class PostMap {
     tuft: index % 3 === 1 ? TUFTS[index % TUFTS.length]! : null,
   }));
   protected readonly box = computed(() =>
-    this.frame().names ? '-52 -10 562 556' : '-10 -10 520 520',
+    this.frame().names
+      ? '-52 -10 562 556'
+      : this.frame().compass
+        ? '-62 -62 624 624'
+        : '-10 -10 520 520',
   );
 
   /** How far the clouds have drawn in, 0 to 1. */
@@ -296,9 +331,45 @@ export class PostMap {
       at: this.place(at),
       art: houseArt(who),
       roof: HOUSE_LOOKS[who].roof,
-      wanted: this.frame().to === who,
+      wanted: this.frame().to === who || this.stops().some((stop) => stop.who === who),
     })),
   );
+  /** The houses of a mail round, with their numbers. */
+  protected readonly stops = computed(() =>
+    (this.frame().stops ?? []).map((stop) => ({ ...stop, at: this.place(this.at(stop.who)) })),
+  );
+  protected readonly rainbow = computed(() => {
+    const { rainbow } = this.village();
+    if (!rainbow || this.plan()) return null;
+    const [a, b] = rainbow.map(({ x, y }) => ({ x: x * CELL + 50, y: y * CELL + 40 })) as [
+      Field,
+      Field,
+    ];
+    const top = Math.max(-30, (a.y + b.y) / 2 - 170);
+    return {
+      ends: rainbow.map((at) => this.place(at)),
+      // Side by side across the way, so none covers another whichever way it goes.
+      bands: BANDS.map((color, band) => {
+        const out = ((band - 2.5) * 7) / Math.hypot(b.x - a.x, b.y - a.y);
+        return { color, at: `translate(${(a.y - b.y) * out} ${(b.x - a.x) * out})` };
+      }),
+      arc: `M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${top} ${b.x} ${b.y}`,
+    };
+  });
+  /** Where north is, on whichever side of the village. */
+  protected readonly compass = computed(() => {
+    const { compass } = this.frame();
+    if (!compass || this.plan()) return [];
+    return [
+      'translate(250 -34)',
+      'translate(534 250)',
+      'translate(250 534)',
+      'translate(-34 250)',
+    ].map((at, side) => {
+      const point = (side - compass.north + 4) % 4;
+      return { at, text: compass.letters[point]!, north: point === 0 };
+    });
+  });
   protected readonly loose = computed(() =>
     this.frame().loose.map(({ at, taken }) => ({ at: this.place(at), taken })),
   );
@@ -326,7 +397,7 @@ export class PostMap {
     return {
       at: `translate(${x * CELL + 50} ${Math.max(20, y * CELL - 6)}) scale(1.15)`,
       art: faceArt(door),
-      glad: landing === 'home',
+      glad: landing === 'home' || this.stops().some(({ who, done }) => done && who === door),
     };
   });
   protected readonly puff = computed(() => {

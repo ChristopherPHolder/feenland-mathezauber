@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { playOf } from './theatre-plays';
+import { answerOf, playOf } from './theatre-plays';
 import { createRound, theatreStages, type Told } from './theatre-rounds';
 import {
   type ClothSpot,
@@ -12,7 +12,6 @@ import {
   type Tableau,
   type ThingSpot,
 } from './theatre-script';
-import { sumValue } from './theatre-sums';
 
 /** A few hundred stories of every level, cards included. */
 const stories: Told[] = theatreStages.flatMap((stage) => {
@@ -51,12 +50,22 @@ describe('what the puppets act', () => {
 
   it('asks in one place, and never shows the answer before the child found it', () => {
     for (const story of stories) {
-      const answer = sumValue(story.sum);
+      const answer = answerOf(story);
       const known = Object.values(story.numbers) as number[];
       for (const { tableau } of performanceOf(story).story)
         for (const board of tableau.boards)
           if (board.down && board.value !== null)
             expect(known, `${where(story)}: ${board.id}`).toContain(board.value);
+      // The number that is missing hangs there only once the child has asked for it.
+      const { found } = performanceOf(story);
+      if (found) {
+        const shown = (tableau: Tableau) =>
+          tableau.boards.filter((board) => board.down).map((board) => board.value);
+        for (const { tableau } of performanceOf(story).story)
+          expect(shown(tableau), where(story)).not.toContain(story.numbers.b);
+        expect(shown(found)).toEqual(expect.arrayContaining(known));
+        expect(shown(found)).not.toContain(answer);
+      }
       const ask = questionTableau(story);
       const places = [
         ...ask.cloths.filter((cloth) => cloth.down && cloth.ask),
@@ -77,15 +86,22 @@ describe('what the puppets act', () => {
         .boards.filter((board) => board.down)
         .map((board) => board.value);
       const { a, b, c, x } = story.numbers;
-      const { shape } = playOf(story.play);
+      const { shape, crowd } = playOf(story.play);
       // Groups and sharers are counted: each has a board or a cloth of its own.
+      const sharers = shape === 'sharing' || (shape.startsWith('rest') && !!crowd);
       const needed =
-        shape === 'groups' ? [b] : shape === 'sharing' ? [a] : [a, b, c, x].filter((n) => n);
+        shape === 'groups'
+          ? [b]
+          : shape === 'mix'
+            ? [b, c]
+            : sharers || shape === 'gap'
+              ? [a]
+              : [a, b, c, x].filter((n) => n);
       for (const n of needed) expect(shown, where(story)).toContain(n);
-      if (shape === 'groups') expect(shown.filter((n) => n === b)).toHaveLength(a);
-      if (shape === 'groups' || shape === 'sharing') {
-        const crowd = playOf(story.play).crowd;
-        const count = shape === 'groups' ? a : b;
+      if (shape === 'groups' || shape === 'mix')
+        expect(shown.filter((n) => n === b)).toHaveLength(a);
+      if (shape === 'groups' || shape === 'mix' || sharers) {
+        const count = sharers ? b : a;
         expect(
           questionTableau(story).puppets.filter((puppet) => puppet.kind === crowd),
           where(story),
@@ -97,8 +113,17 @@ describe('what the puppets act', () => {
   it('keeps what nobody knows under the cloth', () => {
     for (const story of stories) {
       const { shape } = playOf(story.play);
-      if (!['join', 'parts', 'groups', 'sharing'].includes(shape)) continue;
-      expect(uncovered(questionTableau(story)), where(story)).toEqual([]);
+      const open = uncovered(questionTableau(story)).length;
+      const hidden = ['join', 'parts', 'both', 'groups', 'sharing', 'restEach', 'gap'];
+      const { crowd } = playOf(story.play);
+      if (hidden.includes(shape) || (shape === 'restOver' && crowd))
+        expect(open, where(story)).toBe(0);
+      // Packing shows the first dish, and in "times" stories one of the two stands open.
+      if (shape === 'restOver' && !crowd) expect(open, where(story)).toBe(story.numbers.b);
+      if (shape === 'restAll') expect(open, where(story)).toBe(story.numbers.b);
+      if (shape === 'times' || shape === 'part') expect(open, where(story)).toBe(story.numbers.a);
+      // Those that are gone stand beside the cloth or have rolled away.
+      if (shape === 'mix') expect([0, story.numbers.c], where(story)).toContain(open);
     }
   });
 
@@ -106,7 +131,7 @@ describe('what the puppets act', () => {
     let checked = 0;
     for (const story of stories) {
       const { tableau } = performanceOf(story).ending.at(-1)!;
-      const answer = sumValue(story.sum);
+      const answer = answerOf(story);
       expect(
         tableau.cloths.some((cloth) => cloth.down),
         where(story),
@@ -123,6 +148,25 @@ describe('what the puppets act', () => {
         case 'join':
         case 'parts':
           expect(count, where(story)).toBe(a + b);
+          break;
+        case 'both':
+        case 'gap':
+          expect(count, where(story)).toBe(answer);
+          break;
+        case 'times':
+          expect(count, where(story)).toBe(a + a * b);
+          break;
+        case 'part':
+          expect(count, where(story)).toBe(a + a / b);
+          break;
+        case 'restOver':
+        case 'restEach':
+        case 'restAll':
+          // Nothing is lost: what does not fit is still there.
+          expect(count, where(story)).toBe(a);
+          break;
+        case 'mix':
+          expect([answer, a * b], where(story)).toContain(count);
           break;
         case 'groups':
           expect(count, where(story)).toBe(a * b);

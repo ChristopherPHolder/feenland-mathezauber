@@ -24,7 +24,7 @@ import { pastureText, type PastureMessageKey } from './pasture-messages';
 import { nameOf } from './pasture-names';
 import { drawFreePlot, drawLand, drawMeadow } from './pasture-scene';
 import { PastureScores } from './pasture-scores';
-import { homeFence } from './pasture-shapes';
+import { homeNumbers } from './pasture-shapes';
 import { PastureSounds } from './pasture-sounds';
 
 /** How big a patch of a free plot is, in slots: as in the 3D hillside. */
@@ -170,8 +170,7 @@ export class PastureHill {
         label: home
           ? this.t('plotHome', {
               name: nameOf(home.who, this.hatchery, this.i.locale()),
-              n: home.meadow.cells.length,
-              f: homeFence(home.meadow, home.meadow.cells).length,
+              ...homeNumbers(home.meadow),
             })
           : `${this.t('plotFree', { n: slot + 1 })} · ${title}`,
       };
@@ -183,10 +182,13 @@ export class PastureHill {
       ...drawLand(at, this.night() ? 0 : 1, this.night()),
       ...this.homes().flatMap((home, n) =>
         home
-          ? drawMeadow(at, home.meadow, home.meadow.cells, {
-              ...at.slots[n],
-              size: tileSize(home.meadow),
-            })
+          ? drawMeadow(
+              at,
+              home.meadow,
+              home.meadow.cells,
+              { ...at.slots[n], size: tileSize(home.meadow) },
+              home.meadow.halves,
+            )
           : drawFreePlot(at, at.slots[n].x, at.slots[n].z, FREE_TILE),
       ),
     ];

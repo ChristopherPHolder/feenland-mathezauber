@@ -8,12 +8,14 @@ describe('what Who Is Still Awake? keeps', () => {
   it('keeps the best round of every level, and its story', () => {
     const scores = TestBed.inject(AwakeScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('awake-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('awake-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('awake-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('awake-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'awake-3': 140, 'awake-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.finish('awake-15', 60)).toEqual({ best: true, first: true });
+    // In the order in which they are played.
+    expect(scores.found()).toEqual([1, 15, 3]);
   });
 
   it('reads only what it can trust', () => {

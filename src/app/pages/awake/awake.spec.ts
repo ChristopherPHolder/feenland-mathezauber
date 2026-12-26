@@ -7,9 +7,17 @@ import { recordedRounds } from '../../testing/recorded-rounds';
 import { WhoIsAwake } from './awake';
 import type { AwakeFrame } from './awake-frame';
 import { type Play, sleepersOf } from './awake-game';
-import { bestQuestion, questionId, saysYes, worstLeft } from './awake-house';
+import {
+  alike,
+  bestQuestion,
+  cardsOf,
+  questionId,
+  saysYes,
+  type Single,
+  worstLeft,
+} from './awake-house';
 import { awakeTranslations } from './awake-messages';
-import { awakeStages, dialQuestions, type Search } from './awake-stages';
+import { asksOf, awakeStages, type Search } from './awake-stages';
 
 const en = awakeTranslations.en;
 
@@ -66,15 +74,32 @@ function setup(id: string, pace = 'off') {
   };
   const play = () => game.round().play;
   const lit = () => play().search.residents.filter(({ id }) => play().lit.includes(id));
-  const asks = ({ dial, to, questions }: Search) => (dial ? dialQuestions(to) : questions);
   /** Asks with the finger: a card, or the dial and its button. */
-  const ask = (question = bestQuestion(lit(), asks(play().search))!) => {
+  const ask = (question = bestQuestion(lit(), asksOf(play().search))!) => {
     if (question.kind === 'over' && play().search.dial) {
       game.dial.set(question.n);
       fixture.detectChanges();
       return click('.go');
     }
-    click(`.card[data-ask="${questionId(question)}"]`);
+    const cards = cardsOf(question).map(card);
+    cards.forEach((one) => click(one));
+    // One card alone is tapped twice where two make a question.
+    if (play().search.pairs && cards.length === 1) click(cards[0]!);
+  };
+  const card = (question: Single) => `.card[data-ask="${questionId(question)}"]`;
+  /** Fills the letter with cards that tell the windows apart, and sends it. */
+  const write = () => {
+    const { questions, letter } = play().search;
+    const fill = (from: number, chosen: readonly Single[]): readonly Single[] | null => {
+      if (chosen.length === letter) return alike(lit(), chosen) ? null : chosen;
+      for (let n = from; n < questions.length; n++) {
+        const found = fill(n + 1, [...chosen, questions[n]!]);
+        if (found) return found;
+      }
+      return null;
+    };
+    for (const one of fill(0, [])!) click(card(one));
+    click('.send');
   };
   const windowOf = (one: number) => click(`.window[data-id="${one}"]`);
   const lightsOut = () => {
@@ -82,7 +107,8 @@ function setup(id: string, pace = 'off') {
   };
   const search = () => {
     for (let n = 0; n < 12 && game.round().phase === 'play'; n++) {
-      ask();
+      if (play().search.letter) write();
+      else ask();
       lightsOut();
     }
   };
@@ -96,6 +122,7 @@ function setup(id: string, pace = 'off') {
     play,
     lit,
     ask,
+    write,
     windowOf,
     lightsOut,
     search,
@@ -143,6 +170,96 @@ describe('Who Is Still Awake?', () => {
       ]);
     },
   );
+
+  it('makes one question of two cards, and lets the second one be the same again', () => {
+    const night = setup('awake-16');
+    night.begin();
+    expect(night.text('.status')).toBe(en.askPair);
+    const { questions } = night.play().search;
+    night.click('.card', 0);
+    expect(night.play().asked).toHaveLength(0);
+    expect(night.text('.status')).toBe(en.askSecond);
+    expect(night.all('.card')[0]!.getAttribute('aria-pressed')).toBe('true');
+    // The lamp counts for both cards together.
+    night.click('.lamp');
+    const both = night
+      .lit()
+      .filter((one) => [questions[0]!, questions[1]!].some((card) => saysYes(one, card))).length;
+    expect(night.all('.card')[1]!.querySelector('.split b')!.textContent).toBe(String(both));
+    night.click('.card', 1);
+    expect(night.play().asked[0]!.question).toEqual({
+      kind: 'either',
+      of: [questions[0], questions[1]],
+    });
+    expect(night.all('.reply app-awake-ask')).toHaveLength(2);
+    night.lightsOut();
+    // Both cards can be used again, with another one.
+    expect(night.all('.card')[0]!.disabled).toBe(false);
+    night.click('.card', 2);
+    night.click('.card', 2);
+    expect(night.play().asked[1]!.question).toEqual(questions[2]);
+  });
+
+  it('sends a letter only when it is full, and shows all the answers on the cards', () => {
+    const night = setup('awake-19');
+    night.begin();
+    expect(night.text('.status')).toBe(en.askLetter.replace('{n}', '4'));
+    expect(night.all('.send')[0]!.disabled).toBe(true);
+    for (const n of [0, 1, 2, 3]) night.click('.card', n);
+    expect(night.all('.asked .picked')).toHaveLength(4);
+    // A fifth card does not fit; one that is taken can go back.
+    night.click('.card', 4);
+    expect(night.all('.card.picked')).toHaveLength(4);
+    night.click('.card', 0);
+    expect(night.all('.send')[0]!.disabled).toBe(true);
+    night.click('.lamp');
+    expect(night.text('.status')).not.toContain('{');
+    night.click('.card', 0);
+    expect(night.play().asked).toHaveLength(0);
+    night.click('.send');
+    expect(night.play().asked).toHaveLength(4);
+    expect(night.all('.card .stamp')).toHaveLength(4);
+  });
+
+  it('writes another letter when the first one left some lights on', () => {
+    const night = setup('awake-19');
+    night.begin();
+    for (let n = 0; n < 6 && night.game.round().phase === 'play'; n++) {
+      // Whatever lies there first.
+      while (night.all('.send')[0]!.disabled && night.all('.card:not(.asked):not(.picked)').length)
+        night.click('.card:not(.asked):not(.picked)');
+      night.click('.send');
+      night.lightsOut();
+    }
+    expect(night.game.round().phase).toBe('found');
+  });
+
+  it('says no for yes while the moon is upside down', () => {
+    const night = setup('awake-18');
+    night.begin();
+    expect(night.game.frame().upsideDown).toBe(true);
+    expect(night.text('.fib')).toBe(en.fibPill);
+    night.ask();
+    const { yes, says } = night.play().asked[0]!;
+    expect(says).toBe(!yes);
+    expect(night.text('.reply b')).toBe(says ? en.yes : en.no);
+    expect(night.text('.banner')).toBe(says ? en.yes : en.no);
+  });
+
+  it('moves the dial in tens, never past the ends', () => {
+    const night = setup('awake-20');
+    night.game.round.update((round) => ({ ...round, at: 2 }));
+    night.begin();
+    night.game.round.update((round) => ({ ...round, at: 2 }));
+    night.game.dial.set(970);
+    TestBed.tick();
+    const steps = () => night.all('app-awake-dial .step');
+    expect(steps().map((one) => one.textContent!.trim())).toEqual(['−100', '−10', '+10', '+100']);
+    steps()[3]!.click();
+    TestBed.tick();
+    expect(night.game.dial()).toBe(980);
+    expect(steps()[3]!.disabled).toBe(true);
+  });
 
   it('answers with yes or no, and says whose light goes out', () => {
     const night = setup('awake-1');

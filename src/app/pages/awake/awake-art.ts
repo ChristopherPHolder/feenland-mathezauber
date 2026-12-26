@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import type { Question, Resident } from './awake-house';
+import { type Place, placesOf, type Resident, type Single } from './awake-house';
 import {
   BAT,
   BAT_DARK,
@@ -386,6 +386,35 @@ export class AwakeResident {
           }
         </svg>
       }
+      @case ('place') {
+        <svg viewBox="-31 -34 62 62" aria-hidden="true">
+          <path
+            d="M-22-14v40h44v-40M-29-12l15-19h28l15 19z"
+            fill="#c98aa8"
+            [attr.stroke]="ink"
+            stroke-width="2.600"
+            stroke-linejoin="round"
+          />
+          @for (window of panes(one.is); track $index) {
+            <rect
+              [attr.x]="window.x"
+              [attr.y]="window.y"
+              width="8"
+              height="10"
+              rx="1.500"
+              [attr.fill]="window.on ? '#ffe680' : '#3a3f78'"
+              [attr.stroke]="ink"
+              stroke-width="1.400"
+            />
+          }
+        </svg>
+      }
+      @case ('inside') {
+        <span class="digits" [class.two]="one.is === 'sum'" aria-hidden="true"
+          ><span><i></i>{{ one.is === 'sum' ? '+' : '&gt;' }}<i></i></span
+          >{{ one.is === 'sum' ? '&gt; 9' : '' }}</span
+        >
+      }
       @case ('over') {
         <span class="sign wide" aria-hidden="true">&gt;&#8202;{{ one.n }}</span>
       }
@@ -460,6 +489,26 @@ export class AwakeResident {
       display: block;
       content: attr(data-end);
     }
+    /* Two digits side by side, whatever they are. */
+    .digits {
+      display: grid;
+      justify-items: center;
+      font-size: min(50cqh, 41cqw);
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .digits.two {
+      font-size: min(40cqh, 38cqw);
+    }
+    .digits i {
+      border: max(1.5px, 0.07em) solid #6a5f86;
+      border-radius: 0.12em;
+    }
+    .digits i + i,
+    .digits i:last-child {
+      margin: 0 0 0 0.08em;
+    }
     /* The place of the tens stays open. */
     i {
       display: inline-block;
@@ -473,7 +522,7 @@ export class AwakeResident {
   `,
 })
 export class AwakeAsk {
-  readonly question = input.required<Question>();
+  readonly question = input.required<Single>();
   protected readonly ink = INK;
   protected readonly cap = CAP;
   protected readonly gold = GOLD;
@@ -490,6 +539,14 @@ export class AwakeAsk {
   ] as const;
   protected readonly stars =
     starPath(-8, -5, 7) + starPath(8, 4, 7) + starPath(-7, 15, 7) + starPath(20, -10, 6);
+  /** The windows of a small house, those lit where the place is. */
+  protected panes(is: Place) {
+    return Array.from({ length: 12 }, (_, id) => ({
+      x: -20 + (id % 4) * 10.7,
+      y: 14 - Math.floor(id / 4) * 12.4,
+      on: placesOf(id, 3, 4).includes(is),
+    }));
+  }
   protected cloth(is: 'stripes' | 'dots' | 'stars') {
     return PYJAMA_LOOKS[is];
   }

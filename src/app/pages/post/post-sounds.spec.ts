@@ -16,6 +16,7 @@ const KINDS: readonly PostSound[] = [
   'left',
   'right',
   'blown',
+  'slid',
   'pick',
   'forgot',
   'door',
