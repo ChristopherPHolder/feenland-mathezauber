@@ -1093,7 +1093,7 @@ export const curriculumFr: CurriculumMessages = {
     'Fais ta valise avec le petit dragon et retiens tout dans le bon ordre. Atchoum ! À chaque fois, une chose de plus.',
   suitcasePlay: 'Faire la valise',
   suitcaseFirst: 'Premiers voyages',
-  suitcaseTwins: 'Presque pareils',
+  suitcaseTwins: 'Regarde bien',
   suitcaseBack: 'À l’envers',
   suitcaseLong: 'Longs voyages',
   suitcaseTricky: 'Voyages corsés',
@@ -1138,6 +1138,11 @@ export const curriculumFr: CurriculumMessages = {
     'Une toute nouvelle liste à chaque tour, jusqu’à sept choses, dont des presque pareilles.',
   suitcase18: 'Vers les étoiles',
   suitcase18Help: 'Une nouvelle liste à chaque tour, à l’endroit ou à l’envers. Jusqu’où iras-tu ?',
+  suitcase19: 'On n’a rien oublié ?',
+  suitcase19Help: 'Range tout ce qui n’était pas dans la valise, dans l’ordre que tu veux.',
+  suitcase20: 'Chassé-croisé au cirque',
+  suitcase20Help:
+    'Avant l’éternuement, deux choses changent de place. Range le nouvel ordre, jusqu’à six choses.',
   theatreChapter: 'Le théâtre des histoires',
   theatreChapterHelp:
     'Des marionnettes jouent une petite histoire. Trouve ce qui se passe, choisis le bon calcul et donne sa fin au spectacle.',

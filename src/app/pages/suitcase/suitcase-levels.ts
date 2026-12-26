@@ -2,10 +2,13 @@ import type { MessageKey } from '../../core/messages';
 import { stagesFrom } from '../../core/level-cards';
 import { suitcaseLevels } from './suitcase-cards';
 export { suitcaseLevels, TOTAL_STAGES } from './suitcase-cards';
-import { type Random, shuffle } from '../../core/random';
+import { pick, type Random, shuffle } from '../../core/random';
 import { type Kind, KINDS, type Thing, thing, type Tint, type TintedKind } from './suitcase-things';
 
-/** Where the trip goes: what is outside the window, and the sticker it leaves on the case. */
+/**
+ * Where the trip goes: what is outside the window, and the sticker it leaves on the case. In the
+ * order of the levels' numbers, which is not the order they are played in.
+ */
 export const TRIPS = [
   'cottage',
   'beach',
@@ -25,6 +28,8 @@ export const TRIPS = [
   'reef',
   'clouds',
   'stars',
+  'mill',
+  'circus',
 ] as const;
 export type TripId = (typeof TRIPS)[number];
 
@@ -66,6 +71,16 @@ export interface SuitcaseStage {
   /** Every turn starts with an empty case and a whole new list: nothing was said before. */
   readonly fresh: boolean;
   /**
+   * The child packs everything that was not on the list, in any order: so many other things lie
+   * on the shelf, turn by turn. Null where the list itself goes back in.
+   */
+  readonly others: readonly number[] | null;
+  /**
+   * Before the sneeze two things of the list change places in it, so many places apart, turn by
+   * turn. Null where the list stays as it was packed.
+   */
+  readonly swaps: readonly number[] | null;
+  /**
    * No last turn: the list grows until three turns were not by heart. The longest list by heart
    * that earns two and three stars.
    */
@@ -76,7 +91,7 @@ export interface SuitcaseStage {
 }
 
 /** A trip as written down here: rules it does not mention are the plain ones. */
-type Rules = 'step' | 'way' | 'staysHome' | 'fresh' | 'endless';
+type Rules = 'step' | 'way' | 'staysHome' | 'fresh' | 'others' | 'swaps' | 'endless';
 type Trip = Omit<SuitcaseStage, 'stage' | 'group' | 'example' | Rules> &
   Partial<Pick<SuitcaseStage, Rules>>;
 
@@ -417,6 +432,60 @@ const stages: readonly Trip[] = [
     endless: { two: 5, three: 6 },
     masteryStars: 3,
   },
+  {
+    trip: 'mill',
+    from: 3,
+    to: 6,
+    shelf: 10,
+    pool: [
+      'apple',
+      'boots',
+      'umbrella',
+      'sunhat',
+      'bucket',
+      'flask',
+      'camera',
+      'book',
+      'duck',
+      'teddy',
+      'guitar',
+      'ball',
+      'key',
+    ],
+    twins: null,
+    youChoose: false,
+    shuffled: true,
+    fresh: true,
+    others: [2, 3, 3, 4],
+    masteryStars: 2,
+  },
+  {
+    trip: 'circus',
+    from: 3,
+    to: 6,
+    shelf: 9,
+    pool: [
+      'ball',
+      'drum',
+      'crown',
+      'wand',
+      'hat',
+      'duck',
+      'robot',
+      'guitar',
+      'umbrella',
+      'camera',
+      'banana',
+      'sunglasses',
+      'teddy',
+    ],
+    twins: null,
+    youChoose: true,
+    shuffled: true,
+    // Neighbours first; then the two are further apart, with things between them.
+    swaps: [1, 1, 2, 3],
+    masteryStars: 2,
+  },
 ];
 
 export const suitcaseStages = stagesFrom<SuitcaseStage>(
@@ -427,6 +496,8 @@ export const suitcaseStages = stagesFrom<SuitcaseStage>(
     way: 'there',
     staysHome: false,
     fresh: false,
+    others: null,
+    swaps: null,
     endless: null,
     ...one,
   })),
@@ -451,18 +522,45 @@ export function fillShelf(stage: SuitcaseStage, random: Random = Math.random): T
   return shuffle(random, [...twins, ...singles]);
 }
 
-/** Shelf places for as many things, every thing somewhere new where that is possible. */
-export function newPlaces(places: readonly number[], random: Random = Math.random): number[] {
+/** Which turn of the trip it is when the list gets `length` long, from 0. */
+export function turnOf(stage: SuitcaseStage, length: number): number {
+  return Math.round((length - stage.from) / stage.step);
+}
+
+/** How many things are on the shelf in the turn whose list gets `length` long, packed ones too. */
+export function thingsOut(stage: SuitcaseStage, length: number): number {
+  return stage.others ? length + stage.others[turnOf(stage, length)] : stage.shelf;
+}
+
+/** Shelf places for `more` things that come to the ones already standing there. */
+export function freePlaces(
+  stage: SuitcaseStage,
+  taken: readonly number[],
+  more: number,
+  random: Random = Math.random,
+): number[] {
+  const free = Array.from({ length: stage.shelf }, (_, place) => place).filter(
+    (place) => !taken.includes(place),
+  );
+  // A full shelf keeps its order; one with gaps has them anywhere.
+  return more === free.length ? free : shuffle(random, free).slice(0, more);
+}
+
+/**
+ * New shelf places for all the things, on a shelf with room for `room`: nobody stays where they
+ * were.
+ */
+export function newPlaces(
+  places: readonly number[],
+  random: Random = Math.random,
+  room = places.length,
+): number[] {
   // Moving everybody on by at least one along a shuffled ring leaves nobody where they were.
   const ring = shuffle(
     random,
-    places.map((_, index) => index),
+    Array.from({ length: room }, (_, place) => place),
   );
-  const next = [...places];
-  ring.forEach((from, index) => {
-    next[from] = places[ring[(index + 1) % ring.length]];
-  });
-  return next;
+  return places.map((place) => ring[(ring.indexOf(place) + 1) % room]);
 }
 
 /** Whether the dragon picks the thing that makes the list `length` long. */
@@ -480,7 +578,36 @@ export function packOrder(list: readonly string[], backwards: boolean): string[]
 }
 
 export function turnCount(stage: SuitcaseStage): number {
-  return (stage.to - stage.from) / stage.step + 1;
+  return turnOf(stage, stage.to) + 1;
+}
+
+/**
+ * The two places of the list that change over this turn, the earlier one first. Not the two
+ * things that did so `last`: that would only undo it.
+ */
+export function swapPlaces(
+  stage: SuitcaseStage,
+  list: readonly string[],
+  last: readonly string[],
+  random: Random = Math.random,
+): readonly [number, number] {
+  const apart = stage.swaps![turnOf(stage, list.length)];
+  const pairs = Array.from(
+    { length: list.length - apart },
+    (_, from) => [from, from + apart] as const,
+  );
+  return pick(
+    random,
+    pairs.filter((pair) => !pair.every((place) => last.includes(list[place]))),
+  );
+}
+
+/** The list with the things on these two places changed over. */
+export function swapped(
+  list: readonly string[],
+  [one, other]: readonly [number, number],
+): string[] {
+  return list.map((id, place) => (place === one ? list[other] : place === other ? list[one] : id));
 }
 
 /**

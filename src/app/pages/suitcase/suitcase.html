@@ -1,7 +1,7 @@
 <section class="game" [class.playing]="started() && !complete()" aria-labelledby="game-title">
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -14,11 +14,11 @@
           <a
             class="ui-level"
             [routerLink]="['/adventure', 'suitcase-' + link.stage]"
-            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-current]="link === stage() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: $index + 1, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ $index + 1 }}</a
           >
         }
       </ui-level-row>
@@ -80,9 +80,10 @@
         [count]="t('stickerProgress', { n: scores.stickers(), total: total })"
       >
         <ul class="stickers">
-          @for (stuck of scores.stuck(); track $index) {
+          @for (one of stages; track one.stage) {
+            @let stuck = scores.stuck()[one.stage - 1];
             <li>
-              <app-suitcase-sticker [trip]="stages[$index].trip" [stuck]="stuck" />
+              <app-suitcase-sticker [trip]="one.trip" [stuck]="stuck" />
               <span class="sr-only"
                 >{{ t('sticker', { n: $index + 1 }) }}{{ stuck ? ' ✓' : '' }}</span
               >
@@ -106,7 +107,7 @@
         <ol class="packing-list">
           @for (row of packingList(); track row.id) {
             <li [style.--i]="$index">
-              <span class="number" aria-hidden="true">{{ $index + 1 }}</span>
+              <span class="number" aria-hidden="true">{{ stage().others ? '✓' : $index + 1 }}</span>
               <app-thing-picture class="row-picture" [thing]="row.id" />
               <span class="row-name">{{ row.name }}</span>
             </li>
@@ -134,19 +135,21 @@
             <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
           }
         </p>
-        <ul class="tiles">
+        <ul class="tiles" [class.has-three]="stage().others">
           <li [style.--i]="1">
-            <strong>{{ round().list.length }}</strong
+            <strong>{{ packingList().length }}</strong
             ><span>{{ t('tileThings') }}</span>
           </li>
           <li [style.--i]="2">
             <strong>{{ byHeartCount() }}</strong
             ><span>{{ t('tileHeart') }}</span>
           </li>
-          <li [style.--i]="3">
-            <strong>{{ round().longest }}</strong
-            ><span>{{ t('tileLongest') }}</span>
-          </li>
+          @if (!stage().others) {
+            <li [style.--i]="3">
+              <strong>{{ round().longest }}</strong
+              ><span>{{ t('tileLongest') }}</span>
+            </li>
+          }
           <li [style.--i]="4">
             <strong>{{ round().bestStreak }}</strong
             ><span>{{ t('tileStreak') }}</span>
@@ -214,7 +217,7 @@
             @if (slot.done) {
               <app-thing-picture class="slot-picture" [thing]="slot.done" />
             } @else {
-              <span aria-hidden="true">{{ slot.index + 1 }}</span>
+              <span aria-hidden="true">{{ slot.label }}</span>
             }
           </li>
         }
@@ -323,6 +326,27 @@
                   </svg>
                   {{ sign.text }}
                 }
+                @case ('swap') {
+                  @for (one of swapSign(); track $index) {
+                    @if ($last) {
+                      <svg viewBox="0 0 48 28">
+                        <path class="arrow" d="M15 2v7h18V2l13 12-13 12v-7H15v7L2 14z" />
+                      </svg>
+                    }
+                    <span class="is-swapped" [class.is-last]="$last">
+                      <b>{{ one.place }}</b>
+                      <app-thing-picture class="sign-picture" [thing]="one.id" />
+                    </span>
+                  }
+                }
+                @case ('others') {
+                  <svg viewBox="0 0 40 28">
+                    <path class="luggage" d="M5 9h30v16H5z" />
+                    <path class="lines" d="M15 9V4h10v5" />
+                    <path class="strike" d="M4 26 36 3" />
+                  </svg>
+                  {{ sign.text }}
+                }
                 @default {
                   <span [class.is-start]="sign.kind === 'there'">1</span>
                   <svg viewBox="0 0 48 28">
@@ -352,12 +376,12 @@
             {{
               stage().endless
                 ? t('turnCountEndless', { n: round().target })
-                : t('turnCount', { n: round().target - stage().from + 1, total: turnTotal() })
+                : t('turnCount', { n: turn(), total: turnTotal() })
             }}
           </p>
           <p class="status" role="status" aria-live="polite" aria-atomic="true">
             @if (hintText(); as hint) {
-              @if (!leftBehind()) {
+              @if (notYet()) {
                 <strong>{{ t('hintLead') }}</strong>
               }
               {{ hint }}

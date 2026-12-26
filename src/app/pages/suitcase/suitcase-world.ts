@@ -18,6 +18,8 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import {
+  ALONG_GAP,
+  CHANGE_SECONDS,
   CLOSE_SECONDS,
   DROP_SECONDS,
   FLY_SECONDS,
@@ -59,6 +61,9 @@ const CASE_Z = -0.42;
 /** A new thing is held up here for everyone to see. */
 const SHOW = new Vector3(0, 1.72, 0.35);
 const SHOW_SCALE = 1.15;
+/** Two things that change places are held up this far left and right of it. */
+const PAIR_SIDE = 0.72;
+const PAIR_SCALE = 0.98;
 /** The dragon on the right, the hero on the left. */
 const DRAGON = new Vector3(1.58, 0.03, -0.62);
 const DRAGON_SCALE = 0.8;
@@ -73,7 +78,9 @@ const STAND_SECONDS = 0.95;
 const TAKE_OFF = 2.15;
 
 /** What a thing is doing: resting on the shelf, held up, or in the case. */
-type Spot = 'shelf' | 'shown' | 'packed';
+type Spot = 'shelf' | 'shown' | 'left' | 'right' | 'packed';
+
+const heldUp = (spot: Spot) => spot === 'shown' || spot === 'left' || spot === 'right';
 
 /** One thing on its way: every move starts where the thing is, however it got there. */
 class Item {
@@ -295,6 +302,11 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
       out.copy(SHOW);
       return SHOW_SCALE;
     }
+    if (item.spot === 'left' || item.spot === 'right') {
+      out.copy(SHOW);
+      out.x += item.spot === 'left' ? -PAIR_SIDE : PAIR_SIDE;
+      return PAIR_SCALE;
+    }
     if (item.spot === 'packed') {
       // Front row first, from the middle outwards, then a second row behind it.
       const { order } = item;
@@ -359,8 +371,8 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
 
     const ids = frame.things.map((one) => one.id).join();
     if (ids !== before?.things.map((one) => one.id).join()) this.stock(frame.things);
-    if (this.count !== frame.things.length || this.timed !== frame.timed) {
-      this.count = frame.things.length;
+    if (this.count !== frame.cells || this.timed !== frame.timed) {
+      this.count = frame.cells;
       this.timed = frame.timed;
       this.arrange();
       for (const item of this.items.values()) this.snap(item);
@@ -385,6 +397,10 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
       if (frame.by === 'dragon') this.dragon?.cheer(now);
       this.dragon?.look(-0.6, -0.25, now, 1.2);
     }
+    if (frame.pair && !before?.pair) {
+      this.dragon?.cheer(now);
+      this.dragon?.look(-0.6, -0.25, now, 2.4);
+    }
     if (this.packs.take(frame.packs)) this.dragon?.look(-0.5, 0.1, now, 0.7);
     if (frame.leaving && !before?.leaving) {
       this.leaveAt = now;
@@ -395,9 +411,19 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     // Things that belong somewhere else now set off.
     const packed = frame.things.filter((one) => one.packed);
     let burst = 0;
+    let flock = 0;
     for (const one of frame.things) {
       const item = this.items.get(one.id)!;
-      const spot: Spot = frame.shown === one.id ? 'shown' : one.packed ? 'packed' : 'shelf';
+      const spot: Spot =
+        frame.shown === one.id
+          ? 'shown'
+          : frame.pair?.[0] === one.id
+            ? 'left'
+            : frame.pair?.[1] === one.id
+              ? 'right'
+              : one.packed
+                ? 'packed'
+                : 'shelf';
       const moved = one.cell !== item.cell;
       if (spot === item.spot && !moved) continue;
       const from = item.spot;
@@ -415,16 +441,19 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
       if (first) {
         item.spot = spot;
         this.snap(item);
+      } else if (spot === 'left' || spot === 'right') {
+        // Changing over: one goes over the top, the other under it.
+        if (heldUp(from)) this.send(item, spot, CHANGE_SECONDS, spot === 'left' ? 0.62 : -0.5);
+        else this.send(item, spot, 0.45, 0.5, { spins: 1 });
       } else if (spot === 'shown') this.send(item, spot, 0.45, 0.5, { spins: 1 });
       else if (spot === 'packed')
         this.send(
           item,
           spot,
-          from === 'shown' ? DROP_SECONDS * 0.8 : FLY_SECONDS,
-          from === 'shown' ? 0.15 : 1.1,
-          {
-            spins: from === 'shown' ? 0 : 1,
-          },
+          heldUp(from) ? DROP_SECONDS * 0.8 : FLY_SECONDS,
+          heldUp(from) ? 0.15 : 1.1,
+          // The dragon's own things follow one after the other.
+          heldUp(from) ? {} : { spins: 1, delay: flock++ * ALONG_GAP },
         );
       else if (from === 'packed' && sneezing)
         this.send(item, spot, 0.78, 1.5, { delay: burst++ * 0.035, spins: 2, bounces: true });
@@ -432,8 +461,9 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     }
   }
 
-  /** Puts the trip's things on the shelf. */
+  /** Puts the trip's things on the shelf; what comes later drops on to it. */
   private stock(things: readonly PlacedThing[]) {
+    const later = this.items.size > 0 && things.some((one) => this.items.has(one.id));
     for (const [id, item] of this.items)
       if (!things.some((one) => one.id === id)) {
         this.scene.remove(item.pivot);
@@ -445,7 +475,12 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
       item.cell = one.cell;
       this.items.set(one.id, item);
       this.scene.add(item.pivot);
-      if (this.plan && this.plan.cells.length > one.cell) this.snap(item);
+      if (!this.plan || this.plan.cells.length <= one.cell) continue;
+      this.snap(item);
+      if (!later) continue;
+      item.pivot.position.y += 1.1;
+      item.pivot.scale.setScalar(0.01);
+      this.send(item, 'shelf', 0.7, 0, { bounces: true });
     }
   }
 
@@ -584,7 +619,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
       if (age < 0) continue;
       if (k < 1) {
         const go = item.spot === 'packed' ? k * k * (2 - k) : smooth(k);
-        const back = item.spot === 'shown' ? easeOutBack(k) : go;
+        const back = heldUp(item.spot) && item.length !== CHANGE_SECONDS ? easeOutBack(k) : go;
         pivot.position.lerpVectors(item.from, item.to, item.bounces ? easeOut(k) : back);
         if (item.bounces) {
           // Up, over, and two little bounces on the board.
@@ -619,7 +654,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
           );
         }
       }
-      if (item.spot === 'shown') {
+      if (heldUp(item.spot)) {
         shown = item;
         if (!calm && k >= 1) {
           pivot.position.y += Math.sin((t - item.start) * 3.2) * 0.05;
@@ -636,7 +671,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
       }
       // The gust shakes everything alike, where it stands.
       const gust = this.balloon.since;
-      if (gust > 0.1 && gust < 1.1 && !calm && k >= 1 && item.spot !== 'shown')
+      if (gust > 0.1 && gust < 1.1 && !calm && k >= 1 && !heldUp(item.spot))
         pivot.rotation.z += Math.sin(gust * 26 + item.cell) * 0.13 * (1.1 - gust);
       pivot.visible = item.spot !== 'packed' || (packedVisible && !leaving);
     }
@@ -648,7 +683,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     this.haloLight.opacity = this.glow * (frame.takenOut ? 0.8 : 0.5);
     this.halo.position.set(SHOW.x, SHOW.y, SHOW.z - 0.75);
     this.halo.rotation.z = calm ? 0 : t * 0.35;
-    this.halo.scale.setScalar(0.7 + 0.35 * this.glow);
+    this.halo.scale.setScalar((0.7 + 0.35 * this.glow) * (frame.pair ? 1.35 : 1));
   }
 
   private moveDragon(dt: number, t: number, calm: boolean) {
@@ -681,7 +716,12 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
         this.puffed = true;
         this.blast(calm);
       }
-    } else if (!this.frame?.shown && !this.frame?.leaving && t - this.slipAt > 1) {
+    } else if (
+      !this.frame?.shown &&
+      !this.frame?.pair &&
+      !this.frame?.leaving &&
+      t - this.slipAt > 1
+    ) {
       // It watches the case, and now and then the child.
       dragon.look(Math.sin(t * 0.5) > 0.2 ? -0.35 : 0.35, 0.05, t, 0.3);
     }
@@ -738,7 +778,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     root.position.y += (hero.flies ? 0.22 : 0.24) + this.startled(0.05);
     if (!calm)
       root.position.y += Math.sin(t * 1.9) * 0.045 + this.cheer * Math.abs(Math.sin(t * 7)) * 0.12;
-    const head = since >= 0 && since < 1.8 ? 0.75 : lifting || frame.shown ? 0.25 : 0;
+    const head = since >= 0 && since < 1.8 ? 0.75 : lifting || frame.shown || frame.pair ? 0.25 : 0;
     hero.head.rotation.y = approach(hero.head.rotation.y, head, 6, dt);
     const off = frame.leaving ? smooth((leave - TAKE_OFF - 0.12) / 1.3) : 0;
     if (off > 0) {
@@ -798,7 +838,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
   private sparkle(frame: SuitcaseFrame, dt: number, t: number, calm: boolean) {
     if (calm) return;
     // Twinkles round whatever is held up, and round the case on a golden streak.
-    this.trail += dt * (frame.shown && !frame.takenOut ? 14 : 0);
+    this.trail += dt * ((frame.shown && !frame.takenOut) || frame.pair ? 14 : 0);
     this.motes += dt * (frame.golden && frame.open ? 11 : 0);
     const spec = this.fx.spec;
     while (this.trail > 1) {
@@ -811,7 +851,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
       spec.color.set('#ffd86b');
       const a = Math.random() * Math.PI * 2;
       this.fx.emit(
-        SHOW.x + Math.cos(a) * 0.72,
+        SHOW.x + Math.cos(a) * (frame.pair ? 1.3 : 0.72),
         SHOW.y + Math.sin(a) * 0.72,
         SHOW.z + 0.1,
         Math.cos(a) * 0.4,

@@ -1047,7 +1047,7 @@ export const curriculumEn = {
     'Pack for a trip with the little dragon and remember everything in the right order. Ah-choo! One more thing comes along every time.',
   suitcasePlay: 'Pack the case',
   suitcaseFirst: 'First trips',
-  suitcaseTwins: 'Look-alikes',
+  suitcaseTwins: 'Look closely',
   suitcaseBack: 'Backwards',
   suitcaseLong: 'Long trips',
   suitcaseTricky: 'Tricky trips',
@@ -1088,6 +1088,11 @@ export const curriculumEn = {
   suitcase17Help: 'A whole new list every turn, up to seven things with look-alikes.',
   suitcase18: 'To the stars',
   suitcase18Help: 'A new list every turn, forwards or backwards. How far will you get?',
+  suitcase19: 'Did we forget something?',
+  suitcase19Help: 'Pack everything that was not in the case, in any order.',
+  suitcase20: 'Swap at the circus',
+  suitcase20Help:
+    'Two things change places before the sneeze. Pack the new order, up to six things.',
   theatreChapter: 'The Story Theatre',
   theatreChapterHelp:
     'Puppets act a little story. Work out what happens, find the sum that fits, and give the show its ending.',

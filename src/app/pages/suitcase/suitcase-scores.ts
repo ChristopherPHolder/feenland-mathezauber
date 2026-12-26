@@ -57,7 +57,7 @@ export class SuitcaseScores {
   private readonly state = saved(KEY, parseSuitcase);
   readonly best = computed(() => this.state().best);
   readonly longest = computed(() => this.state().longest);
-  /** One sticker per level, in level order: true once that level was finished. */
+  /** One sticker per level, by its number (level 19 is the 19th): true once it was finished. */
   readonly stuck = computed(() =>
     Array.from({ length: TOTAL_STAGES }, (_, index) =>
       this.state().stickers.includes(`suitcase-${index + 1}`),

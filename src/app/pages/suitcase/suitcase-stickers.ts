@@ -167,6 +167,27 @@ const ART: Readonly<Record<TripId, StickerArt>> = {
       <circle cx="24" cy="36" r="7" fill="#7ddf9b"/>
       ${star(76, 24, 0.75, '#ffe27a')}${star(46, 20, 0.4, '#fff')}${star(82, 70, 0.4, '#fff')}`,
   },
+  mill: {
+    shape: 'square',
+    ground: '#cdeefb',
+    art: `<circle cx="20" cy="26" r="8" fill="#ffd34d"/><path d="M0 68h100v32H0z" fill="#7cc46b"/>
+      <path d="M41 78 46 42h14l5 36z" fill="#fff1d6"/><path d="M43 44q10-18 20 0z" fill="#8a5a34"/>
+      <path d="M49 78V67q4-5 8 0v11z" fill="#8a5a34"/><circle cx="53" cy="55" r="3" fill="#7fc4e8"/>
+      <g transform="rotate(20 53 40)" fill="#fffdf8" stroke="#b5703a" stroke-width="2"><path d="M54 38h24v8H54zM52 42H28v-8h24zM51 41V17h-8v24zM55 41v24h8V41z"/></g>
+      <circle cx="53" cy="40" r="3.6" fill="#b5703a"/>
+      <g fill="#e2483f"><path d="M14 78q6 6 12 0l-1 9H15zM74 78q6 6 12 0l-1 9H75z"/></g>
+      <g fill="#ffc94a"><path d="M27 82q5 6 11 0l-1 8h-9zM62 82q5 6 11 0l-1 8h-9z"/></g>`,
+  },
+  circus: {
+    shape: 'badge',
+    ground: '#5b4fa6',
+    art: `${star(22, 30, 0.45, '#ffe27a')}${star(80, 28, 0.55, '#ffe27a')}
+      <path d="M0 76h100v24H0z" fill="#7cc46b"/><path d="M20 52h60v28H20z" fill="#fffaf0"/>
+      <path d="M20 52h12v28H20zM44 52h12v28H44zM68 52h12v28H68z" fill="#e2483f"/>
+      <path d="M50 24 12 54h76z" fill="#e2483f"/><path d="M50 24 27 54h15zM50 24l8 30h15z" fill="#fffaf0"/>
+      <path d="M43 80V66q7-10 14 0v14z" fill="#4a2f6b"/>
+      <path d="M50 25V10l13 5-13 5" fill="#ffc94a" stroke="#b5703a" stroke-width="2" stroke-linejoin="round"/>`,
+  },
 };
 
 const SHAPES: Record<StickerArt['shape'], string> = {

@@ -18,6 +18,7 @@ export const suitcaseLevels = levelsFrom(
       [
         [4, '2 → 5'],
         [5, '3 → 6'],
+        [19, '✓ ✓ ?', 'rest'],
       ],
     ],
     [
@@ -41,6 +42,7 @@ export const suitcaseLevels = levelsFrom(
         [11, '2 → 8'],
         [12, '1 ⇄ 7', 'either'],
         [13, '4 → 7'],
+        [20, '1 2 3 → 2 1 3'],
         [14, '7 → 1', 'back'],
       ],
     ],
@@ -56,8 +58,8 @@ export const suitcaseLevels = levelsFrom(
   ],
   (way) => [
     'memory',
-    ...(way === 'back' ? [] : ['memory-order']),
-    ...(way ? ['memory-backwards'] : []),
+    ...(way === 'back' || way === 'rest' ? [] : ['memory-order']),
+    ...(way === 'back' || way === 'either' ? ['memory-backwards'] : []),
   ],
 );
 export const TOTAL_STAGES = suitcaseLevels.length;

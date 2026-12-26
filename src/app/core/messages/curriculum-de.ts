@@ -1067,7 +1067,7 @@ export const curriculumDe: CurriculumMessages = {
     'Packe mit dem kleinen Drachen für eine Reise und merk dir alles in der richtigen Reihenfolge. Hatschi! Jedes Mal kommt noch etwas dazu.',
   suitcasePlay: 'Koffer packen',
   suitcaseFirst: 'Erste Reisen',
-  suitcaseTwins: 'Doppelgänger',
+  suitcaseTwins: 'Genau hinschauen',
   suitcaseBack: 'Rückwärts',
   suitcaseLong: 'Lange Reisen',
   suitcaseTricky: 'Knifflige Reisen',
@@ -1109,6 +1109,11 @@ export const curriculumDe: CurriculumMessages = {
   suitcase17Help: 'In jeder Runde eine ganz neue Liste, bis zu sieben Sachen mit Doppelgängern.',
   suitcase18: 'Zu den Sternen',
   suitcase18Help: 'In jeder Runde eine neue Liste, vorwärts oder rückwärts. Wie weit kommst du?',
+  suitcase19: 'Haben wir was vergessen?',
+  suitcase19Help: 'Pack alles ein, was nicht im Koffer war. Die Reihenfolge ist egal.',
+  suitcase20: 'Platztausch im Zirkus',
+  suitcase20Help:
+    'Vor dem Niesen tauschen zwei Sachen die Plätze. Pack die neue Reihenfolge, bis zu sechs Sachen.',
   theatreChapter: 'Das Geschichtentheater',
   theatreChapterHelp:
     'Puppen spielen eine kleine Geschichte. Finde heraus, was passiert, such die passende Rechnung und gib dem Stück sein Ende.',

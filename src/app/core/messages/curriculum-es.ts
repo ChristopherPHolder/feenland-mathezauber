@@ -1061,7 +1061,7 @@ export const curriculumEs: CurriculumMessages = {
     'Haz la maleta con el pequeño dragón y recuérdalo todo en el orden correcto. ¡Achís! Cada vez se suma una cosa más.',
   suitcasePlay: 'Hacer la maleta',
   suitcaseFirst: 'Primeros viajes',
-  suitcaseTwins: 'Casi iguales',
+  suitcaseTwins: 'Fíjate bien',
   suitcaseBack: 'Al revés',
   suitcaseLong: 'Viajes largos',
   suitcaseTricky: 'Viajes difíciles',
@@ -1102,6 +1102,11 @@ export const curriculumEs: CurriculumMessages = {
   suitcase17Help: 'Una lista nueva en cada ronda, hasta siete cosas, algunas casi iguales.',
   suitcase18: 'Hacia las estrellas',
   suitcase18Help: 'Una lista nueva en cada ronda, del derecho o al revés. ¿Hasta dónde llegas?',
+  suitcase19: '¿Se nos olvida algo?',
+  suitcase19Help: 'Guarda todo lo que no estaba en la maleta, en el orden que quieras.',
+  suitcase20: 'Cambio de sitio en el circo',
+  suitcase20Help:
+    'Antes del estornudo dos cosas cambian de sitio. Guarda el orden nuevo, hasta seis cosas.',
   theatreChapter: 'El teatro de los cuentos',
   theatreChapterHelp:
     'Los títeres representan una historia corta. Descubre qué pasa, busca la cuenta que encaja y dale su final a la obra.',

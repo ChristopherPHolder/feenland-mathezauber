@@ -24,7 +24,10 @@ describe('what the suitcase remembers', () => {
     });
     expect(scores.best()).toEqual({ 'suitcase-2': 100, 'suitcase-10': 90 });
     expect(scores.longest()).toBe(5);
-    expect(scores.stickers()).toBe(2);
+    // By the level's number, wherever it stands in the game.
+    scores.finish('suitcase-19', 50, 0);
+    expect(scores.stuck()[18]).toBe(true);
+    expect(scores.stickers()).toBe(3);
     expect(scores.stuck()[1]).toBe(true);
     expect(scores.stuck()[0]).toBe(false);
     TestBed.tick();
@@ -38,7 +41,7 @@ describe('what the suitcase remembers', () => {
     expect(
       parseSuitcase({
         version: 1,
-        best: { 'suitcase-1': 40, 'suitcase-19': 9, 'suitcase-3': -4, other: 5 },
+        best: { 'suitcase-1': 40, 'suitcase-21': 9, 'suitcase-3': -4, other: 5 },
         stickers: ['suitcase-1', 'suitcase-1', 7, 'suitcase-0'],
         longest: 2.5,
       }),

@@ -107,28 +107,30 @@ export interface CaseModel {
   dispose(): void;
 }
 
-/** Where each trip's sticker sits on the lid: x across, z from the hinge, and its lean. */
+/** Where each trip's sticker sits on the lid (seven, six, seven): x across, z from the hinge, lean. */
 const STICKER_SPOTS: readonly (readonly [x: number, z: number, lean: number])[] = [
-  [-0.75, 0.24, 0.2],
-  [-0.45, 0.22, -0.12],
-  [-0.15, 0.25, 0.15],
-  [0.16, 0.22, -0.2],
-  [0.46, 0.25, 0.1],
-  [0.76, 0.23, -0.14],
-  [-0.76, 0.55, -0.16],
-  [-0.46, 0.53, 0.08],
-  [-0.15, 0.56, -0.06],
-  [0.15, 0.54, 0.12],
-  [0.45, 0.56, -0.1],
-  [0.76, 0.54, 0.18],
-  [-0.74, 0.87, 0.1],
-  [-0.45, 0.85, -0.18],
-  [-0.15, 0.88, 0.14],
-  [0.15, 0.86, -0.08],
-  [0.46, 0.88, 0.16],
-  [0.75, 0.86, -0.12],
+  [-0.8, 0.25, 0.2],
+  [-0.54, 0.22, -0.12],
+  [-0.27, 0.25, 0.15],
+  [0.0, 0.22, -0.2],
+  [0.27, 0.25, 0.1],
+  [0.54, 0.22, -0.14],
+  [0.8, 0.25, 0.17],
+  [-0.71, 0.57, 0.15],
+  [-0.43, 0.54, -0.2],
+  [-0.14, 0.57, 0.1],
+  [0.14, 0.54, -0.14],
+  [0.43, 0.57, 0.17],
+  [0.71, 0.54, 0.2],
+  [-0.8, 0.89, 0.1],
+  [-0.54, 0.86, -0.14],
+  [-0.27, 0.89, 0.17],
+  [0.0, 0.86, 0.2],
+  [0.27, 0.89, -0.12],
+  [0.54, 0.86, 0.15],
+  [0.8, 0.89, -0.2],
 ];
-const STICKER_SIZE = 0.32;
+const STICKER_SIZE = 0.28;
 
 export function buildCase(kit: Kit): CaseModel {
   const { d, base, lid: lidHeight } = CASE;
@@ -1318,6 +1320,148 @@ const VIEWS: Readonly<Record<TripId, View>> = {
           ],
           (share) => 0.07 * (1 - share) + 0.005,
         ),
+      );
+    },
+  },
+  mill: {
+    sky: ['#86ccf2', '#fff3d6'],
+    build(kit, g) {
+      sun(kit, g, 1.25, 3.15, -9, 0.32);
+      puff(kit, g, -1.35, 3.0, -8.8, 0.36);
+      hill(kit, g, '#a4d987', -1.7, 0.7, -8.4, 2.6, 1.15);
+      hill(kit, g, '#8fd07a', 1.6, 0.6, -8, 2.8, 1.15);
+      // The windmill: a white tower, a brown cap and four sails.
+      const mill = smaller(g, 0.86, [-0.25, 1.5, -6.6]);
+      const tower = turned(kit.mat('#fff4de'), [
+        [0.42, 0],
+        [0.3, 0.7],
+        [0.24, 1.1],
+        [0, 1.1],
+      ]);
+      tower.position.set(-0.25, 1.4, -6.6);
+      const brown = kit.mat('#9a5f38');
+      const cap = put(kit.hemisphere, brown, [-0.25, 2.48, -6.6]);
+      cap.scale.set(0.3, 0.27, 0.3);
+      mill.add(
+        tower,
+        cap,
+        box(brown, 0.2, 0.34, 0.06, [-0.25, 1.62, -6.2], 0.03),
+        kit.blob(kit.mat('#7fc4e8'), 0.08, 0.08, 0.04, -0.25, 2.12, -6.31),
+        facing(kit.can(brown, 0.06, 0.3, -0.25, 2.5, -6.25)),
+      );
+      const sails = new Group();
+      sails.position.set(-0.25, 2.5, -6.1);
+      for (let index = 0; index < 4; index++) {
+        const sail = new Group();
+        sail.rotation.z = (index * Math.PI) / 2 + 0.38;
+        sail.add(
+          box(brown, 0.045, 0.86, 0.04, [0, 0.43, 0], 0.012),
+          box(kit.mat('#fffdf8'), 0.2, 0.62, 0.03, [0.115, 0.53, 0], 0.012),
+          box(brown, 0.2, 0.025, 0.045, [0.115, 0.42, 0], 0.008),
+          box(brown, 0.2, 0.025, 0.045, [0.115, 0.64, 0], 0.008),
+        );
+        sails.add(sail);
+      }
+      mill.add(sails, kit.blob(kit.mat('#ffc94a'), 0.07, 0.07, 0.06, -0.25, 2.5, -6.04));
+      // Rows of tulips, one colour each.
+      hill(kit, g, '#7cc46b', 0, 0.6, -5.6, 4, 0.92);
+      const leaf = kit.mat('#4f9d58', { roughness: 0.9 });
+      const rows: readonly [string, number, number][] = [
+        ['#ffc94a', 1.56, -5.3],
+        ['#e2483f', 1.48, -5],
+        ['#ff8fb0', 1.4, -4.7],
+      ];
+      rows.forEach(([color, y, z], row) => {
+        for (let index = -5; index <= 5; index++) {
+          const x = index * 0.27 + (row % 2) * 0.13;
+          g.add(
+            kit.blob(leaf, 0.045, 0.12, 0.04, x, y - 0.08, z),
+            kit.blob(kit.mat(color), 0.07, 0.09, 0.07, x, y + 0.07, z),
+          );
+        }
+      });
+    },
+  },
+  circus: {
+    sky: ['#4c469c', '#ffbf9f'],
+    build(kit, g) {
+      stars(kit, g, -9.2, 31);
+      hill(kit, g, '#5a9a68', -1.7, 0.6, -8.4, 2.8, 1.1);
+      hill(kit, g, '#5a9a68', 1.7, 0.6, -8.4, 2.8, 1.1);
+      // The big top, striped in red and white.
+      const red = kit.mat('#e2483f');
+      const white = kit.mat('#fffaf0');
+      const stripes = 9;
+      const wide = 2.1 / stripes;
+      for (let index = 0; index < stripes; index++) {
+        const x = (index - (stripes - 1) / 2) * wide;
+        const skin = index % 2 ? white : red;
+        // The middle stands further to the front, as a round tent does.
+        const z = -6.6 + 0.5 * Math.cos((x / 1.05) * (Math.PI / 2));
+        g.add(
+          box(skin, wide, 0.72, 0.12, [x, 1.72, z], 0.02),
+          slab(
+            skin,
+            outline([
+              [x * 1.16 - wide * 0.58, 0],
+              [x * 1.16 + wide * 0.58, 0],
+              [0.03, 0.84],
+              [-0.03, 0.84],
+            ]),
+            0.1,
+            0.015,
+            [0, 2.06, z],
+          ),
+          kit.blob(skin, wide * 0.52, 0.09, 0.07, x * 1.16, 2.06, z + 0.05),
+        );
+      }
+      const door = kit.mat('#4a2f6b');
+      const glow = kit.mat('#ffd97a', { emissive: '#ffd97a', emissiveIntensity: 0.8 });
+      g.add(
+        kit.blob(door, 0.23, 0.42, 0.06, 0, 1.6, -6),
+        kit.rod(kit.mat('#b5703a'), new Vector3(0, 2.86, -6.2), new Vector3(0, 3.3, -6.2), 0.025),
+        slab(
+          kit.mat('#ffc94a'),
+          outline([
+            [0, 0],
+            [0.34, 0.1],
+            [0, 0.2],
+          ]),
+          0.03,
+          0.01,
+          [0.02, 3.08, -6.2],
+        ),
+      );
+      // A string of lamps from pole to pole.
+      const wood = kit.mat('#8a5a34');
+      for (const side of [-1, 1])
+        g.add(
+          kit.rod(
+            wood,
+            new Vector3(side * 1.3, 1.3, -5.3),
+            new Vector3(side * 1.3, 2.55, -5.3),
+            0.03,
+          ),
+        );
+      for (let index = 1; index < 10; index++) {
+        const share = index / 10;
+        g.add(
+          kit.blob(
+            glow,
+            0.05,
+            0.06,
+            0.05,
+            -1.3 + share * 2.6,
+            2.5 - 1.0 * share * (1 - share),
+            -5.3,
+          ),
+        );
+      }
+      hill(kit, g, '#7cc46b', 0, 0.5, -5, 4, 0.9);
+      // The striped ball from the ring.
+      g.add(
+        kit.blob(kit.mat('#4aa8e6'), 0.2, 0.2, 0.2, 0.85, 1.58, -4.8),
+        kit.blob(kit.mat('#ffc94a'), 0.205, 0.06, 0.205, 0.85, 1.58, -4.8),
       );
     },
   },
