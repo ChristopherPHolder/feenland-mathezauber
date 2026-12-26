@@ -196,16 +196,28 @@ export type TimeFigureKind =
         <path class="flick" d="M22 24Q18 4 2 4q2 14 10 21z" fill="#5f7ca3" />
       }
       @case ('monster') {
-        <path d="M9 12L5 3l9 5zM31 12l4-9-9 5z" fill="#ffd86b" />
-        <path d="M20 6c10 0 15 7 15 16S30 37 20 37 5 31 5 22 10 6 20 6z" fill="#e2433f" />
-        <ellipse cx="20" cy="29" rx="9" ry="6" fill="#f59a7d" />
-        <circle cx="14.5" cy="18" r="4.6" fill="#fff" />
-        <circle cx="26" cy="18" r="4.6" fill="#fff" />
-        <circle cx="16" cy="18.5" r="2.1" fill="#26121a" />
-        <circle cx="27.5" cy="18.5" r="2.1" fill="#26121a" />
-        <path d="M9 12l8 3M31 12l-8 3" stroke="#7c1420" stroke-width="2.6" stroke-linecap="round" />
-        <path class="flick" d="M12 26h16q-1 7-8 7t-8-7z" fill="#5a0f1c" />
-        <path d="M14 26l2 3 2-3M22 26l2 3 2-3" fill="#fff" />
+        <path d="M8 15Q1 13 2 4q3 6 11 6zM32 15q7-2 6-11-3 6-11 6z" fill="#efe2c4" />
+        <path d="M13 34l-3 5h7zM27 34l-4 5h7z" fill="#a82a24" />
+        <path
+          d="M33.0 22.0L36.7 25.9L31.9 27.3L33.7 32.4L28.7 31.7L28.3 37.1L24.0 34.4L21.4 39.1L18.6 34.9L14.3 38.2L13.5 33.3L8.2 34.5L9.5 29.6L4.1 28.7L7.3 24.7L2.8 21.6L7.3 19.3L4.4 14.7L9.5 14.4L8.8 9.0L13.5 10.7L15.0 5.5L18.6 9.1L22.2 4.9L24.0 9.6L28.9 7.3L28.7 12.3L34.1 12.2L31.9 16.7L36.9 18.8z"
+          fill="#d63f31"
+        />
+        <path
+          d="M29.8 25.0L31.3 28.8L27.8 29.6L27.4 33.6L24.0 32.6L21.8 36.0L19.3 33.5L15.8 35.4L14.7 31.9L10.8 31.9L11.4 28.3L7.8 26.4L10.0 23.5L7.7 20.2L10.9 18.6L10.4 14.6L13.9 14.7L15.2 10.9L18.3 12.6L21.2 10.0L23.1 13.0L26.9 12.0L27.2 15.7L31.0 16.6L29.6 20.0L32.6 22.7z"
+          fill="#ee6248"
+        />
+        <circle cx="15.500" cy="18" r="4" fill="#fff" />
+        <circle cx="25.500" cy="18" r="4" fill="#fff" />
+        <circle cx="17" cy="18.500" r="1.900" fill="#26121a" />
+        <circle cx="27" cy="18.500" r="1.900" fill="#26121a" />
+        <path
+          d="M10 13.500l8 2M31 13.500l-8 2"
+          stroke="#8d1f1b"
+          stroke-width="2.400"
+          stroke-linecap="round"
+        />
+        <path class="flick" d="M12.500 25.500h16q-1 6.500-8 6.500t-8-6.500z" fill="#5a0f1c" />
+        <path d="M15 32v-4.500l2.500 4.500zM26 32v-4.500l-2.500 4.500z" fill="#fff" />
       }
       @case ('moon') {
         <path d="M25 3a17 17 0 1 0 12 25A15 15 0 0 1 25 3z" fill="#f6d878" />
