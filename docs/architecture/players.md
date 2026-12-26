@@ -160,6 +160,10 @@ there with and finds tricky, per skill: the maths ones, and memory (Pack My Suit
   can do, 55 % getting there, below that tricky. With fewer tasks it goes by the best stars on at
   least two levels, and otherwise says it is too early.
 - A tricky skill links to its played level that went worst.
+- Below it, the map (`skill-map.ts`, issue #872) shows every skill in six areas with how it is
+  going, including the ones never tried, and one level per area to try next: the skill schools
+  teach first among the untried ones about as hard as what the child manages (`childYear`), at its
+  easiest level. A new skill needs a place in `SKILL_AREAS`; the spec fails without one.
 - Grown-ups see it per kid under `/account/groups/:group/overview`, and for the player on this
   device, guests included and without signing in, under `/account/progress` (linked from the
   player page and Settings).

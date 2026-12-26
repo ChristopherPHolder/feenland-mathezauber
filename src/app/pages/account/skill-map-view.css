@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small) var(--space-medium);
+  margin-bottom: var(--space-medium);
+  color: var(--muted);
+  font-size: 16px;
+}
+.key li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.areas {
+  display: grid;
+  gap: var(--space-medium);
+}
+@container (width >= 620px) {
+  .areas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-compact);
+  padding: var(--space-medium);
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-compact);
+  align-items: baseline;
+  justify-content: space-between;
+}
+.name {
+  font-size: 19px;
+  font-weight: 600;
+}
+.tried {
+  color: var(--muted);
+  font-size: 16px;
+}
+.skills {
+  display: grid;
+  gap: 8px;
+}
+.skills li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.skills .is-untried {
+  color: var(--muted);
+}
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 2px solid var(--mark-line, transparent);
+  border-radius: 50%;
+  background: var(--mark-ground, transparent);
+  color: var(--mark-ink);
+  font-size: 10px;
+}
+.mark ui-icon {
+  stroke-width: 3;
+}
+.is-can {
+  --mark-ground: var(--success-ground);
+  --mark-ink: var(--success-strong);
+}
+.is-almost {
+  --mark-ground: var(--warm-ground);
+  --mark-ink: var(--amber-ink);
+}
+.is-tricky {
+  --mark-ground: var(--lagoon-ground);
+  --mark-ink: var(--lagoon);
+}
+/* Begun: half a ring. */
+.is-early {
+  --mark-line: var(--muted);
+  background: linear-gradient(90deg, var(--muted) 50%, transparent 50%);
+}
+.mark.is-new {
+  --mark-line: var(--muted);
+  border-style: dashed;
+}
+.next {
+  display: flex;
+  gap: var(--space-small);
+  align-items: center;
+  min-height: 48px;
+  margin-top: auto;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.next ui-icon {
+  flex: none;
+  color: var(--pink);
+}
+.next:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

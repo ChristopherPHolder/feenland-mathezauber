@@ -9,8 +9,11 @@ import { LocaleService } from '../../core/locale';
 import { avatarLook } from '../../core/players/player-colours';
 import { loadable } from '../../shared/loadable';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
+import { ageYear } from '../../core/adventure/level-years';
+import { skillMap } from '../../core/skills/skill-map';
 import { REPORT_DAYS, skillReport } from '../../core/skills/skill-report';
 import { skillTranslator } from './skill-text';
+import { SkillMapView } from './skill-map-view';
 import { SkillReportView } from './skill-report-view';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
@@ -25,7 +28,7 @@ const OPEN_REPORTS = 3;
  */
 @Component({
   selector: 'app-progress-overview',
-  imports: [AvatarPicturePipe, Avatar, SkillReportView, Loader],
+  imports: [AvatarPicturePipe, Avatar, SkillMapView, SkillReportView, Loader],
   templateUrl: './progress-overview.html',
   styleUrl: './progress-overview.css',
 })
@@ -65,16 +68,21 @@ export class ProgressOverview {
   });
   protected readonly reports = computed(() => {
     const { recent = [], week = [] } = this.skills.value() ?? {};
-    return recent.map((kid) => ({
-      id: kid.id,
-      name: kid.name,
-      open: recent.length <= OPEN_REPORTS,
-      report: skillReport(this.catalog, {
+    return recent.map((kid) => {
+      const played = {
         recent: kid.levels,
         week: week.find(({ id }) => id === kid.id)?.levels ?? [],
         stars: kid.savedStars ?? {},
-      }),
-    }));
+      };
+      const report = skillReport(this.catalog, played);
+      return {
+        id: kid.id,
+        name: kid.name,
+        open: recent.length <= OPEN_REPORTS,
+        report,
+        areas: skillMap(this.catalog, report, played, ageYear(null)),
+      };
+    });
   });
 
   protected avatarOf(kid: KidOverview) {

@@ -66,6 +66,11 @@
             <h3>{{ s('titleOf', { name: kid.name }) }}</h3>
           </summary>
           <app-skill-report-view [report]="kid.report" [headingLevel]="4" />
+          <details class="skill-map">
+            <summary>{{ s('mapOf', { name: kid.name }) }}</summary>
+            <p class="lead">{{ s('mapLead') }}</p>
+            <app-skill-map-view [areas]="kid.areas" [headingLevel]="4" />
+          </details>
         </details>
       }
     </section>

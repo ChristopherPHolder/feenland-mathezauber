@@ -310,3 +310,40 @@ ui-reward-burst.is-low {
     --ask-room: 62px;
   }
 }
+/* Short upright phones: the hint and the help take turns in the same place, so the garden keeps
+   the room both would need and its stones are big enough to tap. */
+@media (orientation: portrait) and (max-width: 520px) and (max-height: 700px) {
+  .is-tap .ask-card ~ .status.status {
+    --status-room: 2.8em;
+  }
+  .is-tap .ask-card ~ .status.status:has(span:not(:empty, .sr-only)) {
+    --status-room: calc(2.8em + 56px);
+  }
+  .is-tap .status:has(span:not(:empty, .sr-only)) ~ .pad-slot:has(.next) {
+    margin-top: -56px;
+  }
+  .is-tap .status:has(span:not(:empty, .sr-only)) ~ .pad-slot:not(:has(.next)) {
+    display: none;
+  }
+  .is-tap .pad-slot {
+    min-height: 48px;
+  }
+  .is-tap .pad-slot .tap-hint {
+    padding: 4px 12px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .is-tap .is-family .turn-name {
+    display: none;
+  }
+  /* As on a phone on its side: a find in a mixed level takes the hidden pad's room. */
+  .is-mixed.is-tap .ask-card {
+    min-height: 0;
+  }
+  .is-mixed.is-tap .status {
+    height: auto;
+  }
+  .is-tap ui-number-pad.is-away {
+    display: none;
+  }
+}

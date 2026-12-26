@@ -4,7 +4,10 @@ import { WORLD_CATALOG } from '../../core/catalog';
 import { levelSums, PlayLog } from '../../core/play-log';
 import { Players } from '../../core/players/players';
 import { ProgressService } from '../../core/progress';
+import { ageYear } from '../../core/adventure/level-years';
+import { skillMap } from '../../core/skills/skill-map';
 import { REPORT_DAYS, skillReport } from '../../core/skills/skill-report';
+import { SkillMapView } from './skill-map-view';
 import { SkillReportView } from './skill-report-view';
 import { skillTranslator } from './skill-text';
 
@@ -16,12 +19,17 @@ const DAY = 24 * 60 * 60 * 1000;
  */
 @Component({
   selector: 'app-device-progress',
-  imports: [RouterLink, SkillReportView],
+  imports: [RouterLink, SkillMapView, SkillReportView],
   template: `
     @if (player(); as player) {
       <h1>{{ player.name ? s('titleOf', { name: player.name }) : s('titlePlain') }}</h1>
       <p class="lead">{{ s('deviceLead') }}</p>
       <app-skill-report-view [report]="report()" [headingLevel]="2" />
+      <section aria-labelledby="map-title">
+        <h2 id="map-title">{{ s('mapTitle') }}</h2>
+        <p class="lead">{{ s('mapLead') }}</p>
+        <app-skill-map-view [areas]="areas()" [headingLevel]="3" />
+      </section>
       <p class="place">{{ s('devicePlace') }}</p>
     } @else {
       <h1>{{ s('titlePlain') }}</h1>
@@ -38,6 +46,10 @@ const DAY = 24 * 60 * 60 * 1000;
       font-size: clamp(28px, 3.4vw, 40px);
       line-height: 1.15;
       overflow-wrap: anywhere;
+    }
+    h2 {
+      margin: var(--space-large) 0 var(--space-small);
+      font-size: clamp(22px, 2.6vw, 28px);
     }
     .lead,
     .place {
@@ -59,12 +71,16 @@ export class DeviceProgress {
   private readonly catalog = inject(WORLD_CATALOG, { optional: true }) ?? [];
   private readonly openedAt = Date.now();
 
-  protected readonly report = computed(() => {
+  private readonly played = computed(() => {
     const rounds = this.log.rounds();
-    return skillReport(this.catalog, {
+    return {
       recent: levelSums(rounds, this.openedAt - REPORT_DAYS * DAY),
       week: levelSums(rounds, this.openedAt - 7 * DAY),
       stars: this.progress.progress().stars ?? {},
-    });
+    };
   });
+  protected readonly report = computed(() => skillReport(this.catalog, this.played()));
+  protected readonly areas = computed(() =>
+    skillMap(this.catalog, this.report(), this.played(), ageYear(this.player()?.age ?? null)),
+  );
 }

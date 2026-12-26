@@ -65,11 +65,6 @@ import { skillTranslator } from './skill-text';
         <p>{{ s('emptyText') }}</p>
       </div>
     }
-    @if (report().early.length > 0) {
-      <p class="note">
-        <strong>{{ s('early') }}</strong> {{ early() }}
-      </p>
-    }
   `,
   styleUrl: './skill-report-view.css',
 })
@@ -107,13 +102,6 @@ export class SkillReportView {
         : [skills === 1 ? this.s('skillsOne') : this.s('skillsMany', { n: skills })]),
     ].join(' · ');
   });
-
-  /** Some skill names hold a comma or a colon, so a middle dot parts them. */
-  protected readonly early = computed(() =>
-    this.report()
-      .early.map((skill) => this.s(`skill_${skill}`))
-      .join(' · '),
-  );
 
   protected practise({ practise }: SkillResult) {
     const found = findLevel(this.catalog, practise.id);
