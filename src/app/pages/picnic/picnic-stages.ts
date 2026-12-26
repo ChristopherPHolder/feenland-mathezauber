@@ -93,6 +93,13 @@ export const picnicStages: readonly PicnicStage[] = [
     example: '⅝ > ⅜',
   },
   {
+    stage: 18,
+    group: 'picnicMore',
+    skill: 'compare-to-half',
+    masteryStars: 2,
+    example: '⅝ > ½',
+  },
+  {
     stage: 15,
     group: 'picnicTogether',
     skill: 'whole-as-fraction',
@@ -105,6 +112,13 @@ export const picnicStages: readonly PicnicStage[] = [
     skill: 'add-same-size',
     masteryStars: 2,
     example: '⅜ + ⅜ = 6⁄8',
+  },
+  {
+    stage: 19,
+    group: 'picnicTogether',
+    skill: 'subtract-same-size',
+    masteryStars: 2,
+    example: '⅞ − ⅜ = 4⁄8',
   },
   {
     stage: 9,
@@ -133,6 +147,13 @@ export const picnicStages: readonly PicnicStage[] = [
     skill: 'fraction-of-measure',
     masteryStars: 2,
     example: '¼ {of} 60 min',
+  },
+  {
+    stage: 20,
+    group: 'picnicGroups',
+    skill: 'whole-from-part',
+    masteryStars: 2,
+    example: '⅓ = 4 → 12',
   },
   {
     stage: 12,

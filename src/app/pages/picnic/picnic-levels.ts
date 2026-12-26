@@ -13,6 +13,7 @@ import {
   measureTask,
   echoMeasure,
   restTask,
+  takeTask,
   type MeasureTask,
   type PartsTask,
 } from './picnic-parts';
@@ -85,6 +86,8 @@ export interface CompareTask {
   readonly covered: boolean;
   /** Offer "the same" as an answer. */
   readonly same: boolean;
+  /** One side is a half, to measure the other one against. */
+  readonly half?: boolean;
 }
 /** Deal a basket of berries onto plates, then say how many `share` of them is. */
 export interface DealTask {
@@ -94,6 +97,11 @@ export interface DealTask {
   /** The handfuls a child may deal to every plate at once. */
   readonly handfuls: readonly number[];
   readonly choices: readonly number[];
+  /**
+   * The other way round: `share` of the berries lies on the first plates already, the other
+   * plates are empty, and the question is how many berries there are in all.
+   */
+  readonly whole?: boolean;
 }
 
 export type Task =
@@ -233,6 +241,28 @@ function dealTask(
   return { kind: 'deal', share, total, handfuls, choices: dealChoices(random, share, total) };
 }
 
+/** Berries on one plate of a deal once everything is shared out. */
+export const onePlate = ({ share, total }: Pick<DealTask, 'share' | 'total'>) => total / share.d;
+
+/** "⅓ of the berries is 4": how many are there in all, with `each` berries on every plate? */
+export function wholeTask(random: Random, share: Fraction, each: number): DealTask {
+  const total = share.d * each;
+  const given = share.n * each;
+  const wrong = [
+    // Every plate taken for the friends' plates together, one plate too few or too many, and
+    // the bottom number added on instead of shared by.
+    ...(share.n > 1 ? [given * share.d] : []),
+    total - each,
+    total + each,
+    given + share.d,
+    given * 2,
+    total + 1,
+  ].filter((n, index, all) => n !== total && n !== given && all.indexOf(n) === index);
+  const [first, ...rest] = wrong.slice(0, 5);
+  const choices = [total, first, ...shuffle(random, rest).slice(0, 2)].sort((a, b) => a - b);
+  return { kind: 'deal', share, total, handfuls: [], choices, whole: true };
+}
+
 /** A basket for `share` from `min` to `max` berries that shares out evenly. */
 function basket(random: Random, share: Fraction, min: number, max: number): number {
   const sizes: number[] = [];
@@ -287,6 +317,30 @@ export const NEAR_PAIRS: readonly [Fraction, Fraction][] = [
   [frac(3, 4), frac(4, 8)],
   [frac(1, 2), frac(3, 8)],
 ];
+
+/** Less than a half, more than a half and just a half, never a single piece. */
+export const AGAINST_HALF = {
+  less: [frac(2, 5), frac(3, 8), frac(2, 6), frac(3, 10), frac(4, 10), frac(2, 8)],
+  more: [frac(3, 5), frac(5, 8), frac(4, 6), frac(7, 10), frac(6, 10), frac(2, 3), frac(3, 4)],
+  same: [frac(2, 4), frac(3, 6), frac(4, 8), frac(5, 10)],
+} as const;
+type AgainstHalf = keyof typeof AGAINST_HALF;
+const HALF = frac(1, 2);
+
+function halfTask(
+  random: Random,
+  food: Food,
+  side: AgainstHalf,
+  covered: boolean,
+  not?: Fraction,
+): CompareTask {
+  const other = pick(
+    random,
+    AGAINST_HALF[side].filter((f) => f.n !== not?.n || f.d !== not.d),
+  );
+  const [left, right] = random() < 0.5 ? [other, HALF] : [HALF, other];
+  return { ...compareTask(food, left, right, covered, true), half: true };
+}
 
 /** Two different unit fractions, smaller denominators earlier in the round. */
 function unitPair(random: Random, hard: boolean): [Fraction, Fraction] {
@@ -530,6 +584,36 @@ const MAKERS: Readonly<Record<number, (random: Random) => Task[]>> = {
       () => measureTask(r, 'metre', frac(9, 10)),
     ])(),
   ],
+  18: (r) => {
+    // Seen first, then under a cloth; each kind once in both halves.
+    const sides = [shuffle(r, ['less', 'more', 'same']), shuffle(r, ['less', 'more', 'same'])];
+    return [
+      ...sides.flatMap((three, half) =>
+        three.map((side) => halfTask(r, pick(r, foods), side as AgainstHalf, half === 1)),
+      ),
+      halfTask(r, 'cake', pick(r, ['less', 'more']), false),
+    ];
+  },
+  19: (r) => [
+    takeTask(r, 'pie'),
+    takeTask(r, 'bar'),
+    takeTask(r, pick(r, foods)),
+    takeTask(r, pick(r, foods), true),
+    takeTask(r, pick(r, foods), true),
+    takeTask(r, pick(r, foods), true),
+    takeTask(r, 'cake'),
+  ],
+  20: (r) => {
+    const units = shuffle(r, [frac(1, 3), frac(1, 4), frac(1, 5), frac(1, 6)]);
+    const several = shuffle(r, [frac(2, 3), frac(3, 4), frac(2, 5), frac(3, 5)]);
+    return [
+      wholeTask(r, frac(1, 2), randomInt(r, 3, 9)),
+      wholeTask(r, units[0], randomInt(r, 3, 5)),
+      wholeTask(r, units[1], pick(r, [4, 5, 6, 10])),
+      ...several.slice(0, 3).map((share) => wholeTask(r, share, pick(r, [2, 3, 4, 5]))),
+      wholeTask(r, several[3], pick(r, [6, 10])),
+    ];
+  },
 };
 
 /** Six shares and the big cake for a level. */
@@ -563,6 +647,12 @@ export function echo(task: Task, random: Random = Math.random): Task {
     case 'pick':
       return pickTask(random, task.plates[0].food, task.share);
     case 'compare': {
+      if (task.half) {
+        const other = task.left.n === 1 && task.left.d === 2 ? task.right : task.left;
+        const order = compareFractions(other, HALF);
+        const side = order > 0 ? 'more' : order < 0 ? 'less' : 'same';
+        return halfTask(random, otherFood(task.food, random), side, task.covered, other);
+      }
       const units = task.left.n === 1 && task.right.n === 1;
       const food = otherFood(task.food, random);
       if (units) {
@@ -584,6 +674,14 @@ export function echo(task: Task, random: Random = Math.random): Task {
     }
     case 'deal': {
       const step = task.share.d;
+      if (task.whole) {
+        const each = onePlate(task);
+        const next = pick(
+          random,
+          [each - 1, each + 1].filter((n) => n > 1 && n * step <= 60),
+        );
+        return wholeTask(random, task.share, next);
+      }
       // Up to 60 berries, which is all the basket and the plates can hold.
       const options = [-2, -1, 1, 2]
         .map((k) => task.total + k * step)
@@ -602,7 +700,9 @@ export function echo(task: Task, random: Random = Math.random): Task {
         const next =
           op === 'rest'
             ? restTask(random, otherFood(food, random), covered)
-            : joinTask(random, otherFood(food, random), covered, whole);
+            : op === 'take'
+              ? takeTask(random, otherFood(food, random), covered)
+              : joinTask(random, otherFood(food, random), covered, whole);
         if (tries > 8 || next.first.d !== first.d || next.first.n !== first.n) return next;
       }
     }
@@ -697,7 +797,9 @@ export function antSeconds(pace: PicnicPace, task: Task, cake = false): number {
     task.kind === 'cut'
       ? 1.2
       : task.kind === 'deal'
-        ? 1.1 + Math.min(0.6, task.total / task.share.d / 25)
+        ? task.whole
+          ? 1.1
+          : 1.1 + Math.min(0.6, task.total / task.share.d / 25)
         : task.kind === 'fair'
           ? 0.6
           : task.kind === 'measure'

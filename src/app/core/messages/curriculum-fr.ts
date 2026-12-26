@@ -44,6 +44,7 @@ export const curriculumFr: CurriculumMessages = {
   crocHundred: 'Jusqu’à 100',
   crocTimes: 'Tables de multiplication',
   crocShare: 'Partager',
+  crocClever: 'Regarde bien',
   crocodile8: 'Nombres jusqu’à 10',
   crocodile8Help: 'Quel nombre est le plus grand ? Comme 3 ○ 7.',
   crocodile9: 'Nombres jusqu’à 1000',
@@ -64,6 +65,14 @@ export const curriculumFr: CurriculumMessages = {
   crocodile16Help: 'Partage en parts égales, puis compare avec un nombre, comme 30 : 5 ○ 7.',
   crocodile17: 'Fois ou partage',
   crocodile17Help: 'Multiplications et partages côte à côte, comme 4 × 3 ○ 24 : 2.',
+  crocodile18: 'Sous la feuille',
+  crocodile18Help:
+    'Une feuille cache un chiffre. Quel nombre est quand même le plus grand ? Comme 5🍃 ○ 48.',
+  crocodile19: 'Mètres, grammes et heures',
+  crocodile19Help: 'Le plus grand nombre n’est pas toujours le plus, comme 2 m ○ 150 cm.',
+  crocodile20: 'Regarde, sans calculer',
+  crocodile20Help:
+    'Deux calculs sont presque pareils. Qu’est-ce qui change ? Comme 48 + 27 ○ 49 + 27.',
   crocHalfOf: 'de',
 
   wallsSmall: 'Murs de deux briques',
@@ -417,6 +426,12 @@ export const curriculumFr: CurriculumMessages = {
   picnic16Help: 'Deux amis mettent leurs parts ensemble, comme 2⁄8 et 3⁄8.',
   picnic17: 'Un litre, une heure, un mètre',
   picnic17Help: 'Des fractions de mesures : ¼ d’heure fait 15 minutes.',
+  picnic18: 'Plus que la moitié ?',
+  picnic18Help: '⅝, est-ce plus ou moins que ½ ? Ou autant ?',
+  picnic19: 'Un ami en prend',
+  picnic19Help: 'Il y a ⅞ et un ami prend ⅜. Combien en reste-t-il ?',
+  picnic20: 'Tout le panier',
+  picnic20Help: '⅓ des baies, c’est 4. Combien y en a-t-il en tout ?',
 
   // Atelier de verre
   shapes: 'Jardin des formes',
@@ -471,6 +486,10 @@ export const curriculumFr: CurriculumMessages = {
     'Compte les sommets, les arêtes et les faces du cube, du pavé droit et de la pyramide.',
   glass18: 'Qui suis-je ?',
   glass18Help: 'Trouve le solide caché grâce aux indices.',
+  glass19: 'Répare le vitrail',
+  glass19Help: 'Des vitres ne sont pas comme leur jumelle. Trouve-les et corrige-les.',
+  glass20: 'Remplis la boîte',
+  glass20Help: 'Combien de cubes manquent pour remplir la boîte ?',
   // La balance du géant
   scalesChapter: 'La balance du géant',
   scalesChapterHelp:
@@ -566,6 +585,9 @@ export const curriculumFr: CurriculumMessages = {
   market16: 'Au rayon du boulanger',
   market16Help:
     'Payer des prix comme 2,70 € avec des euros et des centimes. Trois étoiles pour réussir.',
+  market20: 'La monnaie en centimes',
+  market20Help:
+    'On te paie 5 € pour 3,60 € : compte les euros et les centimes. Trois étoiles pour réussir.',
   marketOffers: 'Des achats malins',
   market17: 'Le prix de 1 seul',
   market17Help: '3 rubans pour 6 € : partage le prix.',

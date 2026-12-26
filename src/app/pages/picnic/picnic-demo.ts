@@ -32,6 +32,8 @@ export type DemoCard =
       readonly total: number;
       readonly plates: number;
       readonly others: readonly number[];
+      /** The other way round: one plate is full, how many berries are there in all? */
+      readonly whole?: boolean;
     }
   /** What is left (`second` null) or two friends' pieces together. */
   | {
@@ -40,6 +42,8 @@ export type DemoCard =
       readonly first: Fraction;
       readonly second: Fraction | null;
       readonly share: Fraction;
+      /** The second friend takes pieces instead of adding them. */
+      readonly take?: boolean;
     }
   | {
       readonly kind: 'measure';
@@ -73,6 +77,13 @@ export function demoSteps(card: DemoCard): readonly Step[] {
     case 'compare':
       return [{ caption: 'demoBlankets', ms: 2000 }, { caption: 'demoTapBigger', ms: 1600 }, yum];
     case 'deal':
+      if (card.whole)
+        return [
+          { caption: 'demoOnePlate', ms: 2200 },
+          { caption: 'demoAllPlates', ms: 2400 },
+          { caption: 'demoTapNumber', ms: 1600 },
+          yum,
+        ];
       return [
         ...Array.from({ length: card.total / card.plates + 1 }, () => ({
           caption: 'demoDeal' as const,
@@ -84,7 +95,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
       ];
     case 'parts':
       return [
-        { caption: card.second ? 'demoJoin' : 'demoRest', ms: 2400 },
+        { caption: card.take ? 'demoTake' : card.second ? 'demoJoin' : 'demoRest', ms: 2400 },
         { caption: 'demoTapFraction', ms: 1600 },
         yum,
       ];
@@ -142,7 +153,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
         }
         @case ('parts') {
           <div class="row">
-            @if (partsSecond().length) {
+            @if (partsSecond().length && !takes()) {
               <app-animal-face [kind]="friends()[0]" />
             }
             <app-picnic-food
@@ -214,6 +225,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
           <app-picnic-deal
             [total]="dealTotal()"
             [dealt]="dealt()"
+            [filled]="dealFilled()"
             [before]="Math.max(0, dealt() - 1)"
             [guests]="friends()"
             basketLabel=""
@@ -361,11 +373,19 @@ export class PicnicDemo {
   private readonly partsMine = computed(() =>
     this.partsSizes().map((_, i) => i < (this.parts()?.first.n ?? 0)),
   );
+  protected readonly takes = computed(() => !!this.parts()?.take);
   protected readonly partsFirst = computed(() => (this.parts()?.second ? this.partsMine() : []));
-  protected readonly partsGone = computed(() => (this.parts()?.second ? [] : this.partsMine()));
+  protected readonly partsGone = computed(() =>
+    this.takes()
+      ? this.partsMine().map((there) => !there)
+      : this.parts()?.second
+        ? []
+        : this.partsMine(),
+  );
   protected readonly partsSecond = computed(() => {
-    const { first, second } = this.parts() ?? {};
-    if (!first || !second) return [];
+    const { first, second, share } = this.parts() ?? {};
+    if (!first || !second || !share) return [];
+    if (this.takes()) return this.partsSizes().map((_, i) => i >= share.n && i < first.n);
     return this.partsSizes().map((_, i) => i >= first.n && i < first.n + second.n);
   });
 
@@ -399,11 +419,17 @@ export class PicnicDemo {
   protected readonly dealt = computed(() => {
     const card = this.card();
     if (card.kind !== 'deal') return 0;
+    if (card.whole) return card.total / card.plates;
     return Math.min(card.total / card.plates, this.step());
   });
   protected readonly dealAnswer = computed(() => {
     const card = this.card();
-    return card.kind === 'deal' ? card.total / card.plates : 0;
+    return card.kind === 'deal' ? (card.whole ? card.total : card.total / card.plates) : 0;
+  });
+  /** Plates with berries: from the start only the first when the whole is asked. */
+  protected readonly dealFilled = computed(() => {
+    const card = this.card();
+    return card.kind === 'deal' && card.whole && this.step() < 1 ? 1 : Infinity;
   });
   protected readonly dealOptions = computed(() => {
     const card = this.card();
@@ -436,7 +462,7 @@ export class PicnicDemo {
       return null;
     }
     if (card.kind === 'name' || card.kind === 'deal') {
-      if (caption === 'demoTapFraction') {
+      if (caption === 'demoTapFraction' || caption === 'demoTapNumber') {
         const options =
           card.kind === 'name' ? this.nameOptions().length : this.dealOptions().length;
         const at = card.kind === 'name' ? 0 : this.dealOptions().indexOf(this.dealAnswer());

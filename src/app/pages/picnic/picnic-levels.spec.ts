@@ -46,7 +46,9 @@ function check(task: Task) {
     case 'parts': {
       const { first, second, share } = task;
       expect(first.d).toBe(share.d);
-      expect(share.n).toBe(second ? first.n + second.n : share.d - first.n);
+      const { op } = task;
+      const left = op === 'take' ? first.n - second!.n : share.d - first.n;
+      expect(share.n).toBe(op === 'join' ? first.n + second!.n : left);
       expect(second?.d ?? share.d).toBe(share.d);
       expect(share.n).toBeGreaterThan(0);
       expect(share.n).toBeLessThanOrEqual(share.d);
@@ -89,7 +91,7 @@ function check(task: Task) {
       const answer = fractionOfSet(task.share, task.total);
       expect(answer).not.toBeNull();
       expect(task.total).toBeLessThanOrEqual(60);
-      expect(task.choices).toContain(answer);
+      expect(task.choices).toContain(task.whole ? task.total : answer);
       expect(new Set(task.choices).size).toBe(4);
       break;
     }
@@ -97,9 +99,11 @@ function check(task: Task) {
 }
 
 describe('picnic levels', () => {
-  it('has seventeen levels in five topics, the master level last', () => {
+  it('has twenty levels in six topics, the master level last', () => {
     expect(picnicLevels.map((level) => level.id)).toEqual(
-      [1, 2, 3, 13, 4, 5, 6, 7, 8, 14, 15, 16, 9, 10, 11, 17, 12].map((n) => `picnic-${n}`),
+      [1, 2, 3, 13, 4, 5, 6, 7, 8, 14, 18, 15, 16, 19, 9, 10, 11, 17, 20, 12].map(
+        (n) => `picnic-${n}`,
+      ),
     );
     expect(new Set(picnicStages.map((stage) => stage.group))).toEqual(
       new Set([
@@ -112,7 +116,7 @@ describe('picnic levels', () => {
       ]),
     );
     expect(picnicStage('picnic-12')?.masteryStars).toBe(3);
-    expect(picnicStage('picnic-18')).toBeUndefined();
+    expect(picnicStage('picnic-21')).toBeUndefined();
     // A topic is one block of cards on the hub.
     const groups = picnicStages.map((stage) => stage.group);
     expect(groups.filter((group, i) => group !== groups[i - 1])).toHaveLength(6);
@@ -125,6 +129,35 @@ describe('picnic levels', () => {
         const round = createRound(stage, seeded(seed * 97 + stage.stage));
         expect(round).toHaveLength(ROUND_LENGTH);
         round.forEach(check);
+      }
+  });
+
+  it('measures fractions against a half, below, above and just as much', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const round = createRound(picnicStage('picnic-18')!, seeded(seed * 31));
+      const sides = round.map((task) => {
+        if (task.kind !== 'compare') throw new Error('not a comparison');
+        const other = task.left.n === 1 ? task.right : task.left;
+        // A single piece would give it away as a unit fraction.
+        expect(other.n).toBeGreaterThan(1);
+        return compareFractions(other, { n: 1, d: 2 });
+      });
+      expect(sides.slice(0, 3).sort((a, b) => a - b)[1]).toBe(0);
+      expect(round.filter((task) => task.kind === 'compare' && task.covered)).toHaveLength(3);
+    }
+  });
+
+  it('asks for the whole basket from the berries on a few plates', () => {
+    for (let seed = 1; seed < 30; seed++)
+      for (const task of createRound(picnicStage('picnic-20')!, seeded(seed * 53))) {
+        if (task.kind !== 'deal') throw new Error('not berries');
+        const given = (task.total / task.share.d) * task.share.n;
+        expect(given).toBeGreaterThan(2);
+        // What is already said is no answer.
+        expect(task.choices).not.toContain(given);
+        const again = echo(task, seeded(seed));
+        expect(again).toMatchObject({ whole: true, share: task.share });
+        expect(again.kind === 'deal' && again.total).not.toBe(task.total);
       }
   });
 

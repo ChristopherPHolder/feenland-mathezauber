@@ -21,7 +21,8 @@ function seeded(seed: number) {
 }
 describe('crocodile comparison rounds', () => {
   it('builds correct, in-range and varied questions for every stage', () => {
-    for (const config of comparisonStages)
+    // Leaves and units have a spec of their own (clever-snacks.spec.ts).
+    for (const config of comparisonStages.filter(({ stage }) => stage !== 18 && stage !== 19))
       for (let seed = 1; seed <= 150; seed++) {
         const round = createComparisonRound(config, seeded(seed * 7919 + config.stage));
         expect(round).toHaveLength(config.snacks);
@@ -83,14 +84,17 @@ describe('crocodile comparison rounds', () => {
   });
   it('keeps every level open so a child can pick any crocodile, easiest first', () => {
     expect(comparisonLevels.map((level) => level.id)).toEqual(
-      [8, 1, 2, 9, 10, 3, 11, 4, 5, 6, 12, 13, 7, 14, 15, 16, 17].map((n) => `crocodile-${n}`),
+      [8, 1, 2, 9, 18, 10, 3, 11, 4, 5, 6, 12, 13, 7, 14, 15, 16, 17, 19, 20].map(
+        (n) => `crocodile-${n}`,
+      ),
     );
     expect(comparisonStages.map((stage) => stage.position)).toEqual(
       comparisonStages.map((_, index) => index + 1),
     );
     expect(nextComparisonStage(comparisonStage('crocodile-8')!)?.stage).toBe(1);
     expect(nextComparisonStage(comparisonStage('crocodile-14')!)?.stage).toBe(15);
-    expect(nextComparisonStage(comparisonStage('crocodile-17')!)).toBeUndefined();
+    expect(nextComparisonStage(comparisonStage('crocodile-17')!)?.stage).toBe(19);
+    expect(nextComparisonStage(comparisonStage('crocodile-20')!)).toBeUndefined();
     // Quick looks get longer rounds, so every level lasts a few minutes.
     for (const stage of comparisonStages)
       expect(stage.snacks).toBe(
@@ -100,7 +104,7 @@ describe('crocodile comparison rounds', () => {
     expect(comparisonStage('crocodile-7')?.skill).toBe('times');
     expect(comparisonStage('crocodile-9')?.max).toBe(1000);
     expect(comparisonStage('crocodile-17')?.group).toBe('crocShare');
-    expect(comparisonStage('crocodile-18')).toBeUndefined();
+    expect(comparisonStage('crocodile-21')).toBeUndefined();
     expect(comparisonStage('practice-30-1')).toBeUndefined();
   });
   it('halves only even numbers up to 40 and shares out exactly', () => {

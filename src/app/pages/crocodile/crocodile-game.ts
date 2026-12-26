@@ -42,6 +42,7 @@ import {
   TOTAL_STAGES,
 } from './comparison';
 import { BUBBLE_PACES, BubblePace, readBubblePace, saveBubblePace } from './bubble-pace';
+import { LEAF } from './clever-snacks';
 import { CrocodileArt } from './crocodile-art';
 import { CrocodileDemo } from './crocodile-demo';
 import { crocodileText, CrocodileMessageKey } from './crocodile-messages';
@@ -260,12 +261,16 @@ export class CrocodileGame {
       this.round().questions[Math.min(this.round().index, this.roundLength() - 1)];
     const of = this.i.t('crocHalfOf');
     const divide = this.i.t('divide');
+    // Once Kiki eats, the leaf blows off and the digit shows.
+    const chomping = this.round().phase === 'chomping';
+    const shown = (side: Side) =>
+      chomping && side.text.includes(LEAF) ? String(side.value) : side.text;
     const local = this.lesson()
       ? (text: string) => this.lessonSide(text, of)
       : (text: string) => localSide(text, of, divide);
     return {
-      left: { ...left, text: local(left.text) },
-      right: { ...right, text: local(right.text) },
+      left: { ...left, text: local(shown(left)) },
+      right: { ...right, text: local(shown(right)) },
       answer,
     };
   });
@@ -297,6 +302,11 @@ export class CrocodileGame {
     const question = this.question();
     return question.left.text.includes(' ') || question.right.text.includes(' ');
   });
+  /** Measures and leaves take thinking, like sums. */
+  protected readonly slow = computed(() => {
+    const skill = this.stage()?.skill;
+    return this.needsMaths() || skill === 'leaf' || skill === 'units';
+  });
   protected readonly paceOptions = computed(() =>
     this.paces.map((option) => ({
       id: option.id,
@@ -305,14 +315,14 @@ export class CrocodileGame {
         option.id === 'off'
           ? this.t('paceUnlimited')
           : this.t('paceDuration', {
-              n: this.needsMaths() ? option.mathsSeconds : option.seconds,
+              n: this.slow() ? option.mathsSeconds : option.seconds,
             }),
     })),
   );
   /** Seconds per snack from the chosen pace, in milliseconds; the big fish gets a little extra. */
   protected readonly flightTime = computed(() => {
     const pace = this.selectedPace();
-    const seconds = this.needsMaths() ? pace.mathsSeconds : pace.seconds;
+    const seconds = this.slow() ? pace.mathsSeconds : pace.seconds;
     return seconds * 1000 + (this.kind() === 'boss' ? BOSS_EXTRA : 0);
   });
   protected readonly nextLink = computed(() => {
@@ -339,12 +349,17 @@ export class CrocodileGame {
     if (round.phase === 'stolen') return this.t('stolen');
     if (round.phase === 'chomping') {
       const points = this.floats().at(-1)?.points ?? 0;
+      const units = this.stage()?.skill === 'units';
       const praise =
         answer === '='
-          ? this.t('correctEqual', { value: left.value, left: left.text, right: right.text })
-          : this.t('correctBigger', {
-              big: answer === '>' ? left.value : right.value,
-              small: answer === '>' ? right.value : left.value,
+          ? this.t(units ? 'correctSame' : 'correctEqual', {
+              value: left.value,
+              left: left.text,
+              right: right.text,
+            })
+          : this.t(units ? 'correctUnits' : 'correctBigger', {
+              big: ((side) => (units ? side.text : side.value))(answer === '>' ? left : right),
+              small: ((side) => (units ? side.text : side.value))(answer === '>' ? right : left),
               left: left.text,
               sign: answer,
               right: right.text,
@@ -352,6 +367,10 @@ export class CrocodileGame {
       const shoo = this.heron()?.state === 'shooed' ? ' ' + this.t('shoo') : '';
       return praise + ' ' + this.t('points', { n: points }) + shoo;
     }
+    const skill = this.stage()?.skill;
+    if (skill === 'units') return this.t('unitsFirst');
+    if (skill === 'clever') return this.t('cleverFirst');
+    if (`${left.text}${right.text}`.includes(LEAF)) return this.t('leafFirst');
     return this.t(this.needsMaths() ? 'computeFirst' : 'question');
   });
   /**
@@ -451,6 +470,10 @@ export class CrocodileGame {
   }
   protected helpKey(stage: number) {
     return `crocodile${stage}Help` as MessageKey;
+  }
+  /** A side for screen readers: the leaf has a name. */
+  protected spoken(side: Side): string {
+    return side.text.replaceAll(LEAF, ` ${this.t('leaf')} `).trim();
   }
   /** What this level is about; a school-book lesson has no level line, so the rule itself. */
   protected readonly trick = computed(() => {

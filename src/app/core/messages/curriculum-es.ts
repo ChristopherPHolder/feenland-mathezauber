@@ -44,6 +44,7 @@ export const curriculumEs: CurriculumMessages = {
   crocHundred: 'Hasta 100',
   crocTimes: 'Tablas de multiplicar',
   crocShare: 'Repartir',
+  crocClever: 'Mira bien',
   crocodile8: 'Números hasta 10',
   crocodile8Help: '¿Qué número es mayor? Como 3 ○ 7.',
   crocodile9: 'Números hasta 1000',
@@ -64,6 +65,13 @@ export const curriculumEs: CurriculumMessages = {
   crocodile16Help: 'Reparte en partes iguales y compara con un número, como 30 ÷ 5 ○ 7.',
   crocodile17: 'Multiplicar o repartir',
   crocodile17Help: 'Multiplicaciones y divisiones lado a lado, como 4 × 3 ○ 24 ÷ 2.',
+  crocodile18: 'Debajo de la hoja',
+  crocodile18Help:
+    'Una hoja tapa una cifra. ¿Qué número es más grande de todos modos? Como 5🍃 ○ 48.',
+  crocodile19: 'Metros, gramos y horas',
+  crocodile19Help: 'El número más grande no siempre es más, como 2 m ○ 150 cm.',
+  crocodile20: 'Mira, no calcules',
+  crocodile20Help: 'Dos cálculos son casi iguales. ¿Qué cambia? Como 48 + 27 ○ 49 + 27.',
   crocHalfOf: 'de',
 
   wallsSmall: 'Muros de dos ladrillos',
@@ -413,6 +421,12 @@ export const curriculumEs: CurriculumMessages = {
   picnic16Help: 'Dos amigos juntan sus trozos, como 2⁄8 y 3⁄8.',
   picnic17: 'Un litro, una hora, un metro',
   picnic17Help: 'Fracciones de medidas: ¼ de hora son 15 minutos.',
+  picnic18: '¿Más que la mitad?',
+  picnic18Help: '¿Es ⅝ más o menos que ½? ¿O lo mismo?',
+  picnic19: 'Un amigo toma trozos',
+  picnic19Help: 'Hay ⅞ y un amigo toma ⅜. ¿Cuánto queda?',
+  picnic20: 'Toda la cesta',
+  picnic20Help: '⅓ de las bayas son 4. ¿Cuántas hay en total?',
 
   // Taller de cristal
   shapes: 'Jardín de las Formas',
@@ -464,6 +478,10 @@ export const curriculumEs: CurriculumMessages = {
   glass17Help: 'Cuenta los vértices, aristas y caras del cubo, el prisma y la pirámide.',
   glass18: '¿Quién soy?',
   glass18Help: 'Encuentra el cuerpo escondido con las pistas.',
+  glass19: 'Arregla la ventana',
+  glass19Help: 'Algunos cristales no son como su gemelo. Encuéntralos y arréglalos.',
+  glass20: 'Llena la caja',
+  glass20Help: '¿Cuántos cubos faltan para llenar la caja?',
   // La balanza del gigante
   scalesChapter: 'La balanza del gigante',
   scalesChapterHelp:
@@ -556,6 +574,9 @@ export const curriculumEs: CurriculumMessages = {
   market15Help: '¿1,40 € o 1,04 €? Lee el precio y cuenta el monedero: ¿alcanza?',
   market16: 'En la panadería',
   market16Help: 'Paga precios como 2,70 € con euros y céntimos. Tres estrellas para dominarlo.',
+  market20: 'Cambio con céntimos',
+  market20Help:
+    'Alguien paga 5 € por 3,60 €: cuenta los euros y los céntimos. Tres estrellas para dominarlo.',
   marketOffers: 'Comprar con cabeza',
   market17: '¿Cuánto cuesta una pieza?',
   market17Help: '3 lazos por 6 €: reparte el precio.',

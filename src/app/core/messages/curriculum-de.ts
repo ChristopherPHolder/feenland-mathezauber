@@ -44,6 +44,7 @@ export const curriculumDe: CurriculumMessages = {
   crocHundred: 'Bis 100',
   crocTimes: 'Einmaleins',
   crocShare: 'Teilen',
+  crocClever: 'Schau genau',
   crocodile8: 'Zahlen bis 10',
   crocodile8Help: 'Welche Zahl ist größer? Zum Beispiel 3 ○ 7.',
   crocodile9: 'Zahlen bis 1000',
@@ -64,6 +65,14 @@ export const curriculumDe: CurriculumMessages = {
   crocodile16Help: 'Gerecht aufteilen, dann mit einer Zahl vergleichen, zum Beispiel 30 : 5 ○ 7.',
   crocodile17: 'Mal oder geteilt',
   crocodile17Help: 'Mal- und Geteiltaufgaben nebeneinander, zum Beispiel 4 × 3 ○ 24 : 2.',
+  crocodile18: 'Unter dem Blatt',
+  crocodile18Help:
+    'Ein Blatt verdeckt eine Ziffer. Welche Zahl ist trotzdem größer? Zum Beispiel 5🍃 ○ 48.',
+  crocodile19: 'Meter, Gramm und Stunden',
+  crocodile19Help: 'Die größere Zahl ist nicht immer mehr, zum Beispiel 2 m ○ 150 cm.',
+  crocodile20: 'Schauen statt rechnen',
+  crocodile20Help:
+    'Zwei Aufgaben sind fast gleich. Was ist anders? Zum Beispiel 48 + 27 ○ 49 + 27.',
   crocHalfOf: 'von',
 
   wallsSmall: 'Mauern mit zwei Steinen',
@@ -413,6 +422,12 @@ export const curriculumDe: CurriculumMessages = {
   picnic16Help: 'Zwei Freunde legen ihre Stücke zusammen, wie 2⁄8 und 3⁄8.',
   picnic17: 'Liter, Stunde, Meter',
   picnic17Help: 'Brüche von Größen: ¼ Stunde sind 15 Minuten.',
+  picnic18: 'Mehr als ein Halb?',
+  picnic18Help: 'Ist ⅝ mehr oder weniger als ½? Oder gleich viel?',
+  picnic19: 'Einer nimmt etwas weg',
+  picnic19Help: 'Da liegen ⅞, ein Freund nimmt ⅜. Wie viel ist übrig?',
+  picnic20: 'Der ganze Korb',
+  picnic20Help: '⅓ der Beeren sind 4. Wie viele sind es insgesamt?',
 
   // Glaswerkstatt
   shapes: 'Formengarten',
@@ -463,6 +478,10 @@ export const curriculumDe: CurriculumMessages = {
   glass17Help: 'Zähle die Ecken, Kanten und Flächen von Würfel, Quader und Pyramide.',
   glass18: 'Wer bin ich?',
   glass18Help: 'Finde den versteckten Körper mit den Hinweisen.',
+  glass19: 'Das Fenster reparieren',
+  glass19Help: 'Ein paar Scheiben passen nicht zu ihrem Zwilling. Finde und richte sie.',
+  glass20: 'Den Kasten füllen',
+  glass20Help: 'Wie viele Würfel fehlen, bis der Kasten voll ist?',
   // Die Riesenwaage
   scalesChapter: 'Die Riesenwaage',
   scalesChapterHelp:
@@ -557,6 +576,8 @@ export const curriculumDe: CurriculumMessages = {
   market15Help: '1,40 € oder 1,04 €? Lies das Preisschild, zähl den Geldbeutel: Reicht es?',
   market16: 'Beim Bäckerregal',
   market16Help: 'Preise wie 2,70 € mit Euro und Cent bezahlen. Drei Sterne zum Meistern.',
+  market20: 'Wechselgeld mit Cent',
+  market20Help: 'Jemand zahlt 5 € für 3,60 €: Zähl Euro und Cent ab. Drei Sterne zum Meistern.',
   marketOffers: 'Clever einkaufen',
   market17: 'Was kostet ein Stück?',
   market17Help: '3 Schleifen für 6 €: Verteile den Preis.',

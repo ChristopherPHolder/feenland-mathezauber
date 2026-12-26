@@ -518,6 +518,60 @@ function makeHat(id: HatId): Group {
       }
       break;
     }
+    case 'leaf': {
+      // One big leaf, a little folded along its rib, with a ladybird on it.
+      for (const side of [-1, 1]) {
+        const half = add(
+          new SphereGeometry(0.2, 16, 8),
+          '#6fbf4b',
+          [side * 0.09, 0.06, 0],
+          [0.85, 0.16, 1.35],
+        );
+        half.rotation.z = side * 0.35;
+      }
+      const rib = add(new CylinderGeometry(0.012, 0.018, 0.62, 8), '#2d7a46', [0, 0.075, -0.05]);
+      rib.rotation.x = Math.PI / 2;
+      add(new SphereGeometry(0.05, 12, 8), PINK, [0.1, 0.13, 0.08], [1, 0.75, 1.2]);
+      add(new SphereGeometry(0.026, 8, 6), '#172555', [0.1, 0.135, 0.14]);
+      for (const side of [-1, 1])
+        add(new SphereGeometry(0.012, 6, 6), '#172555', [0.1 + side * 0.025, 0.165, 0.07]);
+      break;
+    }
+    case 'builder': {
+      add(
+        new SphereGeometry(0.18, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        '#ffc93c',
+        [0, 0.02, 0],
+        [1, 1.05, 1.1],
+        { roughness: 0.35 },
+      );
+      add(new CylinderGeometry(0.22, 0.22, 0.025, 22), '#f4a21e', [0, 0.02, 0.03], [1, 1, 1.12]);
+      const crest = add(new TorusGeometry(0.185, 0.028, 8, 18, Math.PI), '#f4a21e', [0, 0.02, 0]);
+      crest.rotation.y = Math.PI / 2;
+      break;
+    }
+    case 'detective': {
+      add(
+        new SphereGeometry(0.18, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        '#b98a56',
+        [0, 0.02, 0],
+        [1, 1.05, 1],
+      );
+      add(new CylinderGeometry(0.184, 0.184, 0.035, 18), '#5a3415', [0, 0.03, 0]);
+      // A peak in front and one behind.
+      for (const side of [-1, 1])
+        add(
+          new CylinderGeometry(0.13, 0.13, 0.022, 18),
+          '#8a5a2b',
+          [0, 0.02, side * 0.15],
+          [1, 1, 0.85],
+        );
+      for (const side of [-1, 1]) {
+        const bow = add(new ConeGeometry(0.045, 0.09, 8), '#5a3415', [side * 0.045, 0.22, 0]);
+        bow.rotation.z = side * (Math.PI / 2);
+      }
+      break;
+    }
   }
   return hat;
 }

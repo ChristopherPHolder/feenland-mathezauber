@@ -22,6 +22,9 @@ export const FRIENDS = [
   'koala',
   'pig',
   'otter',
+  'lion',
+  'cow',
+  'penguin',
 ] as const satisfies readonly AnimalKind[];
 
 export type FriendKind = AnimalKind;

@@ -378,6 +378,15 @@ export type ViewSide = 'top' | 'front' | 'side';
 
 export const cubeCount = (tower: Tower) => tower.heights.reduce((sum, h) => sum + h, 0);
 
+/** The glass box a tower stands in: its plate, as tall as its tallest stack, every square full. */
+export function fullBox(tower: Tower): Tower {
+  const top = Math.max(...tower.heights);
+  return { ...tower, heights: tower.heights.map(() => top) };
+}
+
+/** Cubes missing until the box is full. */
+export const missingCubes = (tower: Tower) => cubeCount(fullBox(tower)) - cubeCount(tower);
+
 /**
  * The cubes a child can see from the usual corner (front, right, above): a cube is hidden when
  * cubes stand on it and in front of it and to its right, so no face of it shows.

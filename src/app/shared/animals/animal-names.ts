@@ -20,6 +20,9 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     koala: 'Koala',
     pig: 'Piglet',
     otter: 'Otter',
+    lion: 'Lion',
+    cow: 'Cow',
+    penguin: 'Penguin',
   },
   de: {
     hedgehog: 'Igel',
@@ -39,6 +42,9 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     koala: 'Koala',
     pig: 'Ferkel',
     otter: 'Otter',
+    lion: 'Löwe',
+    cow: 'Kuh',
+    penguin: 'Pinguin',
   },
   es: {
     hedgehog: 'Erizo',
@@ -58,6 +64,9 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     koala: 'Koala',
     pig: 'Cerdito',
     otter: 'Nutria',
+    lion: 'León',
+    cow: 'Vaca',
+    penguin: 'Pingüino',
   },
   fr: {
     hedgehog: 'Hérisson',
@@ -77,5 +86,8 @@ export const ANIMAL_NAMES: Record<Locale, Record<AnimalKind, string>> = {
     koala: 'Koala',
     pig: 'Petit cochon',
     otter: 'Loutre',
+    lion: 'Lion',
+    cow: 'Vache',
+    penguin: 'Pingouin',
   },
 };

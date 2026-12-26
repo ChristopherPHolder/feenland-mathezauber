@@ -98,7 +98,15 @@ export class Critter {
     this.body.add(ball(light, 0.27, 0, 0.38, 0.2, [1, 1.15, 0.6]));
     for (const side of [-1, 1]) {
       this.body.add(
-        ball(kind === 'duck' ? dark : fur, 0.13, side * 0.2, 0.08, 0.28, [1, 0.6, 1.4], 10),
+        ball(
+          kind === 'duck' || kind === 'penguin' ? dark : fur,
+          0.13,
+          side * 0.2,
+          0.08,
+          0.28,
+          [1, 0.6, 1.4],
+          10,
+        ),
       );
       const shoulder = new Group();
       shoulder.position.set(side * 0.34, 0.56, 0.06);
@@ -310,7 +318,7 @@ export class Critter {
         if (kind === 'fox') tail.add(ball(light, 0.08, 0.3, 0.42, 0, [1, 1, 1], 10));
       }
       this.body.add(tail);
-    } else if (kind === 'duck' || kind === 'owl') {
+    } else if (kind === 'duck' || kind === 'owl' || kind === 'penguin') {
       for (const side of [-1, 1]) {
         const wing = ball(
           kind === 'owl' ? dark : fur,
@@ -324,6 +332,38 @@ export class Critter {
         wing.material = kind === 'owl' ? paint('#7a5a3c') : fur;
         this.body.add(wing);
       }
+      if (kind === 'penguin')
+        for (const side of [-1, 1])
+          this.head.add(ball(light, 0.17, side * 0.11, 0.01, 0.19, [0.95, 1.15, 0.7], 14));
+    } else if (kind === 'lion') {
+      // A mane all round the face, and a tail with a tuft.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        this.head.add(
+          ball(dark, 0.13, Math.sin(a) * 0.34, Math.cos(a) * 0.33, -0.04, [1, 1, 0.9], 10),
+        );
+      }
+      const tail = limb(fur, 0.035, 0.4);
+      tail.position.set(0.38, 0.36, -0.26);
+      tail.rotation.z = -0.9;
+      this.body.add(tail, ball(dark, 0.08, 0.58, 0.5, -0.26, [1, 1.2, 1], 10));
+    } else if (kind === 'cow') {
+      // Two short horns, and patches on the face and the tummy.
+      const horn = paint('#e6d3b0', { roughness: 0.6 });
+      for (const side of [-1, 1]) {
+        const cone = new Mesh(new ConeGeometry(0.05, 0.16, 10), horn);
+        cone.position.set(side * 0.12, 0.37, 0.02);
+        cone.rotation.z = -side * 0.25;
+        this.head.add(cone);
+      }
+      this.head.add(
+        ball(dark, 0.13, 0.15, 0.08, 0.2, [0.95, 1.15, 0.65], 14),
+        ball(paint('#ffffff'), 0.06, 0.12, 0.05, 0.268, [1, 1.1, 0.4]),
+      );
+      this.body.add(
+        ball(dark, 0.17, -0.27, 0.46, 0.12, [0.7, 1, 0.9], 12),
+        ball(dark, 0.14, 0.28, 0.26, 0.12, [0.7, 0.9, 1], 12),
+      );
     } else if (kind === 'bunny') {
       this.body.add(ball(light, 0.1, 0, 0.18, -0.38, [1, 1, 1], 10));
     }

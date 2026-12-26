@@ -19,7 +19,10 @@ export type HatId =
   | 'jester'
   | 'cowboy'
   | 'cake'
-  | 'unicorn';
+  | 'unicorn'
+  | 'leaf'
+  | 'builder'
+  | 'detective';
 export interface Hat {
   readonly id: HatId;
   readonly stage: number;
@@ -48,6 +51,9 @@ const hatOfStage: Readonly<Record<number, Omit<Hat, 'stage'>>> = {
   15: { id: 'cowboy', name: 'hatCowboy' },
   16: { id: 'cake', name: 'hatCake' },
   17: { id: 'unicorn', name: 'hatUnicorn' },
+  18: { id: 'leaf', name: 'hatLeaf' },
+  19: { id: 'builder', name: 'hatBuilder' },
+  20: { id: 'detective', name: 'hatDetective' },
 };
 export const hats: readonly Hat[] = comparisonStages.flatMap(({ stage }) => {
   const hat = hatOfStage[stage];
@@ -113,7 +119,7 @@ export function parseBestScores(value: unknown): Readonly<Record<string, number>
   return Object.fromEntries(
     Object.entries(raw).filter(
       ([id, score]) =>
-        // Every level id, up to crocodile-17, and every school-book lesson (zr2-31) and practice level (zr2-31-2), with or
+        // Every level id, up to crocodile-20, and every school-book lesson (zr2-31) and practice level (zr2-31-2), with or
         // without the heron race.
         /^(?:crocodile-\d{1,2}|zr2-\d{1,3}(?:-\d{1,2})?)(\/race)?$/.test(id) &&
         typeof score === 'number' &&

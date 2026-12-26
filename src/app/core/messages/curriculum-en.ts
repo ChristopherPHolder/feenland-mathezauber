@@ -50,6 +50,7 @@ export const curriculumEn = {
   crocHundred: 'Up to 100',
   crocTimes: 'Times tables',
   crocShare: 'Sharing',
+  crocClever: 'Look twice',
   crocodile8: 'Numbers up to 10',
   crocodile8Help: 'Which number is bigger? Like 3 ○ 7.',
   crocodile9: 'Numbers up to 1000',
@@ -70,6 +71,12 @@ export const curriculumEn = {
   crocodile16Help: 'Share it out fairly, then compare with a number, like 30 ÷ 5 ○ 7.',
   crocodile17: 'Times or sharing',
   crocodile17Help: 'Times and sharing facts side by side, like 4 × 3 ○ 24 ÷ 2.',
+  crocodile18: 'Under the leaf',
+  crocodile18Help: 'A leaf hides a digit. Which number is bigger anyway? Like 5🍃 ○ 48.',
+  crocodile19: 'Metres, grams and hours',
+  crocodile19Help: 'The bigger number is not always more, like 2 m ○ 150 cm.',
+  crocodile20: 'Look, don’t work it out',
+  crocodile20Help: 'Two sums are nearly the same. What is different? Like 48 + 27 ○ 49 + 27.',
   /** The word in a halving snack, "½ of 16". */
   crocHalfOf: 'of',
 
@@ -412,6 +419,12 @@ export const curriculumEn = {
   picnic16Help: 'Two friends put their pieces together, like 2⁄8 and 3⁄8.',
   picnic17: 'A litre, an hour, a metre',
   picnic17Help: 'Fractions of measures: ¼ of an hour is 15 minutes.',
+  picnic18: 'More than a half?',
+  picnic18Help: 'Is ⅝ more or less than ½? Or just the same?',
+  picnic19: 'One friend takes some',
+  picnic19Help: '⅞ is there and a friend takes ⅜. How much is left?',
+  picnic20: 'The whole basket',
+  picnic20Help: '⅓ of the berries is 4. How many are there in all?',
 
   // Glass workshop
   shapes: 'Shape Garden',
@@ -462,6 +475,10 @@ export const curriculumEn = {
   glass17Help: 'Count the corners, edges and faces of the cube, the cuboid and the pyramid.',
   glass18: 'Who am I?',
   glass18Help: 'Find the hidden solid from its clues.',
+  glass19: 'Mend the window',
+  glass19Help: 'Some panes do not match their twins. Find them and put them right.',
+  glass20: 'Fill the box',
+  glass20Help: 'How many cubes are missing until the box is full?',
   // The Giant's Scales
   scalesChapter: 'The Giant’s Scales',
   scalesChapterHelp:
@@ -554,6 +571,9 @@ export const curriculumEn = {
   market15Help: '€1.40 or €1.04? Read the tag, count the purse: is it enough?',
   market16: 'At the baker’s shelf',
   market16Help: 'Pay prices such as €2.70 with euros and cents. Three stars to master it.',
+  market20: 'Change with cents',
+  market20Help:
+    'Someone pays 5 € for €3.60: count out the euros and cents. Three stars to master it.',
   marketOffers: 'Clever shopping',
   market17: 'What does one cost?',
   market17Help: '3 ribbons for €6: share out the price.',

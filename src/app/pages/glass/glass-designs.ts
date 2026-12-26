@@ -237,6 +237,27 @@ export const COUNT_TOWERS: readonly Tower[] = [
   ['333', '211', '100'],
 ].map(parseTower);
 
+/**
+ * Towers in a glass box as tall as their tallest stack, the fewest missing cubes first. The first
+ * ones show their gaps from the front; for later ones a child has to turn the tower.
+ */
+export const FILL_TOWERS: readonly Tower[] = [
+  ['21', '21'],
+  ['12', '12'],
+  ['22', '11'],
+  ['13', '23'],
+  ['31', '32'],
+  ['211', '211'],
+  ['220', '211'],
+  ['333', '221'],
+  ['321', '322'],
+  ['222', '212', '110'],
+  ['321', '321'],
+  ['333', '322', '211'],
+  ['332', '321', '221'],
+  ['331', '311', '111'],
+].map(parseTower);
+
 /** Plans to build, from two squares to a plate of nine. */
 export const BUILD_TOWERS: readonly Tower[] = [
   ['12'],

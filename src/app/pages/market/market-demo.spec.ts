@@ -10,6 +10,7 @@ describe('market demo film', () => {
     expect(filmFor('cents')).toBe('small');
     expect(filmFor('bakery')).toBe('small');
     expect(filmFor('fullEuro')).toBe('full');
+    expect(filmFor('centTill')).toBe('full');
     expect(filmFor('comma')).toBe('comma');
     expect(filmFor('one')).toBe('one');
     expect(filmFor('better')).toBe('better');

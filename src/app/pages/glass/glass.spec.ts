@@ -107,7 +107,7 @@ describe('the glass workshop', () => {
     const text = el(fixture).textContent!;
     expect(text).toContain(en.title);
     expect(text).toContain(en.tip1);
-    expect(el(fixture).querySelectorAll('.ui-level')).toHaveLength(18);
+    expect(el(fixture).querySelectorAll('.ui-level')).toHaveLength(20);
     expect(el(fixture).querySelector('app-glass-demo')).not.toBeNull();
     expect(el(fixture).querySelectorAll('.ui-pace-card input')).toHaveLength(4);
   });
@@ -299,6 +299,21 @@ describe('the glass workshop', () => {
 
   describe('crystal towers', () => {
     const tower = parseTower(['21', '11']);
+
+    it('fills the golden box once the child knows how many cubes are missing', () => {
+      const fixture = setup('glass-20');
+      start(fixture);
+      const tower = parseTower(['22', '11']);
+      const task: Task = { kind: 'count', tower, fill: true, choices: [1, 2, 3, 6] };
+      useTasks(fixture, [task, task]);
+      const gold = () => el(fixture).querySelectorAll('app-tower-sketch path.top.own').length;
+      expect(el(fixture).querySelectorAll('app-tower-sketch .cage')).toHaveLength(2);
+      expect(gold()).toBe(0);
+      click(fixture, '.number-choice', '6');
+      expect(hint(fixture)).toContain(en.hintFill);
+      click(fixture, '.number-choice', '2');
+      expect(gold()).toBe(2);
+    });
 
     it('counts cubes, turns the tower and hints without the answer', () => {
       const fixture = setup('glass-9');

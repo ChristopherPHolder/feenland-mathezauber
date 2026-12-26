@@ -3,6 +3,7 @@ import {
   BUILD_TOWERS,
   COUNT_TOWERS,
   FACE_TOWERS,
+  FILL_TOWERS,
   FIRST_OUTLINES,
   FIRST_WINDOWS,
   FLIP_OUTLINES,
@@ -21,6 +22,7 @@ import {
   GlassGrid,
   isGiven,
   isSymmetric,
+  missingCubes,
   MirrorLine,
   MirrorWindow,
   paintCells,
@@ -57,7 +59,12 @@ import {
 export type Task =
   | SolidTask
   /** Glaze the other side of the mirror line, then fire it. */
-  | { readonly kind: 'mirror'; readonly window: MirrorWindow }
+  | {
+      readonly kind: 'mirror';
+      readonly window: MirrorWindow;
+      /** The window is glazed already, but some panes are wrong: how it reaches the child. */
+      readonly mend?: { readonly cells: readonly number[]; readonly wrong: number };
+    }
   /** Three windows with the same line: which one is the same on both sides? */
   | {
       readonly kind: 'spot';
@@ -84,6 +91,8 @@ export type Task =
   | {
       readonly kind: 'count';
       readonly tower: Tower;
+      /** The tower stands in a glass box: how many cubes are missing until it is full? */
+      readonly fill?: boolean;
       readonly choices: readonly number[];
     }
   /**
@@ -129,6 +138,26 @@ export function breakWindow(window: MirrorWindow, random: Random, avoid = -1): G
   const next = [...window.cells];
   next[index] = next[index] ? 0 : (colours[0] ?? 1);
   return { w: window.w, h: window.h, cells: next };
+}
+
+/** A glazed window with `wrong` wrong panes on the child's side: most in a wrong colour or gone. */
+export function mendTask(window: MirrorWindow, wrong: number, random: Random): Task {
+  const colours = [0, ...windowColours(window)];
+  const cells = [...window.cells];
+  const [full, clear] = [true, false].map((glazed) =>
+    shuffle(
+      random,
+      paintCells(window).filter((index) => cells[index] > 0 === glazed),
+    ),
+  );
+  // One pane too many, the others missing or in another colour.
+  const chosen = [...clear.slice(0, 1), ...full, ...clear.slice(1)].slice(0, wrong);
+  for (const index of chosen)
+    cells[index] = pick(
+      random,
+      colours.filter((colour) => colour !== cells[index]),
+    );
+  return { kind: 'mirror', window, mend: { cells, wrong } };
 }
 
 /** Three windows with the same line, exactly one of them symmetric. */
@@ -204,6 +233,18 @@ export function countChoices(tower: Tower, random: Random): number[] {
   );
   const wrong = [...(seen !== n ? [seen] : []), ...near].slice(0, 3);
   return [n, ...wrong].sort((a, b) => a - b);
+}
+
+/** How many cubes are missing in the box: the answer, near misses and the cubes that are there. */
+export function fillTask(tower: Tower, random: Random): Task {
+  const n = missingCubes(tower);
+  const near = shuffle(
+    random,
+    [n - 2, n - 1, n + 1, n + 2].filter((m) => m > 0 && m !== cubeCount(tower)),
+  );
+  const there = cubeCount(tower) !== n ? [cubeCount(tower)] : [];
+  const choices = [n, ...[...there, ...near].slice(0, 3)].sort((a, b) => a - b);
+  return { kind: 'count', tower, fill: true, choices };
 }
 
 /** Pictures that look like a view of the tower but are not this one. */
@@ -402,6 +443,20 @@ const PLANS: Readonly<Record<number, (random: Random) => Task[]>> = {
   16: printPlan,
   17: countPlan,
   18: riddlePlan,
+  19: (random) => {
+    const [v, h, d] = (['vertical', 'horizontal', 'diagonal'] as const).map((line) =>
+      shuffle(random, byGiven([line])),
+    );
+    return [
+      mendTask(pick(random, PAIR_WINDOWS), 2, random),
+      mendTask(pick(random, LAKE_WINDOWS), 2, random),
+      mendTask(v[0], 3, random),
+      mendTask(h[0], 3, random),
+      mendTask(d[0], 3, random),
+      mendTask(d[1], 4, random),
+    ];
+  },
+  20: (random) => climb(random, FILL_TOWERS, 6).map((tower) => fillTask(tower, random)),
 };
 
 export function createCommission(stage: GlassStage, random: Random = Math.random): Task[] {
@@ -429,6 +484,7 @@ export function taskSize(task: Task): number {
   if (isSolidTask(task)) return solidTaskSize(task);
   switch (task.kind) {
     case 'mirror':
+      if (task.mend) return 0.5 + task.mend.wrong / 8;
       return Math.min(
         1.6,
         0.5 +
@@ -440,6 +496,8 @@ export function taskSize(task: Task): number {
       return 0.5 + task.outline.kinds.length / 6;
     case 'build':
       return 0.6 + cubeCount(task.tower) / 14;
+    case 'count':
+      return task.fill ? 0.9 : 0.6;
     default:
       return 0.6;
   }

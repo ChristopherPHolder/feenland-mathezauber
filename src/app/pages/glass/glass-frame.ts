@@ -63,6 +63,8 @@ export interface GlassFrame {
    * Empty until the tower is right.
    */
   readonly own: readonly number[];
+  /** The tower stands in a glass box that wants filling: what was there before. Else null. */
+  readonly boxed: Tower | null;
   /** Quarter turns of the turntable. */
   readonly turn: number;
   /** The child plays with a timer: the time track is over the top of the picture. */

@@ -974,8 +974,9 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     for (const note of this.notes) note.removeFromParent();
     this.notes = values.map((value, index) => {
       const note = buildMoney(this.kit, value);
+      // A small coin that comes with a note stands beside it, so both can be read.
       note.position.set(
-        NOTE_AT.x + index * 0.08,
+        NOTE_AT.x + index * (isNote(value) ? 0.08 : 0.38),
         NOTE_AT.y + 0.15 + index * 0.02,
         NOTE_AT.z + index * 0.03,
       );

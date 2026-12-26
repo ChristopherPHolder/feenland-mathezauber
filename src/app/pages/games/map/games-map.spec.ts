@@ -53,7 +53,7 @@ describe('Games map', () => {
     expect(picked(page(h))).toBe('The Hungry Crocodile');
     expect(TestBed.inject(Router).url).toBe('/games');
     island.click();
-    await vi.waitFor(() => expect(page(h).querySelectorAll('.stone')).toHaveLength(17));
+    await vi.waitFor(() => expect(page(h).querySelectorAll('.stone')).toHaveLength(20));
     expect(TestBed.inject(Router).url).toBe('/games?game=compare-crocodile');
     expect(texts(page(h), 'h1')).toEqual(['The Hungry Crocodile']);
   }, 20_000);

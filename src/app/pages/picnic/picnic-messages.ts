@@ -213,6 +213,20 @@ const en = {
   demoJoin: 'Fox and Duck put their pieces together',
   demoMeasure: 'One whole in equal parts',
   demoTapNumber: 'Tap the number',
+  tip18: 'Is it more or less than a half? Think of how many pieces make half.',
+  tip19: 'The pieces stay the same size. Only their number gets smaller.',
+  tip20: 'One plate is full. All the plates get the same, so how many berries are there?',
+  askTake: '{f} is there. {name} takes {g}. How much is still there?',
+  askWhole: '{f} of the berries is {n}. How many berries are there in all?',
+  helpHalf: 'How many of the pieces would be exactly half? Are there more with jam, or fewer?',
+  helpTake: 'Start with the pieces that are there. Then take away the ones {name} gets.',
+  helpWhole: 'Every plate gets just as many as the full one. How many is that on all the plates?',
+  helpWholeParts: 'First find out how many lie on one plate. Then fill every plate in your head.',
+  drawingTake:
+    '{food} cut into {d} pieces of the same size: {k} are there, {m} of them with cream go to a friend',
+  demoTake: 'Duck takes a piece',
+  demoOnePlate: 'One plate is full',
+  demoAllPlates: 'All the plates get the same',
 };
 
 type Messages = Record<keyof typeof en, string>;
@@ -427,6 +441,21 @@ const de: Messages = {
   demoJoin: 'Fuchs und Ente legen ihre Stücke zusammen',
   demoMeasure: 'Ein Ganzes in gleichen Teilen',
   demoTapNumber: 'Tippe auf die Zahl',
+  tip18: 'Ist es mehr oder weniger als ein Halb? Überleg, wie viele Stücke die Hälfte sind.',
+  tip19: 'Die Stücke bleiben gleich groß. Nur ihre Anzahl wird kleiner.',
+  tip20: 'Ein Teller ist voll. Alle Teller bekommen gleich viel. Wie viele Beeren sind das?',
+  askTake: 'Da liegen {f}. {name} nimmt {g}. Wie viel liegt noch da?',
+  askWhole: '{f} der Beeren sind {n}. Wie viele Beeren sind es insgesamt?',
+  helpHalf: 'Wie viele Stücke wären genau die Hälfte? Haben mehr Stücke Marmelade oder weniger?',
+  helpTake: 'Fang mit den Stücken an, die da liegen. Nimm dann weg, was {name} bekommt.',
+  helpWhole: 'Jeder Teller bekommt so viel wie der volle. Wie viel ist das auf allen Tellern?',
+  helpWholeParts:
+    'Finde zuerst heraus, wie viele auf einem Teller liegen. Fülle dann im Kopf alle Teller.',
+  drawingTake:
+    '{food}, in {d} gleich große Stücke geschnitten: {k} liegen da, {m} davon mit Creme gehen an einen Freund',
+  demoTake: 'Ente nimmt ein Stück',
+  demoOnePlate: 'Ein Teller ist voll',
+  demoAllPlates: 'Alle Teller bekommen gleich viel',
 };
 
 const es: Messages = {
@@ -639,6 +668,21 @@ const es: Messages = {
   demoJoin: 'Zorro y Pato juntan sus trozos',
   demoMeasure: 'Un entero en partes iguales',
   demoTapNumber: 'Toca el número',
+  tip18: '¿Es más o menos que la mitad? Piensa cuántos trozos son la mitad.',
+  tip19: 'Los trozos siguen igual de grandes. Solo cambia cuántos hay.',
+  tip20: 'Un plato está lleno. Todos los platos reciben lo mismo. ¿Cuántas bayas son?',
+  askTake: 'Hay {f}. {name} toma {g}. ¿Cuánto queda?',
+  askWhole: '{f} de las bayas son {n}. ¿Cuántas bayas hay en total?',
+  helpHalf: '¿Cuántos trozos serían justo la mitad? ¿Hay más con mermelada, o menos?',
+  helpTake: 'Empieza por los trozos que hay. Luego quita los que toma {name}.',
+  helpWhole: 'Cada plato recibe tantas como el lleno. ¿Cuántas son en todos los platos?',
+  helpWholeParts:
+    'Primero averigua cuántas hay en un plato. Luego llena todos los platos en tu cabeza.',
+  drawingTake:
+    '{food}, en {d} trozos del mismo tamaño: hay {k}, y {m} de ellos con crema son para un amigo',
+  demoTake: 'Pato toma un trozo',
+  demoOnePlate: 'Un plato está lleno',
+  demoAllPlates: 'Todos los platos reciben lo mismo',
 };
 
 const fr: Messages = {
@@ -851,6 +895,23 @@ const fr: Messages = {
   demoJoin: 'Renard et Canard mettent leurs parts ensemble',
   demoMeasure: 'Un tout en parts égales',
   demoTapNumber: 'Touche le nombre',
+  tip18: 'Est-ce plus ou moins que la moitié ? Pense au nombre de parts qui font la moitié.',
+  tip19: 'Les parts gardent la même taille. Seul leur nombre diminue.',
+  tip20: 'Une assiette est pleine. Toutes reçoivent autant. Combien de baies cela fait-il ?',
+  askTake: 'Il y a {f}. {name} prend {g}. Combien en reste-t-il ?',
+  askWhole: '{f} des baies, c’est {n}. Combien y a-t-il de baies en tout ?',
+  helpHalf:
+    'Combien de parts feraient juste la moitié ? Y en a-t-il plus avec de la confiture, ou moins ?',
+  helpTake: 'Pars des parts qui sont là. Puis enlève celles que prend {name}.',
+  helpWhole:
+    'Chaque assiette reçoit autant que la pleine. Combien cela fait-il sur toutes les assiettes ?',
+  helpWholeParts:
+    'Trouve d’abord combien il y en a sur une assiette. Puis remplis toutes les assiettes dans ta tête.',
+  drawingTake:
+    '{food}, en {d} parts de même taille : il y en a {k}, dont {m} à la crème pour un ami',
+  demoTake: 'Canard prend une part',
+  demoOnePlate: 'Une assiette est pleine',
+  demoAllPlates: 'Toutes les assiettes reçoivent autant',
 };
 
 export const picnicTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };

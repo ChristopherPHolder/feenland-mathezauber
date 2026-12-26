@@ -56,7 +56,7 @@ See [navigation](docs/navigation.md) for the screens, the games hub and how a ga
 
 English, German, Spanish and French are detected from browser preferences and selectable in Settings. A guest's progress and preferences stay on the device. Grown-ups can make a free [account](docs/architecture/accounts.md) for a family or a class, which syncs their children's progress. The live site counts [anonymous usage statistics](docs/analytics.md), which Settings can switch off.
 
-The Hungry Crocodile lives in the Numbers world under its own chapter. Each of its seventeen levels is a comparison round with greater, less and equal choices drawn as a crocodile that eats the bigger side. Level results are real practice results: finishing records completion and stars, and two stars master the level. Every level is open from the start and can be switched from the level strip on the game's intro.
+The Hungry Crocodile lives in the Numbers world under its own chapter. Each of its twenty levels is a comparison round with greater, less and equal choices drawn as a crocodile that eats the bigger side. Level results are real practice results: finishing records completion and stars, and two stars master the level. Every level is open from the start and can be switched from the level strip on the game's intro.
 
 To inspect the full flow, choose All games → any level card → play, then finish a round to reach the completion screen. Next adventure follows the catalog order and eventually reaches the caught-up state. All games inside a game returns to that game's section of the hub, and Settings returns to the screen you came from. Older `/worlds/...` links redirect into the hub.
 

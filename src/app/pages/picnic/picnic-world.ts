@@ -178,6 +178,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private table: Table | null = null;
   /** Every berry on a plate: where it lies, and when it leaves the basket. */
   private berries: { readonly spot: Vector3; readonly at: number }[] = [];
+  /** How many of them lie on each plate. */
+  private berriesOn: readonly number[] = [];
   private landed = true;
   private readonly antLine: AntLine;
   private readonly crumbs: InstancedMesh;
@@ -764,22 +766,27 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.basketBerries.instanceMatrix.needsUpdate = true;
 
     const before = this.berries;
+    const had = this.berriesOn;
     this.berries = [];
+    this.berriesOn = berries?.plates ?? [];
+    // Where each plate's berries started in the list before.
+    let start = 0;
     berries?.plates.forEach((count, plate) => {
       const spot = this.plateSpots[plate];
       if (!spot) return;
-      const had = before.length / berries.plates.length;
+      const [from, old] = [start, had[plate] ?? 0];
+      start += old;
       for (let i = 0; i < count; i++) {
         const { x, y } = onPlate(i, count);
         this.berries.push({
           spot: new Vector3(spot.x + x * TABLE_PLATE, 0.09, spot.z + y * TABLE_PLATE),
           // The new handful flies, plate after plate; the others are there or on their way.
           at:
-            before[plate * had + i] && i < had
-              ? before[plate * had + i].at
+            i < old && before[from + i]
+              ? before[from + i].at
               : this.calm
                 ? -10
-                : this.elapsed + (i - had) * NEXT_BERRY * 2 + plate * NEXT_BERRY,
+                : this.elapsed + (i - old) * NEXT_BERRY * 2 + plate * NEXT_BERRY,
         });
       }
     });

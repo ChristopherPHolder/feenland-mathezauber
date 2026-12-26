@@ -89,7 +89,7 @@ describe('Games hub', () => {
     expect(tabs('friends-of-ten')[0]!.querySelector('.topic-meta')?.textContent?.trim()).toBe(
       i.t('topicLevel'),
     );
-    expect(tabs('compare-crocodile')).toHaveLength(5);
+    expect(tabs('compare-crocodile')).toHaveLength(6);
     expect(tabs('number-walls')).toHaveLength(3);
     expect(tabs('unicorn-race')).toHaveLength(5);
     for (const game of ['friends-of-ten', 'compare-crocodile', 'number-walls', 'unicorn-race']) {
@@ -116,7 +116,7 @@ describe('Games hub', () => {
     );
     h.detectChanges();
     expect(tabs('compare-crocodile')[4]!.getAttribute('aria-selected')).toBe('true');
-    tabs('compare-crocodile')[4]!.dispatchEvent(
+    tabs('compare-crocodile')[5]!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     );
     h.detectChanges();
@@ -126,7 +126,7 @@ describe('Games hub', () => {
       new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
     );
     h.detectChanges();
-    expect(tabs('compare-crocodile')[4]!.getAttribute('aria-selected')).toBe('true');
+    expect(tabs('compare-crocodile')[5]!.getAttribute('aria-selected')).toBe('true');
   });
   it('opens the game and the topic of a level a link points at', async () => {
     const h = await openRoute('/games#crocodile-7');
@@ -205,8 +205,8 @@ describe('Games hub', () => {
     expect(rows).toHaveLength(shown.flatMap((world) => world.chapters).length);
     expect(rows.every((row) => row.getAttribute('aria-expanded') === 'false')).toBe(true);
     const row = page.querySelector<HTMLButtonElement>('#compare-crocodile .game-row')!;
-    expect(row.textContent).toContain('17 levels');
-    expect(row.textContent).toContain('2 of 51 stars');
+    expect(row.textContent).toContain('20 levels');
+    expect(row.textContent).toContain('2 of 60 stars');
     const levels = page.querySelector(`#${row.getAttribute('aria-controls')}`)!;
     // Closed levels stay findable with find-in-page, which opens them.
     expect(levels.getAttribute('hidden')).toBe('until-found');
