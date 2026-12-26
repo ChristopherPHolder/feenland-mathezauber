@@ -99,6 +99,7 @@ const en = {
   skill_nature: 'Plants, animals and food chains',
   skill_electricity: 'Electric circuits',
   skill_history: 'What came before what',
+  skill_light: 'How light travels',
   skill_reading: 'Understanding what you read',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
@@ -200,6 +201,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_nature: 'Pflanzen, Tiere und Nahrungsketten',
   skill_electricity: 'Stromkreise',
   skill_history: 'Was früher war und was später',
+  skill_light: 'Wie Licht sich ausbreitet',
   skill_reading: 'Verstehen, was man liest',
 };
 
@@ -299,6 +301,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_nature: 'Plantas, animales y cadenas alimentarias',
   skill_electricity: 'Circuitos eléctricos',
   skill_history: 'Qué fue antes y qué después',
+  skill_light: 'Cómo viaja la luz',
   skill_reading: 'Entender lo que se lee',
 };
 
@@ -398,6 +401,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_nature: 'Les plantes, les animaux et les chaînes alimentaires',
   skill_electricity: 'Les circuits électriques',
   skill_history: 'Ce qui vient avant et après',
+  skill_light: 'Comment la lumière se déplace',
   skill_reading: 'Comprendre ce qu’on lit',
 };
 

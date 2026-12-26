@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 734 selectable levels across fifty-two games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 748 selectable levels across fifty-three games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -70,6 +70,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows        | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
 | The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                         | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
 | Wet Paint!            | 3–4 towns of 4–13 streets                                                                            | 3–4 × 20–90 s ≈ 2–5 min (rules checked by `paint-stages.spec.ts`, seconds are an estimate)                                    |
+| The Sunbeam Palace    | 4–6 halls with 1–6 mirrors                                                                           | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -847,6 +848,36 @@ A game about simple electric circuits (issue #869), after building games in whic
 - **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.
 
 With the optional clock a candle burns down. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
+
+### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
+
+| Level | Topic                       | What is new                                                     |
+| ----- | --------------------------- | --------------------------------------------------------------- |
+| 1     | Turn the mirrors            | The light is on, and every tap shows where it goes now          |
+| 2     | Turn the mirrors            | The shutter is closed: first think, then let the sun in         |
+| 3     | Where does the light go?    | One to three mirrors: which animal will wake up?                |
+| 4     | Turn the mirrors            | Three to five mirrors, some that nobody needs, and pillars      |
+| 5     | Turn the mirrors            | Crystals that the light has to pass on its way                  |
+| 6     | Turn the mirrors            | A bat that must not get any light                               |
+| 7     | Place the mirrors           | One or two mirrors in the hand, more places than mirrors        |
+| 8     | Where does the light go?    | Three to five mirrors to follow with the eyes                   |
+| 9     | Glass, colours and two suns | A pane sends light both ways, and two animals wait              |
+| 10    | Glass, colours and two suns | Red, blue and green glass, and animals that wait for one colour |
+| 11    | Glass, colours and two suns | Two sunbeams at once, which may cross                           |
+| 12    | Place the mirrors           | Three mirrors to put up, with crystals and bats                 |
+| 13    | Glass, colours and two suns | Panes and coloured glass together                               |
+| 14    | Place the mirrors           | A bit of everything                                             |
+
+A game about light (issue #881), after puzzles with a laser and mirrors that exist as board games ([Laser Maze](https://legacy.thinkfun.com/products/laser-maze/) and its [junior version](https://legacy.thinkfun.com/products/laser-maze-jr/)). The palace, the animals, the levels and all rules around them are our own. Light and mirrors belong to primary science in Germany as well: teaching boxes such as the one of the [University of Education in Heidelberg](https://www.ph-heidelberg.de/fileadmin/ms-didaktische-werkstaetten/DW-Sachunterricht/220223_Lernkiste_Licht_und_Schatten_final.pdf) let children find out that light goes straight on and that a mirror sends it elsewhere.
+
+- **Guess first, then look.** Except in level 1 the shutter is closed while the child thinks. The light is the answer: it takes its time on the way, so a child can see where it went another way than expected ([why light is tricky](https://explorify.wellcome.ac.uk/blog/light-tackle-the-tricky-bits)).
+- **A miss is where learning begins.** The light stays on afterwards, and every turn of a mirror shows its work at once.
+- **It cannot be tried out by luck.** Of all the ways the mirrors can stand at most every third one is right in most halls, and often only a few in a hundred (`buildBoard` counts them all). Level 1 and the first hall with a pane have two mirrors only, so there it is every second one.
+- **Every mirror in the hand is needed**, and when guessing exactly one animal gets light (`ray-stages.spec.ts`).
+- **Colours have signs.** Red is a ball, blue a square on its tip, green a triangle, so nobody needs to tell red from green.
+- **No help shows the answer.** It shows the way that light takes now, piece by piece; when guessing at most half of it.
+
+With the optional clock the sun goes down. Then the moon shines into the palace: its light wakes the animals as well, and only the bonus is gone.
 
 ### Wet Paint!: 14 levels (`pages/paint/paint-stages.ts`)
 

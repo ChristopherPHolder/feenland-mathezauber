@@ -22,6 +22,7 @@ export type TimeFigureKind =
   | 'snow'
   | 'steps'
   | 'storm'
+  | 'sun'
   | 'train'
   | 'wave'
   | 'wind'
@@ -279,6 +280,18 @@ export type TimeFigureKind =
         </g>
         <circle cx="16" cy="13" r="2" fill="#3a2a20" />
         <circle cx="24" cy="13" r="2" fill="#3a2a20" />
+      }
+      @case ('sun') {
+        <g class="flick" stroke="#f0962b" stroke-width="3.500" stroke-linecap="round">
+          <path
+            d="M20 2v4M20 34v4M2 20h4M34 20h4M7.300 7.300l2.800 2.800M29.900 29.900l2.800 2.800"
+          />
+          <path d="M32.700 7.300l-2.800 2.800M10.100 29.900l-2.800 2.800" />
+        </g>
+        <circle cx="20" cy="20" r="11.500" fill="#ffd23e" />
+        <circle cx="17.500" cy="18.500" r="1.900" fill="#5a3a10" />
+        <circle cx="25.500" cy="18.500" r="1.900" fill="#5a3a10" />
+        <path class="mouth" d="M17.500 23.500q4 3.500 8 0" />
       }
       @case ('train') {
         <path d="M3 15h13v17H3z" fill="#c33a4c" />

@@ -46,6 +46,7 @@ export const SKILL_AREAS = {
     'nature',
     'body',
     'electricity',
+    'light',
     'history',
   ],
 } as const satisfies Readonly<Record<string, readonly SkillId[]>>;

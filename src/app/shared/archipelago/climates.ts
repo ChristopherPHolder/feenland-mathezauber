@@ -567,6 +567,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#2f8f94',
     plants: ['bush', 'roundTree', 'lamp', 'bush', 'flowers'],
   },
+  /** Deep in the jungle, where an old palace stands: dark green, warm earth and jade water. */
+  'sunbeam-palace': {
+    grass: '#4f9e56',
+    lip: '#3a7f45',
+    earth: '#8c6a45',
+    sand: '#ecd9a0',
+    path: '#e3cd9a',
+    shallow: '#7fe0c0',
+    deep: '#1f8a86',
+    plants: ['palm', 'bush', 'crystal', 'palm', 'flowers', 'bush'],
+  },
   /** A page of a colouring book: paper meadows, pencil cliffs and water that is painted already. */
   'wet-paint': {
     grass: '#efece0',

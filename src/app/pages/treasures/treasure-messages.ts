@@ -116,6 +116,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'time-museum': 'Your skeleton',
     'ghost-hotel': 'Your guest book',
     'wet-paint': 'Your paint pots',
+    'sunbeam-palace': 'Your awake animals',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -170,6 +171,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'time-museum': 'Dein Skelett',
     'ghost-hotel': 'Dein Gästebuch',
     'wet-paint': 'Deine Farbtöpfe',
+    'sunbeam-palace': 'Deine wachen Tiere',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -224,6 +226,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'time-museum': 'Tu esqueleto',
     'ghost-hotel': 'Tu libro de visitas',
     'wet-paint': 'Tus botes de pintura',
+    'sunbeam-palace': 'Tus animales despiertos',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -278,6 +281,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'time-museum': 'Ton squelette',
     'ghost-hotel': 'Ton livre d’or',
     'wet-paint': 'Tes pots de peinture',
+    'sunbeam-palace': 'Tes animaux réveillés',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

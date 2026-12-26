@@ -745,6 +745,39 @@ import { Component, input } from '@angular/core';
         <path d="M34 8l-9 12h6l-2 8 9-12h-6z" fill="#ffd23e" />
       </svg>
     }
+    @case ('sunbeam-palace') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#2f7a5a" />
+        <path d="M8 61V30a24 24 0 0 1 48 0v31z" fill="#1f5743" />
+        <path d="M8 30a24 24 0 0 1 48 0" fill="none" stroke="#d9b98a" stroke-width="5" />
+        <circle cx="13" cy="13" r="8" fill="#ffd23e" />
+        <path
+          d="M17 17L44 44H28"
+          fill="none"
+          stroke="#ffe98a"
+          stroke-width="6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path d="M17 17L44 44H28" fill="none" stroke="#fffdf0" stroke-width="2.500" />
+        <path d="M45 35v19" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round" />
+        <path d="M43.500 36v17" stroke="#c9f1ff" stroke-width="4" stroke-linecap="round" />
+        <ellipse cx="21" cy="50" rx="11" ry="8" fill="#63c74d" />
+        <circle cx="15" cy="42" r="4.500" fill="#63c74d" />
+        <circle cx="26" cy="42" r="4.500" fill="#63c74d" />
+        <circle cx="15" cy="42" r="2.800" fill="#fff" />
+        <circle cx="26" cy="42" r="2.800" fill="#fff" />
+        <circle cx="16" cy="42" r="1.500" fill="#2b2140" />
+        <circle cx="27" cy="42" r="1.500" fill="#2b2140" />
+        <path
+          d="M15 51q6 4 12 0"
+          fill="none"
+          stroke="#2b2140"
+          stroke-width="1.800"
+          stroke-linecap="round"
+        />
+      </svg>
+    }
     @case ('wet-paint') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#f1efe4" />
