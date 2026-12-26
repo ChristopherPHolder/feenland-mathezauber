@@ -66,6 +66,9 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
   private readonly hot = new Color('#ffeab8');
   private readonly noon = new Color('#fff3dc');
   private readonly heat = new Color('#ffd28e');
+  private readonly parched = new Color('#ffcf78');
+  /** The material of the dry land. */
+  private readonly straw = this.kit.painted.clone();
   private gone = 0;
   private nextDrop = 0;
   private state?: WildState;
@@ -121,6 +124,8 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     const key = `${state.land} ${state.water.join()} ${half}`;
     const ground = kit.bake(`land ${key}`, () => buildLand(kit, { land: state.land, water: state.water, half })); // prettier-ignore
     ground.receiveShadow = true;
+    // Dry land gets the colour of straw in the heat; water keeps its own.
+    if (!state.water[0]) ground.material = this.straw;
     const far = kit.bake(`far ${key}`, () => buildFar(kit, { land: state.land, tiers: state.tiers, half })); // prettier-ignore
     land.clear();
     land.add(far, ground);
@@ -316,6 +321,7 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     // The hotter it gets, the less water there is; the rain fills it up again.
     this.gone = followGone(this.gone, gone, dt, calm, rain ? 1.1 : 4);
     this.pool.show(this.gone);
+    this.straw.color.set('#ffffff').lerp(this.parched, this.gone * 0.8);
     this.sun.color.copy(this.noon).lerp(this.heat, this.gone);
     if (this.scene.background instanceof Color)
       this.scene.background
@@ -364,6 +370,7 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
     super.dispose();
     this.spray.dispose();
     this.shade.dispose();
+    this.straw.dispose();
     this.drop.dispose();
     this.rain.dispose();
     this.kit.dispose();
