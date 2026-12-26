@@ -4,7 +4,7 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { DEMO_TASKS, demoFrame, demoSteps, FairDemo } from './fair-demo';
 import { fairDemoText, fairDemoTranslations, type FairDemoKey } from './fair-demo-text';
-import type { DemoKind } from './fair-levels';
+import type { DemoKind } from './fair-stages';
 import { allCombos, answerOf, answersOf, barsOf, meets } from './fair-tasks';
 import { builtOf } from './fair-frames';
 

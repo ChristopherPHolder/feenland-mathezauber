@@ -28,29 +28,36 @@ import { CALIBRATION_KEY } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { DrumDemo } from './drum-demo';
 import { GUIDE_IDLE_MS, GUIDE_KEY, GUIDED_ANSWERS } from './drum-guide';
-import { BAND, DrumFrame, FrameMushroom, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
+import {
+  BAND,
+  DrumFrame,
+  frameMushroom,
+  FrameMushroom,
+  HitGrade,
+  leavesTrail,
+  MAX_LAYERS,
+  stepLabel,
+} from './drum-frame';
 import { DrumIntro } from './drum-intro';
-import { drumText, DrumMessageKey } from './drum-messages';
+import { drumText, DrumMessageKey, TWIST_WORDS } from './drum-messages';
 import { DrumOutcome, DrumResult } from './drum-outcome';
 import { DrumPath } from './drum-path';
 import {
   beatSeconds,
   buildRound,
   choicesFor,
-  drumStage,
-  drumStages,
   drumStars,
   encoreSolo,
   FREE_BPM,
   GRACE_SECONDS,
   greyedOut,
   isMastered,
+  Mushroom,
   ruleFor,
   ruleRun,
-  TOTAL_STAGES,
-  VERSES,
   verseQuestions,
 } from './drum-patterns';
+import { chartRows, drumStage, drumStages, TOTAL_STAGES, VERSES } from './drum-stages';
 import { DrumTempo, parseDrumTempo } from './drum-levels';
 import {
   answer,
@@ -58,6 +65,7 @@ import {
   DrumEvent,
   DrumPlay,
   landedIn,
+  opensVerse,
   shift,
   skip,
   startPlay,
@@ -81,6 +89,16 @@ const BAND_KEYS: readonly DrumMessageKey[] = [
   'bandBells',
   'bandChoir',
 ];
+
+/** A piece of the row in the prompt: a number, the "?" or a drum that comes after it. */
+interface PromptPart {
+  readonly text: string;
+  readonly kind: 'number' | 'ask' | 'later';
+  /** The jump that led here, where the jumps are the pattern, or the arrow sign. */
+  readonly jump?: string;
+  readonly turn?: boolean;
+  readonly tone?: 0 | 1;
+}
 
 /** One answered question, for the verse summaries and the finish card. */
 interface Answered {
@@ -118,7 +136,7 @@ export class Drums {
     const next = drumStages[this.position()];
     return next ? ['/adventure', `drums-${next.stage}`] : null;
   });
-  protected readonly rows = computed(() => Math.ceil(Math.max(100, this.stage().max) / 10));
+  protected readonly rows = computed(() => chartRows(this.stage()));
 
   /** Drums levels finished so far, and the band extras they brought: they play in every song. */
   private readonly finishedCount = computed(() => finishedLevels(this.p.progress().completed));
@@ -185,7 +203,7 @@ export class Drums {
     if (index === null) return [];
     return choicesFor(
       mushrooms[index],
-      mushrooms[index - 1].value,
+      this.previous(index),
       this.stage().choices,
       this.i.locale(),
     );
@@ -210,8 +228,7 @@ export class Drums {
     const play = this.play();
     if (!play || this.paused()) return false;
     if (play.phase === 'banner') return true;
-    const next = play.mushrooms[(play.hop?.to ?? play.at) + 1];
-    return play.phase === 'auto' && !!next && next.verse !== 2 && next.given;
+    return play.phase === 'auto' && opensVerse(play);
   });
   protected readonly verseSlots = [0, 1, 2, 3];
   protected readonly bandSlots = BAND.map((layer, index) => ({ layer, index }));
@@ -226,30 +243,55 @@ export class Drums {
     const inVerse = play.mushrooms.filter((m) => m.verse === verse && !m.given);
     return { n: inVerse.indexOf(play.mushrooms[index]) + 1, total: inVerse.length };
   });
-  /** The run of numbers leading to the question, as the prompt shows it: "7, 17, 27, ?". */
+  /** The row of numbers around the question, as the prompt shows it: "7, 17, 27, ?". */
   protected readonly prompt = computed(() => {
     const play = this.play();
     const index = this.question();
     if (!play || index === null) return null;
-    const mushrooms = play.mushrooms;
+    const { mushrooms } = play;
     const target = mushrooms[index];
+    const { twist } = target;
     let first = index;
     while (first > 0 && !mushrooms[first].fresh) first--;
     // Only the numbers Pom has reached show, so the demo hops are not given away early.
     const reached = play.hop ? play.hop.to : play.at;
-    const shown = mushrooms
-      .slice(Math.max(first, index - 3), Math.min(index, reached + 1))
-      .map((m) => m.value);
-    const before = !!target.before;
-    const parts = before ? ['?', ...shown.reverse().map(String)] : [...shown.map(String), '?'];
-    const step = before ? -target.step : target.step;
-    const size = Math.abs(step) as 1 | 2 | 3 | 4 | 5 | 10;
-    const way = step > 0 ? 'on' : 'back';
+    // Two songs need two numbers of each.
+    const from = Math.max(first, index - (twist === 'lanes' ? 4 : 3));
+    const parts: PromptPart[] = [];
+    for (let at = from; at < Math.min(index, reached + 1); at++) {
+      const { value, step, tone } = mushrooms[at];
+      parts.push({
+        text: this.i.format(value),
+        kind: 'number',
+        tone: twist === 'lanes' ? tone : undefined,
+        jump: leavesTrail(target) && at > from ? stepLabel(step) : undefined,
+        turn: at > from && mushrooms[at - 1].turn,
+      });
+    }
+    const ask: PromptPart = {
+      text: '?',
+      kind: 'ask',
+      tone: twist === 'lanes' ? target.tone : undefined,
+      turn: mushrooms[index - 1].turn,
+    };
+    if (target.before) parts.reverse().unshift(ask);
+    else parts.push(ask);
+    // A number that already shows behind the gap belongs to the question.
+    if (reached >= index - 1 && (twist === 'gaps' || twist === 'middle'))
+      for (let at = index + 1; at < mushrooms.length && !mushrooms[at].fresh; at++) {
+        const { given, value } = mushrooms[at];
+        parts.push({ text: given ? this.i.format(value) : '', kind: given ? 'number' : 'later' });
+        if (given) break;
+      }
+    const step = target.before ? -target.step : target.step;
+    const words =
+      twist && twist !== 'turn' && twist !== 'gaps'
+        ? TWIST_WORDS[twist]
+        : (`${step > 0 ? 'on' : 'back'}${Math.abs(step)}` as DrumMessageKey);
     return {
       parts,
-      before,
-      current: mushrooms[index - 1].value,
-      step: this.t(`${way}${size}` as DrumMessageKey),
+      linked: parts.some(({ jump, turn }) => jump || turn),
+      step: this.t(words),
     };
   });
   /** After a first miss, the step; after a second, the rule card told with other numbers. */
@@ -258,14 +300,17 @@ export class Drums {
     const index = this.ask();
     if (!play || index === null || play.misses === 0) return null;
     const mushroom = play.mushrooms[index];
-    const previous = play.mushrooms[index - 1].value;
-    const step = stepLabel(mushroom.step);
-    if (play.misses === 1) return { step: this.t('hintStep', { step }), rule: null };
-    const rule = ruleFor(previous, mushroom.value);
+    const previous = this.previous(index);
+    // Where the jumps change, the step is only this one's.
+    const steady = !mushroom.twist || mushroom.twist === 'gaps' || mushroom.twist === 'middle';
+    const step = this.t(steady ? 'hintStep' : 'hintJump', { step: stepLabel(mushroom.step) });
+    if (play.misses === 1) return { step, rule: null };
+    const rule = ruleFor(previous, mushroom.value, mushroom);
     const run = ruleRun(rule, previous, mushroom.value);
-    const key = `rule${rule[0].toUpperCase()}${rule.slice(1)}` as DrumMessageKey;
+    const name = rule.startsWith('cycle') ? 'cycle' : rule;
+    const key = `rule${name[0].toUpperCase()}${name.slice(1)}` as DrumMessageKey;
     return {
-      step: this.t('hintStep', { step }),
+      step,
       rule: this.t(key, {
         run: run.map((n) => this.i.format(n)).join(', '),
         first: this.i.format(run[0]),
@@ -286,9 +331,11 @@ export class Drums {
       help:
         verse === VERSES
           ? this.t(play.encore ? 'soloEncore' : 'soloHelp')
-          : spec?.kind === 'call'
-            ? this.t('verseCall')
-            : this.t('versePath', { n: this.i.format(play.mushrooms[firstIndex].value) }),
+          : spec?.twist
+            ? this.t(TWIST_WORDS[spec.twist])
+            : spec?.kind === 'call'
+              ? this.t('verseCall')
+              : this.t('versePath', { n: this.i.format(play.mushrooms[firstIndex].value) }),
       done: done && verse <= VERSES ? { verse, ...done } : null,
     };
   });
@@ -308,13 +355,7 @@ export class Drums {
       : this.t('chartEmpty');
   });
   private readonly framed = computed<readonly FrameMushroom[]>(() =>
-    this.mushrooms().map((m) => ({
-      value: m.value,
-      given: m.given,
-      fresh: m.fresh,
-      step: m.step,
-      solo: m.verse === VERSES,
-    })),
+    this.mushrooms().map((mushroom) => frameMushroom(mushroom, (n) => this.i.format(n))),
   );
   protected readonly frame = computed<DrumFrame>(() => {
     const play = this.play();
@@ -344,6 +385,7 @@ export class Drums {
       waiting: play.waiting,
       held: play.held,
       stepHint: ask !== null && play.misses > 0 ? stepLabel(play.mushrooms[index].step) : null,
+      trail: leavesTrail(play.mushrooms[index]),
       layers: play.stats.layers,
       extras: this.extras(),
       hits: play.stats.hits,
@@ -489,12 +531,9 @@ export class Drums {
           break;
         case 'ask': {
           const mushroom = play.mushrooms[event.index];
-          const previous = this.i.format(play.mushrooms[event.index - 1].value);
           this.wrongs.set([]);
           this.armGuide();
-          this.status.set(
-            mushroom.before ? this.t('askBefore', { n: previous }) : this.t('ask', { n: previous }),
-          );
+          this.status.set(this.t(this.askWords(event.index, mushroom), this.around(event.index)));
           this.focusAnswers();
           break;
         }
@@ -569,7 +608,7 @@ export class Drums {
     const pathCells = play.mushrooms
       .filter((m) => m.verse < 2)
       .map((m) => m.value)
-      .filter((value) => value >= 1 && value <= this.rows() * 10);
+      .filter((value) => value >= 1);
     const first = play.mushrooms[0];
     const picture = {
       cells: [...new Set(pathCells)],
@@ -697,9 +736,27 @@ export class Drums {
     const mushroom = play?.mushrooms[index];
     if (!play || !mushroom || mushroom.verse >= VERSES || mushroom.before || play.misses !== 1)
       return;
-    const previous = play.mushrooms[index - 1].value;
-    const solo = encoreSolo(this.stage(), previous, mushroom.value, mushroom.seed);
+    const solo = encoreSolo(this.stage(), this.previous(index), mushroom.value, mushroom.seed);
     if (solo) this.play.set(withEncore(play, solo));
+  }
+
+  /** The number that mushroom `index` counts on from. */
+  private previous(index: number) {
+    const mushrooms = this.mushrooms();
+    return mushrooms[index - (mushrooms[index].from ?? 1)].value;
+  }
+
+  /** How the question is read out: the number before it, and what is special about it. */
+  private askWords(index: number, { before, twist }: Mushroom): DrumMessageKey {
+    if (before) return 'askBefore';
+    if (this.mushrooms()[index - 1].turn) return 'askTurn';
+    return twist === 'middle' ? 'askMiddle' : 'ask';
+  }
+  private around(index: number) {
+    return {
+      n: this.i.format(this.previous(index)),
+      next: this.i.format(this.mushrooms()[index + 1]?.value ?? 0),
+    };
   }
 
   private verseScore(verse: number) {

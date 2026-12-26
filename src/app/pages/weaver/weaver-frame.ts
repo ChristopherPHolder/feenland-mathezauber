@@ -1,14 +1,16 @@
 import type { BeadId } from './weaver-beads';
 import {
+  type Answer,
   answersOf,
   beadAt,
+  borderBead,
   clothRow,
-  mirrorBead,
+  meetingPlace,
   RIBBON,
-  tilesAt,
-  type Answer,
+  starRibbon,
   type Task,
   type TaskKind,
+  tilesAt,
 } from './weaver-tasks';
 
 /** One peg of the ribbon: a bead, a number bead, or nothing yet. */
@@ -50,6 +52,16 @@ export interface WeaverFrame {
   readonly places: boolean;
   /** A mirror stands in the middle of the ribbon. */
   readonly mirror: boolean;
+  /** The two beads a magic mirror swaps. */
+  readonly swap: readonly [BeadId, BeadId] | null;
+  /** Two ribbons, one above the other: the first half of the slots is the upper one. */
+  readonly pair: boolean;
+  /** The jumps are the riddle: bows join the numbers, and every step says how high it is. */
+  readonly jumps: boolean;
+  /** The bead to count: once its number is found, the ribbon counts it out. */
+  readonly counted: BeadId | null;
+  /** The help is on: the tiles each step adds, or the jumps from number to number, show. */
+  readonly light: boolean;
   /** Beads inside the stamp frame, from the first; 0 without a frame. */
   readonly piece: number;
   /** `stamping` weaves the ribbon piece by piece on the world's own clock. */
@@ -118,6 +130,19 @@ const empty = (place: number, next: boolean): SlotView => ({
 });
 const range = (count: number) => Array.from({ length: count }, (_, n) => n);
 
+/** What of a frame follows from the task alone. */
+export const looksOf = (task: Task) => ({
+  kind: task.kind,
+  places: task.kind === 'place' || task.kind === 'count' || task.kind === 'meet',
+  mirror: task.kind === 'mirror',
+  swap: (task.kind === 'mirror' && task.swap) || null,
+  pair: task.kind === 'twin' || task.kind === 'meet',
+  jumps:
+    (task.kind === 'rule' && (task.op === 'turns' || task.op === 'grow')) ||
+    ((task.kind === 'build' || task.kind === 'tall') && !!task.grow),
+  counted: task.kind === 'count' ? task.bead : null,
+});
+
 /** The pegs that show, and how many of them come before the ribbon rolls on unseen. */
 export function slotsOf(
   task: Task,
@@ -133,6 +158,45 @@ export function slotsOf(
             : empty(n + 1, n === task.shown + filled),
         ),
       );
+    case 'holes':
+      return whole(
+        range(task.length).map((n) => {
+          const blank = task.blanks.indexOf(n);
+          return blank < filled
+            ? full(n + 1, beadAt(task.unit, n))
+            : empty(n + 1, blank === filled);
+        }),
+      );
+    case 'twin':
+      return whole([
+        ...task.above.map((bead, n) => full(n + 1, bead)),
+        ...task.below.map((bead, n) => {
+          const place = task.above.length + n + 1;
+          const next = task.shown + filled;
+          return n < next ? full(place, bead) : empty(place, n === next);
+        }),
+      ]);
+    case 'bunch':
+      return whole(
+        task.beads.map((bead, n) => {
+          const next = task.shown + filled;
+          return n < next ? full(n + 1, bead) : empty(n + 1, n === next);
+        }),
+      );
+    case 'meet': {
+      // Both ribbons roll on unseen after the same place. They have keys of their own, so a bead
+      // stays on its peg when the ribbons unroll.
+      const long = solved ? meetingPlace(task) : task.shown;
+      const row = (name: string, every: number, fill: BeadId) =>
+        range(long).map((n) => ({
+          ...full(n + 1, starRibbon(every, fill, n)),
+          key: `${name}${n + 1}`,
+        }));
+      return {
+        slots: [...row('a', task.top, task.fill[0]), ...row('b', task.bottom, task.fill[1])],
+        gapAfter: solved ? null : long,
+      };
+    }
     case 'mend':
       return whole(
         range(task.length).map((n) => {
@@ -150,9 +214,7 @@ export function slotsOf(
       return whole(
         range(2 * task.half.length).map((n) => {
           const blank = task.blanks.indexOf(n);
-          return blank < filled
-            ? full(n + 1, mirrorBead(task.half, n))
-            : empty(n + 1, blank === filled);
+          return blank < filled ? full(n + 1, borderBead(task, n)) : empty(n + 1, blank === filled);
         }),
       );
     case 'rule':
@@ -163,7 +225,8 @@ export function slotsOf(
             : empty(n + 1, n === task.shown + filled),
         ),
       );
-    case 'place': {
+    case 'place':
+    case 'count': {
       if (solved) return whole(range(task.target).map((n) => full(n + 1, beadAt(task.unit, n))));
       return {
         slots: [
@@ -190,7 +253,7 @@ export function stairsOf(
     step,
     tiles,
     mine,
-    fresh: light && step > 1 && !mine ? task.step : 0,
+    fresh: light && step > 1 && !mine ? tilesAt(task, step) - tilesAt(task, step - 1) : 0,
   });
   const shown = range(task.shown).map((n) => stair(n + 1, tilesAt(task, n + 1), false));
   if (task.kind === 'build') {

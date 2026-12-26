@@ -19,6 +19,7 @@ import {
   Object3D,
   PlaneGeometry,
   PointLight,
+  RingGeometry,
   Shape,
   ShapeGeometry,
   SphereGeometry,
@@ -34,7 +35,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { dragonById, DAY_DRAGONS } from '../../core/dragons/dragons';
 import { Animal, AnimalKind, ball, Bruno, paint } from './bakery-characters';
-import { BakeryFrame, cookieColor, dragonCustomer } from './bakery-frame';
+import { BakeryFrame, cookieColor, dragonCustomer, hasCookie, treatSpot } from './bakery-frame';
 import { BakeryShop, SHOP_WIDTH } from './bakery-shop';
 import { OvenAlarm } from './bakery-alarm';
 import { DustMotes, softTextures } from './bakery-fx';
@@ -55,8 +56,10 @@ const FOV = 36;
 const TRAY_DEPTH = 11;
 const BACK_DEPTH = 19;
 const CAST_DEPTH = 15;
-const MAX_COOKIES = 110;
+/** The biggest tray is 16 rows of 7 or, with the area model's cookies on, 14 rows of 14. */
+const MAX_COOKIES = 196;
 const MAX_PIECES = 16;
+const MAX_SUGAR = 320;
 const SLIDE_IN = 0.55;
 const INTO_OVEN = 0.9;
 /** When the box lid shuts after the bake: the order is delivered. */
@@ -175,6 +178,10 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private readonly cookies: InstancedMesh;
   private readonly chips: InstancedMesh;
   private readonly ghosts: InstancedMesh;
+  /** Marks on the paper where a cookie is missing: rows still to fill, or the mouse's bite. */
+  private readonly spotsLeft: InstancedMesh;
+  /** The mouse that has been at a tray, in its corner. */
+  private readonly mouse = new Group();
   private readonly sugar: InstancedMesh;
   private readonly guides = new Group();
   private readonly guideMaterial = new MeshBasicMaterial({
@@ -192,6 +199,9 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private readonly chopLine = { x: 0, y: 0, angle: 0, length: 1, rows: true };
   /** Current cookie spots, sliding toward their targets so pieces part and close smoothly. */
   private spots: { x: number; y: number }[] = [];
+  private spotCols = 0;
+  /** Per cookie: how far it has popped up on a tray that is being filled. */
+  private readonly popped = new Float32Array(MAX_COOKIES);
   private ghostSpots: { x: number; y: number }[] = [];
   /** Per cookie: how lit it is by the row under the child's finger. */
   private readonly litGlow = new Float32Array(MAX_COOKIES);
@@ -363,14 +373,19 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
         opacity: 0.6,
         depthWrite: false,
       }),
-      10,
+      MAX_COOKIES,
+    );
+    this.spotsLeft = new InstancedMesh(
+      new RingGeometry(0.2, 0.27, 18),
+      new MeshBasicMaterial({ color: '#c39a63', transparent: true, opacity: 0.75 }),
+      MAX_COOKIES,
     );
     this.sugar = new InstancedMesh(
       new SphereGeometry(0.05, 6, 4),
       paint('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.3 }),
-      240,
+      MAX_SUGAR,
     );
-    for (const mesh of [this.cookies, this.chips, this.ghosts, this.sugar]) {
+    for (const mesh of [this.cookies, this.chips, this.ghosts, this.spotsLeft, this.sugar]) {
       mesh.count = 0;
       mesh.frustumCulled = false;
     }
@@ -390,12 +405,16 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       this.cookies,
       this.chips,
       this.ghosts,
+      this.spotsLeft,
+      this.mouse,
       this.sugar,
       this.guides,
       this.knifeShadow,
     );
     this.tray.add(this.trayInner);
     this.scene.add(this.tray);
+
+    this.buildMouse();
 
     // A big, friendly baker's knife: a wide rounded blade and a chunky wooden handle.
     const bladeShape = roundedRect(1, 0.34, 0.16);
@@ -557,6 +576,28 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.scene.add(this.partyGlow, this.cake, this.fx);
   }
 
+  /** A round grey mouse with big ears and a pink tail, about a cookie and a half long. */
+  private buildMouse() {
+    const fur = paint('#a59db0', { roughness: 0.9 });
+    const pink = paint('#f0a6ba', { roughness: 0.8 });
+    const black = paint('#2b1a10', { roughness: 0.3 });
+    const tail = new Mesh(new TorusGeometry(0.42, 0.05, 6, 14, Math.PI), pink);
+    tail.position.set(0.75, -0.1, 0.12);
+    this.mouse.add(
+      ball(fur, 0.55, 0.12, 0, 0.35, [1.15, 0.85, 0.8], 18),
+      ball(fur, 0.38, -0.42, 0.06, 0.45, [1.1, 0.95, 0.9], 16),
+      ball(fur, 0.24, -0.52, 0.42, 0.5, [1, 1, 0.45], 14),
+      ball(fur, 0.24, -0.12, 0.44, 0.5, [1, 1, 0.45], 14),
+      ball(pink, 0.15, -0.52, 0.42, 0.6, [1, 1, 0.3], 12),
+      ball(pink, 0.15, -0.12, 0.44, 0.6, [1, 1, 0.3], 12),
+      ball(black, 0.055, -0.6, 0.1, 0.78, [1, 1, 1], 8),
+      ball(black, 0.055, -0.36, 0.12, 0.8, [1, 1, 1], 8),
+      ball(pink, 0.075, -0.68, -0.05, 0.78, [1, 0.8, 1], 8),
+      tail,
+    );
+    this.mouse.visible = false;
+  }
+
   /** A soft round shadow on the floor under a character, tipped toward the camera. */
   private footShadow(size: number) {
     const shadow = new Mesh(this.quad, this.blobMaterial);
@@ -665,8 +706,9 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
    */
   private aimChop(frame: BakeryFrame, before: BakeryFrame | undefined) {
     const old = this.shape;
-    const cut = frame.cuts.find((at) => !before?.cuts.includes(at));
-    if (!old || cut === undefined || !frame.dir) {
+    const across = frame.cross !== null && before?.cross === null;
+    const cut = across ? frame.cross : frame.cuts.find((at) => !before?.cuts.includes(at));
+    if (!old || cut === undefined || cut === null || !frame.dir) {
       Object.assign(this.chopLine, {
         x: this.knifeAt.x,
         y: this.knifeAt.y,
@@ -676,7 +718,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       });
       return;
     }
-    const rows = frame.dir === 'rows';
+    const rows = (frame.dir === 'rows') !== across;
     const gap = (rows ? old.rowGaps[cut - 1] : old.colGaps[cut - 1]) ?? 0;
     Object.assign(
       this.chopLine,
@@ -841,6 +883,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       frame.cols,
       frame.dir,
       frame.cuts.join('.'),
+      frame.cross,
       frame.ghost,
       frame.look,
       frame.cookies,
@@ -1039,7 +1082,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     if (count === this.treatCount) return;
     this.treatCount = count;
     this.clear(this.treats);
-    for (let index = 0; index < Math.min(12, count); index++) {
+    for (let index = 0; index < count; index++) {
       const treat = new Group();
       const kind = index % 4;
       if (kind === 0) {
@@ -1079,7 +1122,9 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
           ),
         );
       }
-      treat.position.set(-0.75 + (index % 4) * 0.5, index < 4 ? 0 : index < 8 ? -0.8 : 0.5, 0);
+      const { across, up, size } = treatSpot(index, count);
+      treat.position.set((across - 0.5) * 1.6, [0, -0.8, 0.5][up], 0);
+      treat.scale.setScalar(size);
       this.treats.add(treat);
     }
   }
@@ -1113,7 +1158,9 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
 
     this.updateCookies(frame, shape, t, dt, calm);
     this.updateKnife(frame, shape, t, dt, calm);
-    this.guideMaterial.opacity = calm ? 0.75 : 0.5 + Math.sin(t * 4) * 0.3;
+    // On bare dough, almost as yellow as the light, the line needs more of it.
+    const least = frame.look === 'area' ? 0.7 : 0.5;
+    this.guideMaterial.opacity = calm ? 0.85 : least + Math.sin(t * 4) * 0.28;
 
     this.updateOven(frame, t, dt, calm);
     this.alarm.update(
@@ -1212,6 +1259,11 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.base.set(cookieColor(frame));
     const rows = frame.rows;
     const cols = frame.cols;
+    if (this.spotCols !== cols) {
+      // Another shape of tray: the cookies do not know their places any more.
+      this.spotCols = cols;
+      this.spots = [];
+    }
     const pulseAge = t - this.pulseAt;
     const twinAge = t - this.twinAt;
     const rightAge = t - this.rightAt;
@@ -1229,11 +1281,25 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.drift.fill(0);
     let n = 0;
     let chipIndex = 0;
+    let left = 0;
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < cols; col++) {
         const tx = shape.colX[col] - shape.width / 2;
         const ty = shape.height / 2 - shape.rowY[row];
-        const spot = (this.spots[n] ??= { x: tx, y: ty });
+        const place = row * cols + col;
+        if (!hasCookie(frame, row, col)) {
+          this.popped[place] = 0;
+          this.dummy.position.set(tx, ty, 0.03);
+          this.dummy.rotation.set(0, 0, 0);
+          this.dummy.scale.setScalar(1);
+          this.dummy.updateMatrix();
+          this.spotsLeft.setMatrixAt(left++, this.dummy.matrix);
+          continue;
+        }
+        const up = (this.popped[place] = frame.filled
+          ? approach(this.popped[place], 1, calm ? 60 : 16, dt)
+          : 1);
+        const spot = (this.spots[place] ??= { x: tx, y: ty });
         if (!holding) {
           spot.x = approach(spot.x, tx, rate, dt);
           spot.y = approach(spot.y, ty, rate, dt);
@@ -1245,7 +1311,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
         this.drift[slot * 3 + 1] += spot.y - ty;
         this.drift[slot * 3 + 2] += 1;
         const hop = calm ? 0 : pieceHop(chopAge - CHOP_IMPACT - slot * 0.05).lift;
-        let scale = 1 + hop * 0.06;
+        let scale = up * (1 + hop * 0.06);
         this.tint.copy(this.base);
         if (frame.pulses && pulseAge < 4) {
           const pulse = frame.pulse;
@@ -1304,6 +1370,14 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
           );
         n++;
       }
+    this.spotsLeft.count = left;
+    this.spotsLeft.instanceMatrix.needsUpdate = true;
+    this.mouse.visible = !!frame.bite;
+    if (frame.bite) {
+      const nibble = calm ? 0 : Math.max(0, Math.sin(t * 2.2)) * Math.sin(t * 22) * 0.035;
+      this.mouse.position.set(shape.width / 2 - 0.5, -shape.height / 2 + 0.05 + nibble, 0.2);
+      this.mouse.scale.setScalar(1.25);
+    }
     this.cookies.count = n;
     this.chips.count = chipIndex;
     this.cookies.instanceMatrix.needsUpdate = true;
@@ -1346,12 +1420,16 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     // The ghost row: see-through cookies, nibbled away one by one after the full tray is named.
     let g = 0;
     if (frame.ghost) {
-      const count = frame.ghost === 'rows' ? cols : rows;
+      const along = frame.ghost === 'rows' ? cols : rows;
+      const count = along * frame.ghosts;
       const nibble = frame.ghostValue !== null ? (t - this.nibbleAt) / 1.6 : -1;
       for (let index = 0; index < count; index++) {
-        const row = frame.ghost === 'rows' ? rows : index;
-        const col = frame.ghost === 'rows' ? index : cols;
-        const gone = nibble >= 0 ? smooth((nibble - index / count) * 3) : 0;
+        // The dragon flies along the lines once and takes all of them with it.
+        const at = index % along;
+        const line = Math.floor(index / along);
+        const row = frame.ghost === 'rows' ? rows + line : at;
+        const col = frame.ghost === 'rows' ? at : cols + line;
+        const gone = nibble >= 0 ? smooth((nibble - at / along) * 3) : 0;
         if (nibble >= 0 && this.nibbleAt < 0) continue;
         if (gone >= 1 || (frame.ghostValue !== null && this.nibbleAt < this.orderAt)) continue;
         const x = shape.colX[col] - shape.width / 2;
@@ -1375,12 +1453,12 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     if (!area) {
       for (let row = 5; row < shape.rowY.length; row += 5) {
         const y = shape.height / 2 - (shape.rowY[row - 1] + shape.rowY[row]) / 2;
-        for (let x = 0.4; x < shape.width - 0.3 && s < 240; x += 0.32)
+        for (let x = 0.4; x < shape.width - 0.3 && s < MAX_SUGAR; x += 0.32)
           this.setSugar(s++, x - shape.width / 2, y);
       }
       for (let col = 5; col < shape.colX.length; col += 5) {
         const x = (shape.colX[col - 1] + shape.colX[col]) / 2 - shape.width / 2;
-        for (let y = 0.4; y < shape.height - 0.3 && s < 240; y += 0.32)
+        for (let y = 0.4; y < shape.height - 0.3 && s < MAX_SUGAR; y += 0.32)
           this.setSugar(s++, x, shape.height / 2 - y);
       }
     }
@@ -1480,16 +1558,16 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     if (!active) return;
     const ghostRows = frame.ghost === 'rows';
     const along = -0.2 + age * 1.4;
-    const x = ghostRows ? (along - 0.5) * shape.width : shape.width / 2 - shape.colX[0] + 0.3;
-    const y = ghostRows
-      ? shape.height / 2 - shape.rowY[shape.rowY.length - 1] - 0.4
-      : (0.5 - along) * shape.height;
+    // Several ghost lines need a bigger bite: it flies along their middle.
+    const lines = (centres: readonly number[]) =>
+      (centres[centres.length - frame.ghosts] + centres[centres.length - 1]) / 2;
+    const size = 1.3 + (frame.ghosts - 1) * 0.35;
     this.nibbler.root.position.set(
-      ghostRows ? x : shape.colX[shape.colX.length - 1] - shape.width / 2,
-      y,
+      ghostRows ? (along - 0.5) * shape.width : lines(shape.colX) - shape.width / 2,
+      ghostRows ? shape.height / 2 - lines(shape.rowY) - 0.4 * size : (0.5 - along) * shape.height,
       0.9,
     );
-    this.nibbler.root.scale.setScalar(1.3);
+    this.nibbler.root.scale.setScalar(size);
     this.nibbler.root.rotation.set(0.9, ghostRows ? -0.7 : 0.3, 0);
     this.nibbler.update(t, true, this.calm);
   }

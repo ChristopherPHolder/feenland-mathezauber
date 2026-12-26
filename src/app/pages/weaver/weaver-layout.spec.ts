@@ -59,6 +59,27 @@ describe.each(SIZES)('the loom on a %s', (_, width, height) => {
       expect(clothSpot(loom, row, 0).y).toBeGreaterThan(loom.cloth.bottom);
   });
 
+  it('lays two ribbons bead under bead, inside the band the ribbon is woven in', () => {
+    for (const [count, gapAfter, places] of [
+      [6, null, false],
+      [7, null, false],
+      [13, 13, true],
+      [15, null, true],
+    ] as const) {
+      const pair = placeRibbon(loom, 2 * count, { pair: true, gapAfter, places });
+      expect(pair.bands).toHaveLength(2);
+      expect(pair.gap === null).toBe(gapAfter === null);
+      pair.spots.slice(0, count).forEach((spot, n) => {
+        const under = pair.spots[count + n];
+        expect(under.x).toBeCloseTo(spot.x);
+        expect(spot.y - under.y).toBeGreaterThan(spot.size);
+        expect(Math.abs(spot.x) + spot.size / 2).toBeLessThanOrEqual(loom.inner / 2 + 0.01);
+        expect(spot.y + spot.size / 2).toBeLessThanOrEqual(loom.work.top + 0.01);
+        expect(under.y - pair.label).toBeGreaterThanOrEqual(loom.work.bottom - 0.01);
+      });
+    }
+  });
+
   it('leaves Tilda room to stand and hop over the loom', () => {
     expect(project(loom, 0, loom.beam + 1.9).y).toBeGreaterThanOrEqual(0);
   });

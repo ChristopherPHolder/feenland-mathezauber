@@ -1,28 +1,26 @@
-import { type StarStage, starStages, STAR_PACES, type StarPace } from './star-stages';
+import {
+  int,
+  lengthOf,
+  pick,
+  type Random,
+  share,
+  shuffle,
+  spread,
+  type StarItem,
+  type StarLine,
+} from './star-line';
+import { specialEncore, specialRound } from './star-special';
+import {
+  type StarStage,
+  starStages,
+  STAR_PACES,
+  type StarPace,
+  type StarTrick,
+} from './star-stages';
 
 // The levels are a file of their own: the menu knows them, the puzzles come with the game.
 export * from './star-stages';
-
-export type Random = () => number;
-
-/** A post on the bridge: where it stands and whether its number is written on it. */
-export interface Landmark {
-  readonly value: number;
-  readonly labelled: boolean;
-}
-
-/** One bridge: a number line from 0 to `max` with its posts. */
-export interface StarLine {
-  readonly max: number;
-  /** Posts along the bridge, ends included. */
-  readonly ticks: readonly Landmark[];
-  /** The far post is hidden: the child is told where one step (10 or 100) sits instead. */
-  readonly mystery: boolean;
-  /** The size of one step on a mystery bridge, written on its second post. */
-  readonly unit: number;
-  /** Faded posts a landmark card brings back for one star, without numbers. */
-  readonly hintTicks: readonly number[];
-}
+export * from './star-line';
 
 export function starStage(id: string | null | undefined): StarStage | undefined {
   const match = /^star-catcher-([1-9]\d*)$/.exec(id ?? '');
@@ -46,59 +44,13 @@ export function roundLength(stage: StarStage): number {
 /** The shooting-star finale: three stars, one after another, worth double. */
 export const FINALE_LENGTH = 3;
 
-/**
- * One star of a round.
- * - `place`: the star carries a number (or a sum, or "halfway between"): slide Nova there.
- * - `landed`: a star lies on the bridge without a label: pick its number.
- * - `compare`: two stars carry numbers: pick the one that lands further along.
- */
-export type StarItem =
-  | {
-      readonly kind: 'place';
-      readonly line: StarLine;
-      readonly target: number;
-      /** What the star carries: "63", "38 + 25", or the two ends of a middle star. */
-      readonly label: string;
-      /** For a middle star, the two numbers it sits halfway between. */
-      readonly between?: readonly [number, number];
-      readonly finale: boolean;
-      /** A close neighbour of a star that took several tries, back for another go. */
-      readonly encore?: boolean;
-    }
-  | {
-      readonly kind: 'landed';
-      readonly line: StarLine;
-      readonly target: number;
-      readonly options: readonly number[];
-      readonly finale: false;
-      readonly encore?: boolean;
-    }
-  | {
-      readonly kind: 'compare';
-      readonly line: StarLine;
-      readonly pair: readonly [number, number];
-      readonly finale: false;
-      readonly encore?: boolean;
-    };
-
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)];
-const shuffle = <T>(random: Random, items: readonly T[]): T[] => {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-};
-
 /** The bridge for one star. Only a mystery bridge changes from star to star. */
 export function lineFor(stage: StarStage, random: Random = Math.random): StarLine {
   if (stage.trick === 'mystery') {
     const unit = random() < 0.5 ? 10 : 100;
     const steps = int(random, 4, 8);
     return {
+      min: 0,
       max: unit * steps,
       ticks: [
         { value: 0, labelled: true },
@@ -123,7 +75,7 @@ export function lineFor(stage: StarStage, random: Random = Math.random): StarLin
   if (stage.hintStep)
     for (let value = stage.hintStep; value < stage.max; value += stage.hintStep)
       if (!values.has(value)) hintTicks.push(value);
-  return { max: stage.max, ticks, mystery: false, unit: 0, hintTicks };
+  return { min: 0, max: stage.max, ticks, mystery: false, unit: 0, hintTicks };
 }
 
 /** The numbers a level's stars may carry, before spreading them out. */
@@ -134,47 +86,29 @@ function range(stage: StarStage, line: StarLine): readonly [number, number] {
   return [margin, line.max - margin];
 }
 
-/**
- * `count` numbers spread across [low, high] in steps of `step`: one from each equal slice of the
- * range, so the stars land all over the bridge instead of bunching up. Numbers already in
- * `used` are skipped while others are left; a small pool repeats only once it runs out, and
- * never twice in a row.
- */
-export function spread(
-  random: Random,
-  count: number,
-  low: number,
-  high: number,
-  step = 1,
-  used: readonly number[] = [],
-): number[] {
-  const pool: number[] = [];
-  for (let value = Math.ceil(low / step) * step; value <= high; value += step) pool.push(value);
-  const picked: number[] = [];
-  const taken = new Set(used);
-  for (let slice = 0; slice < count; slice++) {
-    const from = Math.floor((slice * pool.length) / count);
-    const to = Math.max(from + 1, Math.floor(((slice + 1) * pool.length) / count));
-    const fresh = pool.slice(from, to).filter((value) => !taken.has(value));
-    const anywhere = pool.filter((value) => !taken.has(value));
-    const last = picked.at(-1);
-    const value = fresh.length
-      ? pick(random, fresh)
-      : anywhere.length
-        ? pick(random, anywhere)
-        : pick(
-            random,
-            pool.filter((v) => v !== last),
-          );
-    picked.push(value);
-    taken.add(value);
-    if (taken.size >= pool.length) {
-      // A small pool (1 to 9) has run out: let numbers come back, but not the one just shown.
-      taken.clear();
-      taken.add(value);
-    }
-  }
-  return picked;
+/** The times-table facts with this answer: 6 × 7 and 7 × 6. Never × 1. */
+function factsFor(result: number): (readonly [number, number])[] {
+  const facts: (readonly [number, number])[] = [];
+  for (let a = 2; a <= 10; a++)
+    if (result % a === 0 && result / a >= 2 && result / a <= 10) facts.push([a, result / a]);
+  return facts;
+}
+
+/** Every answer of the tables that a star can carry: not right at the ends of the bridge. */
+export const PRODUCTS: readonly number[] = Array.from({ length: 90 }, (_, i) => i + 6).filter(
+  (value) => factsFor(value).length > 0,
+);
+
+/** `count` answers of the tables from all along the bridge. */
+function productTargets(count: number, random: Random): number[] {
+  const slice = PRODUCTS.length / count;
+  return shuffle(
+    random,
+    Array.from(
+      { length: count },
+      (_, index) => PRODUCTS[Math.floor(slice * index + random() * Math.floor(slice))],
+    ),
+  );
 }
 
 /** "a + b" or "a − b" whose answer is `result`, within `max`. */
@@ -186,6 +120,11 @@ export function sumFor(stage: StarStage, result: number, random: Random): string
     }
     const b = int(random, 2, Math.min(9, 20 - result));
     return `${result + b} − ${b}`;
+  }
+  if (stage.trick === 'times') {
+    const facts = factsFor(result);
+    const [a, b] = pick(random, facts);
+    return `${a} × ${b}`;
   }
   if (stage.trick === 'tensSums') {
     if (result % 10 === 0) {
@@ -211,11 +150,11 @@ export function sumFor(stage: StarStage, result: number, random: Random): string
 
 /** The answer to a sum label like "38 + 25" or "72 − 29". */
 export function sumValue(label: string): number {
-  const match = /^(\d+) ([+−]) (\d+)$/.exec(label);
+  const match = /^(\d+) ([+−×]) (\d+)$/.exec(label);
   if (!match) return Number(label);
   const a = Number(match[1]);
   const b = Number(match[3]);
-  return match[2] === '+' ? a + b : a - b;
+  return match[2] === '×' ? a * b : match[2] === '+' ? a + b : a - b;
 }
 
 /** Results for a sum level: tens results and "47 + 5" results mixed on the tens-sums level. */
@@ -229,6 +168,7 @@ function sumTargets(stage: StarStage, count: number, random: Random, used: numbe
     );
     return shuffle(random, [...picked, ...rest]);
   }
+  if (stage.trick === 'times') return productTargets(count, random);
   return spread(random, count, 22, 95, 1, used);
 }
 
@@ -266,7 +206,7 @@ function placeTargets(stage: StarStage, line: StarLine, count: number, random: R
 
 /** Three or four number buttons for a landed star: far enough apart to tell by position. */
 export function landedOptions(line: StarLine, target: number, random: Random): number[] {
-  const gap = line.max * 0.18;
+  const gap = lengthOf(line) * 0.18;
   const step = line.max >= 1000 ? 10 : line.mystery ? line.unit / 2 : 1;
   const options = [target];
   for (let attempt = 0; attempt < 200 && options.length < 3; attempt++) {
@@ -285,6 +225,28 @@ export function comparePair(line: StarLine, random: Random): [number, number] {
   const below = landmark - small * int(random, 1, 3);
   const above = landmark + small * int(random, 1, 3);
   return random() < 0.5 ? [below, above] : [above, below];
+}
+
+/** Two products a few steps apart: 6 × 7 or 5 × 8? */
+function productPair(random: Random): [number, number] {
+  const first = pick(random, PRODUCTS);
+  const near = PRODUCTS.filter(
+    (value) => Math.abs(value - first) >= 2 && Math.abs(value - first) <= 9,
+  );
+  return [first, pick(random, near)];
+}
+
+function compareItem(stage: StarStage, line: StarLine, random: Random): StarItem {
+  if (stage.trick !== 'times')
+    return { kind: 'compare', line, pair: comparePair(line, random), finale: false };
+  const pair = productPair(random);
+  return {
+    kind: 'compare',
+    line,
+    pair,
+    labels: [sumFor(stage, pair[0], random), sumFor(stage, pair[1], random)],
+    finale: false,
+  };
 }
 
 function middleItem(stage: StarStage, line: StarLine, random: Random): StarItem {
@@ -326,9 +288,51 @@ function mixedSlots(stage: StarStage, count: number, places: readonly number[], 
   return new Set(slots);
 }
 
+/** The levels whose bridges come back on the last one, where every star has another. */
+export const MIXED_TRICKS = [
+  'squash',
+  'section',
+  'jumps',
+  'times',
+  'thousand',
+  'steps',
+  'mystery',
+  'frost',
+  'fractions',
+] as const satisfies readonly StarTrick[];
+/** Its shooting stars come from the hardest ones. */
+const MIXED_FINALE = ['steps', 'frost', 'fractions'] as const satisfies readonly StarTrick[];
+
+/** Every star on another kind of bridge, never the same kind twice in a row. */
+function mixedRound(count: number, random: Random): StarItem[] {
+  const tricks: StarTrick[] = shuffle(random, MIXED_TRICKS);
+  while (tricks.length < count)
+    tricks.push(
+      pick(
+        random,
+        MIXED_TRICKS.filter((trick) => trick !== tricks.at(-1)),
+      ),
+    );
+  const finale = shuffle(random, MIXED_FINALE);
+  while (finale[0] === tricks[count - 1]) finale.push(finale.shift()!);
+  // Two of them are stars to name or to compare, one in each half.
+  const others = [int(random, 2, 4), int(random, 6, count - 1)];
+  return [...tricks, ...finale].map((trick, index) => {
+    const as = starStages.find((stage) => stage.trick === trick)!;
+    const round = createRound(as, random);
+    const other = others.includes(index) && round.find((item) => item.kind !== 'place');
+    if (other) return { ...other, as };
+    const places = round.filter((item) => item.kind === 'place');
+    return { ...pick(random, places), as, finale: index >= count };
+  });
+}
+
 /** A whole round: the level's stars, then the three shooting stars of the finale. */
 export function createRound(stage: StarStage, random: Random = Math.random): StarItem[] {
   const count = roundLength(stage);
+  if (stage.trick === 'mix') return mixedRound(count, random);
+  const special = specialRound(stage, count, random);
+  if (special) return special;
   const total = count + FINALE_LENGTH;
   const line = lineFor(stage, random);
   const mixed = stage.mixed ? 2 : 0;
@@ -351,8 +355,7 @@ export function createRound(stage: StarStage, random: Random = Math.random): Sta
     if (slots.has(index)) {
       const kind = order[[...slots].indexOf(index) % order.length];
       if (kind === 'middle') items.push(middleItem(stage, own, random));
-      else if (kind === 'compare')
-        items.push({ kind, line: own, pair: comparePair(own, random), finale: false });
+      else if (kind === 'compare') items.push(compareItem(stage, own, random));
       else {
         // Landed stars are plain numbers spread over the bridge, even on sum levels.
         const step = own.mystery ? own.unit / 2 : own.max >= 1000 ? 10 : 1;
@@ -392,7 +395,8 @@ function neighbourRange(stage: StarStage, line: StarLine, target: number) {
   if (stage.trick === 'sums20') return { low: 3, high: 18, step: 1 };
   if (stage.trick === 'tensSums')
     return target % 10 === 0 ? { low: 20, high: 90, step: 10 } : { low: 14, high: 95, step: 1 };
-  if (stage.trick === 'estimate') return { low: 22, high: 95, step: 1 };
+  if (stage.trick === 'estimate' || stage.trick === 'times')
+    return { low: stage.trick === 'times' ? 6 : 22, high: 95, step: 1 };
   if (stage.trick === 'tens') return { low: 10, high: 90, step: 10 };
   const [low, high] = range(stage, line);
   return { low, high, step: line.max >= 1000 ? 10 : 1 };
@@ -417,6 +421,7 @@ export function neighbour(
     if (stage.trick === 'teens' && (value < 11 || value > 19) && target > 10 && target < 20)
       continue;
     if (stage.trick === 'tensSums' && target % 10 !== 0 && value % 10 === 0) continue;
+    if (stage.trick === 'times' && !PRODUCTS.includes(value)) continue;
     candidates.push(value);
   }
   return candidates.length ? pick(random, candidates) : target;
@@ -428,12 +433,19 @@ export function encoreItem(
   item: StarItem,
   random: Random = Math.random,
 ): StarItem {
+  const own = item.as ?? stage;
+  const special = specialEncore(own, item, random) ?? usualEncore(own, item, random);
+  return { ...special, encore: true, ...(item.as && { as: item.as }) };
+}
+
+function usualEncore(stage: StarStage, item: StarItem, random: Random): StarItem {
   const line = item.line;
   if (item.kind === 'compare') {
-    let pair = comparePair(line, random);
-    for (let attempt = 0; attempt < 20 && pair.every((v) => item.pair.includes(v)); attempt++)
-      pair = comparePair(line, random);
-    return { kind: 'compare', line, pair, finale: false, encore: true };
+    let next = compareItem(stage, line, random);
+    const seen = (value: number) => item.pair.includes(value);
+    for (let tries = 0; tries < 20 && next.kind === 'compare' && next.pair.every(seen); tries++)
+      next = compareItem(stage, line, random);
+    return next;
   }
   if (item.kind === 'landed') {
     const target = neighbour(stage, line, item.target, random);
@@ -443,14 +455,15 @@ export function encoreItem(
       target,
       options: landedOptions(line, target, random),
       finale: false,
-      encore: true,
     };
   }
-  if (item.between) return { ...middleItem(stage, line, random), encore: true };
+  if (item.between) return middleItem(stage, line, random);
   const target = neighbour(stage, line, item.target, random);
   const label = stage.sums ? sumFor(stage, target, random) : String(target);
-  return { kind: 'place', line, target, label, finale: false, encore: true };
+  return { kind: 'place', line, target, label, finale: false };
 }
+
+const isCloser = (item: StarItem) => item.kind === 'place' && !!item.closer;
 
 /**
  * The round with `encore` slotted in a couple of stars after `index`, and always before the
@@ -463,18 +476,15 @@ export function withEncore(
 ): StarItem[] {
   const finale = items.findIndex((item) => item.finale);
   const end = finale < 0 ? items.length : finale;
-  const at = Math.min(index + 1 + ENCORE_GAP, end);
+  let at = Math.min(index + 1 + ENCORE_GAP, end);
+  // A number and its close-up belong together.
+  while (at < end && isCloser(items[at])) at++;
   return [...items.slice(0, at), encore, ...items.slice(at)];
 }
 
 /* ------------------------------------------------------------------------------------------ */
 /* Catching                                                                                     */
 /* ------------------------------------------------------------------------------------------ */
-
-/** Where a number sits on the bridge, from 0 (left post) to 1 (right post). */
-export function share(line: StarLine, value: number): number {
-  return Math.max(0, Math.min(1, value / line.max));
-}
 
 /**
  * How much smaller Nova's small net is than her big one. She takes it on levels the child
@@ -605,8 +615,8 @@ export type Whereabouts =
 export function whereabouts(line: StarLine, net: number): Whereabouts {
   const labelled = line.ticks.filter((tick) => tick.labelled).map((tick) => tick.value);
   const gaps = labelled.slice(1).map((value, index) => value - labelled[index]);
-  if (!line.mystery && gaps.length && Math.max(...gaps) <= line.max * 0.1) {
-    const at = net * line.max;
+  if (!line.mystery && gaps.length && Math.max(...gaps) <= lengthOf(line) * 0.1) {
+    const at = line.min + net * lengthOf(line);
     const value = labelled.reduce((best, v) => (Math.abs(v - at) < Math.abs(best - at) ? v : best));
     return { kind: 'about', value };
   }
@@ -639,7 +649,25 @@ export type LandmarkHint =
   | 'hintCountSteps'
   | 'hintWorkOut'
   | 'hintTeens'
-  | 'hintCountPosts';
+  | 'hintCountPosts'
+  | 'hintPiece'
+  | 'hintSteps'
+  | 'hintZoom'
+  | 'hintFrost'
+  | 'hintFrog'
+  | 'hintParts'
+  | 'hintHalf'
+  | 'hintTimes';
+
+/** The special bridges have a help of their own, then the question about the middle. */
+const LOOK_HINTS: Record<NonNullable<StarLine['look']>, LandmarkHint[]> = {
+  piece: ['hintPiece', 'hintMiddleQuestion'],
+  steps: ['hintSteps'],
+  zoom: ['hintZoom'],
+  frost: ['hintFrost'],
+  frog: ['hintFrog'],
+  parts: ['hintParts', 'hintHalf'],
+};
 
 /**
  * The landmark question on the help card, picked by the level and how many tries this star
@@ -647,23 +675,27 @@ export type LandmarkHint =
  */
 export function landmarkHint(stage: StarStage, line: StarLine, misses: number): LandmarkHint {
   const turn = Math.max(0, misses - 2);
-  const options: LandmarkHint[] = line.mystery
-    ? ['hintCountSteps']
-    : stage.trick === 'count'
-      ? ['hintCountPosts', 'hintFindMiddle']
-      : stage.trick === 'teens'
-        ? ['hintTeens', 'hintMiddleQuestion']
-        : stage.sums
-          ? ['hintWorkOut', 'hintMiddleQuestion']
-          : line.max >= 1000
-            ? ['hintMiddleQuestion', 'hintNearHundred']
-            : line.max >= 100
-              ? ['hintMiddleQuestion', 'hintFindMiddle', 'hintNearTen']
-              : ['hintMiddleQuestion', 'hintFindMiddle'];
+  const options: LandmarkHint[] = line.look
+    ? LOOK_HINTS[line.look]
+    : line.mystery
+      ? ['hintCountSteps']
+      : stage.trick === 'times'
+        ? ['hintTimes', 'hintMiddleQuestion']
+        : stage.trick === 'count'
+          ? ['hintCountPosts', 'hintFindMiddle']
+          : stage.trick === 'teens'
+            ? ['hintTeens', 'hintMiddleQuestion']
+            : stage.sums
+              ? ['hintWorkOut', 'hintMiddleQuestion']
+              : line.max >= 1000
+                ? ['hintMiddleQuestion', 'hintNearHundred']
+                : line.max >= 100
+                  ? ['hintMiddleQuestion', 'hintFindMiddle', 'hintNearTen']
+                  : ['hintMiddleQuestion', 'hintFindMiddle'];
   return options[turn % options.length];
 }
 
 /** The middle of the bridge, for "Is 63 more or less than 50, the middle?". */
 export function middleOf(line: StarLine): number {
-  return line.max / 2;
+  return (line.min + line.max) / 2;
 }

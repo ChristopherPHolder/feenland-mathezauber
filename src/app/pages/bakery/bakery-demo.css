@@ -29,6 +29,14 @@ svg {
 .dough.done {
   fill: #d8b27a;
 }
+.tag {
+  fill: #fffaf0;
+  stroke: #b7791f;
+  stroke-width: 1.5;
+}
+.tag-text {
+  text-anchor: middle;
+}
 circle {
   fill: #f2d3a0;
   stroke: #c98a45;
@@ -49,6 +57,26 @@ circle.ghost {
 }
 circle.gone {
   opacity: 0;
+}
+circle.empty {
+  fill: #ffffff66;
+  stroke: #8e95a1;
+  stroke-dasharray: 1.5 2;
+}
+.mouse ellipse,
+.mouse circle {
+  fill: #a59db0;
+  stroke: #5f566b;
+  stroke-width: 1.2;
+}
+.mouse .eye {
+  fill: var(--ink);
+}
+.mouse path {
+  fill: none;
+  stroke: #d58ba0;
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 .knife {
   transition: transform 1s ease-in-out;

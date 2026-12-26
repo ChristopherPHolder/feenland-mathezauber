@@ -22,13 +22,14 @@ import type { FairFrame } from './fair-frame';
 import { QUIET, stallView, workFor, type Work } from './fair-frames';
 import { FairLabels } from './fair-labels';
 import { fieldSpot, placeWheel, project, stallFor } from './fair-layout';
-import type { DemoKind } from './fair-levels';
+import type { DemoKind } from './fair-stages';
 import { fairText } from './fair-messages';
 import { bagArt } from './fair-pictures';
 import { FairScene } from './fair-scene';
 import { FairWish } from './fair-wish';
 import { answersOf, partOf, type Draw, type Task } from './fair-tasks';
 import { EMPTY_BAG, type Bag, type Kind } from './fair-things';
+import { faceSign } from './fair-twists';
 
 /** One picture of a film: what lies on the counter, and where the finger points. */
 export interface DemoStep {
@@ -101,6 +102,48 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
     open: false,
   },
   count: { kind: 'count', ...CONES, options: [2, 3, 4, 6] },
+  which: {
+    kind: 'which',
+    bags: [bag({ red: 2, green: 2 }), bag({ red: 4, blue: 2 })],
+    drawn: ['red', 'green'],
+  },
+  pair: {
+    kind: 'pair',
+    bag: bag({ red: 1, blue: 3 }),
+    pair: ['red', 'red'],
+    words: ['impossible', 'possible', 'certain'],
+  },
+  sure: {
+    kind: 'sure',
+    bag: bag({ blue: 2, yellow: 2 }),
+    want: 'yellow',
+    need: 1,
+    options: [1, 2, 3, 4],
+  },
+  twin: {
+    kind: 'fill',
+    order: { is: 'like', a: 'red', model: bag({ red: 1, blue: 2 }) },
+    size: 6,
+    kinds: ['red', 'blue'],
+    start: bag({ red: 2, blue: 2 }),
+  },
+  spin: {
+    kind: 'spin',
+    fields: ['red', 'blue', 'yellow', 'blue', 'yellow', 'blue'],
+    widths: [5, 1, 2, 1, 2, 1],
+    left: 'red',
+    right: 'blue',
+  },
+  faces: { kind: 'faces', left: { is: 'even' }, right: { is: 'one', n: 6 } },
+  ban: { kind: 'ways', ...CONES, given: [[0, 1]], open: false, bans: [[0, 0]] },
+  boats: {
+    kind: 'ways',
+    what: 'boats',
+    parts: [['fox', 'bunny', 'bear']],
+    places: 2,
+    given: [[0, 1]],
+    open: false,
+  },
 };
 
 const SUMMARY: Readonly<Record<DemoKind, FairDemoKey>> = {
@@ -113,6 +156,14 @@ const SUMMARY: Readonly<Record<DemoKind, FairDemoKey>> = {
   ways: 'summaryWays',
   row: 'summaryRow',
   count: 'summaryCount',
+  which: 'summaryWhich',
+  pair: 'summaryPair',
+  sure: 'summarySure',
+  twin: 'summaryTwin',
+  spin: 'summarySpin',
+  faces: 'summaryFaces',
+  ban: 'summaryBan',
+  boats: 'summaryBoats',
 };
 
 const drawn = (...kinds: Kind[]): readonly Draw[] =>
@@ -252,6 +303,102 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         step('capProof', 1600, { tool: 2 }),
         step('capProof', 2600, 'rest', { solved: true }),
       ];
+    case 'which':
+      return [
+        step('capCame', 2200),
+        step('capWhere', 2400),
+        step('capOnly', 2200, { tool: 0 }),
+        step('capOnly', 2400, 'rest', { solved: true }),
+      ];
+    case 'pair': {
+      const two = (a: Kind, b: Kind): Draw => ({ bars: [1], kinds: [a, b], field: -1, dice: [] });
+      const draws = [two('blue', 'red'), two('blue', 'blue'), two('red', 'blue')];
+      return [
+        step('capTwice', 2400),
+        step('capAlone', 2400),
+        step('capNever', 2200, { tool: 0 }),
+        step('capNever', 1000, 'rest', { solved: true, draws, shown: 1 }),
+        step('capNever', 1000, 'rest', { solved: true, draws, shown: 2 }),
+        step('capNever', 2400, 'rest', { solved: true, draws, shown: 3 }),
+      ];
+    }
+    case 'sure': {
+      const draws = barred(drawn('blue', 'blue', 'yellow'), [[0], [0], [1]]);
+      return [
+        step('capOutside', 2000),
+        step('capWorst', 2300),
+        step('capThen', 2200, { tool: 2 }),
+        step('capWorst', 1000, 'rest', { solved: true, draws, shown: 1 }),
+        step('capWorst', 1300, 'rest', { solved: true, draws, shown: 2 }),
+        step('capThen', 2600, 'rest', { solved: true, draws, shown: 3 }),
+      ];
+    }
+    case 'twin':
+      return [
+        step('capModel', 2400),
+        step('capDouble', 1100, { tool: 1 }, { bag: bag({ red: 2, blue: 3 }) }),
+        step('capDouble', 1700, { tool: 1 }, { bag: bag({ red: 2, blue: 4 }) }),
+        step('capReady', 2400, 'go', { bag: bag({ red: 2, blue: 4 }) }),
+      ];
+    case 'spin': {
+      const stop = (field: number, kind: Kind, bar: number): Draw => ({
+        bars: [bar],
+        kinds: [kind],
+        field,
+        dice: [],
+      });
+      const draws = [
+        stop(0, 'red', 0),
+        stop(3, 'blue', 1),
+        stop(0, 'red', 0),
+        stop(2, 'yellow', 2),
+        stop(0, 'red', 0),
+      ];
+      return [
+        step('capMany', 2400),
+        step('capRoom', 2400),
+        step('capRoom', 2000, { tool: 0 }),
+        step('capRoom', 1000, 'rest', { solved: true, draws, shown: 2 }),
+        step('capRoom', 2400, 'rest', { solved: true, draws, shown: 5 }),
+      ];
+    }
+    case 'faces': {
+      const roll = (value: number, ...bars: number[]): Draw => ({
+        bars,
+        kinds: [],
+        field: -1,
+        dice: [value],
+      });
+      const draws = [roll(2, 0), roll(5, 2), roll(6, 0, 1), roll(1, 2), roll(4, 0)];
+      return [
+        step('capEven', 2400),
+        step('capSingle', 2400),
+        step('capThree', 2200, { tool: 0 }),
+        step('capThree', 1000, 'rest', { solved: true, draws, shown: 3 }),
+        step('capThree', 2400, 'rest', { solved: true, draws, shown: 5 }),
+      ];
+    }
+    case 'ban':
+      return [
+        step('capBan', 2600),
+        step('capBan', 1300, { tool: 2 }, { hand: [1, 0] }),
+        step('capShelf', 1600, 'go', { hand: [1, 0] }),
+        step('capSwap', 1700, { tool: 3 }, { hand: [1, 1], found: [[1, 0]] }),
+        step('capShelf', 2400, 'go', {
+          found: [
+            [1, 0],
+            [1, 1],
+          ],
+          solved: true,
+        }),
+      ];
+    case 'boats':
+      return [
+        step('capSeat', 1700, { tool: 2 }, { hand: [2, null] }),
+        step('capSeat', 1500, { tool: 0 }, { hand: [2, 0] }),
+        step('capShelf', 1700, 'go', { hand: [2, 0] }),
+        step('capRound', 2800, 'rest', { found: [[0, 2]] }),
+      ];
   }
 }
 
@@ -295,7 +442,11 @@ interface Tool {
         }
         <div class="tools">
           @for (tool of tools(); track $index) {
-            <span class="tool" [class.text]="!tool.art" [class.pressed]="pressed($index)">
+            <span
+              class="tool"
+              [class.long]="tool.text.length > 3"
+              [class.pressed]="pressed($index)"
+            >
               @if (tool.art; as art) {
                 <app-fair-art [art]="art" />
               } @else {
@@ -365,14 +516,17 @@ export class FairDemo {
     const pictures = (...art: Art[]): Tool[] => art.map((item) => ({ art: item, text: '' }));
     switch (task.kind) {
       case 'word':
+      case 'pair':
         return pictures(...task.words.map(wordArt));
       case 'more':
+      case 'spin':
         return [
           ...pictures(ballArt(task.left)),
           { art: null, text: '=' },
           ...pictures(ballArt(task.right)),
         ];
       case 'bags':
+      case 'which':
         return [
           ...pictures(bagArt(task.bags[0], true, 0)),
           { art: null, text: '=' },
@@ -382,7 +536,13 @@ export class FairDemo {
         return pictures(...task.kinds.map(ballArt));
       case 'dice':
         return [`${task.left}`, '=', `${task.right}`].map((text) => ({ art: null, text }));
+      case 'faces':
+        return [faceSign(task.left), '=', faceSign(task.right)].map((text) => ({
+          art: null,
+          text,
+        }));
       case 'count':
+      case 'sure':
         return answersOf(task).map((answer) => ({ art: null, text: `${answer}` }));
       case 'ways':
         return pictures(

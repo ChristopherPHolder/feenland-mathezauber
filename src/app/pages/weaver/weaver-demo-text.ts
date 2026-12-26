@@ -35,6 +35,27 @@ const en = {
   capPieces: 'Count on: 2, 4, 6…',
   capThere: '10 ends a piece.',
   capProof: 'See? It fits.',
+  capMoths: 'Moths ate some beads.',
+  capWhole: 'Find a whole piece.',
+  capAbove: 'Look at the ribbon above.',
+  capUnder: 'Under a ball: a star.',
+  capMagic: 'This mirror swaps two beads.',
+  capStarBall: 'A star becomes a ball.',
+  capBallStar: 'A ball becomes a star.',
+  capStays: 'The leaf stays a leaf.',
+  capBunch: 'Count each bunch.',
+  capOneMore: 'Always one leaf more.',
+  capFull: 'Three leaves! Now a star.',
+  capTurns: 'Two jumps take turns.',
+  capPlusMinus: '+5, −2, +5, −2…',
+  capJumpGrows: 'It grows: +1, +2, +3…',
+  capHowMany: 'Stars up to 10?',
+  capEach: 'One star in each piece.',
+  capFive: 'Five pieces, five stars.',
+  capEvery: 'Stars: every 2, every 3.',
+  capTop: 'Above: 2, 4, 6…',
+  capBottom: 'Below: 3, 6…',
+  capBoth: '6 is in both.',
   summaryNext:
     'A short film: a ribbon shows a red ball and a turquoise triangle, taking turns. A finger taps the bead that comes next, it flies onto its peg, then the one after it. The finished ribbon becomes a row of the blanket.',
   summaryMend:
@@ -51,6 +72,22 @@ const en = {
     'A short film: a ribbon of numbers shows 2, 4 and 8. Each number is twice the one before, so the jump grows every time. A finger taps 16 and then 32.',
   summaryPlace:
     'A short film: leaf and star take turns, and the ribbon rolls up after place 5. The question is place 10. Counted on in pieces of two, 10 ends a piece, so it is a star. A finger taps the star, the ribbon unrolls, and it fits.',
+  summaryHoles:
+    'A short film: moths have eaten two beads out of a ribbon of leaf, leaf, star. A finger taps the star for the first hole and the leaf for the second.',
+  summaryTwin:
+    'A short film: two ribbons lie one above the other. Wherever a red ball lies above, a star lies below; wherever a drop lies above, a leaf lies below. A finger threads the star and the leaf that are missing below.',
+  summarySwap:
+    'A short film: a magic mirror turns three beads round and swaps the star and the red ball. The star becomes a ball, the ball becomes a star, and the leaf stays a leaf.',
+  summaryBunch:
+    'A short film: between the stars lie one leaf, then two, then three. A finger threads two more leaves, so that there are three, and then the next star.',
+  summaryTurns:
+    'A short film: a ribbon of numbers shows 3, 8, 6, 11 and 9. It jumps 5 up, then 2 down, again and again. A finger taps 14 and then 12.',
+  summaryGrow:
+    'A short film: a ribbon of numbers shows 1, 2, 4 and 7. The jumps are 1, 2 and 3: each is one bigger. A finger taps 11 and then 16.',
+  summaryCount:
+    'A short film: star and leaf take turns, and the ribbon rolls up after place 5. How many stars are there up to place 10? Each piece of two has one star, and five pieces fit. A finger taps 5, and the ribbon unrolls to show them.',
+  summaryMeet:
+    'A short film: the upper ribbon has a star at every second place, the lower one at every third. 2, 4, 6 above and 3, 6 below: 6 is in both. A finger taps 6, the ribbons unroll, and two stars lie one above the other.',
 };
 
 export type WeaverDemoKey = keyof typeof en;
@@ -86,6 +123,27 @@ const de: Text = {
   capPieces: 'Zähl weiter: 2, 4, 6 …',
   capThere: 'Bei 10 endet ein Stück.',
   capProof: 'Siehst du? Es passt.',
+  capMoths: 'Motten haben Perlen gefressen.',
+  capWhole: 'Finde ein ganzes Stück.',
+  capAbove: 'Schau auf das obere Band.',
+  capUnder: 'Unter der Kugel: ein Stern.',
+  capMagic: 'Dieser Spiegel tauscht zwei Perlen.',
+  capStarBall: 'Aus Stern wird Kugel.',
+  capBallStar: 'Aus Kugel wird Stern.',
+  capStays: 'Das Blatt bleibt ein Blatt.',
+  capBunch: 'Zähle jedes Grüppchen.',
+  capOneMore: 'Immer ein Blatt mehr.',
+  capFull: 'Drei Blätter! Jetzt ein Stern.',
+  capTurns: 'Zwei Sprünge wechseln sich ab.',
+  capPlusMinus: '+5, −2, +5, −2 …',
+  capJumpGrows: 'Er wächst: +1, +2, +3 …',
+  capHowMany: 'Wie viele Sterne bis 10?',
+  capEach: 'In jedem Stück ein Stern.',
+  capFive: 'Fünf Stücke, fünf Sterne.',
+  capEvery: 'Stern: jede 2., jede 3.',
+  capTop: 'Oben: 2, 4, 6 …',
+  capBottom: 'Unten: 3, 6 …',
+  capBoth: '6 ist bei beiden dabei.',
   summaryNext:
     'Ein kurzer Film: Auf einem Band wechseln sich eine rote Kugel und ein türkises Dreieck ab. Ein Finger tippt die Perle an, die danach kommt, sie fliegt an ihren Platz, dann die nächste. Das fertige Band wird eine Reihe der Decke.',
   summaryMend:
@@ -102,6 +160,22 @@ const de: Text = {
     'Ein kurzer Film: Auf einem Zahlenband stehen 2, 4 und 8. Jede Zahl ist das Doppelte von der davor, der Sprung wird also immer größer. Ein Finger tippt 16 an und dann 32.',
   summaryPlace:
     'Ein kurzer Film: Blatt und Stern wechseln sich ab, und nach Platz 5 ist das Band aufgerollt. Gefragt ist Platz 10. In Zweierstücken weitergezählt endet bei 10 ein Stück, also liegt dort ein Stern. Ein Finger tippt den Stern an, das Band rollt sich auf und es passt.',
+  summaryHoles:
+    'Ein kurzer Film: Motten haben zwei Perlen aus einem Band gefressen, auf dem immer Blatt, Blatt, Stern kommt. Ein Finger tippt für das erste Loch den Stern an und für das zweite das Blatt.',
+  summaryTwin:
+    'Ein kurzer Film: Zwei Bänder liegen übereinander. Wo oben eine rote Kugel liegt, liegt unten ein Stern; wo oben ein Tropfen liegt, liegt unten ein Blatt. Ein Finger fädelt unten den Stern und das Blatt auf, die noch fehlen.',
+  summarySwap:
+    'Ein kurzer Film: Ein Zauberspiegel dreht drei Perlen um und tauscht dabei Stern und rote Kugel. Aus dem Stern wird eine Kugel, aus der Kugel ein Stern, und das Blatt bleibt ein Blatt.',
+  summaryBunch:
+    'Ein kurzer Film: Zwischen den Sternen liegt erst ein Blatt, dann zwei, dann drei. Ein Finger fädelt noch zwei Blätter auf, damit es drei sind, und dann den nächsten Stern.',
+  summaryTurns:
+    'Ein kurzer Film: Auf einem Zahlenband stehen 3, 8, 6, 11 und 9. Es springt immer 5 hinauf und dann 2 hinunter. Ein Finger tippt 14 an und dann 12.',
+  summaryGrow:
+    'Ein kurzer Film: Auf einem Zahlenband stehen 1, 2, 4 und 7. Die Sprünge sind 1, 2 und 3, jeder ist um eins größer. Ein Finger tippt 11 an und dann 16.',
+  summaryCount:
+    'Ein kurzer Film: Stern und Blatt wechseln sich ab, und nach Platz 5 ist das Band aufgerollt. Wie viele Sterne gibt es bis Platz 10? In jedem Zweierstück ist ein Stern, und fünf Stücke passen hin. Ein Finger tippt 5 an, und das Band rollt sich auf und zeigt sie.',
+  summaryMeet:
+    'Ein kurzer Film: Oben ist jede zweite Perle ein Stern, unten jede dritte. Oben 2, 4, 6 und unten 3, 6: Die 6 ist bei beiden dabei. Ein Finger tippt 6 an, die Bänder rollen sich auf, und zwei Sterne liegen übereinander.',
 };
 
 const es: Text = {
@@ -134,6 +208,27 @@ const es: Text = {
   capPieces: 'Sigue contando: 2, 4, 6…',
   capThere: 'En 10 acaba un trozo.',
   capProof: '¿Ves? Encaja.',
+  capMoths: 'Las polillas comieron cuentas.',
+  capWhole: 'Busca un trozo entero.',
+  capAbove: 'Mira la cinta de arriba.',
+  capUnder: 'Bajo la bola: una estrella.',
+  capMagic: 'Este espejo cambia dos cuentas.',
+  capStarBall: 'La estrella se vuelve bola.',
+  capBallStar: 'La bola se vuelve estrella.',
+  capStays: 'La hoja sigue siendo hoja.',
+  capBunch: 'Cuenta cada grupito.',
+  capOneMore: 'Siempre una hoja más.',
+  capFull: '¡Tres hojas! Ahora, una estrella.',
+  capTurns: 'Dos saltos se turnan.',
+  capPlusMinus: '+5, −2, +5, −2…',
+  capJumpGrows: 'Crece: +1, +2, +3…',
+  capHowMany: '¿Cuántas estrellas hasta el 10?',
+  capEach: 'Una estrella en cada trozo.',
+  capFive: 'Cinco trozos, cinco estrellas.',
+  capEvery: 'Estrellas: cada 2, cada 3.',
+  capTop: 'Arriba: 2, 4, 6…',
+  capBottom: 'Abajo: 3, 6…',
+  capBoth: 'El 6 está en ambas.',
   summaryNext:
     'Una película corta: en una cinta se turnan una bola roja y un triángulo turquesa. Un dedo toca la cuenta que viene después, vuela a su sitio, y luego la siguiente. La cinta terminada se convierte en una fila de la manta.',
   summaryMend:
@@ -150,6 +245,22 @@ const es: Text = {
     'Una película corta: en una cinta de números están 2, 4 y 8. Cada número es el doble del anterior, así que el salto crece cada vez. Un dedo toca 16 y después 32.',
   summaryPlace:
     'Una película corta: hoja y estrella se turnan y la cinta está enrollada después del lugar 5. Se pregunta por el lugar 10. Contando en trozos de dos, en 10 acaba un trozo, así que es una estrella. Un dedo toca la estrella, la cinta se desenrolla y encaja.',
+  summaryHoles:
+    'Una película corta: las polillas se han comido dos cuentas de una cinta de hoja, hoja, estrella. Un dedo toca la estrella para el primer hueco y la hoja para el segundo.',
+  summaryTwin:
+    'Una película corta: hay dos cintas, una encima de otra. Donde arriba hay una bola roja, abajo hay una estrella; donde arriba hay una gota, abajo hay una hoja. Un dedo enhebra abajo la estrella y la hoja que faltan.',
+  summarySwap:
+    'Una película corta: un espejo mágico da la vuelta a tres cuentas y cambia entre sí la estrella y la bola roja. La estrella se vuelve bola, la bola se vuelve estrella y la hoja sigue siendo hoja.',
+  summaryBunch:
+    'Una película corta: entre las estrellas hay una hoja, luego dos, luego tres. Un dedo enhebra dos hojas más, para que haya tres, y después la siguiente estrella.',
+  summaryTurns:
+    'Una película corta: en una cinta de números están 3, 8, 6, 11 y 9. Salta 5 hacia arriba y luego 2 hacia abajo, una y otra vez. Un dedo toca 14 y después 12.',
+  summaryGrow:
+    'Una película corta: en una cinta de números están 1, 2, 4 y 7. Los saltos son 1, 2 y 3: cada uno es uno más grande. Un dedo toca 11 y después 16.',
+  summaryCount:
+    'Una película corta: estrella y hoja se turnan y la cinta está enrollada después del lugar 5. ¿Cuántas estrellas hay hasta el lugar 10? En cada trozo de dos hay una, y caben cinco trozos. Un dedo toca 5 y la cinta se desenrolla y las muestra.',
+  summaryMeet:
+    'Una película corta: la cinta de arriba tiene una estrella cada dos lugares y la de abajo cada tres. Arriba 2, 4, 6 y abajo 3, 6: el 6 está en las dos. Un dedo toca 6, las cintas se desenrollan y dos estrellas quedan una sobre otra.',
 };
 
 const fr: Text = {
@@ -182,6 +293,27 @@ const fr: Text = {
   capPieces: 'Continue : 2, 4, 6…',
   capThere: '10 finit un morceau.',
   capProof: 'Tu vois ? Ça va.',
+  capMoths: 'Des mites ont mangé.',
+  capWhole: 'Trouve un morceau entier.',
+  capAbove: 'Regarde le ruban du haut.',
+  capUnder: 'Sous la boule : une étoile.',
+  capMagic: 'Ce miroir échange deux perles.',
+  capStarBall: 'L’étoile devient une boule.',
+  capBallStar: 'La boule devient une étoile.',
+  capStays: 'La feuille reste une feuille.',
+  capBunch: 'Compte chaque petit groupe.',
+  capOneMore: 'Toujours une feuille de plus.',
+  capFull: 'Trois feuilles ! Puis une étoile.',
+  capTurns: 'Deux sauts alternent.',
+  capPlusMinus: '+5, −2, +5, −2…',
+  capJumpGrows: 'Il grandit : +1, +2, +3…',
+  capHowMany: 'Combien d’étoiles jusqu’à 10 ?',
+  capEach: 'Une étoile par morceau.',
+  capFive: 'Cinq morceaux, cinq étoiles.',
+  capEvery: 'Étoiles : toutes les 2, 3.',
+  capTop: 'En haut : 2, 4, 6…',
+  capBottom: 'En bas : 3, 6…',
+  capBoth: '6 est dans les deux.',
   summaryNext:
     'Un petit film : sur un ruban, une boule rouge et un triangle turquoise alternent. Un doigt touche la perle qui vient ensuite, elle vole à sa place, puis la suivante. Le ruban fini devient une rangée de la couverture.',
   summaryMend:
@@ -198,6 +330,22 @@ const fr: Text = {
     'Un petit film : un ruban de nombres montre 2, 4 et 8. Chaque nombre est le double du précédent, alors le saut grandit à chaque fois. Un doigt touche 16, puis 32.',
   summaryPlace:
     'Un petit film : feuille et étoile alternent et le ruban est enroulé après la place 5. On cherche la place 10. En comptant par morceaux de deux, 10 finit un morceau : c’est une étoile. Un doigt touche l’étoile, le ruban se déroule et elle est juste.',
+  summaryHoles:
+    'Un petit film : des mites ont mangé deux perles d’un ruban feuille, feuille, étoile. Un doigt touche l’étoile pour le premier trou et la feuille pour le second.',
+  summaryTwin:
+    'Un petit film : deux rubans sont l’un au-dessus de l’autre. Là où il y a une boule rouge en haut, il y a une étoile en bas ; là où il y a une goutte en haut, il y a une feuille en bas. Un doigt enfile en bas l’étoile et la feuille qui manquent.',
+  summarySwap:
+    'Un petit film : un miroir magique retourne trois perles et échange l’étoile et la boule rouge. L’étoile devient une boule, la boule devient une étoile, et la feuille reste une feuille.',
+  summaryBunch:
+    'Un petit film : entre les étoiles, il y a une feuille, puis deux, puis trois. Un doigt enfile encore deux feuilles, pour qu’il y en ait trois, puis l’étoile suivante.',
+  summaryTurns:
+    'Un petit film : un ruban de nombres montre 3, 8, 6, 11 et 9. Il saute de 5 vers le haut, puis de 2 vers le bas, encore et encore. Un doigt touche 14, puis 12.',
+  summaryGrow:
+    'Un petit film : un ruban de nombres montre 1, 2, 4 et 7. Les sauts sont 1, 2 et 3 : chacun vaut un de plus. Un doigt touche 11, puis 16.',
+  summaryCount:
+    'Un petit film : étoile et feuille alternent et le ruban est enroulé après la place 5. Combien d’étoiles y a-t-il jusqu’à la place 10 ? Chaque morceau de deux en a une, et cinq morceaux tiennent. Un doigt touche 5, le ruban se déroule et les montre.',
+  summaryMeet:
+    'Un petit film : le ruban du haut a une étoile toutes les deux places, celui du bas toutes les trois. En haut 2, 4, 6 et en bas 3, 6 : 6 est dans les deux. Un doigt touche 6, les rubans se déroulent et deux étoiles sont l’une au-dessus de l’autre.',
 };
 
 export const weaverDemoTranslations: Readonly<Record<Locale, Text>> = {

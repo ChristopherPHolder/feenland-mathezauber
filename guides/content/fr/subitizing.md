@@ -36,4 +36,4 @@ Ne montrez chaque image qu’un instant. Si votre enfant a le temps de compter, 
 
 ## Le jeu : Le grand feu d’artifice
 
-Dans [Le grand feu d’artifice](play:/adventure/fireworks-1), une fusée éclate en étincelles qui s’éteignent. Combien y en avait-il ? Douze niveaux suivent l’ordre que l’on utilise pour enseigner : les points du dé, les cinq et les dix, deux groupes, les doubles, puis les boîtes de vingt. Seul le regard est bref. Pour répondre, l’enfant a tout son temps, et au rythme le plus doux il peut regarder une deuxième fois.
+Dans [Le grand feu d’artifice](play:/adventure/fireworks-1), une fusée éclate en étincelles qui s’éteignent. Combien y en avait-il ? Vingt niveaux suivent l’ordre que l’on utilise pour enseigner : les points du dé, les cinq et les dix, deux groupes, les doubles, les boîtes de vingt, puis les groupes égaux et les rangées de dix. Parfois, un nuage cache une partie des étincelles. Seul le regard est bref. Pour répondre, l’enfant a tout son temps, et au rythme le plus doux il peut regarder une deuxième fois.

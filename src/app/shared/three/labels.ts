@@ -14,6 +14,8 @@ export interface LabelStyle {
   readonly height?: number;
   /** Corner radius as a share of the height. */
   readonly radius?: number;
+  /** Draw "3/4" as a fraction, one number over the other. */
+  readonly stacked?: boolean;
 }
 
 /**
@@ -65,6 +67,11 @@ export class TextLabel {
         c.stroke();
       }
     }
+    const parts = style.stacked && /^(\d+)\/(\d+)$/.exec(this.text);
+    if (parts) {
+      this.fraction(parts[1], parts[2]);
+      return;
+    }
     let size = height * 0.62;
     const font = (px: number) => `${style.weight ?? 600} ${px}px Fredoka, system-ui, sans-serif`;
     c.font = font(size);
@@ -77,6 +84,21 @@ export class TextLabel {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(this.text, width / 2, height / 2 + size * 0.04);
+    this.texture.needsUpdate = true;
+  }
+
+  private fraction(top: string, bottom: string) {
+    const { context: c, style } = this;
+    const { width, height } = c.canvas;
+    const size = height * 0.42;
+    c.font = `${style.weight ?? 600} ${size}px Fredoka, system-ui, sans-serif`;
+    c.fillStyle = style.ink ?? '#16264f';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(top, width / 2, height * 0.29);
+    c.fillText(bottom, width / 2, height * 0.75);
+    const wide = Math.max(c.measureText(top).width, c.measureText(bottom).width) + size * 0.4;
+    c.fillRect((width - wide) / 2, height * 0.49, wide, height * 0.045);
     this.texture.needsUpdate = true;
   }
 }

@@ -8,6 +8,8 @@ export type FireworkSound =
   | 'start'
   | 'whoosh'
   | 'pop'
+  | 'fallOut'
+  | 'flyIn'
   | 'aah'
   | 'fizzle'
   | 'peek'
@@ -62,6 +64,18 @@ export class FireworkSounds extends SoundEffects {
         break;
       case 'pop':
         this.burst(s, t, 1);
+        break;
+      case 'fallOut':
+        // Sparks tumble out of the cloud: one soft slide down, never one sound per spark.
+        synth.whoosh(out, t, 0.7, 1100, 300, 0.07);
+        synth.slide(out, t + 0.05, 0.6, 620, 260, 0.04, 'triangle');
+        synth.note('kalimba', out, t + 0.62, tonic + 5, 0.3, 0.4);
+        break;
+      case 'flyIn':
+        // Sparks gather and slip into the cloud: the same slide, upwards.
+        synth.whoosh(out, t + 0.9, 0.7, 300, 1100, 0.07);
+        synth.slide(out, t + 0.95, 0.6, 260, 620, 0.04, 'triangle');
+        synth.note('kalimba', out, t + 1.55, tonic + 12, 0.3, 0.4);
         break;
       case 'aah': {
         // Right! The crowd goes "aah" and a chime rings a step higher for each first look.

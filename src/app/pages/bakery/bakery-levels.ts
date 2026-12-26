@@ -1,54 +1,19 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
-import { randomInt, shuffle, type Random } from '../../core/random';
+import { pick, randomInt, shuffle, type Random } from '../../core/random';
+import type { BakeryStage } from './bakery-stages';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
 export { type Random } from '../../core/random';
+// The levels are a file of their own: the menu knows them, the trays come with the game.
+export * from './bakery-stages';
 
 /** An order: a tray of `rows` rows with `cols` cookies in each row. */
 export interface Fact {
   readonly rows: number;
   readonly cols: number;
+  /** What a mouse has eaten out of the tray's corner. */
+  readonly bite?: { readonly rows: number; readonly cols: number };
 }
-
-/**
- * The derived-fact trick a level teaches. Every trick comes down to "cut the tray into trays
- * you know", so the level only decides which cut glows and which cut earns the trick bonus.
- */
-export type BakeryTrick = 'read' | 'turn' | 'oneMore' | 'double' | 'ghost' | 'fiveSplit' | 'free';
-
-/** How the tray is drawn: real cookies, cookies with labelled sides, or a bare area model. */
-export type TrayLook = 'cookies' | 'blocks' | 'area';
 
 export type CutDir = 'rows' | 'cols';
-
-export interface BakeryStage {
-  readonly stage: number;
-  /** The topic the level sits in on the games hub. */
-  readonly group: MessageKey;
-  readonly trick: BakeryTrick;
-  /** The times table the trick is about (3 for "×3 = ×2 + a row"); 0 when it is any. */
-  readonly table: number;
-  /** The worked example on the level card. */
-  readonly example: string;
-  readonly look: TrayLook;
-  /** False on the first two levels: the child reads the tray and answers the total. */
-  readonly cut: boolean;
-  /** How many cuts a tray may take; doubling twice needs more than one. */
-  readonly maxCuts: number;
-  /** Whether Bruno offers a ghost row on trays of 4 or 9 rows. */
-  readonly ghost: boolean;
-  /** "Can you cut it another way?" after a baked tray. */
-  readonly anotherWay: boolean;
-  /**
-   * Orders start on the number pad: say the fact from memory, and cut only when it does not
-   * come. The master baker's level, where the tricks have to turn into known facts.
-   */
-  readonly recall: boolean;
-  /** Stars the round needs to count as mastered. */
-  readonly masteryStars: 2 | 3;
-  /** Every order the level may ask for, as it lands on the counter. */
-  readonly pool: () => readonly Fact[];
-}
 
 /** Six orders, then the party cake. */
 export const ORDERS = 6;
@@ -79,227 +44,77 @@ export const HARD_FACTS: readonly Fact[] = [
   { rows: 9, cols: 6 },
 ];
 
-export const bakeryStages: readonly BakeryStage[] = [
-  {
-    stage: 1,
-    group: 'bakeryFriendly',
-    trick: 'read',
-    table: 0,
-    example: '3 × 5 = 15',
-    look: 'cookies',
-    cut: false,
-    maxCuts: 0,
-    ghost: false,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    pool: () => range(2, 5).flatMap((rows) => table(rows, [2, 5, 10])),
-  },
-  {
-    stage: 2,
-    group: 'bakeryFriendly',
-    trick: 'turn',
-    table: 0,
-    example: '5 × 7 = 7 × 5',
-    look: 'cookies',
-    cut: false,
-    maxCuts: 0,
-    ghost: false,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    // Rows of the hard number: turned round, every row is a friendly 2, 5 or 10.
-    pool: () =>
-      [2, 5, 10].flatMap((rows) =>
+/** Numbers of cookies that fit on a tray in more than one shape, as one of those shapes. */
+export const SHAPE_TRAYS: readonly Fact[] = [
+  { rows: 3, cols: 4 },
+  { rows: 4, cols: 4 },
+  { rows: 3, cols: 6 },
+  { rows: 4, cols: 5 },
+  { rows: 4, cols: 6 },
+  { rows: 5, cols: 6 },
+  { rows: 4, cols: 9 },
+  { rows: 5, cols: 8 },
+];
+
+/** Every order the level may ask for, as it lands on the counter. */
+export function stagePool(stage: BakeryStage): readonly Fact[] {
+  switch (stage.trick) {
+    case 'read':
+      return range(2, 5).flatMap((rows) => table(rows, [2, 5, 10]));
+    case 'turn':
+      // Rows of the hard number: turned round, every row is a friendly 2, 5 or 10.
+      return [2, 5, 10].flatMap((rows) =>
         table(
           rows,
           range(3, 9).filter((n) => n !== rows),
         ),
-      ),
-  },
-  {
-    stage: 3,
-    group: 'bakeryOneMore',
-    trick: 'oneMore',
-    table: 3,
-    example: '3 × 6 = 2 × 6 + 6',
-    look: 'cookies',
-    cut: true,
-    maxCuts: 1,
-    ghost: false,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    pool: () => table(3, range(2, 10)),
-  },
-  {
-    stage: 4,
-    group: 'bakeryOneMore',
-    trick: 'oneMore',
-    table: 6,
-    example: '6 × 7 = 5 × 7 + 7',
-    look: 'cookies',
-    cut: true,
-    maxCuts: 1,
-    ghost: false,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    pool: () => table(6, range(2, 10)),
-  },
-  {
-    stage: 5,
-    group: 'bakeryDoubling',
-    trick: 'double',
-    table: 4,
-    example: '4 × 7 = 2 × 7 + 2 × 7',
-    look: 'cookies',
-    cut: true,
-    maxCuts: 1,
-    ghost: false,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    pool: () => table(4, range(2, 10)),
-  },
-  {
-    stage: 6,
-    group: 'bakeryDoubling',
-    trick: 'double',
-    table: 8,
-    example: '8 × 6 = 4 × 6 + 4 × 6',
-    look: 'cookies',
-    cut: true,
-    maxCuts: 3,
-    ghost: false,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    pool: () => table(8, range(2, 10)),
-  },
-  {
-    stage: 7,
-    group: 'bakeryDoubling',
-    trick: 'double',
-    table: 6,
-    example: '6 × 7 = 3 × 7 + 3 × 7',
-    look: 'blocks',
-    cut: true,
-    maxCuts: 1,
-    ghost: false,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    pool: () => table(6, range(3, 10)),
-  },
-  {
-    stage: 8,
-    group: 'bakeryOneLess',
-    trick: 'ghost',
-    table: 9,
-    example: '9 × 6 = 10 × 6 − 6',
-    look: 'blocks',
-    cut: true,
-    maxCuts: 1,
-    ghost: true,
-    anotherWay: false,
-    recall: false,
-    masteryStars: 2,
-    pool: () => table(9, range(2, 10)),
-  },
-  {
-    stage: 9,
-    group: 'bakeryBig',
-    trick: 'fiveSplit',
-    table: 7,
-    example: '7 × 8 = 5 × 8 + 2 × 8',
-    look: 'blocks',
-    cut: true,
-    maxCuts: 1,
-    ghost: false,
-    anotherWay: true,
-    recall: false,
-    masteryStars: 2,
-    pool: () => table(7, range(3, 9)),
-  },
-  {
-    stage: 10,
-    group: 'bakeryBig',
-    trick: 'free',
-    table: 0,
-    example: '8 × 4 = 5 × 4 + 3 × 4',
-    look: 'blocks',
-    cut: true,
-    maxCuts: 1,
-    ghost: true,
-    anotherWay: true,
-    recall: false,
-    masteryStars: 2,
-    pool: () =>
-      [3, 4, 6, 7, 8, 9].flatMap((rows) =>
+      );
+    case 'fill':
+      // The tables the child has met so far. How many in a row is written on the order.
+      return [3, 4, 5, 6, 8].flatMap((cols) =>
+        range(3, 10)
+          .filter((rows) => rows * cols <= 60)
+          .map((rows) => ({ rows, cols })),
+      );
+    case 'shape':
+      return SHAPE_TRAYS;
+    case 'fiveSplit':
+      return table(7, range(3, 9));
+    case 'square':
+      return range(2, 9).map((n) => ({ rows: n + 1, cols: n }));
+    case 'bite':
+      return range(4, 9).flatMap((rows) => table(rows, range(4, 9)));
+    case 'tenRows':
+      return range(11, 16).flatMap((rows) =>
+        table(
+          rows,
+          range(3, 9).filter((cols) => rows * cols <= 120),
+        ),
+      );
+    case 'cross':
+      return range(11, 14).flatMap((rows) => table(rows, range(11, rows)));
+    case 'free':
+      if (stage.recall) return HARD_FACTS;
+      if (stage.look === 'area') return range(3, 10).flatMap((rows) => table(rows, range(3, 10)));
+      return [3, 4, 6, 7, 8, 9].flatMap((rows) =>
         table(
           rows,
           range(2, 10).filter((cols) => rows * cols <= 60),
         ),
-      ),
-  },
-  {
-    stage: 11,
-    group: 'bakeryChallenge',
-    trick: 'free',
-    table: 0,
-    example: '7 × 9 = 7 × 5 + 7 × 4',
-    look: 'area',
-    cut: true,
-    maxCuts: 1,
-    ghost: true,
-    anotherWay: true,
-    recall: false,
-    masteryStars: 2,
-    pool: () => range(3, 10).flatMap((rows) => table(rows, range(3, 10))),
-  },
-  {
-    stage: 12,
-    group: 'bakeryChallenge',
-    trick: 'free',
-    table: 0,
-    example: '8 × 7 = 5 × 7 + 3 × 7',
-    look: 'area',
-    cut: true,
-    maxCuts: 1,
-    ghost: true,
-    anotherWay: true,
-    recall: true,
-    masteryStars: 3,
-    pool: () => HARD_FACTS,
-  },
-];
-
-export const TOTAL_STAGES = bakeryStages.length;
-
-export const bakeryLevels: readonly Level[] = bakeryStages.map((stage) => ({
-  id: `bakery-${stage.stage}`,
-  example: stage.example,
-  title: `bakery${stage.stage}` as MessageKey,
-  description: `bakery${stage.stage}Help` as MessageKey,
-  skills: ['times-tables', 'derived-facts', stage.trick],
-  format: 'bakery',
-  group: stage.group,
-}));
-
-export function bakeryStage(id: string | null | undefined): BakeryStage | undefined {
-  const match = /^bakery-([1-9]\d*)$/.exec(id ?? '');
-  return match ? bakeryStages.find((stage) => stage.stage === Number(match[1])) : undefined;
-}
-
-export function bakeryPosition(stage: BakeryStage): number {
-  return bakeryStages.indexOf(stage) + 1;
+      );
+    default:
+      // The levels about one table.
+      return table(stage.table, range(stage.stage === 7 ? 3 : 2, 10));
+  }
 }
 
 export const factKey = (fact: Fact) => `${fact.rows}x${fact.cols}`;
 export const sameFact = (a: Fact, b: Fact) =>
   (a.rows === b.rows && a.cols === b.cols) || (a.rows === b.cols && a.cols === b.rows);
+/** The full tray, before a mouse was at it. */
 export const product = (fact: Fact) => fact.rows * fact.cols;
+/** How many cookies there are to sell: the full tray without the bite. */
+export const cookies = (fact: Fact) => product(fact) - (fact.bite ? product(fact.bite) : 0);
 
 /** The tray as a sum, the way the shared memory of tricky facts knows it. */
 export const factText = (fact: Fact) => `${fact.rows} × ${fact.cols}`;
@@ -314,8 +129,8 @@ export function dueTrays(due: readonly string[]): readonly Fact[] {
 /**
  * Six orders and the party cake. Facts the child missed before come back first if they fit the
  * level ("incremental rehearsal": a missed fact between known ones), no fact comes twice, and
- * the cake is the biggest tray left. On the "one row less" level one order is a ×4 tray, which
- * the ghost row turns into a friendly ×5.
+ * the cake is the biggest tray left. On the ghost-row levels one order is a ×4 or ×3 tray, which
+ * the ghosts turn into a friendly ×5.
  */
 export function createRound(
   stage: BakeryStage,
@@ -323,15 +138,15 @@ export function createRound(
   random: Random = Math.random,
 ): Fact[] {
   // A fact and its turnaround are the same cookies: keep one of them.
-  const pool = stage
-    .pool()
-    .filter((fact, index, all) => all.findIndex((other) => sameFact(other, fact)) === index);
+  const pool = stagePool(stage).filter(
+    (fact, index, all) => all.findIndex((other) => sameFact(other, fact)) === index,
+  );
   const inPool = (fact: Fact) => pool.find((item) => sameFact(item, fact));
   const back = missed
     .map(inPool)
     .filter((fact): fact is Fact => !!fact)
     .filter((fact, index, all) => all.findIndex((other) => sameFact(other, fact)) === index)
-    .slice(0, stage.stage === 12 ? ORDERS : 2);
+    .slice(0, stage.recall ? ORDERS : 2);
   const rest = shuffle(
     random,
     pool.filter((fact) => !back.some((item) => sameFact(item, fact))),
@@ -342,18 +157,27 @@ export function createRound(
   const orders: Fact[] = fresh.slice(0, ORDERS - back.length);
   // Returning facts sit second and fifth, between new ones (first on the master level).
   back.forEach((fact, index) =>
-    orders.splice(stage.stage === 12 ? index : Math.min(orders.length, 1 + index * 3), 0, fact),
+    orders.splice(stage.recall ? index : Math.min(orders.length, 1 + index * 3), 0, fact),
   );
   while (orders.length < ORDERS) orders.push(fresh[orders.length % Math.max(1, fresh.length)]);
-  if (stage.trick === 'ghost') {
-    const four = { rows: 4, cols: [3, 5, 6, 7, 8, 10][randomInt(random, 0, 5)] };
-    orders.splice(3, 1, four);
+  if (stage.trick === 'ghost' || stage.trick === 'twoLess') {
+    // Never a tray of the level's own table turned round.
+    const [rows, sides] =
+      stage.trick === 'ghost' ? [4, [3, 5, 6, 7, 8, 10]] : [3, [4, 5, 6, 7, 9, 10]];
+    orders.splice(3, 1, { rows, cols: pick(random, sides) });
   }
   const turned = (fact: Fact) =>
-    stage.trick === 'free' && stage.stage < 12 && random() < 0.5
+    ((stage.trick === 'free' && !stage.recall) || stage.trick === 'square') && random() < 0.5
       ? { rows: fact.cols, cols: fact.rows }
       : fact;
-  return [...orders, cake].map(turned);
+  const bitten = (fact: Fact): Fact => {
+    if (stage.trick !== 'bite') return fact;
+    // Never a whole row or column, and never more than half of the tray's width.
+    const rows = randomInt(random, 2, Math.min(3, Math.floor(fact.rows / 2)));
+    const cols = randomInt(random, 2, Math.min(4, Math.floor(fact.cols / 2)));
+    return { ...fact, bite: { rows, cols } };
+  };
+  return [...orders, cake].map(turned).map(bitten);
 }
 
 /** Puts a missed fact back later in the same round, if a slot before the cake is free to swap. */
@@ -377,11 +201,28 @@ export const BAKERY_PACES = [
 
 export type BakeryPace = (typeof BAKERY_PACES)[number]['id'];
 
-export function ovenSeconds(pace: BakeryPace, fact: Fact, cut: boolean, recall = false): number {
+export function ovenSeconds(
+  pace: BakeryPace,
+  fact: Fact,
+  cut: boolean,
+  recall = false,
+  steps = 1,
+): number {
   const base = BAKERY_PACES.find((item) => item.id === pace)?.base ?? 0;
   if (!base) return 0;
   const size = 0.7 + 0.6 * Math.min(1, product(fact) / 60);
-  return Math.round(base * size * (recall ? 0.45 : cut ? 1 : 0.6));
+  return Math.round(base * size * (recall ? 0.45 : cut ? 1 : 0.6) * steps);
+}
+
+/** How much longer a level's trays take than one cut into two: more pieces, more to work out. */
+export function traySteps(stage: BakeryStage): number {
+  return stage.trick === 'cross'
+    ? 1.8
+    : stage.trick === 'bite'
+      ? 1.7
+      : stage.trick === 'shape'
+        ? 1.4
+        : 1;
 }
 
 export function parseBakeryPace(value: unknown): BakeryPace {

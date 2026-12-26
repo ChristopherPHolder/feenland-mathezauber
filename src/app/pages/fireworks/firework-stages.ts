@@ -13,9 +13,12 @@ export interface Point {
   readonly y: number;
 }
 
-/** One glowing spark. `burst` is 0 (left or only) or 1 (right); `group` picks its outline. */
+/**
+ * One glowing spark. `burst` says which burst it belongs to (0 is the left or only one) and with it
+ * its spark shape; `group` picks its outline.
+ */
 export interface Spark extends Point {
-  readonly burst: 0 | 1;
+  readonly burst: number;
   readonly group: number;
 }
 
@@ -30,7 +33,17 @@ export type PatternKind =
   | 'double'
   | 'nearMore'
   | 'nearLess'
-  | 'twenty';
+  | 'twenty'
+  // Since December 2026 a firework may also ask for something of its own (see `ASKS`).
+  | 'stars'
+  | 'hidden'
+  | 'turns'
+  | 'out'
+  | 'in'
+  | 'longer'
+  | 'three'
+  | 'equal'
+  | 'tens';
 
 /** Nudges every spark a little, keeping the structure easy to read. */
 export function jitter(sparks: readonly Spark[], random: Random, amount: number): Spark[] {
@@ -68,150 +81,110 @@ export interface FireworkLevel {
   readonly shape: BookShape;
 }
 
-export const fireworkLevels: readonly FireworkLevel[] = [
-  {
-    level: 1,
-    group: 'fireworksFirstSparks',
-    kinds: ['dice'],
-    pad: [1, 10],
-    jitter: false,
-    look: 0,
-    mastery: 2,
-    example: '⚄ → 5',
-    shape: BOOK_SHAPES[0],
-  },
-  {
-    level: 2,
-    group: 'fireworksFirstSparks',
-    kinds: ['small'],
-    pad: [1, 10],
-    jitter: false,
-    look: 0.1,
-    mastery: 2,
-    example: '∴ → 3',
-    shape: BOOK_SHAPES[1],
-  },
-  {
-    level: 3,
-    group: 'fireworksFives',
-    kinds: ['five'],
-    pad: [1, 10],
-    jitter: true,
-    look: 0.2,
-    mastery: 2,
-    example: '5 + 3 = 8',
-    shape: BOOK_SHAPES[2],
-  },
-  {
-    level: 4,
-    group: 'fireworksFives',
-    kinds: ['tenFrame'],
-    pad: [1, 10],
-    jitter: true,
-    look: 0.3,
-    mastery: 2,
-    example: '5 + 2 = 7',
-    shape: BOOK_SHAPES[3],
-  },
-  {
-    level: 5,
-    group: 'fireworksFives',
-    kinds: ['makeTen'],
-    pad: [0, 9],
-    jitter: true,
-    look: 0.3,
-    mastery: 2,
-    example: '8 + □ = 10',
-    shape: BOOK_SHAPES[4],
-  },
-  {
-    level: 6,
-    group: 'fireworksTwoBursts',
-    kinds: ['twoDice'],
-    pad: [1, 20],
-    jitter: true,
-    look: 0.35,
-    mastery: 2,
-    example: '⚃ + ⚂ = 7',
-    shape: BOOK_SHAPES[5],
-  },
-  {
-    level: 7,
-    group: 'fireworksTwoBursts',
-    kinds: ['tenAnd'],
-    pad: [1, 20],
-    jitter: true,
-    look: 0.45,
-    mastery: 2,
-    example: '10 + 4 = 14',
-    shape: BOOK_SHAPES[6],
-  },
-  {
-    level: 8,
-    group: 'fireworksDoubles',
-    kinds: ['double'],
-    pad: [1, 20],
-    jitter: true,
-    look: 0.5,
-    mastery: 2,
-    example: '6 + 6 = 12',
-    shape: BOOK_SHAPES[7],
-  },
-  {
-    level: 9,
-    group: 'fireworksDoubles',
-    kinds: ['nearMore'],
-    pad: [1, 20],
-    jitter: true,
-    look: 0.55,
-    mastery: 2,
-    example: '6 + 7 = 13',
-    shape: BOOK_SHAPES[8],
-  },
-  {
-    level: 10,
-    group: 'fireworksDoubles',
-    kinds: ['double', 'nearMore', 'nearLess'],
-    pad: [1, 20],
-    jitter: true,
-    look: 0.65,
-    mastery: 2,
-    example: '7 + 6 = 13',
-    shape: BOOK_SHAPES[9],
-  },
-  {
-    level: 11,
-    group: 'fireworksGrandShow',
-    kinds: ['twenty'],
-    pad: [1, 20],
-    jitter: true,
-    look: 0.7,
-    mastery: 2,
-    example: '10 + 7 = 17',
-    shape: BOOK_SHAPES[10],
-  },
-  {
-    level: 12,
-    group: 'fireworksGrandShow',
-    kinds: [
-      'dice',
-      'five',
-      'tenFrame',
-      'twoDice',
-      'tenAnd',
-      'double',
-      'nearMore',
-      'nearLess',
-      'twenty',
-    ],
-    pad: [1, 20],
-    jitter: true,
-    look: 0.8,
-    mastery: 3,
-    example: '1 … 20',
-    shape: BOOK_SHAPES[11],
-  },
+type Row = readonly [
+  level: number,
+  kinds: readonly PatternKind[],
+  look: number,
+  example: string,
+  low: number,
+  high: number,
 ];
+
+/**
+ * The topics and their levels, easiest first. A level's number is its address and stays with it
+ * for good; the place in this list is what a child sees.
+ */
+const GROUPS: readonly (readonly [MessageKey, readonly Row[]])[] = [
+  [
+    'fireworksFirstSparks',
+    [
+      [1, ['dice'], 0, '⚄ → 5', 1, 10],
+      [2, ['small'], 0.1, '∴ → 3', 1, 10],
+      [13, ['stars'], 0.1, '★●★●★ → 3', 1, 10],
+    ],
+  ],
+  [
+    'fireworksFives',
+    [
+      [3, ['five'], 0.2, '5 + 3 = 8', 1, 10],
+      [4, ['tenFrame'], 0.3, '5 + 2 = 7', 1, 10],
+      [5, ['makeTen'], 0.3, '8 + □ = 10', 0, 9],
+      [14, ['hidden'], 0.3, '5 + □ = 7', 1, 10],
+    ],
+  ],
+  [
+    'fireworksTwoBursts',
+    [
+      [6, ['twoDice'], 0.35, '⚃ + ⚂ = 7', 1, 20],
+      [7, ['tenAnd'], 0.45, '10 + 4 = 14', 1, 20],
+      [15, ['turns'], 0.45, '⚃ … ⚁ → 6', 1, 20],
+    ],
+  ],
+  [
+    'fireworksDoubles',
+    [
+      [8, ['double'], 0.5, '6 + 6 = 12', 1, 20],
+      [9, ['nearMore'], 0.55, '6 + 7 = 13', 1, 20],
+      [10, ['double', 'nearMore', 'nearLess'], 0.65, '7 + 6 = 13', 1, 20],
+    ],
+  ],
+  [
+    'fireworksChange',
+    [
+      [16, ['out', 'in'], 0.65, '8 − 3 = 5', 1, 20],
+      [17, ['longer'], 0.65, '9 − 6 = 3', 1, 10],
+    ],
+  ],
+  [
+    'fireworksBig',
+    [
+      [11, ['twenty'], 0.7, '10 + 7 = 17', 1, 20],
+      [18, ['three'], 0.7, '6 + 4 + 3 = 13', 1, 20],
+      [19, ['equal'], 0.75, '3 × 4 = 12', 1, 20],
+    ],
+  ],
+  [
+    'fireworksGrandShow',
+    [
+      [20, ['tens'], 0.75, '30 + 4 = 34', 21, 59],
+      [
+        12,
+        [
+          'dice',
+          'five',
+          'tenFrame',
+          'twoDice',
+          'tenAnd',
+          'double',
+          'nearMore',
+          'nearLess',
+          'twenty',
+          'three',
+          'equal',
+        ],
+        0.8,
+        '1 … 20',
+        1,
+        20,
+      ],
+    ],
+  ],
+];
+
+export const fireworkLevels: readonly FireworkLevel[] = GROUPS.flatMap(([group, rows]) =>
+  rows.map(([level, kinds, look, example, low, high]) => ({
+    level,
+    group,
+    kinds,
+    pad: [low, high] as const,
+    // The first pictures stand still until their shapes are known.
+    jitter: level > 2,
+    look,
+    mastery: level === 12 ? 3 : 2,
+    example,
+    shape: BOOK_SHAPES[level - 1],
+  })),
+);
 
 export const fireworkCatalogLevels: readonly Level[] = fireworkLevels.map((level) => ({
   id: `fireworks-${level.level}`,

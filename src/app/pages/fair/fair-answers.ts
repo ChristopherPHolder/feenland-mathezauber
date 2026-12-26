@@ -5,6 +5,7 @@ import { FairArt } from './fair-art-view';
 import { fairText } from './fair-messages';
 import { bagArt } from './fair-pictures';
 import { answersOf, type Answer, type Task } from './fair-tasks';
+import { faceSign } from './fair-twists';
 import { FairWords } from './fair-words';
 
 /** The answers of a turn: a picture with its word, two things and "the same", or numbers. */
@@ -17,6 +18,7 @@ import { FairWords } from './fair-words';
         type="button"
         class="answer"
         [class.number]="item.number"
+        [class.signed]="item.sign"
         [disabled]="disabled()"
         (click)="choose.emit(item.answer)"
       >
@@ -24,6 +26,8 @@ import { FairWords } from './fair-words';
           <app-fair-art [art]="art" />
         } @else if (item.answer === 'same') {
           <span class="equals" aria-hidden="true">=</span>
+        } @else if (item.sign) {
+          <span class="sign" aria-hidden="true">{{ item.sign }}</span>
         }
         <span class="word">{{ item.text }}</span>
         @if (item.note) {
@@ -74,6 +78,16 @@ import { FairWords } from './fair-words';
       font-weight: 700;
       line-height: 1;
       color: #4d2d85;
+    }
+    .sign {
+      padding: 0 0.45em;
+      border-radius: 0.4em;
+      background: #ffdf8a;
+      color: #2a1d52;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.5;
+      white-space: nowrap;
     }
     .word {
       max-width: 100%;
@@ -130,6 +144,13 @@ import { FairWords } from './fair-words';
       .number .word {
         font-size: 26px;
       }
+      .answer.signed {
+        grid-template-columns: 78px minmax(0, 1fr);
+      }
+      .sign {
+        grid-row: 1 / span 2;
+        font-size: 21px;
+      }
       app-fair-art,
       .equals {
         grid-row: 1 / span 2;
@@ -171,6 +192,10 @@ export class FairAnswers {
       text: words.answer(task, answer),
       number: number(answer),
       art: this.picture(task, answer),
+      sign:
+        task.kind === 'faces' && (answer === 'left' || answer === 'right')
+          ? faceSign(task[answer])
+          : '',
       note: answer === 'possible' ? fairText(this.i.locale(), 'possibleNote') : '',
     }));
   });
@@ -179,8 +204,9 @@ export class FairAnswers {
     if (answer === 'impossible' || answer === 'possible' || answer === 'certain')
       return wordArt(answer);
     if (answer !== 'left' && answer !== 'right') return null;
-    if (task.kind === 'more') return ballArt(task[answer]);
-    if (task.kind === 'bags') return bagArt(task.bags[answer === 'left' ? 0 : 1], true, 0);
+    if (task.kind === 'more' || task.kind === 'spin') return ballArt(task[answer]);
+    if (task.kind === 'bags' || task.kind === 'which')
+      return bagArt(task.bags[answer === 'left' ? 0 : 1], true, 0);
     return null;
   }
 }

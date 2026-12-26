@@ -6,9 +6,17 @@ import { DEMO_TASKS, demoFrame, demoSteps } from './fair-demo';
 import type { FairFrame } from './fair-frame';
 import { builtOf, NO_WORK, QUIET, stallView, workFor, type Work } from './fair-frames';
 import { AWNING_BULBS, stallFor } from './fair-layout';
-import { fairStages } from './fair-levels';
+import { fairStages } from './fair-stages';
 import { drawing, FairScene } from './fair-scene';
-import { allCombos, answerOf, createRound, drawFrom, sameCombo, type Task } from './fair-tasks';
+import {
+  allCombos,
+  answerOf,
+  createRound,
+  drawFrom,
+  isRow,
+  sameCombo,
+  type Task,
+} from './fair-tasks';
 import { bagSize } from './fair-things';
 import { wishSigns } from './fair-wish';
 
@@ -66,7 +74,7 @@ describe('the wish in pictures', () => {
   it('never shows a combination that is still to be found when others lie there', () => {
     let seen = 0;
     for (const task of tasks) {
-      if (task.kind !== 'ways' || task.what === 'lanterns' || !task.given.length) continue;
+      if (task.kind !== 'ways' || isRow(task) || task.bans?.length || !task.given.length) continue;
       seen++;
       const arts = wishSigns(task).flatMap((sign) => (sign.art ? [JSON.stringify(sign.art)] : []));
       const shown = allCombos(task).filter((combo) =>
@@ -84,7 +92,9 @@ describe('the wish in pictures', () => {
       expect(signs.length).toBeGreaterThan(1);
       if (task.kind === 'count')
         expect(signs.map((sign) => sign.text)).not.toContain(`${answerOf(task)}`);
-      if (task.kind === 'more' || task.kind === 'dice') expect(signs[1].text).toBe('?');
+      if (['more', 'spin', 'dice', 'faces'].includes(task.kind)) expect(signs[1].text).toBe('?');
+      if (task.kind === 'sure')
+        expect(signs.map((sign) => sign.text)).not.toContain(`${answerOf(task)}`);
     }
   });
 });
@@ -103,7 +113,7 @@ describe('the flat stall', () => {
     expect(shelf.props.some(({ key }) => key === 'hand')).toBe(true);
     const lit = drawing({ ...frameOf(DEMO_TASKS.word), lit: ['tent'] }, phone).park;
     expect(lit.filter(({ look }) => look === 'lit').map(({ key }) => key)).toEqual(['tent']);
-    expect(lit).toHaveLength(12);
+    expect(lit).toHaveLength(20);
   });
 
   it('hangs the lantern only when it sets the pace, and dims it as time goes', () => {

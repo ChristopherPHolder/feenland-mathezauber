@@ -1,12 +1,14 @@
 import { type Random } from '../../core/random';
-import { BakeryStage, CutDir, Fact, product } from './bakery-levels';
+import { BakeryStage, cookies, CutDir, Fact, product, sameFact } from './bakery-levels';
 import { cutPieces, Piece } from './tray-geometry';
 
 /**
- * One order, step by step: cut the tray (or add a ghost row), name each piece, then the total.
+ * One order, step by step: cut the tray (or add ghost rows), name each piece, then the total. On
+ * the levels that say how many cookies, the child fills a tray instead; with a bite in the tray,
+ * they name the full tray, then the bite.
  * Pure rules with no timers or sounds, so the game, the specs and the hints share them.
  */
-export type OrderPhase = 'cut' | 'ghost' | 'pieces' | 'total' | 'baked';
+export type OrderPhase = 'fill' | 'cut' | 'ghost' | 'bite' | 'pieces' | 'total' | 'baked';
 
 export interface OrderState {
   readonly fact: Fact;
@@ -14,7 +16,13 @@ export interface OrderState {
   readonly turned: boolean;
   readonly dir: CutDir | null;
   readonly cuts: readonly number[];
+  /** The cut in the other direction, on a tray cut both ways. */
+  readonly cross: number | null;
   readonly ghost: CutDir | null;
+  /** How many ghost rows (or columns) there are. */
+  readonly ghosts: number;
+  /** How much of the tray is filled, while the child builds it. */
+  readonly filled: Filled | null;
   /** What the child named each piece, once right. */
   readonly values: readonly (number | null)[];
   /** The full ghost tray, once named. */
@@ -36,6 +44,11 @@ export interface OrderState {
   readonly memory: boolean;
 }
 
+export type Filled = { readonly rows: number; readonly cols: number };
+
+/** A tray to fill has ten rows; one for any shape has ten columns too. */
+export const FULL = 10;
+
 /**
  * How a cut tray adds up: its pieces (35 + 7), or the full ghost tray less the nibbled line
  * (48 − 6). Only shown once the tray is baked, so it never gives an answer away.
@@ -43,6 +56,8 @@ export interface OrderState {
 export interface WaySum {
   readonly parts: readonly number[];
   readonly ghost: boolean;
+  /** Two shapes for the same number of cookies: rows times columns, not a sum. */
+  readonly shape?: boolean;
 }
 
 export type HelpKey =
@@ -56,11 +71,19 @@ export type HelpKey =
   | 'pieceRows'
   | 'addedFactors'
   | 'ghostFull'
+  | 'ghostsFull'
+  | 'biteFull'
   | 'onePiece'
   | 'oneTwin'
   | 'ownPieces'
   | 'ownTwins'
   | 'ownGhost'
+  | 'ownGhosts'
+  | 'ownHalf'
+  | 'ownBite'
+  | 'fillFew'
+  | 'fillMany'
+  | 'fillKnown'
   | 'lookCard'
   | 'memoryMiss';
 
@@ -83,7 +106,7 @@ export const shownFact = (state: OrderState): Fact =>
 export function orderPieces(state: OrderState): Piece[] {
   const shown = shownFact(state);
   return state.cuts.length
-    ? cutPieces(shown.rows, shown.cols, state.dir, state.cuts)
+    ? cutPieces(shown.rows, shown.cols, state.dir, state.cuts, state.cross)
     : [{ rows: shown.rows, cols: shown.cols, row: 0, col: 0 }];
 }
 
@@ -93,11 +116,14 @@ export function startOrder(stage: BakeryStage, fact: Fact): OrderState {
     turned: false,
     dir: null,
     cuts: [],
+    cross: null,
     ghost: null,
+    ghosts: 0,
+    filled: emptyTray(stage, fact),
     values: [],
     ghostValue: null,
     active: 0,
-    phase: stage.cut ? 'cut' : 'total',
+    phase: builds(stage) ? 'fill' : fact.bite ? 'ghost' : stage.cut ? 'cut' : 'total',
     slips: 0,
     totalSlips: 0,
     firstWay: null,
@@ -108,6 +134,64 @@ export function startOrder(stage: BakeryStage, fact: Fact): OrderState {
     ...(stage.recall ? { phase: 'total' as const } : {}),
   };
 }
+
+/** Whether the level says how many cookies, and the child builds the tray. */
+export const builds = (stage: BakeryStage) => stage.trick === 'fill' || stage.trick === 'shape';
+
+/** The first row is laid, or on the any-shape level only the first cookie. */
+const emptyTray = (stage: BakeryStage, fact: Fact): Filled | null =>
+  builds(stage) ? { rows: 1, cols: stage.trick === 'fill' ? fact.cols : 1 } : null;
+
+/** Fills the tray up to a row (and on the any-shape level a column). */
+export function fillTo(stage: BakeryStage, state: OrderState, rows: number, cols: number) {
+  if (state.phase !== 'fill' || !state.filled) return state;
+  const clamp = (value: number) => Math.max(1, Math.min(FULL, Math.round(value)));
+  const next = { rows: clamp(rows), cols: stage.trick === 'shape' ? clamp(cols) : state.fact.cols };
+  return next.rows === state.filled.rows && next.cols === state.filled.cols
+    ? state
+    : { ...state, filled: next };
+}
+
+/**
+ * Into the oven with the tray as it is filled. Too few or too many is all the help says at first,
+ * never what the child's own tray holds: that is what they have to work out.
+ */
+export function answerFill(state: OrderState): Answer & { readonly same?: boolean } {
+  const { filled } = state;
+  if (state.phase !== 'fill' || !filled) return { state, right: false };
+  const wanted = product(state.fact);
+  const has = product(filled);
+  if (has === wanted) {
+    if (state.firstWay && state.firstSum && sameFact(filled, asFact(state.firstSum)))
+      return { state, right: false, same: true };
+    return {
+      state: {
+        ...state,
+        fact: filled,
+        filled: null,
+        phase: 'baked',
+        secondWay: !!state.firstWay || state.secondWay,
+      },
+      right: true,
+    };
+  }
+  const slips = state.slips + 1;
+  return {
+    state: { ...state, slips },
+    right: false,
+    help:
+      slips >= 3
+        ? { key: 'lookCard', card: true }
+        : slips === 2 && filled.rows > 1
+          ? { key: 'fillKnown', values: { n: filled.cols } }
+          : {
+              key: has < wanted ? 'fillFew' : 'fillMany',
+              values: { a: filled.rows, b: filled.cols, n: wanted },
+            },
+  };
+}
+
+const asFact = ({ parts }: WaySum): Fact => ({ rows: parts[0], cols: parts[1] });
 
 /** "I know it!": skip the knife and say the total from memory, before any cut. */
 export function canRecall(stage: BakeryStage, state: OrderState): boolean {
@@ -140,6 +224,7 @@ export function canTurn(state: OrderState): boolean {
       (state.phase === 'total' && !state.memory && !state.cuts.length && !state.ghost)) &&
     !state.cuts.length &&
     !state.ghost &&
+    !state.fact.bite &&
     state.fact.rows !== state.fact.cols
   );
 }
@@ -148,7 +233,13 @@ export function turn(state: OrderState): OrderState {
   return canTurn(state) ? { ...state, turned: !state.turned } : state;
 }
 
-/** A cut must run along a gap, between two lines of cookies, in the same direction as any other. */
+/** Which ways the knife may go now: the way of the first cut, or across it for a tray cut both ways. */
+export function knifeDirs(stage: BakeryStage, state: OrderState): readonly CutDir[] {
+  if (!state.dir) return ['rows', 'cols'];
+  return [stage.trick === 'cross' ? flip(state.dir) : state.dir];
+}
+
+/** A cut must run along a gap, between two lines of cookies. */
 export function canCut(stage: BakeryStage, state: OrderState, dir: CutDir, at: number): boolean {
   const shown = shownFact(state);
   const size = dir === 'rows' ? shown.rows : shown.cols;
@@ -158,9 +249,9 @@ export function canCut(stage: BakeryStage, state: OrderState, dir: CutDir, at: n
     Number.isInteger(at) &&
     at >= 1 &&
     at < size &&
-    (state.dir === null || state.dir === dir) &&
-    !state.cuts.includes(at) &&
-    state.cuts.length < (stage.maxCuts || 0)
+    knifeDirs(stage, state).includes(dir) &&
+    !(state.dir === dir && state.cuts.includes(at)) &&
+    state.cuts.length + (state.cross === null ? 0 : 1) < stage.maxCuts
   );
 }
 
@@ -192,7 +283,9 @@ export function cut(
   at: number,
 ): { state: OrderState; result: CutResult } {
   if (!canCut(stage, state, dir, at)) return { state, result: 'invalid' };
+  if (state.dir && state.dir !== dir) return toPieces({ ...state, cross: at });
   const cutState: OrderState = { ...state, dir, cuts: [...state.cuts, at] };
+  if (stage.trick === 'cross') return { state: cutState, result: 'more' };
   if (cutState.cuts.length < stage.maxCuts && cutState.cuts.length < sizeOf(cutState, dir) - 1)
     return { state: cutState, result: 'more' };
   return toPieces(cutState);
@@ -223,42 +316,62 @@ function toPieces(state: OrderState): { state: OrderState; result: CutResult } {
 export function uncut(state: OrderState): OrderState {
   if ((state.phase !== 'pieces' && state.phase !== 'cut') || state.values.some((v) => v !== null))
     return state;
-  return { ...state, phase: 'cut', dir: null, cuts: [], values: [], active: 0 };
+  return { ...state, phase: 'cut', dir: null, cuts: [], cross: null, values: [], active: 0 };
 }
 
-/** Which line Bruno's ghost row extends: a tray of 4 or 9 becomes a friendly 5 or 10. */
-export function ghostDir(stage: BakeryStage, state: OrderState): CutDir | null {
-  if (!stage.ghost || state.phase !== 'cut' || state.cuts.length) return null;
+/** Ghost rows by how many rows the tray has, for each trick: 9 and one make a friendly 10. */
+const GHOSTS: Partial<Record<BakeryStage['trick'], Readonly<Record<number, number>>>> = {
+  half: { 5: 5 },
+  ghost: { 9: 1, 4: 1 },
+  twoLess: { 8: 2, 3: 2 },
+  free: { 9: 1, 4: 1 },
+};
+
+/** How many ghost lines would make the shown tray's rows (or columns) a friendly 5 or 10. */
+export function ghostCount(stage: BakeryStage, state: OrderState, dir: CutDir): number {
   const shown = shownFact(state);
-  if (shown.rows === 9 || shown.rows === 4) return 'rows';
-  if (shown.cols === 9 || shown.cols === 4) return 'cols';
-  return null;
+  return GHOSTS[stage.trick]?.[dir === 'rows' ? shown.rows : shown.cols] ?? 0;
+}
+
+/** Which lines Bruno's ghosts extend: a tray of 4 or 9 becomes a friendly 5 or 10. */
+export function ghostDir(stage: BakeryStage, state: OrderState): CutDir | null {
+  if (state.phase !== 'cut' || state.cuts.length) return null;
+  return (['rows', 'cols'] as const).find((dir) => ghostCount(stage, state, dir) > 0) ?? null;
 }
 
 export function addGhost(stage: BakeryStage, state: OrderState): OrderState {
   const dir = ghostDir(stage, state);
   if (!dir || state.firstWay === `ghost-${state.turned ? flip(dir) : dir}`) return state;
-  return { ...state, ghost: dir, phase: 'ghost' };
+  return { ...state, ghost: dir, ghosts: ghostCount(stage, state, dir), phase: 'ghost' };
 }
 
 export function removeGhost(state: OrderState): OrderState {
-  return state.phase === 'ghost' ? { ...state, ghost: null, phase: 'cut' } : state;
+  return state.phase === 'ghost' && state.ghost
+    ? { ...state, ghost: null, ghosts: 0, phase: 'cut' }
+    : state;
 }
 
-/** The full tray with the ghost line: 10 rows of 6 for a tray of 9 rows of 6. */
+/**
+ * The full tray to name first: with the ghost lines, 10 rows of 6 for a tray of 9 rows of 6, or
+ * as it was before the mouse came.
+ */
 export function ghostFact(state: OrderState): Fact | null {
-  if (!state.ghost) return null;
   const shown = shownFact(state);
+  if (state.fact.bite) return { rows: shown.rows, cols: shown.cols };
+  if (!state.ghost) return null;
   return state.ghost === 'rows'
-    ? { rows: shown.rows + 1, cols: shown.cols }
-    : { rows: shown.rows, cols: shown.cols + 1 };
+    ? { rows: shown.rows + state.ghosts, cols: shown.cols }
+    : { rows: shown.rows, cols: shown.cols + state.ghosts };
 }
 
-/** The line the dragon nibbles: one row (or column) of the tray. */
+/** A line the dragon nibbles: one row (or column) of the tray. */
 export function ghostLine(state: OrderState): number {
   const shown = shownFact(state);
   return state.ghost === 'cols' ? shown.rows : shown.cols;
 }
+
+/** Whether the ghosts are half of the full tray, and the dragon eats half. */
+export const eatsHalf = (state: OrderState) => state.ghosts === 5;
 
 export interface Answer {
   readonly state: OrderState;
@@ -278,7 +391,7 @@ export function answerGhost(state: OrderState, value: number): Answer {
       state: {
         ...state,
         ghostValue: value,
-        phase: second ? 'baked' : 'total',
+        phase: second ? 'baked' : state.fact.bite ? 'bite' : 'total',
         secondWay: second || state.secondWay,
       },
       right: true,
@@ -287,7 +400,20 @@ export function answerGhost(state: OrderState, value: number): Answer {
   return {
     state: { ...state, slips: state.slips + 1 },
     right: false,
-    help: { ...pieceHelp(full, value)!, pulse: 'ghost' },
+    help: { ...pieceHelp(full, value)!, pulse: state.fact.bite ? 'rows' : 'ghost' },
+  };
+}
+
+/** The second step of a tray with a bite in it: what the mouse took. */
+export function answerBite(state: OrderState, value: number): Answer {
+  const { bite } = state.fact;
+  if (state.phase !== 'bite' || !bite) return { state, right: false };
+  if (value === product(bite))
+    return { state: { ...state, values: [value], phase: 'total' }, right: true };
+  return {
+    state: { ...state, slips: state.slips + 1 },
+    right: false,
+    help: { ...pieceHelp(bite, value)!, pulse: 'ghost' },
   };
 }
 
@@ -348,7 +474,7 @@ function pieceHelp(piece: { rows: number; cols: number }, value: number): Help |
 export function answerTotal(state: OrderState, value: number): Answer {
   if (state.phase !== 'total') return { state, right: false };
   const shown = shownFact(state);
-  if (value === product(shown)) return { state: { ...state, phase: 'baked' }, right: true };
+  if (value === cookies(state.fact)) return { state: { ...state, phase: 'baked' }, right: true };
   if (state.memory) {
     // Not from memory this time: the knife comes back, so the trick can work it out.
     const added =
@@ -370,7 +496,14 @@ export function answerTotal(state: OrderState, value: number): Answer {
   }
   const help = totalHelp(state, value);
   // Only slips the game cannot explain move the help on to the recipe card.
-  const known = ['addedFactors', 'ghostFull', 'onePiece', 'oneTwin'].includes(help.key);
+  const known = [
+    'addedFactors',
+    'ghostFull',
+    'ghostsFull',
+    'biteFull',
+    'onePiece',
+    'oneTwin',
+  ].includes(help.key);
   const slipped: OrderState = {
     ...state,
     slips: state.slips + 1,
@@ -398,16 +531,25 @@ function totalHelp(state: OrderState, value: number): Help {
       values: { sum: value, a: shown.rows, b: shown.cols },
       pulse: 'row',
     };
-  if (state.ghost && value === state.ghostValue) return { key: 'ghostFull', pulse: 'ghost' };
+  const { bite } = state.fact;
+  if (bite && value === state.ghostValue) return { key: 'biteFull', pulse: 'ghost' };
+  if (state.ghost && value === state.ghostValue)
+    return { key: state.ghosts > 1 ? 'ghostsFull' : 'ghostFull', pulse: 'ghost' };
   if (values.length > 1 && values.includes(value)) {
     const twins = values.every((v) => v === values[0]);
     return { key: twins ? 'oneTwin' : 'onePiece', pulse: 'pieces' };
   }
   if (state.totalSlips === 0) {
+    if (bite && state.ghostValue !== null)
+      return {
+        key: 'ownBite',
+        values: { full: state.ghostValue, n: product(bite) },
+        pulse: 'ghost',
+      };
     if (state.ghost && state.ghostValue !== null)
       return {
-        key: 'ownGhost',
-        values: { full: state.ghostValue, line: ghostLine(state) },
+        key: eatsHalf(state) ? 'ownHalf' : state.ghosts > 1 ? 'ownGhosts' : 'ownGhost',
+        values: { full: state.ghostValue, g: state.ghosts, line: ghostLine(state) },
         pulse: 'ghost',
       };
     if (values.length > 1) {
@@ -422,7 +564,15 @@ function totalHelp(state: OrderState, value: number): Help {
 }
 
 /** Starts cutting a baked tray another way, for the flexibility bonus. */
-export function tryAnotherWay(state: OrderState): OrderState {
+export function tryAnotherWay(stage: BakeryStage, state: OrderState): OrderState {
+  if (stage.trick === 'shape' && state.phase === 'baked' && !state.firstWay)
+    return {
+      ...state,
+      firstWay: 'shape',
+      firstSum: waySum(state),
+      phase: 'fill',
+      filled: emptyTray(stage, state.fact),
+    };
   if (state.phase !== 'baked' || state.firstWay || (!state.cuts.length && !state.ghost))
     return state;
   return {
@@ -432,7 +582,9 @@ export function tryAnotherWay(state: OrderState): OrderState {
     phase: 'cut',
     dir: null,
     cuts: [],
+    cross: null,
     ghost: null,
+    ghosts: 0,
     values: [],
     active: 0,
   };
@@ -443,8 +595,11 @@ export function waySum(state: OrderState): WaySum | null {
   if (state.ghost) {
     return state.ghostValue === null
       ? null
-      : { parts: [state.ghostValue, ghostLine(state)], ghost: true };
+      : { parts: [state.ghostValue, state.ghosts * ghostLine(state)], ghost: true };
   }
+  // A tray built for a number of cookies: its own shape.
+  if (state.phase === 'baked' && !state.memory && !state.cuts.length && !state.fact.bite)
+    return { parts: [state.fact.rows, state.fact.cols], ghost: false, shape: true };
   if (!state.cuts.length || state.values.some((value) => value === null)) return null;
   return { parts: state.values as number[], ghost: false };
 }
@@ -453,11 +608,20 @@ export function waySum(state: OrderState): WaySum | null {
 export function usedTrick(stage: BakeryStage, state: OrderState): boolean {
   if (stage.trick === 'turn') return state.turned;
   if (stage.trick === 'read') return false;
-  if (state.ghost) return stage.trick === 'ghost' || stage.trick === 'free';
+  // Building the right tray, or working out a bite, at the first go is the trick.
+  if (builds(stage) || state.fact.bite) return state.slips === 0;
+  if (state.ghost) return true;
   if (!state.dir || !state.cuts.length) return false;
   const shown = shownFact(state);
   const size = state.dir === 'rows' ? shown.rows : shown.cols;
-  const parts = orderPieces(state)
+  const pieces = orderPieces(state);
+  if (stage.trick === 'cross')
+    return pieces.some((piece) => piece.rows === 10 && piece.cols === 10);
+  if (stage.trick === 'tenRows')
+    return size > 10 && pieces.length === 2 && endsAtTen(pieces, state.dir);
+  if (stage.trick === 'square')
+    return pieces.some((piece) => piece.rows === piece.cols && piece.rows > 1);
+  const parts = pieces
     .map((piece) => (state.dir === 'rows' ? piece.rows : piece.cols))
     .sort((a, b) => a - b);
   const equal = parts.every((part) => part === parts[0]);
@@ -477,13 +641,26 @@ export function usedTrick(stage: BakeryStage, state: OrderState): boolean {
   return false;
 }
 
+/** Whether one of the pieces is ten rows (or columns), from either end. */
+const endsAtTen = (pieces: readonly Piece[], dir: CutDir) =>
+  pieces.some((piece) => (dir === 'rows' ? piece.rows : piece.cols) === 10);
+
 /** The gaps that glow for the level's trick: a suggestion, any cut along a gap is fine. */
 export function guideGaps(
   stage: BakeryStage,
   state: OrderState,
 ): { dir: CutDir; gaps: number[] } | null {
-  if (state.phase !== 'cut' || !stage.table || state.firstWay) return null;
+  if (state.phase !== 'cut' || state.firstWay) return null;
   const shown = shownFact(state);
+  if (stage.trick === 'cross') {
+    const dir = knifeDirs(stage, state)[0];
+    return { dir, gaps: [10] };
+  }
+  if (stage.trick === 'tenRows' || stage.trick === 'square') {
+    const dir: CutDir = shown.rows > shown.cols ? 'rows' : 'cols';
+    return { dir, gaps: [stage.trick === 'tenRows' ? 10 : Math.min(shown.rows, shown.cols)] };
+  }
+  if (!stage.table) return null;
   const dir: CutDir | null =
     shown.rows === stage.table ? 'rows' : shown.cols === stage.table ? 'cols' : null;
   if (!dir || (state.dir && state.dir !== dir)) return null;
@@ -512,7 +689,7 @@ export function pieceChoices(piece: Fact, random: Random = Math.random): number[
   const { rows, cols } = piece;
   const answer = rows * cols;
   const usable = (value: number, taken: readonly number[]) =>
-    value > 0 && value <= 120 && value !== answer && !taken.includes(value);
+    value > 0 && value <= 200 && value !== answer && !taken.includes(value);
   const sum = rows > 1 && cols > 1 && usable(rows + cols, []) ? [rows + cols] : [];
   const steps = [...new Set([cols, rows, 1, 10, 2 * cols])];
   const above = shuffled(
@@ -553,14 +730,42 @@ function shuffled<T>(random: Random, items: readonly T[]): T[] {
 export interface TrickCard {
   readonly rows: number;
   readonly cols: number;
-  /** Row parts the card's tray is cut into; a negative part is a nibbled ghost row. */
+  /** Row parts the card's tray is cut into; a negative part is that many nibbled ghost rows. */
   readonly parts: readonly number[];
+  /** A tray cut both ways: its column parts. */
+  readonly across?: readonly number[];
+  /** A tray with a bite in its corner. */
+  readonly bite?: { readonly rows: number; readonly cols: number };
 }
 
 export function trickCard(stage: BakeryStage, state: OrderState): TrickCard {
   const shown = shownFact(state);
   const avoid = new Set([shown.rows, shown.cols]);
   const total = product(shown);
+  const other = (values: readonly number[], rows: (value: number) => number) =>
+    values.find((value) => !avoid.has(value) && rows(value) * value !== total) ?? values[0];
+  if (stage.trick === 'cross') {
+    const side = other([12, 13, 11, 14], (value) => value);
+    return { rows: side, cols: side, parts: [10, side - 10], across: [10, side - 10] };
+  }
+  if (stage.trick === 'tenRows') {
+    const cols = other([4, 3, 5, 6], () => 12);
+    return { rows: 12, cols, parts: [10, 2] };
+  }
+  if (stage.trick === 'square') {
+    const cols = other([4, 3, 5, 6], (value) => value + 1);
+    return { rows: cols + 1, cols, parts: [cols, 1] };
+  }
+  if (stage.trick === 'bite') {
+    const cols = other([6, 5, 7, 8], () => 4);
+    return { rows: 4, cols, parts: [4], bite: { rows: 2, cols: 3 } };
+  }
+  if (builds(stage)) {
+    const cols = stage.trick === 'shape' ? 6 : other([4, 3, 6, 5], () => 6);
+    return stage.trick === 'shape'
+      ? { rows: total === 12 ? 3 : 2, cols, parts: [total === 12 ? 3 : 2] }
+      : { rows: 6, cols, parts: [5, 1] };
+  }
   const rowsFor = (): number => {
     if (stage.table)
       return stage.table === shown.rows || stage.table === shown.cols ? stage.table : shown.rows;
@@ -568,22 +773,22 @@ export function trickCard(stage: BakeryStage, state: OrderState): TrickCard {
   };
   let rows =
     stage.trick === 'read' || stage.trick === 'turn' ? (shown.rows === 4 ? 3 : 4) : rowsFor();
-  if (state.ghost) rows = shownFact(state).rows === 4 || shownFact(state).cols === 4 ? 4 : 9;
+  if (state.ghost) rows = state.ghost === 'rows' ? shown.rows : shown.cols;
   const cols =
     [4, 3, 6, 8, 7, 2, 9, 5].find((value) => !avoid.has(value) && rows * value !== total) ?? 4;
-  const parts: number[] =
-    state.ghost || stage.trick === 'ghost'
-      ? [rows + 1, -1]
-      : stage.trick === 'read' || stage.trick === 'turn'
-        ? [rows]
-        : stage.trick === 'oneMore'
-          ? [rows - 1, 1]
-          : stage.trick === 'double' && rows % 2 === 0
-            ? [rows / 2, rows / 2]
-            : rows > 5
-              ? [5, rows - 5]
-              : rows > 2
-                ? [2, rows - 2]
-                : [1, rows - 1];
+  const ghosts = state.ghost || stage.trick !== 'free' ? (GHOSTS[stage.trick]?.[rows] ?? 0) : 0;
+  const parts: number[] = ghosts
+    ? [rows + ghosts, -ghosts]
+    : stage.trick === 'read' || stage.trick === 'turn'
+      ? [rows]
+      : stage.trick === 'oneMore'
+        ? [rows - 1, 1]
+        : stage.trick === 'double' && rows % 2 === 0
+          ? [rows / 2, rows / 2]
+          : rows > 5
+            ? [5, rows - 5]
+            : rows > 2
+              ? [2, rows - 2]
+              : [1, rows - 1];
   return { rows, cols, parts };
 }

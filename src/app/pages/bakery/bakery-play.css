@@ -361,6 +361,12 @@
 .piece-picker {
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
 }
+.piece-picker.is-four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.is-four .piece-chip {
+  padding: 4px 2px;
+}
 .piece-chip {
   min-height: 44px;
   padding: 4px 10px;

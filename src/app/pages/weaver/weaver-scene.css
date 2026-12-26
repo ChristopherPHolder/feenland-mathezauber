@@ -78,6 +78,10 @@ svg {
   stroke: #e0a01c;
   stroke-width: 3;
 }
+.mirror.magic {
+  fill: #cdb0ff;
+  stroke: #7c3fd6;
+}
 .peg {
   fill: #ffffff2e;
   stroke: #ffffffa6;

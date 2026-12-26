@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 
 /**
  * The hundred chart in the clearing: a grid of little glowing mushroom tops, 1 to 100 (to 120
- * on the drum master level). Pom's landings light their cells, so a step size draws its own
+ * on the drum master level, 51 to 150 over the hundred, and 10 to 1,000 in tens). Pom's landings light their cells, so a step size draws its own
  * shape: tens fall down a column, fives make two columns, twos every other cell. Earlier verses
  * stay faintly lit. `compact` drops the numbers for the small inset on a phone.
  */
@@ -12,6 +12,7 @@ import { Component, computed, input } from '@angular/core';
     role: 'img',
     '[attr.aria-label]': 'label()',
     '[class.is-compact]': 'compact()',
+    '[class.is-wide]': 'unit() > 1',
   },
   template: `@for (cell of cells(); track cell.value) {
     <span
@@ -40,7 +41,7 @@ import { Component, computed, input } from '@angular/core';
       aspect-ratio: 1;
       border-radius: 50% 50% 30% 30%;
       background: #3a3275;
-      font-size: clamp(7px, 4cqi, 15px);
+      font-size: clamp(7px, var(--cell-font, 4cqi), 15px);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       line-height: 1;
@@ -58,6 +59,10 @@ import { Component, computed, input } from '@angular/core';
       outline: clamp(1px, 0.6cqi, 3px) solid #fff;
       outline-offset: 1px;
     }
+    /* Three digits in a cell. */
+    :host(.is-wide) {
+      --cell-font: 3.1cqi;
+    }
     :host(.is-compact) .number {
       display: none;
     }
@@ -65,6 +70,10 @@ import { Component, computed, input } from '@angular/core';
 })
 export class DrumChart {
   readonly rows = input(10);
+  /** The number in the first cell. */
+  readonly first = input(1);
+  /** What a cell is worth: with 10, hundreds make the picture tens make on a hundred. */
+  readonly unit = input(1);
   /** Cells lit by the verse being played. */
   readonly lit = input<readonly number[]>([]);
   /** Cells lit in earlier verses. */
@@ -80,8 +89,10 @@ export class DrumChart {
     const lit = new Set(this.lit());
     const faded = new Set(this.faded());
     const hue = this.hue();
+    const first = this.first();
+    const unit = this.unit();
     return Array.from({ length: this.rows() * 10 }, (_, index) => {
-      const value = index + 1;
+      const value = first === 1 ? (index + 1) * unit : first + index;
       return {
         value,
         lit: lit.has(value),

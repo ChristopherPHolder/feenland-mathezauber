@@ -3,7 +3,8 @@ import { LocaleService } from '../../core/locale';
 import { Icon } from '@feenland/ui';
 import { Flick } from './firework-flick';
 import { fireworkText, FireworkMessageKey } from './firework-messages';
-import { BookShape, shapePath, shapePoints } from './firework-shapes';
+import { shapePath, shapePoints } from './firework-outlines';
+import { BookShape } from './firework-shapes';
 
 /** Sparks in the shape that bursts across the hero. */
 const BLOOM_SPARKS = 30;

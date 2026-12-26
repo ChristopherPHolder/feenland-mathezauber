@@ -1,7 +1,15 @@
 import type { Locale } from '../../core/messages';
-import { type DrumCard, drumCard as card, DRUM_TEMPOS, type DrumTempo } from './drum-levels';
-
-export type Random = () => number;
+import { DRUM_TEMPOS, type DrumTempo } from './drum-levels';
+import {
+  type DrumStage,
+  type DrumTwist,
+  int,
+  pick,
+  type Random,
+  SOLO_LENGTH,
+  VERSES,
+  type VerseSpec,
+} from './drum-stages';
 
 /** The help card a level shows after a second miss: its rule, told with other numbers. */
 export type DrumRule =
@@ -18,239 +26,21 @@ export type DrumRule =
   | 'fours'
   | 'newTen'
   | 'backTen'
-  | 'hundred';
-
-/** One run of mushrooms: a path that counts on or back, or the call-and-response verse. */
-export interface VerseSpec {
-  readonly kind: 'path' | 'call';
-  /** Signed steps; a path picks one, every call picks its own. */
-  readonly steps: readonly number[];
-  /** Where a path starts, or a call's first number, for the picked step. */
-  readonly start: (random: Random, step: number) => number;
-  /** Questions in the verse; a path stops early rather than leave the level's range. */
-  readonly answers: number;
-  /** Pom hops the first two steps by himself first, so the child sees the pattern. */
-  readonly demo: boolean;
-}
-
-/** One level of the mushroom drums. */
-export interface DrumStage extends DrumCard {
-  /** The smallest and largest number on a mushroom. */
-  readonly min: number;
-  readonly max: number;
-  /** Answer buttons per mushroom. */
-  readonly choices: 3 | 4;
-  readonly verses: readonly [VerseSpec, VerseSpec, VerseSpec];
-  /** Steps for the drum solo. */
-  readonly solo: readonly number[];
-  /** Mastery needs three stars rather than two. */
-  readonly strict?: boolean;
-}
-
-export const VERSES = 3;
-export const SOLO_LENGTH = 4;
-/** Calls in the call-and-response verse; every fourth asks for the number before. */
-export const CALLS = 8;
-
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)];
-/** A random multiple of `step` from `min` to `max`. */
-const multiple = (random: Random, step: number, min: number, max: number) =>
-  step * int(random, Math.ceil(min / step), Math.floor(max / step));
-/** A number from `min` to `max` that is not a multiple of `step`. */
-function offPattern(random: Random, step: number, min: number, max: number) {
-  for (let tries = 0; tries < 50; tries++) {
-    const value = int(random, min, max);
-    if (value % step !== 0) return value;
-  }
-  return min + 1;
-}
-
-const fixed = (value: number) => () => value;
-
-const path = (
-  steps: readonly number[],
-  start: VerseSpec['start'],
-  answers: number,
-  demo = true,
-): VerseSpec => ({ kind: 'path', steps, start, answers, demo });
-const call = (steps: readonly number[], start: VerseSpec['start']): VerseSpec => ({
-  kind: 'call',
-  steps,
-  start,
-  answers: CALLS,
-  demo: true,
-});
-
-export const drumStages: readonly DrumStage[] = [
-  {
-    ...card(1),
-    min: 0,
-    max: 100,
-    choices: 3,
-    verses: [
-      path([10], fixed(0), 8),
-      path([10], fixed(0), 10, false),
-      call([10], (random) => multiple(random, 10, 0, 80)),
-    ],
-    solo: [10],
-  },
-  {
-    ...card(2),
-    min: 0,
-    max: 100,
-    choices: 3,
-    verses: [
-      path([5], fixed(0), 8),
-      path([5], fixed(50), 8),
-      call([5], (random) => multiple(random, 5, 0, 90)),
-    ],
-    solo: [5],
-  },
-  {
-    ...card(3),
-    min: 0,
-    max: 60,
-    choices: 3,
-    verses: [
-      path([2], fixed(0), 10),
-      path([2], fixed(30), 10),
-      call([2], (random) => multiple(random, 2, 0, 56)),
-    ],
-    solo: [2],
-  },
-  {
-    ...card(4),
-    min: 0,
-    max: 99,
-    choices: 4,
-    verses: [
-      path([10], (random) => int(random, 1, 9), 7),
-      path([10], (random) => int(random, 1, 9), 9, false),
-      call([10], (random) => offPattern(random, 10, 1, 79)),
-    ],
-    solo: [10],
-  },
-  {
-    ...card(5),
-    min: 0,
-    max: 99,
-    choices: 4,
-    verses: [
-      path([2], (random) => 2 * int(random, 0, 4) + 1, 10),
-      path([2], (random) => 2 * int(random, 15, 30) + 1, 10, false),
-      call([2], (random) => 2 * int(random, 0, 47) + 1),
-    ],
-    solo: [2],
-  },
-  {
-    ...card(6),
-    min: 0,
-    max: 99,
-    choices: 4,
-    verses: [
-      path([5], (random) => offPattern(random, 5, 1, 9), 10),
-      path([5], (random) => offPattern(random, 5, 21, 44), 10, false),
-      call([5], (random) => offPattern(random, 5, 1, 89)),
-    ],
-    solo: [5],
-  },
-  {
-    ...card(7),
-    min: 0,
-    max: 99,
-    choices: 4,
-    verses: [
-      path([-10], (random) => int(random, 91, 99), 7),
-      path([-10], (random) => int(random, 91, 99), 9, false),
-      call([-10], (random) => offPattern(random, 10, 21, 99)),
-    ],
-    solo: [-10],
-  },
-  {
-    ...card(8),
-    min: 0,
-    max: 100,
-    choices: 4,
-    verses: [
-      path([-2], (random) => multiple(random, 2, 40, 60), 10),
-      path([-5], (random) => multiple(random, 5, 90, 100), 10),
-      call([-2, -5], (random, step) => multiple(random, -step, 20, 100)),
-    ],
-    solo: [-2, -5],
-  },
-  {
-    ...card(9),
-    min: 0,
-    max: 99,
-    choices: 4,
-    verses: [
-      // Starts a few above a ten, so the run crosses back over it.
-      path([-1], (random) => 10 * int(random, 3, 8) + int(random, 5, 7), 10),
-      path([-10], (random) => int(random, 90, 99), 7),
-      // Calls start just above a ten, or anywhere for tens.
-      call([-1, -10], (random, step) =>
-        step === -1 ? 10 * int(random, 2, 9) + int(random, 1, 2) : int(random, 30, 99),
-      ),
-    ],
-    solo: [-1, -10],
-  },
-  {
-    ...card(10),
-    min: 0,
-    max: 36,
-    choices: 4,
-    verses: [
-      path([3], fixed(0), 10),
-      path([-3], fixed(30), 8),
-      call([3, -3], (random) => multiple(random, 3, 0, 30)),
-    ],
-    solo: [3],
-  },
-  {
-    ...card(11),
-    min: 0,
-    max: 48,
-    choices: 4,
-    verses: [
-      path([4], fixed(0), 10),
-      path([-4], fixed(40), 8),
-      call([4, -4], (random) => multiple(random, 4, 0, 40)),
-    ],
-    solo: [4],
-  },
-  {
-    ...card(12),
-    min: 0,
-    max: 120,
-    choices: 4,
-    verses: [
-      // Tens past 100 from an awkward start, the move behind 87 + 20.
-      path(
-        [10, 5],
-        (random, step) =>
-          step === 10 ? offPattern(random, 10, 11, 29) : offPattern(random, 5, 51, 64),
-        8,
-      ),
-      path(
-        [-2, -3, -4, -5, -10],
-        (random, step) => (step === -10 ? int(random, 101, 119) : int(random, 60, 100)),
-        10,
-      ),
-      call([2, 3, 4, 5, 10, -2, -3, -4, -5, -10], (random) => int(random, 20, 110)),
-    ],
-    solo: [10, 5, -10],
-    strict: true,
-  },
-];
-
-export const TOTAL_STAGES = drumStages.length;
-
-export function drumStage(id: string | null | undefined): DrumStage | undefined {
-  const match = /^drums-([1-9]\d*)$/.exec(id ?? '');
-  return match ? drumStages.find((stage) => stage.stage === Number(match[1])) : undefined;
-}
+  | 'hundred'
+  | 'pastHundred'
+  | 'nines'
+  | 'ninesBack'
+  | 'twenties'
+  | 'fifties'
+  | 'hundreds'
+  | 'turn'
+  | 'middle'
+  | 'cycle'
+  | 'cycleDown'
+  | 'cycleBack'
+  | 'grow'
+  | 'shrink'
+  | 'lanes';
 
 /** One mushroom of a round. */
 export interface Mushroom {
@@ -265,6 +55,17 @@ export interface Mushroom {
   readonly verse: number;
   /** A pattern break: the call asks for the number before. */
   readonly before?: boolean;
+  /** Part of the call-and-response verse, which is never skipped. */
+  readonly call?: boolean;
+  readonly twist?: DrumTwist;
+  /** How many mushrooms back the step counts from, when it is not the one before: two songs. */
+  readonly from?: 2;
+  /** The numbers turn round on this mushroom: it has the arrow sign. */
+  readonly turn?: boolean;
+  /** Which of two things that take turns this is: the first song or jump, or the second. */
+  readonly tone?: 0 | 1;
+  /** The wrong answer the twist asks for: the old jump, or the other song's next number. */
+  readonly trap?: number;
   /** Seeds the order of the answer buttons, so they keep still while the child thinks. */
   readonly seed: number;
 }
@@ -275,16 +76,90 @@ function run(start: number, step: number, count: number, min: number, max: numbe
   return values.every((value) => value >= min && value <= max) ? values : null;
 }
 
-/** The numbers of a path verse: the start, the demo hops, then the questions. */
-function pathValues(spec: VerseSpec, stage: DrumStage, random: Random) {
-  const lead = spec.demo ? 3 : 1;
+/** Hops Pom shows by himself: enough to see the pattern. */
+const leadOf = ({ demo, twist }: VerseSpec) =>
+  !demo ? 1 : twist === 'lanes' || twist === 'grow' || twist === 'shrink' ? 4 : 3;
+
+/** The signed step of hop `index` (from 0) of a path. */
+function jump({ twist, every = 1, other = 0 }: VerseSpec, step: number, index: number) {
+  switch (twist) {
+    case 'turn':
+      return Math.floor(index / every) % 2 ? -step : step;
+    case 'cycle':
+      return index % 2 ? other : step;
+    case 'grow':
+    case 'shrink':
+      return step + index;
+    default:
+      return step;
+  }
+}
+
+type Path = readonly Omit<Mushroom, 'given' | 'fresh' | 'verse' | 'seed'>[];
+
+/** `count` mushrooms of a path that starts on `start`. */
+function pathOf(spec: VerseSpec, step: number, start: number, count: number): Path {
+  const { twist } = spec;
+  const list: Path[number][] = [
+    {
+      value: start,
+      step: 0,
+      ...(twist && { twist }),
+      ...(twist === 'cycle' && { tone: 1 as const }),
+    },
+  ];
+  for (let index = 1; index < count; index++) {
+    const now = jump(spec, step, index - 1);
+    const previous = list[index - 1];
+    const last = index > 1 ? previous.step : now;
+    list.push({
+      value: previous.value + now,
+      step: now,
+      ...(twist && { twist }),
+      ...(twist === 'cycle' && { tone: ((index + 1) % 2) as 0 | 1 }),
+      // What a child says who has not seen the turn, or who jumps as before.
+      ...(last !== now && { trap: previous.value + last }),
+    });
+    if (twist === 'turn' && now !== last) list[index - 1] = { ...previous, turn: true };
+  }
+  return list;
+}
+
+/** Two songs that take turns: every mushroom counts on from the one two back. */
+function lanesOf(spec: VerseSpec, step: number, start: number, count: number, random: Random) {
+  const songs = [
+    { start, step },
+    { start: spec.otherStart!(random), step: spec.other! },
+  ];
+  const value = (index: number) =>
+    songs[index % 2].start + Math.floor(index / 2) * songs[index % 2].step;
+  return Array.from({ length: count }, (_, index): Path[number] => ({
+    value: value(index),
+    step: index < 2 ? 0 : songs[index % 2].step,
+    twist: 'lanes',
+    tone: (index % 2) as 0 | 1,
+    ...(index >= 2 && { from: 2, trap: value(index + 1) }),
+  }));
+}
+
+/** The mushrooms of a path verse: the start, the hops Pom shows, then the questions. */
+function pathVerse(spec: VerseSpec, stage: DrumStage, random: Random) {
+  const lead = leadOf(spec);
+  // With gaps, every few questions a mushroom already shows its number, the last one too.
+  const every = spec.twist === 'gaps' ? (spec.every ?? 1) : 0;
+  const shows = (index: number) => every > 0 && (index - lead) % (every + 1) === every;
   for (let tries = 0; tries < 60; tries++) {
     const step = pick(random, spec.steps);
     const start = spec.start(random, step);
     // Stop early rather than leave the range: 0 to 100 in tens has room for eight after the demo.
-    for (let answers = spec.answers; answers >= 4; answers--) {
-      const values = run(start, step, lead + answers, stage.min, stage.max);
-      if (values) return { values, step };
+    for (let answers = spec.answers; answers >= 4; answers -= every || 1) {
+      const count = lead + answers + (every ? answers / every : 0);
+      const run =
+        spec.twist === 'lanes'
+          ? lanesOf(spec, step, start, count, random)
+          : pathOf(spec, step, start, count);
+      if (run.every(({ value }) => value >= stage.min && value <= stage.max))
+        return run.map((mushroom, index) => ({ ...mushroom, given: index < lead || shows(index) }));
     }
   }
   throw new Error(`No room for a verse on drums level ${stage.stage}`);
@@ -294,22 +169,18 @@ function pathValues(spec: VerseSpec, stage: DrumStage, random: Random) {
 export function buildVerse(stage: DrumStage, verse: number, random: Random): readonly Mushroom[] {
   const spec = stage.verses[verse];
   const seed = () => Math.floor(random() * 1e9);
-  if (spec.kind === 'path') {
-    const { values, step } = pathValues(spec, stage, random);
-    const lead = spec.demo ? 3 : 1;
-    return values.map((value, index) => ({
-      value,
-      given: index < lead,
+  if (spec.kind === 'path')
+    return pathVerse(spec, stage, random).map((mushroom, index) => ({
+      ...mushroom,
       fresh: index === 0,
-      step: index === 0 ? 0 : step,
       verse,
       seed: seed(),
     }));
-  }
+  const middle = spec.twist === 'middle';
   const mushrooms: Mushroom[] = [];
   let last: number | null = null;
   for (let index = 0; index < spec.answers; index++) {
-    const before = index % 4 === 3;
+    const before = !middle && index % 4 === 3;
     let values: number[] | null = null;
     let step = 0;
     for (let tries = 0; tries < 60 && !values; tries++) {
@@ -327,10 +198,12 @@ export function buildVerse(stage: DrumStage, verse: number, random: Random): rea
     ordered.forEach((value, at) =>
       mushrooms.push({
         value,
-        given: at < 2,
+        given: middle ? at !== 1 : at < 2,
         fresh: at === 0,
         step: at === 0 ? 0 : signed,
         verse,
+        call: true,
+        ...(middle && { twist: 'middle' as const }),
         ...(before && at === 2 ? { before: true } : {}),
         seed: seed(),
       }),
@@ -343,7 +216,8 @@ export function buildVerse(stage: DrumStage, verse: number, random: Random): rea
 export function buildSolo(stage: DrumStage, random: Random): readonly Mushroom[] {
   for (let tries = 0; tries < 80; tries++) {
     const step = pick(random, stage.solo);
-    const start = int(random, stage.min, stage.max);
+    const unit = stage.unit ?? 1;
+    const start = unit * int(random, stage.min / unit, stage.max / unit);
     const values = run(start, step, SOLO_LENGTH + 1, stage.min, stage.max);
     if (!values) continue;
     return values.map((value, index) => ({
@@ -361,7 +235,8 @@ export function buildSolo(stage: DrumStage, random: Random): readonly Mushroom[]
 /**
  * A drum solo that runs through a step the child missed, so it comes back a few beats later:
  * missed 28 → 30 in twos, the solo goes 24, 26, 28, 30, 32. The missed drum lands third if it
- * fits the level's range, else wherever it fits; null when it fits nowhere.
+ * fits the level's range, else wherever it fits; null when it fits nowhere, or when it is a jump
+ * no song counts in, like the +7 of jumps that grow.
  */
 export function encoreSolo(
   stage: DrumStage,
@@ -370,7 +245,7 @@ export function encoreSolo(
   seed: number,
 ): readonly Mushroom[] | null {
   const step = answer - previous;
-  if (step === 0) return null;
+  if (!SONG_STEPS.includes(Math.abs(step))) return null;
   for (const at of [3, 2, 4, 1]) {
     const start = previous - (at - 1) * step;
     const values = run(start, step, SOLO_LENGTH + 1, stage.min, stage.max);
@@ -387,6 +262,9 @@ export function encoreSolo(
   }
   return null;
 }
+
+/** The steps a song counts in: each has its name in the messages. */
+const SONG_STEPS: readonly number[] = [1, 2, 3, 4, 5, 9, 10, 20, 50, 100];
 
 /** The whole round: three verses and the drum solo, in the order Pom meets them. */
 export function buildRound(stage: DrumStage, random: Random = Math.random): readonly Mushroom[] {
@@ -427,24 +305,31 @@ export function seeded(seed: number): Random {
  * - in German the ones come first ("siebenundzwanzig"), so 27 and 72 swap;
  * - in French 70–79 and 90–99 start with the ten before ("soixante-dix-sept"), so 77 becomes 67;
  * - at a ten, the old ten repeats ("twenty-ten", 30 → 39 counting back);
+ * - just past 100, the ones land in the wrong place (105 → 150, 110 → 200);
  * - the next number instead of the next step (37 → 38 in tens);
  * - a ten skipped or repeated (37 → 57 or 37 → 37);
  * - the wrong way (27 → 17 counting on).
  */
 export function traps(current: number, answer: number, locale: Locale): number[] {
   const step = answer - current;
+  // Hundreds are counted like tens, so the mistakes are the same ones, ten times as big.
+  if ((Math.abs(step) >= 20 || answer > 200) && current % 10 === 0 && answer % 10 === 0)
+    return traps(current / 10, answer / 10, 'en').map((value) => value * 10);
   const sign = Math.sign(step) || 1;
   const list: number[] = [];
-  if (locale === 'de' && answer >= 12 && answer <= 98 && answer % 10 !== 0) {
-    const swapped = (answer % 10) * 10 + tensOf(answer);
+  const last = answer % 100;
+  if (locale === 'de' && last >= 12 && last % 10 !== 0) {
+    const swapped = answer - last + (last % 10) * 10 + tensOf(last);
     if (swapped !== answer) list.push(swapped);
   }
-  if (locale === 'fr' && ((answer >= 71 && answer <= 79) || (answer >= 91 && answer <= 99)))
-    list.push(answer - 10);
+  if (locale === 'fr' && ((last >= 71 && last <= 79) || last >= 91)) list.push(answer - 10);
+  // Nine on is said as ten on.
+  if (Math.abs(step) === 9) list.push(current + 10 * sign);
   if (Math.abs(step) < 10 && crossesTen(current, answer)) {
     // Stays in the old ten: 28 → 20 instead of 30; 31 → 39 instead of 29.
     list.push(answer - 10 * sign);
   }
+  if (answer > 100 && answer <= 110) list.push(100 + (answer - 100) * 10);
   if (Math.abs(step) > 1) list.push(current + sign);
   if (Math.abs(step) === 1) list.push(answer + 10 * sign, answer - 10 * sign);
   list.push(answer + 10 * sign);
@@ -464,9 +349,14 @@ export function choicesFor(
 ): number[] {
   const answer = mushroom.value;
   const picked: number[] = [answer];
-  for (const value of traps(previous, answer, locale)) {
+  const { twist, trap, step } = mushroom;
+  // The number after a gap can be read off the path, so it is no answer to think about.
+  const shown = twist === 'gaps' || twist === 'middle' ? [previous, answer + step] : [];
+  const most = Math.max(130, answer * 2);
+  for (const value of [...(trap === undefined ? [] : [trap]), ...traps(previous, answer, locale)]) {
     if (picked.length === count) break;
-    if (value >= 0 && value <= 130 && !picked.includes(value)) picked.push(value);
+    if (value >= 0 && value <= most && !picked.includes(value) && !shown.includes(value))
+      picked.push(value);
   }
   const random = seeded(mushroom.seed);
   for (let index = picked.length - 1; index > 0; index--) {
@@ -476,11 +366,29 @@ export function choicesFor(
   return picked;
 }
 
-/** Which rule card helps on this mushroom: a ten crossing first, then the level's step. */
-export function ruleFor(previous: number, answer: number): DrumRule {
+/**
+ * Which rule card helps on this mushroom: the twist it is in, then a ten crossing, then the
+ * level's step.
+ */
+export function ruleFor(
+  previous: number,
+  answer: number,
+  { twist, trap }: Pick<Mushroom, 'twist' | 'trap'> = {},
+): DrumRule {
   const step = answer - previous;
+  if (twist === 'grow' || twist === 'shrink' || twist === 'lanes' || twist === 'middle')
+    return twist;
+  if (twist === 'cycle') {
+    // The big jump of the pair says which pair it is.
+    const pair = [step, trap === undefined ? step : trap - previous];
+    return pair.includes(-10) ? 'cycleBack' : pair.includes(-1) ? 'cycleDown' : 'cycle';
+  }
+  if (twist === 'turn' && trap !== undefined) return 'turn';
+  if (Math.abs(step) === 9) return step > 0 ? 'nines' : 'ninesBack';
+  if (step > 0 && step <= 10 && previous >= 100 && answer <= 150) return 'pastHundred';
   if (Math.abs(step) < 10 && crossesTen(previous, answer)) {
-    if (step > 0 && answer >= 100 && previous < 100) return 'hundred';
+    // The card shows 100, so it only helps once the answer lies past it.
+    if (step > 0 && answer > 100 && previous < 100) return 'hundred';
     return step > 0 ? 'newTen' : 'backTen';
   }
   switch (step) {
@@ -506,6 +414,15 @@ export function ruleFor(previous: number, answer: number): DrumRule {
     case 4:
     case -4:
       return 'fours';
+    case 20:
+    case -20:
+      return 'twenties';
+    case 50:
+    case -50:
+      return 'fifties';
+    case 100:
+    case -100:
+      return 'hundreds';
     default:
       return step > 0 ? 'tens' : 'onesBack';
   }
@@ -583,6 +500,73 @@ const RULE_RUNS: Readonly<Record<DrumRule, readonly (readonly number[])[]>> = {
     [90, 100, 110],
     [95, 100, 105],
   ],
+  pastHundred: [
+    [110, 120, 130],
+    [103, 104, 105],
+    [125, 130, 135],
+  ],
+  nines: [
+    [5, 14, 23],
+    [32, 41, 50],
+    [60, 69, 78],
+  ],
+  ninesBack: [
+    [87, 78, 69],
+    [55, 46, 37],
+    [32, 23, 14],
+  ],
+  twenties: [
+    [20, 40, 60],
+    [120, 140, 160],
+    [500, 520, 540],
+  ],
+  fifties: [
+    [50, 100, 150],
+    [300, 350, 400],
+    [600, 650, 700],
+  ],
+  hundreds: [
+    [300, 400, 500],
+    [120, 220, 320],
+    [650, 750, 850],
+  ],
+  turn: [
+    [30, 40, 30],
+    [65, 70, 65],
+    [12, 14, 12],
+  ],
+  middle: [
+    [40, 45, 50],
+    [16, 18, 20],
+    [70, 80, 90],
+  ],
+  cycle: [
+    [3, 13, 14, 24],
+    [40, 50, 51, 61],
+    [62, 72, 73, 83],
+  ],
+  cycleDown: [
+    [3, 13, 12, 22],
+    [40, 50, 49, 59],
+    [62, 72, 71, 81],
+  ],
+  cycleBack: [
+    [60, 50, 51, 41],
+    [97, 87, 88, 78],
+    [38, 28, 29, 19],
+  ],
+  grow: [
+    [2, 3, 5, 8],
+    [30, 31, 33, 36],
+    [60, 61, 63, 66],
+  ],
+  shrink: [
+    [40, 37, 35, 34],
+    [90, 85, 81, 78],
+    [20, 17, 15, 14],
+  ],
+  // The card of the two songs shows no run: it says where to look.
+  lanes: [[]],
 };
 
 /** The example run a rule card shows: never one with the answer or the number Pom is on. */

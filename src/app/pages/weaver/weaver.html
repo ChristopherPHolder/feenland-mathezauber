@@ -84,17 +84,17 @@
         [count]="t('hallProgress', { n: scores.woven(), total: total })"
       >
         <ul class="hooks">
-          @for (rows of scores.blankets(); track $index) {
-            <li class="hook" [class.woven]="rows">
+          @for (hook of scores.blankets(); track hook.stage) {
+            <li class="hook" [class.woven]="hook.rows">
               <app-weaver-blanket
-                [rows]="rows"
-                [color]="$index"
+                [rows]="hook.rows"
+                [color]="hook.stage - 1"
                 [columns]="4"
                 [most]="4"
                 [hold]="4"
               />
               <span class="sr-only">{{
-                t(rows ? 'hallBlanket' : 'hallEmpty', { n: $index + 1 })
+                t(hook.rows ? 'hallBlanket' : 'hallEmpty', { n: $index + 1 })
               }}</span>
             </li>
           }
@@ -258,36 +258,9 @@
           <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
             <app-weaver-scene [frame]="frame()" [width]="size().width" [height]="size().height" />
           </app-three-stage>
-          @for (label of overlay().labels; track $index) {
-            <span
-              class="place-label"
-              [class.step]="overlay().steps"
-              [class.mine]="label.mine"
-              aria-hidden="true"
-              [style.left.px]="label.x"
-              [style.top.px]="label.y"
-              [style.font-size.px]="overlay().font"
-              >{{ label.text }}</span
-            >
-          }
-          @if (overlay().gap; as gap) {
-            <span class="rolled" aria-hidden="true" [style.left.px]="gap.x" [style.top.px]="gap.y"
-              >…</span
-            >
-          }
-          @if (overlay().question; as ask) {
-            <span
-              class="asked"
-              aria-hidden="true"
-              [style.left.px]="ask.x"
-              [style.top.px]="ask.y"
-              [style.width.px]="ask.size"
-              [style.font-size.px]="ask.size * 0.62"
-              >?</span
-            >
-          }
+          <app-weaver-signs [frame]="frame()" [loom]="loom()" />
           <div class="bead-buttons" role="group" [attr.aria-label]="t('ribbonBeads')">
-            @for (bead of overlay().beads; track bead.index) {
+            @for (bead of beadButtons(); track bead.index) {
               <button
                 type="button"
                 class="bead-button"
@@ -348,6 +321,9 @@
             </p>
             <p class="sr-only">{{ sceneText() }}</p>
           </div>
+          @if (askedBead(); as bead) {
+            <app-weaver-bead class="asked-bead" [bead]="bead" />
+          }
           @if (playable()) {
             <button type="button" class="listen" (click)="listen()" [attr.aria-label]="t('listen')">
               <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import { fairStages } from './fair-levels';
+import { fairStages } from './fair-stages';
 import { FairScores, parseFair, partOfLevel } from './fair-scores';
 import { FAIR_PARTS } from './fair-things';
 
@@ -11,7 +11,7 @@ describe('the lights of the fair', () => {
 
   it('has one part for every level', () => {
     expect(FAIR_PARTS).toHaveLength(fairStages.length);
-    expect(new Set(fairStages.map(({ stage }) => partOfLevel(`fair-${stage}`))).size).toBe(12);
+    expect(new Set(fairStages.map(({ stage }) => partOfLevel(`fair-${stage}`))).size).toBe(20);
   });
 
   it('lights a part with the first finished round and keeps the best score', () => {
@@ -28,13 +28,19 @@ describe('the lights of the fair', () => {
     });
   });
 
+  it('lists the lights in the order the levels are played', () => {
+    const scores = TestBed.inject(FairScores);
+    for (const id of ['fair-3', 'fair-13', 'fair-20', 'fair-2']) scores.finish(id, 10);
+    expect(scores.lit()).toEqual(['fair-2', 'fair-13', 'fair-3', 'fair-20'].map(partOfLevel));
+  });
+
   it('drops what it cannot read', () => {
     for (const broken of [null, 3, 'x', [], {}, { version: 2, best: { 'fair-1': 3 } }])
       expect(parseFair(broken).best).toEqual({});
     expect(
       parseFair({
         version: 1,
-        best: { 'fair-1': 10, 'fair-13': 5, 'fair-2': -1, 'fair-4': 'a', other: 2 },
+        best: { 'fair-1': 10, 'fair-21': 5, 'fair-2': -1, 'fair-4': 'a', other: 2 },
       }).best,
     ).toEqual({ 'fair-1': 10 });
   });

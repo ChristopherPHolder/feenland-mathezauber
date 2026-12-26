@@ -1,10 +1,10 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
 import { BEAD_IDS, CLOTHS, isRow, type BeadId } from './weaver-beads';
-import { TOTAL_STAGES } from './weaver-levels';
+import { weaverLevels } from './weaver-levels';
 
 const KEY = 'feenland.weaver.v1';
-const LEVEL_ID = /^weaver-([1-9]|1[0-2])$/;
+const LEVEL_ID = /^weaver-([1-9]|1\d|20)$/;
 /** Hooks for the child's own ribbons in the festival hall. */
 export const OWN_HOOKS = 12;
 /** The most rows a round weaves: seven turns and two second chances. */
@@ -83,14 +83,14 @@ export function parseWeaver(value: unknown): WeaverRecord {
 export class WeaverScores {
   private readonly state = saved(KEY, parseWeaver);
   readonly best = computed(() => this.state().best);
-  /** One hook per level, in level order: the blanket's rows, or null while it is not woven. */
+  /** One hook per level, in the order they are played; `rows` is null while it is not woven. */
   readonly blankets = computed(() =>
-    Array.from(
-      { length: TOTAL_STAGES },
-      (_, index) => this.state().blankets[`weaver-${index + 1}`] ?? null,
-    ),
+    weaverLevels.map(({ id }) => ({
+      stage: Number(id.slice('weaver-'.length)),
+      rows: this.state().blankets[id] ?? null,
+    })),
   );
-  readonly woven = computed(() => this.blankets().filter((rows) => rows !== null).length);
+  readonly woven = computed(() => this.blankets().filter(({ rows }) => rows !== null).length);
   readonly own = computed(() => this.state().own);
   readonly full = computed(() => this.own().length >= OWN_HOOKS);
   readonly saveFailed = this.state.saveFailed;

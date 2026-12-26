@@ -10,6 +10,8 @@ const NAMES: Readonly<Record<BandExtra, DrumMessageKey>> = {
   squirrel: 'extraSquirrel',
   fireflies: 'extraFireflies',
   owl: 'extraOwl',
+  hare: 'extraHare',
+  mole: 'extraMole',
 };
 
 export function extraName(locale: Parameters<typeof drumText>[0], extra: BandExtra) {
@@ -97,6 +99,39 @@ export function extraName(locale: Parameters<typeof drumText>[0], extra: BandExt
             <circle cx="30" cy="37" r="2" fill="#d9ff8a" />
             <circle cx="38" cy="30" r="1.6" fill="#d9ff8a" />
           }
+          @case ('hare') {
+            <path d="M18 20Q12 8 15 4Q21 6 23 19Z" fill="#b9a18a" />
+            <path d="M18 17Q15 9 16 7Q19 9 20 17Z" fill="#e9a7a0" />
+            <path d="M27 18Q34 8 41 12Q40 18 30 21Z" fill="#b9a18a" />
+            <ellipse cx="23" cy="37" rx="9" ry="8" fill="#b9a18a" />
+            <ellipse cx="22" cy="38" rx="5" ry="6" fill="#f1e6d6" />
+            <circle cx="23" cy="24" r="8" fill="#b9a18a" />
+            <ellipse cx="20" cy="27" rx="4.5" ry="3.5" fill="#f1e6d6" />
+            <circle cx="17" cy="25.5" r="1.3" fill="#e07f78" />
+            <circle cx="21" cy="22" r="1.5" fill="#1b1410" />
+            <circle cx="36" cy="33" r="7" fill="#fff3d6" stroke="#c4743a" stroke-width="2.4" />
+            <path
+              d="M36 26v.1M42.5 31v.1M40 39v.1M32 39v.1M29.5 31v.1"
+              stroke="#ffd23f"
+              stroke-width="3.2"
+              stroke-linecap="round"
+            />
+          }
+          @case ('mole') {
+            <ellipse cx="24" cy="33" rx="13" ry="11" fill="#5b5470" />
+            <circle cx="24" cy="19" r="9" fill="#5b5470" />
+            <ellipse cx="24" cy="23" rx="4.5" ry="3.6" fill="#746c8c" />
+            <circle cx="24" cy="22" r="2.4" fill="#f0a3a0" />
+            <circle cx="19.5" cy="17" r="3" fill="#f4f1ea" stroke="#ffd23f" stroke-width="1.2" />
+            <circle cx="28.5" cy="17" r="3" fill="#f4f1ea" stroke="#ffd23f" stroke-width="1.2" />
+            <circle cx="19.5" cy="17" r="1.1" fill="#1b1410" />
+            <circle cx="28.5" cy="17" r="1.1" fill="#1b1410" />
+            <path d="M16 29h16v10H16z" fill="#f7e3c4" />
+            <path d="M19 29v10M24 29v10M29 29v10" stroke="#d8443f" stroke-width="1.6" />
+            <path d="M11 28h5v12h-5zM32 28h5v12h-5z" fill="#d8443f" />
+            <circle cx="10.5" cy="34" r="2.6" fill="#f0a3a0" />
+            <circle cx="37.5" cy="34" r="2.6" fill="#f0a3a0" />
+          }
           @case ('owl') {
             <path d="M13 19L12 10L19 16ZM35 19L36 10L29 16Z" fill="#8a6440" />
             <ellipse cx="24" cy="30" rx="12" ry="14" fill="#8a6440" />
@@ -174,9 +209,9 @@ export class DrumBandIcon {
     }
     .members {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(8, minmax(0, 1fr));
       gap: clamp(4px, 1.5vw, 10px);
-      max-width: 400px;
+      max-width: 520px;
       margin: 0;
       padding: 0;
       list-style: none;

@@ -1,5 +1,6 @@
 import { FrameHop, MAX_LAYERS } from './drum-frame';
-import { drumPoints, LAYER_RUN, Mushroom, VERSES } from './drum-patterns';
+import { drumPoints, LAYER_RUN, Mushroom } from './drum-patterns';
+import { VERSES } from './drum-stages';
 
 /**
  * A round of the mushroom drums as plain data, moved on by pure functions that take the time
@@ -288,6 +289,13 @@ export function answer(play: DrumPlay, value: number, now: number): Step {
   };
 }
 
+/** True while Pom hops the numbers he shows at the start of a verse: those can be skipped. */
+export function opensVerse(play: DrumPlay): boolean {
+  const here = play.mushrooms[play.hop?.to ?? play.at];
+  const next = play.mushrooms[(play.hop?.to ?? play.at) + 1];
+  return !!next && next.given && !next.call && next.verse === here.verse;
+}
+
 /**
  * Skips a verse title, or the hops Pom shows by himself at the start of a verse, straight to the
  * first question. Calls are the verse itself and are not skipped.
@@ -296,8 +304,8 @@ export function skip(play: DrumPlay, now: number): Step {
   if (play.phase !== 'banner' && play.phase !== 'auto') return { play, events: [] };
   let at = play.hop ? play.hop.to : play.at;
   const verse = play.mushrooms[Math.min(at + 1, play.mushrooms.length - 1)].verse;
-  const isCall = (index: number) => play.mushrooms[index]?.verse === 2;
-  if (play.phase === 'auto' && isCall(at + 1)) return { play, events: [] };
+  const isCall = (index: number) => !!play.mushrooms[index]?.call;
+  if (play.phase === 'auto' && !opensVerse(play)) return { play, events: [] };
   const events: DrumEvent[] = [];
   if (!isCall(at + 1)) {
     // Run along the given mushrooms of this verse to the one before its first question.

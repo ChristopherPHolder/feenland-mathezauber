@@ -6,6 +6,7 @@ import type { BookShape } from './firework-shapes';
  * - `launch`: the rocket rises (skipped under calm motion)
  * - `look`: the burst glows for the look time
  * - `fade`: it dims away smoothly
+ * - `change`: a cloud comes over the picture and sparks fall out of it or fly in
  * - `gone`: the sky is dark again and the pad waits; there is no time limit
  * - `bloom`: right! The pattern re-blooms bigger with its groups outlined
  * - `fizzle`: not quite; a soft fizzle before the same pattern bursts again
@@ -16,6 +17,7 @@ export type FireworkPhase =
   | 'launch'
   | 'look'
   | 'fade'
+  | 'change'
   | 'gone'
   | 'bloom'
   | 'fizzle'
@@ -34,6 +36,8 @@ export interface FireworkFrame {
   readonly firework: number;
   readonly pattern: Pattern;
   readonly phase: FireworkPhase;
+  /** Which part of a firework that tells a story this is (see `firework-story.ts`). */
+  readonly step: 0 | 1;
   /** How long the current burst holds, in seconds. */
   readonly look: number;
   /** Draw the group outlines on the burst (after a second miss, and on the re-bloom). */

@@ -123,7 +123,7 @@ export class MySounds extends SoundEffects {
 
 ## The Mushroom Drums
 
-The drums are the one game whose music leads the game: Pom lands on the beat, so `pages/drums/drum-sounds.ts` keeps its own audio context and clock and does not use `Ensemble`. The twelve songs are written in `drum-songs.ts` (a chord a bar and a tune, checked by `drum-songs.spec.ts`), and `drum-players.ts` says who plays them as the band grows. It uses the same mixer and the same recordings as every other game.
+The drums are the one game whose music leads the game: Pom lands on the beat, so `pages/drums/drum-sounds.ts` keeps its own audio context and clock and does not use `Ensemble`. The twenty songs are written in `drum-songs.ts` (a chord a bar and a tune, checked by `drum-songs.spec.ts`), and `drum-players.ts` says who plays them as the band grows. It uses the same mixer and the same recordings as every other game.
 
 ## Hearing it
 

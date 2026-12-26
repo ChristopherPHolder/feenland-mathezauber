@@ -24,7 +24,7 @@ export function parseFireworkSave(value: unknown): FireworkSave {
       ? Object.fromEntries(
           Object.entries(raw.best).filter(
             ([id, score]) =>
-              /^fireworks-([1-9]|1[0-2])$/.test(id) &&
+              /^fireworks-([1-9]|1\d|20)$/.test(id) &&
               typeof score === 'number' &&
               Number.isInteger(score) &&
               score >= 0,

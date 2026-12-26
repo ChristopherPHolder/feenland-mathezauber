@@ -325,6 +325,14 @@
   grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
   gap: 10px;
 }
+/* Three numbers stay in one row, so Next star still fits under them. */
+.options:not(.pair) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.options:not(.pair) .option {
+  padding: 0;
+  font-size: 26px;
+}
 .option {
   min-height: 72px;
   border: 0;
@@ -397,7 +405,7 @@
   text-align: center;
 }
 .picture-card app-star-picture {
-  width: min(100%, 180px);
+  width: min(100%, 180px, 21vh);
   margin: 0 auto;
 }
 .picture-card p {
@@ -503,5 +511,33 @@
   from {
     opacity: 0;
     translate: -50% 8px;
+  }
+}
+/* Through the telescope: a brass ring round the board, dark outside it. */
+.lens {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lens::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: clamp(5px, 1.2vmin, 10px) solid #c8963e;
+  border-radius: clamp(18px, 10vmin, 100px);
+  box-shadow:
+    0 0 0 200px #050817,
+    inset 0 0 26px #050817;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lens::before {
+    animation: lens-in 0.6s ease-out;
+  }
+}
+@keyframes lens-in {
+  from {
+    opacity: 0;
+    scale: 1.35;
   }
 }

@@ -74,6 +74,15 @@
   width: 100%;
   aspect-ratio: 1;
 }
+@media (max-width: 520px) {
+  /* Two rows of ten: in one the pictures would be specks. */
+  .lights {
+    flex-wrap: wrap;
+  }
+  .light {
+    flex: 0 0 calc(10% - 6px);
+  }
+}
 .light:not(.lit) app-fair-art {
   filter: brightness(0.5) saturate(0.35);
 }

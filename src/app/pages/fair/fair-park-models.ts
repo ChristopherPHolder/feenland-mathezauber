@@ -24,7 +24,7 @@ import { BALLOON_COLORS } from './fair-art';
 import { FAIR_PARTS, type FairPart } from './fair-things';
 
 /*
- * The fair by night: twelve rides and stands, each one unit high with its foot at the origin.
+ * The fair by night: its rides and stands, each one unit high with its foot at the origin.
  * A part whose level is done has its lamps on and its ride turning; the others stand in the dark.
  */
 
@@ -37,7 +37,10 @@ interface Look {
   /** Lamps that ride along with the last moving part. */
   readonly riding: Parts[];
 }
-type Motion = { readonly kind: 'spin' | 'wheel' | 'sway' | 'ride' | 'bob'; readonly speed: number };
+type Motion = {
+  readonly kind: 'spin' | 'wheel' | 'sway' | 'rock' | 'ride' | 'bob';
+  readonly speed: number;
+};
 
 const TAU = Math.PI * 2;
 const BULB = '#ffffff';
@@ -465,6 +468,263 @@ const BUILD: Readonly<Record<FairPart, (look: Look) => void>> = {
       0.016,
     );
   },
+  crystal: ({ still, lamps, moving }) => {
+    const count = 10;
+    for (let n = 0; n < count; n++) {
+      const a = ((n + 0.5) / count) * TAU + Math.PI / 2;
+      // The front stays open: the ball shines out of the tent.
+      if (n === 0 || n === count - 1) continue;
+      still.rod(
+        n % 2 ? '#6b4fc0' : '#3f7fc4',
+        [Math.cos(a) * 0.36, 0, Math.sin(a) * 0.3],
+        [0, 0.88, 0],
+        0.13,
+        0.02,
+      );
+    }
+    for (const side of [-1, 1])
+      still
+        .rod('#ffd76a', [side * 0.2, 0, 0.3], [0, 0.86, 0.02], 0.016)
+        .ball('#ffd76a', [side * 0.2, 0.02, 0.3], 0.03);
+    still.can('#c98a4a', [0, 0.13, 0.14], 0.13, 0.26).can('#e8588a', [0, 0.27, 0.14], 0.15, 0.03);
+    still.star('#ffd76a', [0, 0.95, 0], 0.09);
+    lamps.ball('#a8f0ff', [0, 0.4, 0.15], 0.12);
+    const sparks = moving({ kind: 'spin', speed: 0.9 }, [0, 0.4, 0.15]);
+    for (let n = 0; n < 5; n++) {
+      const a = (n / 5) * TAU;
+      sparks.ball(
+        '#fff6cf',
+        [Math.cos(a) * 0.17, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.17],
+        0.018,
+      );
+    }
+    bulbs(
+      lamps,
+      [-1, 1].flatMap((side) =>
+        [0.25, 0.5, 0.75].map((s): [number, number, number] => [
+          side * 0.2 * (1 - s),
+          0.86 * s,
+          0.32 - 0.28 * s,
+        ]),
+      ),
+      0.018,
+    );
+  },
+  swings: ({ still, lamps, moving, riding }) => {
+    still.can('#b8558f', [0, 0.04, 0], 0.3, 0.08);
+    for (let n = 0; n < 6; n++)
+      still.can(n % 2 ? '#fff3ea' : '#ffc83d', [0, 0.13 + n * 0.1, 0], 0.07, 0.1);
+    const round = moving({ kind: 'spin', speed: 0.8 });
+    for (let n = 0; n < 12; n++) {
+      const a = (n / 12) * TAU;
+      round.rod(
+        n % 2 ? '#fff3ea' : '#e8588a',
+        [Math.cos(a) * 0.36, 0.74, Math.sin(a) * 0.36],
+        [0, 0.95, 0],
+        0.1,
+        0.02,
+      );
+    }
+    round.ball('#ffd76a', [0, 0.98, 0], 0.04);
+    for (let n = 0; n < 8; n++) {
+      const a = (n / 8) * TAU;
+      const [x, z] = [Math.cos(a), Math.sin(a)];
+      // The chairs fly outwards.
+      round
+        .rod('#e9defb', [x * 0.35, 0.72, z * 0.35], [x * 0.48, 0.34, z * 0.48], 0.007)
+        .ball('#7f5fd0', [x * 0.48, 0.32, z * 0.48], [0.045, 0.02, 0.045])
+        .ball(BALLOON_COLORS[n % 5], [x * 0.48, 0.37, z * 0.48], 0.045);
+    }
+    bulbs(riding[0], ring(14, 0.43, 0.7), 0.019);
+    bulbs(lamps, ring(12, 0.3, 0.08), 0.015);
+  },
+  popcorn: ({ still, lamps, moving }) => {
+    still
+      .box('#e2404e', [0, 0.24, 0], [0.5, 0.12, 0.34])
+      .box('#fff0b0', [0, 0.4, 0], [0.42, 0.2, 0.26]);
+    for (const x of [-0.16, 0.16])
+      still
+        .ring('#8a5a2b', [x, 0.1, 0.19], 0.085, 0.02)
+        .can('#ffd765', [x, 0.1, 0.19], 0.028, 0.04, [Math.PI / 2, 0, 0]);
+    for (const x of [-0.23, 0.23])
+      for (const z of [-0.15, 0.15]) still.rod('#c92f44', [x, 0.28, z], [x, 0.74, z], 0.016);
+    for (let n = 0; n < 8; n++)
+      still.box(n % 2 ? '#fff3ea' : '#e2404e', [-0.245 + n * 0.07, 0.76, 0], [0.07, 0.07, 0.4]);
+    still.dome('#e2404e', [0, 0.79, 0], [0.18, 0.13, 0.16]).ball('#ffd76a', [0, 0.93, 0], 0.03);
+    // The heap of popcorn, and a few that hop.
+    for (let n = 0; n < 16; n++)
+      still.ball(
+        n % 3 ? '#fffaf0' : '#ffe9a0',
+        [-0.17 + (n % 6) * 0.068, 0.5 + (n % 3) * 0.025, 0.13 - Math.floor(n / 6) * 0.1],
+        0.042,
+      );
+    const hop = moving({ kind: 'bob', speed: 6 }, [0, 0.58, 0]);
+    for (const [x, y] of [
+      [-0.11, 0],
+      [0.02, 0.05],
+      [0.12, 0.01],
+    ])
+      hop.ball('#fffaf0', [x, y, 0.08], 0.034);
+    bulbs(
+      lamps,
+      Array.from({ length: 7 }, (_, n) => [-0.24 + n * 0.08, 0.71, 0.21]),
+      0.018,
+    );
+  },
+  pirate: ({ still, lamps, moving, riding }) => {
+    for (const z of [-0.17, 0.17])
+      for (const side of [-1, 1])
+        still.rod('#8a7be0', [0, 0.86, z], [side * 0.3, 0, z * 1.3], 0.024);
+    still.rod('#ffd76a', [0, 0.86, -0.19], [0, 0.86, 0.19], 0.03);
+    const ship = moving({ kind: 'rock', speed: 1.1 }, [0, 0.86, 0]);
+    for (const side of [-1, 1]) ship.rod('#ffd765', [0, 0, 0], [side * 0.2, -0.55, 0], 0.012);
+    // The hull is a bow of planks, high at both ends.
+    for (let n = -5; n <= 5; n++) {
+      const x = n * 0.075;
+      const y = -0.62 + (n / 5) ** 2 * 0.17;
+      ship
+        .box('#a8602c', [x, y, 0], [0.085, 0.15, 0.24], [0, 0, n * 0.09])
+        .box('#ffd76a', [x, y + 0.08, 0], [0.085, 0.022, 0.26], [0, 0, n * 0.09]);
+    }
+    ship.ball('#ffc83d', [-0.42, -0.36, 0], 0.045).ball('#ffc83d', [0.42, -0.36, 0], 0.045);
+    [-0.2, -0.07, 0.07, 0.2].forEach((x, n) =>
+      ship.ball(['#ff6f8f', '#58b6f0', '#7fd06a', '#ffc83d'][n], [x, -0.48, 0.04], 0.052),
+    );
+    bulbs(
+      riding[0],
+      Array.from({ length: 7 }, (_, n) => {
+        const x = (n - 3) * 0.12;
+        return [x, -0.62 + (x / 0.375) ** 2 * 0.17, 0.135];
+      }),
+      0.018,
+    );
+    bulbs(
+      lamps,
+      [-1, 1].flatMap((side) =>
+        [0.25, 0.5, 0.75].map((s): [number, number, number] => [
+          side * 0.3 * s,
+          0.86 * (1 - s),
+          0.23,
+        ]),
+      ),
+      0.018,
+    );
+  },
+  teacups: ({ still, lamps, moving }) => {
+    still.can('#7f5fd0', [0, 0.03, 0], 0.48, 0.06);
+    const round = moving({ kind: 'spin', speed: 0.5 });
+    round.can('#a98fe6', [0, 0.07, 0], 0.45, 0.03);
+    // The teapot in the middle.
+    round
+      .can('#fff3ea', [0, 0.2, 0], 0.07, 0.24)
+      .ball('#e8588a', [0, 0.45, 0], [0.16, 0.14, 0.16])
+      .ball('#ffd76a', [0, 0.61, 0], 0.03)
+      .rod('#e8588a', [0.12, 0.42, 0], [0.24, 0.55, 0], 0.03)
+      .ring('#e8588a', [-0.17, 0.46, 0], 0.07, 0.018);
+    ['#ff8fb8', '#7fd6bd', '#ffc83d', '#58b6f0'].forEach((tone, n) => {
+      const a = (n / 4) * TAU + 0.4;
+      const [x, z] = [Math.cos(a) * 0.3, Math.sin(a) * 0.3];
+      round
+        .can('#fff3ea', [x, 0.1, z], 0.14, 0.02)
+        .can(tone, [x, 0.19, z], 0.115, 0.15)
+        .ring(tone, [x, 0.265, z], 0.115, 0.014, [Math.PI / 2, 0, 0])
+        .ring(tone, [x + 0.13, 0.19, z], 0.045, 0.014)
+        .ball(['#f0833a', '#f4ece4', '#a8703f', '#b3b1c4'][n], [x, 0.31, z], 0.06);
+    });
+    bulbs(lamps, ring(16, 0.48, 0.05), 0.017);
+  },
+  cans: ({ still, lamps, moving }) => {
+    still
+      .box('#2f9f86', [0, 0.17, 0.12], [0.76, 0.34, 0.12])
+      .box('#fff3ea', [0, 0.35, 0.12], [0.8, 0.03, 0.18])
+      .box('#22163f', [0, 0.52, -0.16], [0.72, 0.5, 0.03])
+      .box('#7c4a22', [0, 0.36, -0.06], [0.6, 0.03, 0.14]);
+    for (const x of [-0.36, 0.36]) still.rod('#fff3ea', [x, 0.34, 0.1], [x, 0.78, 0.1], 0.018);
+    const tones = ['#e2404e', '#ffc83d', '#58b6f0', '#7fd06a', '#ff8fb8', '#fff3ea'];
+    [
+      [-0.12, 0],
+      [0, 0],
+      [0.12, 0],
+      [-0.06, 1],
+      [0.06, 1],
+      [0, 2],
+    ].forEach(([x, row], n) =>
+      still
+        .can(tones[n], [x, 0.435 + row * 0.115, -0.05], 0.05, 0.108)
+        .can('#d9d6ec', [x, 0.49 + row * 0.115, -0.05], 0.044, 0.008),
+    );
+    for (const [x, tone] of [
+      [-0.25, '#ff9a4a'],
+      [0.24, '#b98af5'],
+      [0.31, '#ff9a4a'],
+    ] as const)
+      still.ball(tone, [x, 0.395, 0.12], 0.035);
+    for (let n = 0; n < 8; n++)
+      still.box(
+        n % 2 ? '#fff3ea' : '#2f9f86',
+        [-0.385 + n * 0.11, 0.82, 0.02],
+        [0.11, 0.03, 0.42],
+        [0.2, 0, 0],
+      );
+    moving({ kind: 'sway', speed: 2 }, [0, 0.86, 0.02]).star('#ffd76a', [0, 0.06, 0], 0.08);
+    bulbs(
+      lamps,
+      Array.from({ length: 9 }, (_, n) => [-0.36 + n * 0.09, 0.755, 0.235]),
+      0.018,
+    );
+  },
+  pretzels: ({ still, lamps, moving }) => {
+    const pretzel = (p: Parts, x: number, y: number, z: number, r: number, tone: string) => {
+      p.ring(tone, [x - r * 0.62, y + r * 0.15, z], r * 0.62, r * 0.2)
+        .ring(tone, [x + r * 0.62, y + r * 0.15, z], r * 0.62, r * 0.2)
+        .rod(tone, [x - r * 0.7, y - r * 0.4, z], [x + r * 0.35, y - r * 0.85, z], r * 0.2)
+        .rod(tone, [x + r * 0.7, y - r * 0.4, z], [x - r * 0.35, y - r * 0.85, z], r * 0.2);
+    };
+    still
+      .box('#c9743a', [0, 0.2, 0], [0.7, 0.4, 0.36])
+      .box('#ffe3b0', [0, 0.41, 0.03], [0.78, 0.04, 0.44])
+      .box('#ffe3b0', [0, 0.22, 0.185], [0.5, 0.18, 0.01]);
+    pretzel(still, 0, 0.23, 0.2, 0.07, '#8a4a1c');
+    for (const x of [-0.33, 0.33]) still.rod('#fff3ea', [x, 0.42, 0.18], [x, 0.74, 0.18], 0.018);
+    still.rod('#7c4a22', [-0.33, 0.64, 0.18], [0.33, 0.64, 0.18], 0.012);
+    for (const x of [-0.2, 0, 0.2]) pretzel(still, x, 0.55, 0.18, 0.07, '#a85c24');
+    for (let n = 0; n < 8; n++)
+      still.box(
+        n % 2 ? '#c9743a' : '#ffc83d',
+        [-0.35 + n * 0.1, 0.76, 0.02],
+        [0.1, 0.03, 0.46],
+        [0.2, 0, 0],
+      );
+    pretzel(moving({ kind: 'sway', speed: 1.4 }, [0, 0.78, 0]), 0, 0.15, 0, 0.12, '#d98a3f');
+    bulbs(
+      lamps,
+      Array.from({ length: 8 }, (_, n) => [-0.33 + n * 0.094, 0.7, 0.25]),
+      0.018,
+    );
+  },
+  swans: ({ still, lamps, moving }) => {
+    still.can('#e0a963', [0, 0.03, 0], 0.55, 0.06).can('#3f8fd6', [0, 0.055, 0], 0.5, 0.03);
+    const pond = moving({ kind: 'spin', speed: 0.3 });
+    pond.can('#58b6f0', [0, 0.066, 0], 0.47, 0.02);
+    for (let n = 0; n < 3; n++) {
+      const a = (n / 3) * TAU;
+      const at = (along: number, up: number): [number, number, number] => [
+        Math.cos(a) * 0.29 - Math.sin(a) * along,
+        up,
+        Math.sin(a) * 0.29 + Math.cos(a) * along,
+      ];
+      pond
+        .ball('#ffffff', at(0, 0.13), 0.1)
+        .ball('#ffffff', at(0.09, 0.13), 0.085)
+        .ball('#ffffff', at(-0.09, 0.13), 0.085)
+        .rod('#ffffff', at(0.15, 0.13), at(0.19, 0.3), 0.024)
+        .ball('#ffffff', at(0.2, 0.32), 0.04)
+        .ball('#ff9a4a', at(0.245, 0.31), 0.02)
+        .ball(['#f0833a', '#a8703f', '#6fc24f'][n], at(0.05, 0.26), 0.052)
+        .ball(['#f4ece4', '#b3b1c4', '#ffb3c4'][n], at(-0.07, 0.26), 0.052);
+    }
+    bulbs(lamps, ring(18, 0.545, 0.075), 0.017);
+  },
 };
 
 interface Moving {
@@ -563,6 +823,9 @@ export class Ride {
           break;
         case 'sway':
           object.rotation.z = Math.sin(s) * 0.09;
+          break;
+        case 'rock':
+          object.rotation.z = Math.sin(s) * 0.55;
           break;
         case 'bob':
           object.position.y = home[1] + Math.abs(Math.sin(s)) * 0.035;

@@ -38,4 +38,4 @@ Die dritte Stufe zeigt ein Hunderterfeld. Volle Reihen sind Zehner, der Rest sin
 
 ## Spiel: Das Feuerwerk
 
-Im [Feuerwerk](play:/adventure/fireworks-1) zerplatzt eine Rakete in Funken, die wieder verglühen. Wie viele waren es? Zwölf Level gehen von Würfelbildern über Fünfer und Zehner, zwei Gruppen und Verdoppeln bis zum Zwanzigerfeld. Kurz ist nur der Blick. Für die Antwort ist beliebig viel Zeit, und im sanftesten Tempo darf man noch einmal schauen.
+Im [Feuerwerk](play:/adventure/fireworks-1) zerplatzt eine Rakete in Funken, die wieder verglühen. Wie viele waren es? Zwanzig Level gehen von Würfelbildern über Fünfer und Zehner, zwei Gruppen, Verdoppeln und das Zwanzigerfeld bis zu gleichen Gruppen und vollen Zehnerreihen. Manchmal verdeckt eine Wolke einen Teil der Funken. Kurz ist nur der Blick. Für die Antwort ist beliebig viel Zeit, und im sanftesten Tempo darf man noch einmal schauen.

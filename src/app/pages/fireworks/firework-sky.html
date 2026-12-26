@@ -79,45 +79,13 @@
       </svg>
     } @else {
       @for (key of burstKey(); track key) {
-        <svg class="burst" [attr.viewBox]="viewBox()" preserveAspectRatio="xMidYMid meet">
-          @for (box of frame().pattern.frames; track $index) {
-            <rect
-              class="frame"
-              [attr.x]="-box.w / 2"
-              [attr.y]="-box.h / 2"
-              [attr.width]="box.w"
-              [attr.height]="box.h"
-              rx="0.35"
-              [attr.transform]="boxTransform(box)"
-            />
-          }
-          @for (point of frame().pattern.empty; track $index) {
-            <circle class="empty" r="0.26" [attr.transform]="at(point)" />
-          }
-          <g class="sparks">
-            @for (spark of frame().pattern.sparks; track $index) {
-              @if (shapeOf(frame().pattern, spark.burst) === 'star') {
-                <path class="spark star" [attr.d]="star" [attr.transform]="at(spark)" />
-              } @else {
-                <circle class="spark round" r="0.3" [attr.transform]="at(spark)" />
-              }
-            }
-          </g>
-          @if (frame().outlines) {
-            @for (box of frame().pattern.groups; track $index) {
-              <rect
-                class="group"
-                [style.--i]="$index"
-                [attr.x]="-box.w / 2"
-                [attr.y]="-box.h / 2"
-                [attr.width]="box.w"
-                [attr.height]="box.h"
-                rx="0.4"
-                [attr.transform]="boxTransform(box)"
-              />
-            }
-          }
-        </svg>
+        <app-firework-burst
+          class="burst"
+          [pattern]="frame().pattern"
+          [phase]="frame().phase"
+          [step]="frame().step"
+          [outlines]="frame().outlines"
+        />
       }
     }
     @if (frame().phase === 'launch') {

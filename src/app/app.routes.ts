@@ -250,7 +250,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^bakery-([1-9]|1[0-2])$/.test(segments[1].path)
+      /^bakery-([1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -270,7 +270,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^drums-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+      /^drums-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -280,7 +280,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^star-catcher-([1-9]|1[0-2])$/.test(segments[1].path)
+      /^star-catcher-([1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -290,7 +290,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^fireworks-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+      /^fireworks-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -400,7 +400,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^weaver-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+      /^weaver-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -410,7 +410,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^fair-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+      /^fair-(?:[1-9]|1\d|20)$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },

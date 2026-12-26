@@ -1,6 +1,15 @@
-import { afterNextRender, Component, ElementRef, inject, output, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { FireworkDemo } from './firework-demo';
+import type { PatternKind } from './firework-levels';
 import { fireworkText, FireworkMessageKey } from './firework-messages';
 
 /**
@@ -13,7 +22,7 @@ import { fireworkText, FireworkMessageKey } from './firework-messages';
   template: `<dialog #dialog aria-labelledby="coach-title" (cancel)="cancel($event)">
     <div class="card">
       <h2 id="coach-title">{{ t('demoTitle') }}</h2>
-      <app-firework-demo />
+      <app-firework-demo [kind]="kind()" />
       <button class="button primary" type="button" (click)="done.emit()">
         {{ t('coachGo') }}
       </button>
@@ -71,6 +80,8 @@ import { fireworkText, FireworkMessageKey } from './firework-messages';
 })
 export class FireworkCoach {
   private readonly i = inject(LocaleService);
+  /** The film shows the kind of firework the child is looking at. */
+  readonly kind = input<PatternKind>('tenFrame');
   readonly done = output<void>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

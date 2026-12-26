@@ -33,6 +33,14 @@ export const PLACES: Readonly<Record<FairPart, readonly [number, number, number]
   balloons: [3, 1.6, 2.7],
   icecream: [5.9, 2.4, 2.6],
   train: [8.9, 0.8, 2.7],
+  swings: [-6.3, -2, 3.1],
+  pirate: [2.7, -1.6, 3],
+  crystal: [-2.3, -2.6, 2.5],
+  teacups: [-0.9, 3, 2.4],
+  popcorn: [-5.4, 2.9, 2],
+  cans: [6.6, -1, 2.4],
+  pretzels: [1.2, 2.9, 2],
+  swans: [8, 3.4, 2.4],
 };
 /** A wide picture looks across the fair, a tall one from higher up at rows further apart. */
 const VIEWS = {

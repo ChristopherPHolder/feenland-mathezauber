@@ -30,6 +30,8 @@ const SEATS = {
   maracas: { volume: 0.42, pan: -0.4 },
   handchimes: { volume: 0.45, pan: -0.5, space: 0.4 },
   ocarina: { volume: 0.75, pan: 0.45, space: 0.5, mellow: 1800 },
+  jingles: { volume: 0.4, pan: -0.55, space: 0.2, mellow: 5000 },
+  accordion: { volume: 0.4, pan: 0.55, space: 0.3, mellow: 1800 },
 } as const satisfies Partial<Record<Recorded, Seat>>;
 
 type Player = keyof typeof SEATS;
@@ -141,8 +143,9 @@ export class DrumPlayers {
   /**
    * The extras stay in the gaps the core band leaves: the cricket plucks its fiddle off the beat,
    * the snail's triangle opens every other bar, the woodpecker drums into the next pair of bars,
-   * the squirrel shakes its maracas, the fireflies chime when a half of the song begins, and the
-   * owl hoots it home.
+   * the squirrel shakes its maracas, the fireflies chime when a half of the song begins, the
+   * owl hoots it home, the hare taps its tambourine on two and four, and the mole breathes a soft
+   * chord on its accordion in every other bar.
    */
   private extras(
     tones: readonly number[],
@@ -165,6 +168,10 @@ export class DrumPlayers {
       );
     if (joined >= 6 && bar % 4 === 3 && (step === 4 || step === 6))
       this.note('ocarina', 'flute', time, tones[step === 4 ? 2 : 1], eighth * 1.7, 0.6);
+    if (joined >= 7 && (step === 2 || step === 6)) this.hit('jingles', 'tambourine', time, 0.55);
+    if (joined >= 8 && bar % 2 === 1 && (step === 0 || step === 4))
+      for (const tone of tones.slice(0, 2))
+        this.note('accordion', 'accordion', time, tone, eighth * 3.2, 0.5);
   }
 
   private note(

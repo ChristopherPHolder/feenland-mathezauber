@@ -68,8 +68,9 @@ export class BakeryScores {
       [fact.rows, fact.cols],
       [fact.cols, fact.rows],
     ]) {
+      // The board is the ten times tables: a giant tray has no square on it.
+      if (rows > 10 || cols > 10) continue;
       const index = boardIndex(rows, cols);
-      if (index < 0 || index > 99) continue;
       if (!board[index]) fresh++;
       board[index] = Math.max(board[index], star ? 2 : 1);
     }

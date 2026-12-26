@@ -36,4 +36,4 @@ Enseña cada imagen solo un momento. Si da tiempo a contar, contará. Después n
 
 ## A jugar: El espectáculo de fuegos
 
-En [El espectáculo de fuegos](play:/adventure/fireworks-1) un cohete estalla en chispas que se apagan. ¿Cuántas había? Doce niveles siguen el orden que se usa al enseñarlo: las caras del dado, cincos y dieces, dos grupos, dobles y marcos de veinte. Lo único corto es la mirada. Para responder hay todo el tiempo del mundo, y en el ritmo más tranquilo se puede volver a mirar.
+En [El espectáculo de fuegos](play:/adventure/fireworks-1) un cohete estalla en chispas que se apagan. ¿Cuántas había? Veinte niveles siguen el orden que se usa al enseñarlo: las caras del dado, cincos y dieces, dos grupos, dobles y marcos de veinte, y después grupos iguales y filas completas de diez. A veces una nube tapa parte de las chispas. Lo único corto es la mirada. Para responder hay todo el tiempo del mundo, y en el ritmo más tranquilo se puede volver a mirar.

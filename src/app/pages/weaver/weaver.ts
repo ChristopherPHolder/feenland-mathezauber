@@ -35,6 +35,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
+import { WeaverBead } from './weaver-bead';
 import { WeaverBasket } from './weaver-basket';
 import { CLOTHS } from './weaver-beads';
 import { WeaverBlanket } from './weaver-blanket';
@@ -43,6 +44,7 @@ import {
   allThreaded,
   CLASH_SECONDS,
   clothOf,
+  looksOf,
   MISS_SECONDS,
   slotsOf,
   STAMP_SECONDS,
@@ -52,8 +54,9 @@ import {
 } from './weaver-frame';
 import { GUIDE_KEY, GUIDED_RIBBONS, IDLE_GUIDE } from './weaver-guide';
 import { WeaverHall } from './weaver-hall';
-import { loomFor, placeRibbon, placeStairs, project, tallestStep } from './weaver-layout';
-import { TOTAL_STAGES, weaverPosition, weaverStage, weaverStages } from './weaver-levels';
+import { loomFor, placeRibbon, project } from './weaver-layout';
+import { TOTAL_STAGES } from './weaver-levels';
+import { weaverPosition, weaverStage, weaverStages } from './weaver-stages';
 import {
   Answer,
   answersOf,
@@ -79,6 +82,7 @@ import {
 import { WeaverMessageKey, weaverText } from './weaver-messages';
 import { WeaverScene } from './weaver-scene';
 import { WeaverScores } from './weaver-scores';
+import { WeaverSigns } from './weaver-signs';
 import { WeaverSounds } from './weaver-sounds';
 import { WeaverStudio } from './weaver-studio';
 import { WEAVER_MUSIC } from './weaver-music';
@@ -154,7 +158,7 @@ const BANNER_TIME = 2600;
 /** The band speeds up for the wind's last seconds (at most its last third). */
 const HURRY_SECONDS = 5;
 /** The most tiles a step can be built of. */
-export const MOST_TILES = 14;
+export const MOST_TILES = 16;
 
 /** Where the stamp frame, or the step being built, starts. */
 function startSize(task: Task): number {
@@ -178,10 +182,12 @@ function startSize(task: Task): number {
     PaceChooser,
     PlayBar,
     WeaverBasket,
+    WeaverBead,
     WeaverBlanket,
     WeaverDemo,
     WeaverHall,
     WeaverScene,
+    WeaverSigns,
     WeaverStudio,
     TimeTrack,
   ],
@@ -330,14 +336,13 @@ export class Weaver {
     const ribbon = slotsOf(task, round);
     const tower = stairsOf(task, round);
     return {
+      ...looksOf(task),
       turn: round.index,
-      kind: task.kind,
       slots: ribbon.slots,
       gapAfter: ribbon.gapAfter ?? tower.gapAfter,
       stairs: tower.stairs,
-      places: task.kind === 'place',
-      mirror: task.kind === 'mirror',
       piece: task.kind === 'piece' ? round.size : 0,
+      light: round.light,
       stamp: round.stamp === 'none' && task.kind === 'piece' ? 'choose' : round.stamp,
       clash: round.clash,
       color: this.color(),
@@ -358,68 +363,29 @@ export class Weaver {
     import('./weaver-world').then((m) => m.WeaverWorld),
   );
 
-  /** Buttons over the beads, and the numbers that belong to pegs and steps, in pixels. */
-  protected readonly overlay = computed(() => {
-    const { width, height } = this.size();
+  protected readonly loom = computed(() => loomFor(this.size().width, this.size().height));
+  /** Buttons over the beads that a finger may touch, in pixels. */
+  protected readonly beadButtons = computed(() => {
     const frame = this.frame();
-    const task = this.task();
-    const round = this.round();
-    const loom = loomFor(width, height);
+    const { kind } = this.task();
+    const { opened, solved } = this.round();
+    const loom = this.loom();
     const ribbon = placeRibbon(loom, frame.slots.length, frame);
-    const mending = task.kind === 'mend' && !round.opened && !round.solved;
-    const framing = task.kind === 'piece' && !round.solved;
-    const target = Math.max(44, ribbon.pitch * loom.scale);
-    const beads = frame.slots.flatMap((slot, index) => {
+    const mending = kind === 'mend' && !opened && !solved;
+    const framing = kind === 'piece' && !solved;
+    const size = Math.max(44, ribbon.pitch * loom.scale);
+    return frame.slots.flatMap((slot, index) => {
       if (!mending && !(framing && index < MAX_PIECE)) return [];
       if (slot.bead === null) return [];
-      const spot = ribbon.spots[index];
-      return [
-        {
-          index,
-          ...project(loom, spot.x, spot.y),
-          size: target,
-          label: this.t('pegBead', { n: slot.place, bead: this.t(slot.bead) }),
-        },
-      ];
+      const { x, y } = ribbon.spots[index];
+      const label = this.t('pegBead', { n: slot.place, bead: this.t(slot.bead) });
+      return [{ index, ...project(loom, x, y), size, label }];
     });
-    const labels = frame.places
-      ? frame.slots.map((slot, index) => {
-          const spot = ribbon.spots[index];
-          return {
-            text: `${slot.place}`,
-            ...project(loom, spot.x, spot.y - ribbon.label),
-            mine: task.kind === 'place' && slot.place === task.target,
-          };
-        })
-      : [];
-    const steps = Math.max(1, frame.stairs.length);
-    const stairs = placeStairs(loom, steps, tallestStep(frame.stairs), frame.gapAfter);
-    frame.stairs.forEach((stair, index) => {
-      labels.push({
-        text: `${stair.step}`,
-        ...project(loom, stairs.feet[index].x, stairs.floor - 0.34),
-        mine: stair.mine,
-      });
-    });
-    const asked = frame.stairs.findIndex((stair) => stair.tiles === null);
-    const gap = frame.slots.length ? ribbon.gap : stairs.gap;
-    return {
-      beads,
-      labels,
-      font: Math.max(13, Math.min(24, loom.scale * (frame.slots.length > 12 ? 0.26 : 0.34))),
-      question:
-        asked >= 0
-          ? {
-              ...project(loom, stairs.feet[asked].x, stairs.floor + stairs.rise * 1.4),
-              size: Math.max(44, stairs.rise * 2.2 * loom.scale),
-            }
-          : null,
-      gap:
-        gap && frame.gapAfter !== null
-          ? project(loom, gap.x, gap.y + (frame.slots.length ? 0 : stairs.rise * 0.6))
-          : null,
-      steps: frame.stairs.length > 0,
-    };
+  });
+  /** The bead to count, shown beside the question. */
+  protected readonly askedBead = computed(() => {
+    const task = this.task();
+    return task.kind === 'count' ? task.bead : null;
   });
 
   /** The ribbon or the staircase in words, for a screen reader. */
@@ -436,9 +402,21 @@ export class Weaver {
       (slot) => slot.number ?? (slot.bead ? this.t(slot.bead) : this.t('srEmpty')),
     );
     if (frame.mirror) words.splice(words.length / 2, 0, this.t('srMirror'));
-    if (task.kind === 'place' && frame.gapAfter !== null)
-      return `${this.t('srRibbon', { beads: words.slice(0, frame.gapAfter).join(', ') })} ${this.t('srGap', { n: task.target })}`;
-    return this.t('srRibbon', { beads: words.join(', ') });
+    if (frame.pair) {
+      const half = words.length / 2;
+      const beads = [words.slice(0, half), words.slice(half)].map((row) => row.join(', '));
+      const both = this.t('srPair', { above: beads[0], below: beads[1] });
+      return frame.gapAfter === null ? both : `${both} ${this.t('srBothRoll')}`;
+    }
+    const lines = [this.t('srRibbon', { beads: words.join(', ') })];
+    if ((task.kind === 'place' || task.kind === 'count') && frame.gapAfter !== null)
+      lines[0] = `${this.t('srRibbon', { beads: words.slice(0, frame.gapAfter).join(', ') })} ${this.t('srGap', { n: task.target })}`;
+    if (task.kind === 'count') lines.push(this.t('srCount', { bead: this.t(task.bead) }));
+    if (frame.swap) {
+      const [a, b] = frame.swap;
+      lines.push(this.t('srSwap', { a: this.t(a), b: this.t(b) }));
+    }
+    return lines.join(' ');
   });
   /** A ribbon of beads can be played; numbers and stairs have no tune. */
   protected readonly playable = computed(
@@ -450,12 +428,22 @@ export class Weaver {
     switch (task.kind) {
       case 'next':
         return this.t('askNext');
+      case 'holes':
+        return this.t('askHoles');
+      case 'twin':
+        return this.t('askTwin');
+      case 'bunch':
+        return this.t('askBunch');
+      case 'count':
+        return this.t('askCount', { n: task.target });
+      case 'meet':
+        return this.t('askMeet', { a: task.top, b: task.bottom });
       case 'mend':
         return this.t(this.round().opened ? 'askMendFix' : 'askMend');
       case 'piece':
         return this.t('askPiece');
       case 'mirror':
-        return this.t('askMirror');
+        return this.t(task.swap ? 'askSwap' : 'askMirror');
       case 'build':
         return this.t('askBuild', { n: task.shown + 1 });
       case 'tall':
@@ -677,7 +665,8 @@ export class Weaver {
       return;
     }
     const same = size === tilesAt(task, task.shown);
-    this.missed(same ? 'helpSameStep' : 'helpGrow', { what: null, slot: -1 });
+    const help = same ? 'helpSameStep' : task.grow ? 'helpGrowing' : 'helpGrow';
+    this.missed(help, { what: null, slot: -1 });
   }
 
   // ---- Right and wrong ----------------------------------------------------------------------------
@@ -721,15 +710,29 @@ export class Weaver {
         return slip === 'again' ? 'helpAgain' : slip === 'restart' ? 'helpRestart' : 'helpNext';
       case 'mend':
         return 'helpMend';
+      case 'holes':
+        return 'helpHoles';
+      case 'twin':
+        return slip === 'echo' ? 'helpEcho' : 'helpTwin';
+      case 'bunch':
+        return 'helpBunch';
+      case 'count':
+        return slip === 'seen' ? 'helpSeen' : 'helpCount';
+      case 'meet':
+        return slip === 'oneRibbon' ? 'helpOneRibbon' : 'helpMeet';
       case 'mirror':
+        if (slip === 'plain') return 'helpSwap';
         return slip === 'copy' ? 'helpCopy' : 'helpMirror';
       case 'tall':
+        if (task.grow) return 'helpGrowing';
         return slip === 'oneJump'
           ? 'helpJumps'
           : slip === 'proportion'
             ? 'helpProportion'
             : 'helpGrow';
       case 'rule':
+        if (task.op === 'turns') return slip === 'sameJump' ? 'helpOtherJump' : 'helpTurns';
+        if (task.op === 'grow') return 'helpGrowing';
         return task.op === 'add' ? 'helpAdd' : slip === 'addAgain' ? 'helpAddAgain' : 'helpTimes';
       case 'place':
         return slip === 'neighbour' ? 'helpNeighbour' : 'helpPlace';
@@ -786,7 +789,7 @@ export class Weaver {
     if (this.guide.add() >= GUIDED_RIBBONS) this.learning.set(false);
     this.sounds.play('weave', streak);
     if (streak === GOLDEN_STREAK) this.sounds.play('golden', 0, 0.8);
-    const proof = task.kind === 'place' || task.kind === 'tall';
+    const proof = ['place', 'tall', 'count', 'meet'].includes(task.kind);
     clearTimeout(this.advanceTimer);
     this.advanceTimer = setTimeout(
       () => {
@@ -830,11 +833,12 @@ export class Weaver {
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  /** Plays the ribbon up to its first empty peg: every bead hops on its note. */
+  /** Plays the ribbon up to its first empty peg, or with a rest for every hole. */
   protected listen() {
     const { slots, stairs } = this.frame();
     if (!slots.length && !stairs.length) return;
-    const end = slots.findIndex((slot) => slot.peg !== 'full');
+    const holes = this.task().kind === 'holes';
+    const end = holes ? -1 : slots.findIndex((slot) => slot.peg !== 'full');
     const beads = slots.slice(0, end < 0 ? slots.length : end).map((slot) => slot.bead);
     if (this.playable()) this.sounds.song(beads);
     this.patch({ songs: this.round().songs + 1 });

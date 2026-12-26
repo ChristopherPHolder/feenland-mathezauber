@@ -28,7 +28,14 @@
         </div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
-          <p class="sr-only">{{ t('story') }} {{ t(stage().cut ? 'storyGoal' : 'storyRead') }}</p>
+          <p class="sr-only">
+            {{ t('story') }}
+            @if (stage().cut) {
+              {{ t('storyGoal') }}
+            } @else if (!building()) {
+              {{ t('storyRead') }}
+            }
+          </p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
             <p>{{ t(tipKey(stage().stage)) }}</p>
@@ -252,6 +259,22 @@
               >
             }
           </div>
+          @if (filledBox(); as box) {
+            <div
+              class="filled-box"
+              [class.hops]="nextTap() === 'fill'"
+              [class.is-shape]="anyShape()"
+              aria-hidden="true"
+              [style.left.px]="box.left"
+              [style.top.px]="box.top"
+              [style.width.px]="box.width"
+              [style.height.px]="box.height"
+            >
+              <svg class="grip" viewBox="0 0 24 24">
+                <path [attr.d]="anyShape() ? GRIP_ALL : GRIP_DOWN" />
+              </svg>
+            </div>
+          }
           @if (phase() === 'cut') {
             <button
               type="button"
@@ -309,15 +332,11 @@
           </p>
           <p class="wants">{{ customerName() }}</p>
           <p class="question">
-            <span class="tray-text">{{
-              t('orderRows', { rows: shown().rows, cols: shown().cols })
-            }}</span>
+            <span class="tray-text">{{ orderText() }}</span>
             @if (phase() === 'baked') {
-              <strong class="solved">{{
-                t('questionSolved', { a: shown().rows, b: shown().cols, n: shownProduct() })
-              }}</strong>
+              <strong class="solved">{{ questionText() }}</strong>
             } @else {
-              <strong>{{ t('question', { a: shown().rows, b: shown().cols }) }}</strong>
+              <strong>{{ questionText() }}</strong>
             }
           </p>
         </div>
@@ -337,6 +356,78 @@
         }
 
         @switch (phase()) {
+          @case ('fill') {
+            @let filled = order().filled!;
+            <div class="build" role="group" [attr.aria-label]="t('yourTray')">
+              <div class="stepper">
+                <button
+                  type="button"
+                  class="nudge"
+                  [attr.aria-label]="t('rowLess')"
+                  [disabled]="filled.rows === 1"
+                  (click)="addRows(-1)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+                </button>
+                <span class="step-text">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4" />
+                  </svg>
+                  <span class="step-word">{{ t('rowsShort') }}</span> <b>{{ filled.rows }}</b>
+                </span>
+                <button
+                  type="button"
+                  class="nudge"
+                  [attr.aria-label]="t('rowMore')"
+                  [disabled]="filled.rows === FULL"
+                  (click)="addRows(1)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+                </button>
+              </div>
+              @if (anyShape()) {
+                <div class="stepper">
+                  <button
+                    type="button"
+                    class="nudge"
+                    [attr.aria-label]="t('colLess')"
+                    [disabled]="filled.cols === 1"
+                    (click)="addCols(-1)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+                  </button>
+                  <span class="step-text">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" />
+                    </svg>
+                    <span class="step-word">{{ t('colsShort') }}</span> <b>{{ filled.cols }}</b>
+                  </span>
+                  <button
+                    type="button"
+                    class="nudge"
+                    [attr.aria-label]="t('colMore')"
+                    [disabled]="filled.cols === FULL"
+                    (click)="addCols(1)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14M12 5v14" />
+                    </svg>
+                  </button>
+                </div>
+              }
+              <p class="sr-only" aria-live="polite">
+                {{ t('yourTray') }}: {{ t('orderRows', { rows: filled.rows, cols: filled.cols }) }}
+              </p>
+              <button type="button" class="button primary bake-filled" (click)="bakeFilled()">
+                {{ t('bake') }}
+              </button>
+              @if (order().firstWay) {
+                <button type="button" class="button secondary skip-way" (click)="next()">
+                  {{ t('nextOrder') }}<ui-icon kind="arrow" />
+                </button>
+              }
+            </div>
+          }
           @case ('cut') {
             <p id="knife-help" class="sr-only">{{ t('knifeHelp') }}</p>
             <div class="cut-row">
@@ -346,7 +437,7 @@
                   class="dir-button"
                   [attr.aria-label]="t('knifeRows')"
                   [attr.aria-pressed]="knife().dir === 'rows'"
-                  [disabled]="(!!order().dir && order().dir !== 'rows') || shown().rows < 2"
+                  [disabled]="!dirs().includes('rows') || shown().rows < 2"
                   (click)="setKnifeDir('rows')"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -365,7 +456,7 @@
                   class="dir-button"
                   [attr.aria-label]="t('knifeCols')"
                   [attr.aria-pressed]="knife().dir === 'cols'"
-                  [disabled]="(!!order().dir && order().dir !== 'cols') || shown().cols < 2"
+                  [disabled]="!dirs().includes('cols') || shown().cols < 2"
                   (click)="setKnifeDir('cols')"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -420,11 +511,7 @@
               }
               @if (ghostOffer(); as dir) {
                 <button type="button" class="button secondary ghost-button" (click)="addGhostRow()">
-                  {{
-                    dir === 'rows'
-                      ? t('ghostRows', { n: shown().rows + 1 })
-                      : t('ghostCols', { n: shown().cols + 1 })
-                  }}
+                  {{ ghostButton(dir) }}
                 </button>
               }
               @if (order().cuts.length) {
@@ -441,14 +528,24 @@
                 <button type="button" class="choice" (click)="choose(choice)">{{ choice }}</button>
               }
             </fieldset>
-            <div class="extra-row">
-              <button type="button" class="button secondary" (click)="dropGhost()">
-                {{ t('ghostOff') }}
-              </button>
-            </div>
+            @if (order().ghost) {
+              <div class="extra-row">
+                <button type="button" class="button secondary" (click)="dropGhost()">
+                  {{ t(order().ghosts > 1 ? 'ghostsOff' : 'ghostOff') }}
+                </button>
+              </div>
+            }
+          }
+          @case ('bite') {
+            <fieldset class="choices">
+              <legend class="sr-only">{{ t('choicesLabel') }}</legend>
+              @for (choice of round().choices; track choice) {
+                <button type="button" class="choice" (click)="choose(choice)">{{ choice }}</button>
+              }
+            </fieldset>
           }
           @case ('pieces') {
-            <fieldset class="piece-picker">
+            <fieldset class="piece-picker" [class.is-four]="pieces().length > 3">
               <legend class="sr-only">{{ t('piecesLabel') }}</legend>
               @for (piece of pieces(); track $index) {
                 <button
@@ -456,10 +553,11 @@
                   class="piece-chip"
                   [class.named]="order().values[$index] !== null"
                   [attr.aria-pressed]="order().active === $index"
+                  [attr.aria-label]="pieceLabel($index)"
                   [disabled]="order().values[$index] !== null"
                   (click)="selectPiece($index)"
                 >
-                  {{ pieceLabel($index) }}
+                  {{ pieces().length > 3 ? pieceShort($index) : pieceLabel($index) }}
                 </button>
               }
             </fieldset>
@@ -483,9 +581,7 @@
           }
           @case ('total') {
             <div class="answer">
-              <span class="answer-sum" aria-hidden="true"
-                >{{ shown().rows }} × {{ shown().cols }} =</span
-              >
+              <span class="answer-sum" aria-hidden="true">{{ answerSum() }} =</span>
               <output class="answer-box" [attr.aria-label]="t('answerLabel')">{{
                 round().entry || '?'
               }}</output>
@@ -528,17 +624,20 @@
           @case ('baked') {
             <div class="after-bake">
               @if (ways(); as ways) {
-                <div class="ways" role="group" [attr.aria-label]="t('sameTotal')">
+                <div class="ways" role="group" [attr.aria-label]="t(sameKey())">
                   @for (way of ways; track $index) {
                     <p class="way" [style.--i]="$index">{{ way }}</p>
                   }
-                  <p class="same">{{ t('sameTotal') }}</p>
+                  <p class="same">{{ t(sameKey()) }}</p>
                 </div>
               }
               @if (stage().anotherWay && !order().firstWay && !order().memory) {
-                <p class="ask">{{ t('secondWayAsk') }}</p>
+                <p class="ask">
+                  {{ anyShape() ? t('shapeAsk', { n: shownProduct() }) : t('secondWayAsk') }}
+                </p>
                 <button type="button" class="button secondary another" (click)="another()">
-                  {{ t('anotherWay') }} <span class="bonus">{{ t('anotherWayBonus') }}</span>
+                  {{ t(anyShape() ? 'shapeAnother' : 'anotherWay') }}
+                  <span class="bonus">{{ t('anotherWayBonus') }}</span>
                 </button>
               }
               <button type="button" class="button primary" (click)="next()">

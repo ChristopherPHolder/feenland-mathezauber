@@ -36,4 +36,4 @@ Show each picture only for a moment. If your child has time to count, they will 
 
 ## Play it: The Firework Show
 
-In [The Firework Show](play:/adventure/fireworks-1) a rocket bursts into sparks that fade again. How many were there? Twelve levels follow the order used in teaching: dice patterns, fives and tens, two groups, doubles, and twenty frames. Only the look is short. For the answer there is all the time in the world, and at the gentlest pace a child may look again.
+In [The Firework Show](play:/adventure/fireworks-1) a rocket bursts into sparks that fade again. How many were there? Twenty levels follow the order used in teaching: dice patterns, fives and tens, two groups, doubles, and twenty frames, then equal groups and full rows of ten. Now and then a cloud hides some of the sparks. Only the look is short. For the answer there is all the time in the world, and at the gentlest pace a child may look again.

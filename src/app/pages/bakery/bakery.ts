@@ -57,6 +57,7 @@ import {
   factKey,
   factText,
   GOLDEN_STREAK,
+  cookies,
   isMastered,
   ORDERS,
   ovenSeconds,
@@ -67,24 +68,33 @@ import {
   ROUND_LENGTH,
   roundStars,
   TOTAL_STAGES,
+  traySteps,
   type Fact,
 } from './bakery-levels';
 import { bakeryText, BakeryMessageKey } from './bakery-messages';
 import {
   addGhost,
+  answerBite,
+  answerFill,
   answerGhost,
   answerPiece,
   answerTotal,
+  builds,
   canCut,
   canRecall,
   canTurn,
   cut,
   doneCutting,
+  eatsHalf,
+  fillTo,
+  FULL,
+  ghostCount,
   ghostDir,
   ghostFact,
   ghostLine,
   guideGaps,
   Help,
+  knifeDirs,
   orderPieces,
   OrderState,
   pieceChoices,
@@ -104,7 +114,7 @@ import { BakeryReward, BakeryRewardKind } from './bakery-reward';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { BakeryTray } from './bakery-tray';
-import { fitTray, lineAt, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
+import { fitTray, lineAt, lineTo, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
 import { saved } from '../../core/saved';
 
 type Note = { readonly key: BakeryMessageKey; readonly values?: Record<string, string | number> };
@@ -159,6 +169,10 @@ const BANNER_TIME = 2600;
 const HURRY_MS = 5000;
 /** The oven door shuts before its bell rings, in seconds. */
 const BELL_AFTER_DOOR = 0.45;
+/** The levels with a film of their own; the others show a cut. */
+const FILMS: readonly DemoKind[] = ['read', 'turn', 'ghost', 'fill', 'shape', 'bite', 'cross'];
+/** The line above the total for one ghost row, several, and half the tray. */
+const TOTAL_GHOSTS = ['statusTotalGhost', 'statusTotalGhosts', 'statusTotalHalf'] as const;
 const NO_COUNTERS: Counters = {
   chops: 0,
   turns: 0,
@@ -192,7 +206,13 @@ const NO_COUNTERS: Counters = {
   ],
   providers: [GameMusic, BakerySounds],
   templateUrl: './bakery.html',
-  styleUrls: ['./bakery.css', './bakery-play.css', './bakery-short.css', './bakery-guide.css'],
+  styleUrls: [
+    './bakery.css',
+    './bakery-play.css',
+    './bakery-short.css',
+    './bakery-guide.css',
+    './bakery-build.css',
+  ],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -268,35 +288,48 @@ export class Bakery {
   protected readonly demoCard = computed(() => trickCard(this.stage(), this.order()));
   protected readonly demoKind = computed<DemoKind>(() => {
     const trick = this.stage().trick;
-    return trick === 'read' || trick === 'turn' || trick === 'ghost' ? trick : 'cut';
+    if (trick === 'half' || trick === 'twoLess') return 'ghost';
+    return FILMS.find((film) => film === trick) ?? 'cut';
   });
   /** Which controls hop to say "tap one of these": always while learning, else after a wait. */
   protected readonly nextTap = computed(() => {
     if (!this.started() || this.round().complete || this.coachOpen()) return null;
     if (!this.learning() && !this.idle()) return null;
     const phase = this.phase();
-    return phase === 'cut'
-      ? 'knife'
-      : phase === 'total'
-        ? 'pad'
-        : phase === 'baked'
-          ? null
-          : 'choices';
+    return phase === 'fill'
+      ? 'fill'
+      : phase === 'cut'
+        ? 'knife'
+        : phase === 'total'
+          ? 'pad'
+          : phase === 'baked'
+            ? null
+            : 'choices';
   });
   protected readonly order = computed(() => this.round().order);
   protected readonly phase = computed(() => this.order().phase);
   protected readonly shown = computed(() => shownFact(this.order()));
   protected readonly cake = computed(() => this.round().index === ROUND_LENGTH - 1);
   protected readonly pieces = computed(() => orderPieces(this.order()));
+  /** The ways the knife may go now. */
+  protected readonly dirs = computed(() => knifeDirs(this.stage(), this.order()));
+  /** The tray as it lies there: while it is built, all ten rows, filled only so far. */
+  private readonly laid = computed<Fact>(() => {
+    const { filled } = this.order();
+    if (!filled) return this.shown();
+    return { rows: FULL, cols: this.stage().trick === 'shape' ? FULL : filled.cols };
+  });
   protected readonly guide = computed(() => guideGaps(this.stage(), this.order()));
   protected readonly ghostOffer = computed(() => ghostDir(this.stage(), this.order()));
   protected readonly ghostTray = computed(() => ghostFact(this.order()));
   protected readonly golden = computed(
     () => this.round().streak >= GOLDEN_STREAK && this.order().slips === 0,
   );
-  protected readonly canTurnTray = computed(() => this.stage().stage >= 2 && canTurn(this.order()));
+  protected readonly canTurnTray = computed(
+    () => this.stage().trick !== 'read' && this.phase() !== 'fill' && canTurn(this.order()),
+  );
   protected readonly canKnowIt = computed(() => canRecall(this.stage(), this.order()));
-  protected readonly shownProduct = computed(() => product(this.shown()));
+  protected readonly shownProduct = computed(() => cookies(this.order().fact));
   /** Both ways of cutting the tray, once the second is done: 35 + 7 = 42 and 30 + 12 = 42. */
   protected readonly ways = computed(() => {
     const order = this.order();
@@ -304,10 +337,10 @@ export class Bakery {
     const second = waySum(order);
     if (!order.secondWay || !first || !second) return null;
     const total = this.shownProduct();
-    return [first, second].map(
-      (way) =>
-        `${way.parts.map((part) => this.i.format(part)).join(way.ghost ? ' − ' : ' + ')} = ${this.i.format(total)}`,
-    );
+    return [first, second].map(({ parts, ghost, shape }) => {
+      const sign = shape ? ' × ' : ghost ? ' − ' : ' + ';
+      return `${parts.map((part) => this.i.format(part)).join(sign)} = ${this.i.format(total)}`;
+    });
   });
   protected readonly hudLabel = computed(() => {
     const round = this.round();
@@ -348,7 +381,8 @@ export class Bakery {
     const stars = this.stars();
     if (this.stage().recall)
       return stars === 3 ? 'recallThreeStars' : stars === 2 ? 'recallTwoStars' : 'recallOneStar';
-    return stars === 3 ? 'threeStars' : stars === 2 ? 'twoStars' : 'oneStar';
+    if (stars === 2) return this.stage().cut ? 'twoStars' : 'twoStarsPlain';
+    return stars === 3 ? 'threeStars' : 'oneStar';
   });
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
@@ -363,7 +397,23 @@ export class Bakery {
   protected readonly cardLines = computed(() => {
     const card = this.card();
     if (!card) return [];
-    const { rows, cols, parts } = card;
+    const { rows, cols, parts, across, bite } = card;
+    if (bite) {
+      const [full, gone] = [rows * cols, product(bite)];
+      return [
+        `${rows} × ${cols} = ${full}`,
+        `${bite.rows} × ${bite.cols} = ${gone}`,
+        `${full} − ${gone} = ${full - gone}`,
+      ];
+    }
+    if (across) {
+      const values = parts.map((part) => across.map((side) => part * side));
+      return [
+        ...parts.map((part, at) => across.map((side, n) => `${part} × ${side} = ${values[at][n]}`)),
+      ]
+        .map((line) => line.join(', '))
+        .concat(`${values.flat().join(' + ')} = ${rows * cols}`);
+    }
     if (parts.length === 1) {
       if (this.stage().trick === 'turn')
         return [this.t('cardTurn', { a: cols, b: rows }), `${rows} × ${cols} = ${rows * cols}`];
@@ -375,7 +425,8 @@ export class Bakery {
     }
     if (parts[1] < 0) {
       const full = parts[0] * cols;
-      return [`${parts[0]} × ${cols} = ${full}`, `${full} − ${cols} = ${full - cols}`];
+      const gone = -parts[1] * cols;
+      return [`${parts[0]} × ${cols} = ${full}`, `${full} − ${gone} = ${full - gone}`];
     }
     const values = parts.map((part) => part * cols);
     return [
@@ -386,8 +437,9 @@ export class Bakery {
 
   protected readonly geometry = computed(() => {
     const order = this.order();
-    const shown = this.shown();
-    return trayGeometry({ ...shown, dir: order.dir, cuts: order.cuts, ghost: order.ghost });
+    const { rows, cols } = this.laid();
+    const { dir, cuts, cross, ghost, ghosts } = order;
+    return trayGeometry({ rows, cols, dir, cuts, cross, ghost, ghosts });
   });
   protected readonly fit = computed(() =>
     fitTray(
@@ -421,7 +473,27 @@ export class Bakery {
     const order = this.order();
     const fit = this.fit();
     const geometry = this.geometry();
-    if (order.ghost && order.ghostValue === null) {
+    const { bite } = order.fact;
+    if (bite && order.ghostValue !== null) {
+      // The bite is what is asked about now: its fact lies in the hole.
+      if (order.phase === 'baked') return [];
+      const value = order.values[0];
+      const fact = `${bite.rows} × ${bite.cols}`;
+      const { rows, cols } = this.shown();
+      const x = (geometry.colX[cols - bite.cols] + geometry.colX[cols - 1]) / 2;
+      const y = (geometry.rowY[rows - bite.rows] + geometry.rowY[rows - 1]) / 2;
+      return [
+        {
+          index: 0,
+          text: value === undefined ? fact : `${fact} = ${value}`,
+          left: fit.x + x * fit.scale,
+          top: fit.y + y * fit.scale,
+          active: value === undefined,
+          named: value !== undefined,
+        },
+      ];
+    }
+    if ((order.ghost || bite) && order.ghostValue === null) {
       const full = this.ghostTray()!;
       return [
         {
@@ -443,7 +515,10 @@ export class Bakery {
         text:
           value === null || value === undefined
             ? `${piece.rows} × ${piece.cols}`
-            : `${piece.rows} × ${piece.cols} = ${value}`,
+            : // Four pieces have less room each: once named, the number is enough.
+              order.cross === null
+              ? `${piece.rows} × ${piece.cols} = ${value}`
+              : `${value}`,
         left: fit.x + (rect.x + rect.width / 2) * fit.scale,
         top: fit.y + (rect.y + rect.height / 2) * fit.scale,
         active: order.phase === 'pieces' && order.active === index,
@@ -462,9 +537,19 @@ export class Bakery {
       return [];
     const fit = this.fit();
     const geometry = this.geometry();
+    if (order.filled) {
+      // Only the filled part is numbered: "5 rows of 7", never how many that is.
+      const { rows, cols } = order.filled;
+      const x = (geometry.colX[0] + geometry.colX[cols - 1]) / 2;
+      const y = (geometry.rowY[0] + geometry.rowY[rows - 1]) / 2;
+      return [
+        { text: rows, left: fit.x - 2, top: fit.y + y * fit.scale, side: 'left' },
+        { text: cols, left: fit.x + x * fit.scale, top: fit.y - 2, side: 'top' },
+      ];
+    }
     return geometry.pieceRects.flatMap((rect, index) => {
       const piece = geometry.pieces[index];
-      return [
+      const labels = [
         {
           text: piece.rows,
           left: fit.x + rect.x * fit.scale - 2,
@@ -478,6 +563,10 @@ export class Bakery {
           side: 'top',
         },
       ];
+      // Cut both ways, the outer sides say it all; between the pieces there is no room.
+      return order.cross === null
+        ? labels
+        : labels.filter((label) => (label.side === 'left' ? piece.col === 0 : piece.row === 0));
     });
   });
   protected readonly knifeHandle = computed(() => {
@@ -492,10 +581,24 @@ export class Bakery {
     return { left: fit.x + x * fit.scale, top: fit.y };
   });
 
+  /** The filled part of a tray being built, in board pixels: its corner is the grip to drag. */
+  protected readonly filledBox = computed(() => {
+    const { filled } = this.order();
+    if (!filled) return null;
+    const { x, y, scale } = this.fit();
+    const { colX, rowY } = this.geometry();
+    return {
+      left: x + (colX[0] - 0.5) * scale,
+      top: y + (rowY[0] - 0.5) * scale,
+      width: (colX[filled.cols - 1] - colX[0] + 1) * scale,
+      height: (rowY[filled.rows - 1] - rowY[0] + 1) * scale,
+    };
+  });
+
   protected readonly frame = computed<BakeryFrame>(() => {
     const round = this.round();
     const order = round.order;
-    const shown = this.shown();
+    const shown = this.laid();
     const timer = this.timed() && this.ovenTotal() ? this.ovenShare() : null;
     return {
       order: round.index,
@@ -503,7 +606,11 @@ export class Bakery {
       cols: shown.cols,
       dir: order.dir,
       cuts: order.cuts,
+      cross: order.cross,
       ghost: order.ghost,
+      ghosts: order.ghosts,
+      filled: order.filled,
+      bite: order.fact.bite ?? null,
       look: this.stage().look,
       cookies: this.showCookies(),
       values: order.values,
@@ -627,6 +734,7 @@ export class Bakery {
                 { rows: 6, cols: 7 },
                 this.stage().cut,
                 this.stage().recall,
+                traySteps(this.stage()),
               ),
             }),
     })),
@@ -657,8 +765,7 @@ export class Bakery {
   /** Moves the knife to a gap, skipping lines already cut. */
   protected moveKnife(dir: CutDir, at: number) {
     if (this.phase() !== 'cut') return;
-    const order = this.order();
-    if (order.dir && order.dir !== dir) return;
+    if (!this.dirs().includes(dir)) return;
     const size = dir === 'rows' ? this.shown().rows : this.shown().cols;
     if (at < 1 || at >= size) return;
     if (this.knife().dir !== dir || this.knife().at !== at) this.sounds.play('knife');
@@ -666,17 +773,17 @@ export class Bakery {
   }
 
   protected nudgeKnife(step: number, dir = this.knife().dir) {
-    const order = this.order();
-    if (order.dir && order.dir !== dir) return;
+    if (!this.dirs().includes(dir)) return;
     const size = dir === 'rows' ? this.shown().rows : this.shown().cols;
+    const { cuts } = this.order();
     let at = this.knife().dir === dir ? this.knife().at : Math.ceil(size / 2);
     do at += step;
-    while (order.cuts.includes(at) && at > 0 && at < size);
+    while (this.order().dir === dir && cuts.includes(at) && at > 0 && at < size);
     this.moveKnife(dir, Math.max(1, Math.min(size - 1, at)));
   }
 
   protected setKnifeDir(dir: CutDir) {
-    if (this.phase() !== 'cut' || (this.order().dir && this.order().dir !== dir)) return;
+    if (this.phase() !== 'cut' || !this.dirs().includes(dir)) return;
     const size = dir === 'rows' ? this.shown().rows : this.shown().cols;
     if (size < 2) return;
     this.knife.set({ dir, at: this.freeGap(dir, Math.floor(size / 2)) });
@@ -701,12 +808,17 @@ export class Bakery {
     const counters = { ...round.counters, chops: round.counters.chops + 1 };
     this.sounds.play('chop');
     if (step.result === 'more') {
-      this.patch({ order: step.state, counters, note: { key: 'statusCutMore' }, help: null });
+      this.patch({ order: step.state, counters, note: { key: this.cutMore() }, help: null });
       this.resetKnife();
       return;
     }
     this.sounds.play('slide');
     this.toPieces(step.state, counters, hadGuide);
+  }
+
+  /** After a first cut: another one along the tray, or across it on the level that cuts both ways. */
+  private cutMore(): BakeryMessageKey {
+    return this.stage().trick === 'cross' ? 'statusCutOther' : 'statusCutMore';
   }
 
   protected finishCutting() {
@@ -792,7 +904,10 @@ export class Bakery {
     this.patch({
       order,
       choices: pieceChoices(full),
-      note: { key: 'ghostAdded', values: { rows: full.rows, cols: full.cols } },
+      note: {
+        key: order.ghosts > 1 ? 'ghostsAdded' : 'ghostAdded',
+        values: { rows: full.rows, cols: full.cols },
+      },
       help: null,
     });
     this.sounds.play('pop');
@@ -804,6 +919,55 @@ export class Bakery {
     if (order === this.order()) return;
     this.patch({ order, note: null, help: null });
     this.resetKnife();
+  }
+
+  /** The button that adds the ghosts: how many, and how many rows (or columns) that makes. */
+  protected ghostButton(dir: CutDir) {
+    const g = ghostCount(this.stage(), this.order(), dir);
+    const n = this.shown()[dir] + g;
+    const many = g > 1;
+    return dir === 'rows'
+      ? this.t(many ? 'ghostsRows' : 'ghostRows', { g, n })
+      : this.t(many ? 'ghostsCols' : 'ghostCols', { g, n });
+  }
+
+  // ---- Building a tray ----------------------------------------------------------------------
+
+  protected readonly building = computed(() => builds(this.stage()));
+  protected readonly anyShape = computed(() => this.stage().trick === 'shape');
+
+  /** Fills the tray up to a row (and a column, where the child chooses both). */
+  protected fill(rows: number, cols = this.order().filled?.cols ?? 1) {
+    const order = fillTo(this.stage(), this.order(), rows, cols);
+    if (order === this.order()) return;
+    this.patch({ order, note: null });
+    this.sounds.play('knife');
+  }
+
+  protected addRows(step: number) {
+    this.fill((this.order().filled?.rows ?? 1) + step);
+  }
+
+  protected addCols(step: number) {
+    const filled = this.order().filled;
+    if (filled) this.fill(filled.rows, filled.cols + step);
+  }
+
+  /** The tray as the child has filled it goes into the oven, if it holds what was ordered. */
+  protected bakeFilled() {
+    const answer = answerFill(this.order());
+    if (answer.same) {
+      this.patch({ note: { key: 'sameShape' }, help: null });
+      this.sounds.play('oops');
+      return;
+    }
+    if (!answer.right) return this.slip(answer.state, answer.help);
+    if (answer.state.secondWay) {
+      const { counters } = this.round();
+      this.scores.bake(answer.state.fact);
+      return this.finishSecondWay(answer.state, { ...counters, rights: counters.rights + 1 });
+    }
+    this.bake(answer.state);
   }
 
   // ---- Naming pieces ----------------------------------------------------------------------
@@ -822,6 +986,18 @@ export class Bakery {
       const answer = answerGhost(order, value);
       if (!answer.right) return this.slip(answer.state, answer.help);
       this.scores.bake(ghostFact(order)!);
+      if (order.fact.bite) {
+        this.patch({
+          order: answer.state,
+          counters: { ...round.counters, rights: round.counters.rights + 1 },
+          choices: pieceChoices(order.fact.bite),
+          note: null,
+          help: null,
+        });
+        this.sounds.play('pop');
+        this.focusChoices();
+        return;
+      }
       this.sounds.play('crunch');
       const counters = {
         ...round.counters,
@@ -832,7 +1008,22 @@ export class Bakery {
       this.patch({
         order: answer.state,
         counters,
-        note: { key: 'ghostRight', values: { n: ghostLine(order) } },
+        note: order.ghosts > 1 ? null : { key: 'ghostRight', values: { n: ghostLine(order) } },
+        help: null,
+        entry: '',
+      });
+      this.focusPad();
+      return;
+    }
+    if (order.phase === 'bite') {
+      const answer = answerBite(order, value);
+      if (!answer.right) return this.slip(answer.state, answer.help);
+      this.scores.bake(order.fact.bite!);
+      this.sounds.play('crunch');
+      this.patch({
+        order: answer.state,
+        counters: { ...round.counters, rights: round.counters.rights + 1 },
+        note: null,
         help: null,
         entry: '',
       });
@@ -873,7 +1064,7 @@ export class Bakery {
       gain: POINTS.secondWay,
       tags: [],
       reward: 'second',
-      note: { key: 'secondWayDone' },
+      note: { key: this.anyShape() ? 'shapeDone' : 'secondWayDone' },
       help: null,
       entry: '',
     });
@@ -929,12 +1120,17 @@ export class Bakery {
       bakePoints({ firstTry, trick, memory, perfect, golden, cake }) + this.chain.add(perfect);
     const streak = firstTry ? round.streak + 1 : 0;
     const squares = this.scores.bake(shown, trick || memory);
+    // Any number of trays holds 24 cookies, and nobody has to know 14 × 6 by heart: only the
+    // facts of the times tables are kept to come back.
+    const table = !this.anyShape() && !order.fact.bite && Math.max(shown.rows, shown.cols) <= 10;
     let orders = round.orders;
     let rehearsed = round.rehearsed;
     // On the master baker's level a tray that needed the knife is not known yet: it comes back.
     const known = stage.recall ? memory : firstTry;
     const fact = factText(order.fact);
-    if (known) {
+    if (!table) {
+      // Nothing to remember.
+    } else if (known) {
       if (!rehearsed.includes(factKey(order.fact))) this.facts.known(fact);
     } else {
       this.facts.missed(fact);
@@ -989,17 +1185,23 @@ export class Bakery {
   /** "Can you cut it another way?" after a baked tray. */
   protected another() {
     clearTimeout(this.timer);
-    const order = tryAnotherWay(this.order());
+    const order = tryAnotherWay(this.stage(), this.order());
     if (order === this.order()) return;
-    this.patch({ order, note: { key: 'statusCutAgain' }, help: null, reward: null });
+    this.patch({
+      order,
+      note: this.anyShape() ? null : { key: 'statusCutAgain' },
+      help: null,
+      reward: null,
+    });
     this.resetKnife();
     this.focusKnife();
   }
 
+  /** On to the next order: once a tray is baked, or when the child gives up on a second way. */
   protected next() {
     clearTimeout(this.timer);
     const round = this.round();
-    if (round.order.phase !== 'baked' || round.complete) return;
+    if ((round.order.phase !== 'baked' && !round.order.firstWay) || round.complete) return;
     if (round.index + 1 < ROUND_LENGTH) {
       const index = round.index + 1;
       this.patch({
@@ -1059,13 +1261,21 @@ export class Bakery {
     if (!point) return;
     this.pointer.set(point);
     const phase = this.phase();
+    if (phase === 'fill') {
+      event.preventDefault();
+      this.drag = { pointer: event.pointerId, dir: null };
+      (event.currentTarget as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
+      this.fillAt(point);
+      return;
+    }
     if (phase === 'pieces') {
       const index = pieceAt(this.geometry(), point.x, point.y);
       if (index >= 0) this.selectPiece(index);
       return;
     }
     if (phase !== 'cut') return;
-    const dir = fromHandle ? this.knife().dir : this.order().dir;
+    const dirs = this.dirs();
+    const dir = fromHandle ? this.knife().dir : dirs.length === 1 ? dirs[0] : null;
     const gap = nearestGap(this.geometry(), point.x, point.y, dir);
     if (!gap) return;
     event.preventDefault();
@@ -1079,8 +1289,15 @@ export class Bakery {
     if (!point) return;
     this.pointer.set(point);
     if (!this.drag || this.drag.pointer !== event.pointerId) return;
+    if (this.phase() === 'fill') return this.fillAt(point);
     const gap = nearestGap(this.geometry(), point.x, point.y, this.drag.dir);
     if (gap) this.moveToFree(gap.dir, gap.at);
+  }
+
+  private fillAt({ x, y }: { x: number; y: number }) {
+    const { rows, cols } = lineTo(this.geometry(), x, y);
+    if (this.anyShape()) this.fill(rows, cols);
+    else this.fill(rows);
   }
 
   /** A lifted finger takes its highlight with it; a mouse keeps it while it hovers. */
@@ -1148,7 +1365,25 @@ export class Bakery {
       this.setKnifeDir(key === 'r' ? 'rows' : 'cols');
       return;
     }
-    if ((phase === 'pieces' || phase === 'ghost') && /^[1-4]$/.test(key)) {
+    if (phase === 'fill') {
+      const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[
+        event.key
+      ];
+      if (step) {
+        event.preventDefault();
+        if (step[0]) this.addRows(step[0]);
+        else if (this.anyShape()) this.addCols(step[1]);
+      } else if (/^\d$/.test(key)) {
+        // A number is a number of rows; 0 is ten.
+        event.preventDefault();
+        this.fill(Number(key) || FULL);
+      } else if (key === 'enter' && !target?.closest('button, a')) {
+        event.preventDefault();
+        this.bakeFilled();
+      }
+      return;
+    }
+    if ((phase === 'pieces' || phase === 'ghost' || phase === 'bite') && /^[1-4]$/.test(key)) {
       const value = this.round().choices[Number(key) - 1];
       if (value !== undefined) {
         event.preventDefault();
@@ -1182,21 +1417,33 @@ export class Bakery {
         : note;
     }
     switch (order.phase) {
+      case 'fill': {
+        const n = product(order.fact);
+        if (!this.anyShape()) return this.t('statusFill', { n });
+        return this.t(order.firstWay ? 'statusShapeAgain' : 'statusShape', { n });
+      }
+      case 'bite': {
+        const { rows, cols } = order.fact.bite!;
+        return this.t('statusBite', { a: rows, b: cols });
+      }
       case 'cut':
         return this.t(
           order.firstWay
             ? 'statusCutAgain'
             : order.cuts.length
-              ? 'statusCutMore'
+              ? this.cutMore()
               : this.guide()
                 ? 'statusCutGuide'
                 : this.ghostOffer()
-                  ? 'statusCutGhost'
+                  ? ghostCount(this.stage(), order, this.ghostOffer()!) > 1
+                    ? 'statusCutGhosts'
+                    : 'statusCutGhost'
                   : 'statusCut',
         );
       case 'ghost': {
         const full = this.ghostTray()!;
-        return this.t('statusPiece', { a: full.rows, b: full.cols });
+        const key = order.fact.bite ? 'statusBiteFull' : 'statusPiece';
+        return this.t(key, { a: full.rows, b: full.cols });
       }
       case 'pieces': {
         const piece = this.pieces()[order.active];
@@ -1214,13 +1461,56 @@ export class Bakery {
     const shown = this.shown();
     const values = { a: shown.rows, b: shown.cols };
     if (order.memory) return this.t('statusMemory', values);
+    if (order.fact.bite && order.ghostValue !== null)
+      return this.t('statusTotalBite', { full: order.ghostValue, n: product(order.fact.bite) });
     if (order.ghost && order.ghostValue !== null)
-      return this.t('statusTotalGhost', {
+      return this.t(TOTAL_GHOSTS[eatsHalf(order) ? 2 : order.ghosts > 1 ? 1 : 0], {
         ...values,
         full: order.ghostValue,
+        g: order.ghosts,
         line: ghostLine(order),
       });
     return this.t(order.cuts.length ? 'statusTotal' : 'statusTotalRead', values);
+  }
+
+  /** What the order asks for, in words: its rows, or how many cookies. */
+  protected orderText() {
+    const { fact, phase } = this.order();
+    const { rows, cols } = this.shown();
+    if (phase === 'fill')
+      return this.anyShape()
+        ? this.t('shapeOrder', { n: product(fact) })
+        : this.t('fillOrder', { n: product(fact), cols });
+    return this.t(fact.bite && phase !== 'baked' ? 'biteOrder' : 'orderRows', { rows, cols });
+  }
+
+  /** The sum before the box the child types in. */
+  protected answerSum() {
+    const { fact, ghostValue } = this.order();
+    const { rows, cols } = this.shown();
+    return fact.bite ? `${ghostValue} − ${product(fact.bite)}` : `${rows} × ${cols}`;
+  }
+
+  /** Two sums for the same tray, or two trays with the same number of cookies. */
+  protected readonly sameKey = computed<BakeryMessageKey>(() =>
+    this.anyShape() ? 'sameCookies' : 'sameTotal',
+  );
+
+  /** The same as a sum, open or solved. */
+  protected questionText() {
+    const { fact, phase } = this.order();
+    const { rows: a, cols: b } = this.shown();
+    const n = this.shownProduct();
+    const { bite } = fact;
+    if (phase === 'fill')
+      return this.t(this.anyShape() ? 'shapeQuestion' : 'fillQuestion', { b, n });
+    if (phase === 'baked')
+      return bite
+        ? this.t('biteSolved', { full: product(fact), gone: product(bite), n })
+        : this.t('questionSolved', { a, b, n });
+    return bite
+      ? this.t('biteQuestion', { a, b, c: bite.rows, d: bite.cols })
+      : this.t('question', { a, b });
   }
 
   protected helpText() {
@@ -1238,6 +1528,12 @@ export class Bakery {
     return value === null || value === undefined
       ? this.t('pieceLabel', { a: piece.rows, b: piece.cols })
       : this.t('pieceNamed', { a: piece.rows, b: piece.cols, n: value });
+  }
+
+  /** The same without the word, where four pieces stand in one row. */
+  protected pieceShort(index: number) {
+    const { rows, cols } = this.pieces()[index];
+    return this.order().values[index] ?? `${rows} × ${cols}`;
   }
 
   protected knifeText() {
@@ -1258,10 +1554,21 @@ export class Bakery {
   private beginOrder() {
     this.resetKnife();
     this.oven.start(
-      ovenSeconds(this.pace(), this.order().fact, this.stage().cut, this.stage().recall),
+      ovenSeconds(
+        this.pace(),
+        this.order().fact,
+        this.stage().cut,
+        this.stage().recall,
+        traySteps(this.stage()),
+      ),
     );
-    if (this.phase() === 'cut') this.focusKnife();
-    else this.focusPad();
+    const { phase, fact } = this.order();
+    if (phase === 'cut') this.focusKnife();
+    else if (phase === 'fill') this.focus('.stepper .nudge:last-of-type');
+    else if (phase === 'ghost') {
+      this.patch({ choices: pieceChoices({ rows: fact.rows, cols: fact.cols }) });
+      this.focusChoices();
+    } else this.focusPad();
   }
 
   // ---- Helpers ----------------------------------------------------------------------------
@@ -1327,13 +1634,19 @@ export class Bakery {
     const guide = this.guide();
     const order = this.order();
     const shown = this.shown();
-    const dir: CutDir = order.dir ?? guide?.dir ?? (shown.rows >= 2 ? 'rows' : 'cols');
+    const dirs = this.dirs();
+    const dir: CutDir =
+      dirs.length === 1 ? dirs[0] : (guide?.dir ?? (shown.rows >= 2 ? 'rows' : 'cols'));
     const size = dir === 'rows' ? shown.rows : shown.cols;
     const avoid = guide?.dir === dir ? guide.gaps : [];
     let at = this.freeGap(dir, Math.floor(size / 2));
     if (avoid.includes(at)) {
       const other = [at - 1, at + 1, 1, size - 1].find(
-        (gap) => gap >= 1 && gap < size && !avoid.includes(gap) && !order.cuts.includes(gap),
+        (gap) =>
+          gap >= 1 &&
+          gap < size &&
+          !avoid.includes(gap) &&
+          !(order.dir === dir && order.cuts.includes(gap)),
       );
       if (other !== undefined) at = other;
     }
@@ -1388,4 +1701,8 @@ export class Bakery {
   }
 
   protected readonly orders = ORDERS;
+  protected readonly FULL = FULL;
+  /** The arrows on the grip: down where only rows are added, every way where columns are too. */
+  protected readonly GRIP_DOWN = 'M12 4v16M7 9l5-5 5 5M7 15l5 5 5-5';
+  protected readonly GRIP_ALL = 'M6 6l12 12M6 12V6h6M18 12v6h-6';
 }

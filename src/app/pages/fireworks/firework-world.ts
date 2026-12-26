@@ -28,6 +28,7 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { easeOut, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
@@ -41,7 +42,7 @@ import {
   SkyRoom,
   sparkGlow,
 } from './firework-frame';
-import { Box, HUES, Pattern } from './firework-levels';
+import { Box, HUES, Pattern, Spark } from './firework-levels';
 import { mergeByColour, mergeByMaterial } from './firework-merge';
 import {
   Cue,
@@ -55,7 +56,9 @@ import {
   ShellKind,
   skyLevel,
 } from './firework-shells';
-import { BookShape, shapePoints } from './firework-shapes';
+import { shapePoints } from './firework-outlines';
+import { BookShape } from './firework-shapes';
+import { burstLight, cloudUp, COVER, Flight, flightAt, groupShown } from './firework-story';
 import {
   additive,
   buildBoat,
@@ -96,7 +99,7 @@ const SKY_Z = -14;
 /** Paper lanterns on the lake: one for every firework of a round, the finale included. */
 const LAMPS = 13;
 const OPEN_SKY: SkyRoom = { top: 0, right: 0, bottom: 0 };
-const MAX_SPARKS = 24;
+const MAX_SPARKS = 64;
 
 /** The pinned spark slots: the pattern, its reflection, the rocket's head and two book shapes. */
 const SHAPE_SPARKS = 96;
@@ -177,6 +180,65 @@ function gradientTexture(stops: readonly [number, string][]) {
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   return map;
+}
+
+/** A dark question mark, for the front of the cloud. */
+function questionTexture() {
+  return texture(128, (c, s) => {
+    c.fillStyle = '#3b2f6b';
+    c.font = `600 ${s * 0.86}px Fredoka, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('?', s / 2, s * 0.54);
+  });
+}
+
+/**
+ * A puffy cloud as big as `box`, round its own middle, in one mesh. It is painted by height, bright
+ * on top and dusky below, so its balls melt into one body and only its edge is lumpy.
+ */
+function cloudGeometry(box: Box) {
+  const random = seededRandom(Math.round(box.w * 31 + box.h * 7));
+  const balls: BufferGeometry[] = [];
+  const ball = (x: number, y: number, radius: number, z: number) => {
+    const shape = new SphereGeometry(radius, 24, 16);
+    shape.scale(1.06, 1, 0.45);
+    shape.translate(x, y, z);
+    balls.push(shape);
+  };
+  const { w, h } = box;
+  const flat = h * 0.3;
+  // The body: wide balls through the middle.
+  const across = Math.max(2, Math.round(w / 2));
+  for (let i = 0; i < across; i++)
+    for (const side of [-1, 1])
+      ball(((i + 0.5) / across - 0.5) * (w - 1.6), side * (h / 2 - flat - 0.55), 1.55, 0);
+  ball(0, 0, Math.min(h / 2, 2), 0);
+  // Its lumpy edge: puffs along the top and the ends, smaller ones along the floor.
+  for (let i = 0; i <= across + 1; i++) {
+    const u = (i / (across + 1) - 0.5) * 2;
+    const bow = Math.sqrt(1 - (u * 0.82) ** 2);
+    ball(u * (w / 2 - 0.55), (h / 2 - 0.62) * bow, 0.95 + random() * 0.32, 0.12);
+    ball(u * (w / 2 - 0.45), -(h / 2 - 0.5) * (0.55 + 0.45 * bow), 0.8 + random() * 0.2, 0.08);
+  }
+  ball(-w / 2 + 0.5, 0, 1.05, 0.1);
+  ball(w / 2 - 0.5, 0.1, 1, 0.1);
+  const merged = mergeGeometries(balls, false)!;
+  for (const shape of balls) shape.dispose();
+  const at = merged.getAttribute('position');
+  const normal = merged.getAttribute('normal');
+  const paint = new Float32Array(at.count * 3);
+  const [low, high] = [new Color('#8475b8'), new Color('#f1ebff')];
+  const color = new Color();
+  for (let i = 0; i < at.count; i++) {
+    const up = at.getY(i) / (h + 1) + 0.5 + normal.getY(i) * 0.1;
+    color
+      .copy(low)
+      .lerp(high, smooth(up))
+      .toArray(paint, i * 3);
+  }
+  merged.setAttribute('color', new BufferAttribute(paint, 3));
+  return merged;
 }
 
 /** A flat rounded-rectangle ring: a frame or a group outline, `thickness` wide. */
@@ -284,6 +346,28 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     transparent: true,
     depthWrite: false,
   });
+  /** The cloud of the fireworks that have one, with its question mark; it puffs up and away. */
+  private readonly cloud = new Group();
+  private readonly cloudMaterial = new MeshBasicMaterial({ vertexColors: true });
+  private readonly questionMap = questionTexture();
+  private readonly question = new Mesh(
+    new PlaneGeometry(2.1, 2.1),
+    new MeshBasicMaterial({
+      map: this.questionMap,
+      transparent: true,
+      opacity: 0,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  private cloudMesh?: Mesh;
+  /** How far the cloud has puffed up, from 0 to 1. */
+  private cover = 0;
+  /** How brightly each burst stands in the picture now (see `burstLight`). */
+  private readonly lit = [1, 1, 1, 1, 1];
+  /** The middle of what bursts now, in spark units: the second of two bursts opens off centre. */
+  private readonly centre = { x: 0, y: 0 };
+  private readonly flight: Flight = { x: 0, y: 0, light: 0 };
   private readonly patternParts: Mesh[] = [];
   private outlines: { mesh: Mesh; material: MeshBasicMaterial }[] = [];
   /**
@@ -305,6 +389,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   private readonly ember = new Color('#c9b48a');
   private readonly gold = new Color('#ffd45c');
   private readonly warm = new Color('#ffe9c4');
+  private readonly pale = new Color('#a294da');
   private readonly smoke = new Color('#8d84b8');
   private readonly ash = new Color('#6f6890');
 
@@ -439,6 +524,11 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
 
     this.burst.position.set(0, BURST_Y, 0);
     this.scene.add(this.burst);
+    this.question.position.z = 1;
+    this.question.renderOrder = 9;
+    this.cloud.add(this.question);
+    this.cloud.visible = false;
+    this.scene.add(this.cloud);
     this.scene.add(this.sparks);
 
     this.buildBank();
@@ -501,6 +591,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       this.phase = frame.phase;
       this.phaseAt = t;
     }
+    if (frame.phase === 'launch' || opens) this.aim(frame);
     if (this.launches.take(frame.launches)) this.launch(frame);
     if (this.bursts.take(frame.bursts) && frame.phase === 'look') opens = true;
     this.frame = frame;
@@ -603,6 +694,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     const height = ((BURST_TOP - BURST_BOTTOM) * FILL) / this.patternHeight;
     this.scale = Math.min(MAX_SCALE, width, height);
     this.burst.scale.setScalar(this.scale);
+    const cloud = this.pattern?.cloud;
+    if (cloud) this.cloud.position.set(cloud.x * this.scale, BURST_Y + cloud.y * this.scale, 0.5);
   }
 
   // ------------------------------------------------------------------------------------------
@@ -649,14 +742,25 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.hue.set(HUES[pattern.hue]);
     this.ringMaterial.color.copy(this.hue);
 
+    this.cloudMesh?.removeFromParent();
+    this.cloudMesh?.geometry.dispose();
+    this.cloudMesh = undefined;
+    this.cover = 0;
+    if (pattern.cloud) {
+      this.cloudMesh = new Mesh(cloudGeometry(pattern.cloud), this.cloudMaterial);
+      this.cloud.add(this.cloudMesh);
+    }
+
     // The pattern's whole extent, so it can be fitted to the sky.
     const xs: number[] = [];
     const ys: number[] = [];
-    for (const p of [...pattern.sparks, ...pattern.empty]) {
+    for (const p of [...pattern.sparks, ...pattern.empty, ...(pattern.drops ?? [])]) {
       xs.push(p.x - 0.5, p.x + 0.5);
       ys.push(p.y - 0.5, p.y + 0.5);
     }
-    for (const box of [...pattern.frames, ...pattern.groups]) {
+    const boxes = [...pattern.frames, ...pattern.groups];
+    if (pattern.cloud) boxes.push(pattern.cloud);
+    for (const box of boxes) {
       const c = Math.abs(Math.cos(box.angle));
       const s = Math.abs(Math.sin(box.angle));
       const hw = (box.w * c + box.h * s) / 2 + 0.1;
@@ -682,6 +786,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       }
       case 'fade':
         return this.glowFrom * (1 - smooth(age / FADE_OUT));
+      case 'change':
       case 'bloom':
         return mix(this.glowFrom, 1, smooth(age / 0.4));
       case 'fizzle':
@@ -692,7 +797,50 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     }
   }
 
-  private updatePattern(t: number, frame: FireworkFrame, calm: boolean) {
+  /** Finds the middle of what bursts now, and lights each burst that is part of it. */
+  private aim(frame: FireworkFrame) {
+    const { pattern } = frame;
+    let left = Infinity;
+    let right = -Infinity;
+    let bottom = Infinity;
+    let top = -Infinity;
+    for (const spark of pattern.sparks) {
+      if (pattern.story === 'turns' && spark.burst !== frame.step) continue;
+      left = Math.min(left, spark.x);
+      right = Math.max(right, spark.x);
+      bottom = Math.min(bottom, spark.y);
+      top = Math.max(top, spark.y);
+    }
+    const off = pattern.story === 'turns';
+    this.centre.x = off ? (left + right) / 2 : 0;
+    this.centre.y = off ? (bottom + top) / 2 : 0;
+    this.lit.forEach((_, burst) => {
+      this.lit[burst] = burstLight(pattern, burst, 'look', frame.step);
+    });
+  }
+
+  /** The sparks a child has seen of a firework: never the ones a cloud hides. */
+  private seen(pattern: Pattern, step: 0 | 1) {
+    return pattern.sparks.filter((spark) => burstLight(pattern, spark.burst, 'look', step) > 0);
+  }
+
+  /** The cloud puffs up over the picture and away again; its question waits with the pad. */
+  private updateCloud(dt: number, frame: FireworkFrame, calm: boolean) {
+    const mesh = this.cloudMesh;
+    this.cloud.visible = !!mesh;
+    if (!mesh) return;
+    const up = cloudUp(frame.pattern, frame.phase);
+    this.cover = Math.max(0, Math.min(1, this.cover + (up ? dt : -dt) / COVER));
+    const size = calm ? smooth(this.cover) : up ? easeOutBack(this.cover) : smooth(this.cover);
+    this.cloud.visible = this.cover > 0.01;
+    this.cloud.scale.setScalar(Math.max(0.001, size) * this.scale);
+    const asks = up && frame.phase !== 'change' ? 1 : 0;
+    const material = this.question.material;
+    material.opacity += (asks - material.opacity) * Math.min(1, dt * 8);
+    if (!calm) mesh.rotation.z = Math.sin(this.elapsed * 0.7) * 0.012;
+  }
+
+  private updatePattern(dt: number, t: number, frame: FireworkFrame, calm: boolean) {
     const glow = this.patternGlow(t, frame);
     this.glow = glow;
     const age = t - this.phaseAt;
@@ -718,6 +866,14 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     if (this.phase === 'look' && !calm) tint.lerp(this.white, 0.7 * (1 - smooth(opening / 0.5)));
     if (this.phase === 'bloom') tint.lerp(this.white, 0.15 * smooth(age / 0.4));
     if (this.phase === 'fizzle') tint.lerp(this.ember, smooth(age / 0.4));
+    this.lit.forEach((now, burst) => {
+      const to = burstLight(pattern, burst, this.phase, frame.step);
+      this.lit[burst] = now + (to - now) * Math.min(1, dt * 9);
+    });
+    const { x: cx, y: cy } = this.centre;
+    // Sparks that fall out of the cloud or fly into it are on their way once it has closed.
+    const flying = this.phase === 'change' && age > COVER;
+    let flyer = 0;
     const tails = !calm && this.phase === 'look' && opening < OPEN + 0.05 && glow > 0.02;
     for (let index = 0; index < MAX_SPARKS; index++) {
       const at = pattern.sparks[index];
@@ -730,8 +886,18 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       const fall = this.phase === 'fizzle' ? smooth(age / 1.1) * (0.25 + (index % 3) * 0.2) : 0;
       // The sparks wobble a little as they sag in a fizzle, like a sigh.
       const sigh = this.phase === 'fizzle' && !calm ? Math.sin(age * 9 + index) * 0.05 * glow : 0;
-      const x = (at.x * spread + sigh) * scale;
-      const y = top + (at.y * spread - fall) * scale;
+      let light = this.lit[at.burst] * glow;
+      let x = (cx + (at.x - cx) * spread + sigh) * scale;
+      let y = top + (cy + (at.y - cy) * spread - fall) * scale;
+      if (flying && at.burst === 1) {
+        const flight = flightAt(pattern, flyer++, age, calm, this.flight);
+        light = flight.light;
+        x = flight.x * scale;
+        y = top + flight.y * scale;
+      }
+      const pale = pattern.pale && at.burst === 1;
+      const paint = pale ? this.paint.copy(this.pale).lerp(tint, 0.15) : tint;
+      if (pale) light *= 0.8;
       const size = (star ? 1.05 : 1) * scale;
       this.sparks.pin(
         PATTERN_SLOT + index,
@@ -739,8 +905,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         y,
         0,
         size,
-        tint,
-        glow,
+        paint,
+        light,
         star ? ParticleShape.Star : ParticleShape.Glow,
       );
       this.sparks.pin(
@@ -749,11 +915,11 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         mirrorY(y),
         0.05,
         size * 1.3,
-        tint,
-        glow * 0.32,
+        paint,
+        light * 0.32,
         ParticleShape.Streak,
       );
-      if (tails) this.tail(t, index, x, y);
+      if (tails && light > 0.01) this.tail(t, index, x, y);
       this.tailFrom[index * 2] = x;
       this.tailFrom[index * 2 + 1] = y;
     }
@@ -761,7 +927,12 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.frameMaterial.opacity = glow * 0.3;
     // Group outlines: shown after a second miss, and drawn one after another on the re-bloom.
     this.outlines.forEach(({ mesh, material }, index) => {
-      let show = frame.outlines && (this.phase === 'look' || this.phase === 'fade') ? glow : 0;
+      let show =
+        frame.outlines &&
+        (this.phase === 'look' || this.phase === 'fade') &&
+        groupShown(pattern, index, this.phase, frame.step)
+          ? glow
+          : 0;
       if (this.phase === 'bloom') {
         const reveal = smooth((age - 0.35 - index * 0.4) / 0.3);
         show = reveal * glow;
@@ -852,15 +1023,18 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.burstAt = t;
     const calm = this.calm;
     const pattern = frame.pattern;
+    const x = this.centre.x * this.scale;
+    const y = BURST_Y + this.centre.y * this.scale;
+    const sparks = this.seen(pattern, frame.step);
     // Comet tails start from the centre.
     for (let index = 0; index < MAX_SPARKS; index++) {
-      this.tailFrom[index * 2] = 0;
-      this.tailFrom[index * 2 + 1] = BURST_Y;
+      this.tailFrom[index * 2] = x;
+      this.tailFrom[index * 2 + 1] = y;
     }
-    const radius = this.patternRadius(pattern);
-    this.flash(t, 0, BURST_Y, this.hue, radius, calm);
-    this.puffs(t + 0.15, 0, BURST_Y, radius, this.hue, calm ? 3 : 5);
-    this.addLight(t, calm ? 0.3 : 0.6, this.hue, 0, BURST_Y);
+    const radius = this.patternRadius(sparks);
+    this.flash(t, x, y, this.hue, radius, calm);
+    this.puffs(t + 0.15, x, y, radius, this.hue, calm ? 3 : 5);
+    this.addLight(t, calm ? 0.3 : 0.6, this.hue, x, y);
     if (calm) return;
     // Crackle: glints pop round the edge of the burst once its stars have landed.
     const spec = this.sparkSpec();
@@ -876,21 +1050,22 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       const r = radius * (1.05 + random() * 0.3);
       this.spark(
         t + 0.42 + random() * 0.35,
-        Math.cos(a) * r,
-        BURST_Y + Math.sin(a) * r * 0.85,
+        x + Math.cos(a) * r,
+        y + Math.sin(a) * r * 0.85,
         0.1,
         0,
         0,
       );
     }
     // Glitter: a few tiny sparks drip from each star and fall away with gravity and drag.
-    this.glitter(t + 0.45, pattern, 2, 0.11, 1.5, this.hue);
+    this.glitter(t + 0.45, sparks, 2, 0.11, 1.5, this.hue);
   }
 
   /** The radius of the pattern in world units, from its centre to its farthest spark. */
-  private patternRadius(pattern: Pattern) {
+  private patternRadius(sparks: readonly Spark[]) {
+    const { x, y } = this.centre;
     let most = 0.5;
-    for (const spark of pattern.sparks) most = Math.max(most, Math.hypot(spark.x, spark.y) + 0.5);
+    for (const spark of sparks) most = Math.max(most, Math.hypot(spark.x - x, spark.y - y) + 0.5);
     return most * this.scale;
   }
 
@@ -943,7 +1118,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   /** Tiny sparks drip from each pattern star and fall away, twinkling. */
   private glitter(
     t: number,
-    pattern: Pattern,
+    sparks: readonly Spark[],
     each: number,
     size: number,
     life: number,
@@ -958,8 +1133,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.twinkle = 0.8;
     spec.hold = 0.35;
     spec.alpha = 0.9;
-    const random = seededRandom(31 + pattern.sparks.length * 5 + this.firework);
-    pattern.sparks.forEach((spark, index) => {
+    const random = seededRandom(31 + sparks.length * 5 + this.firework);
+    sparks.forEach((spark, index) => {
       for (let k = 0; k < each; k++) {
         spec.color.copy(k % 2 ? this.gold : color).lerp(this.white, 0.3);
         this.spark(
@@ -979,7 +1154,11 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.bloomAt = t;
     const pattern = frame.pattern;
     const calm = this.calm;
-    const radius = this.patternRadius(pattern) * 1.15;
+    this.centre.x = this.centre.y = 0;
+    // What fell out of the cloud is no part of the answer.
+    const sparks =
+      pattern.story === 'out' ? pattern.sparks.filter((p) => !p.burst) : pattern.sparks;
+    const radius = this.patternRadius(sparks) * 1.15;
     this.addLight(t, calm ? 0.35 : 0.7, this.hue, 0, BURST_Y);
     // A golden willow drips from every star of the re-bloom.
     const spec = this.sparkSpec();
@@ -992,7 +1171,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.hold = 0.45;
     const colors = [this.hue, this.gold, this.warm];
     const random = seededRandom(5 + frame.firework * 3);
-    pattern.sparks.forEach((spark, index) => {
+    sparks.forEach((spark, index) => {
       for (let k = 0; k < (calm ? 1 : 4); k++) {
         const angle = random() * Math.PI * 2;
         const speed = calm ? 0.15 : 0.6 + random() * 1.1;
@@ -1060,6 +1239,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     const pattern = this.pattern;
     if (!pattern) return;
     const calm = this.calm;
+    const sparks = pattern.story === 'turns' ? pattern.sparks : this.seen(pattern, 0);
     const spec = this.sparkSpec();
     const random = seededRandom(43 + pattern.sparks.length);
     // Pfft: a small grey puff where each star was.
@@ -1073,7 +1253,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.alpha = 0.35;
     spec.drag = 1;
     spec.color.copy(this.ash);
-    for (const spark of pattern.sparks)
+    for (const spark of sparks)
       this.spark(
         t + 0.12 + random() * 0.25,
         spark.x * this.scale,
@@ -1093,7 +1273,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.alpha = 0.8;
     spec.twinkle = calm ? 0 : 0.7;
     spec.color.copy(this.ember);
-    for (const spark of pattern.sparks)
+    for (const spark of sparks)
       for (let k = 0; k < 2; k++)
         this.spark(
           t + 0.15 + k * 0.25,
@@ -1469,7 +1649,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     const calm = this.calm;
     this.follow(dt, calm);
     this.updateHarbour(dt, t, frame, calm);
-    this.updatePattern(t, frame, calm);
+    this.updateCloud(dt, frame, calm);
+    this.updatePattern(dt, t, frame, calm);
     this.updateRocket(t, frame, calm);
     this.updateShow(t, frame, calm);
     this.updateShapes(t, calm);
@@ -1540,8 +1721,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       k,
       this.rocketFrom.x,
       this.rocketFrom.y,
-      0,
-      BURST_Y,
+      this.centre.x * this.scale,
+      BURST_Y + this.centre.y * this.scale,
       1,
       this.rocketPoint,
     );
@@ -2128,6 +2309,11 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     for (const mesh of this.patternParts)
       if (mesh.geometry !== this.ringGeometry) mesh.geometry.dispose();
     for (const { material } of this.outlines) material.dispose();
+    this.cloudMesh?.geometry.dispose();
+    this.cloudMaterial.dispose();
+    this.questionMap.dispose();
+    this.question.geometry.dispose();
+    this.question.material.dispose();
     this.ringGeometry.dispose();
     this.ringMaterial.dispose();
     this.frameMaterial.dispose();

@@ -1,12 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 import { FireworkFrame } from './firework-frame';
 import { Flick, FlickPose } from './firework-flick';
-import { Box, HUES, Pattern, Point } from './firework-levels';
-import { shapePath } from './firework-shapes';
-
-/** Margin around the pattern inside the burst area, in spark units. */
-const MARGIN = 0.9;
-const STAR = 'M0-.42L.12-.13.4-.13.18.05.26.34 0 .17-.26.34-.18.05-.4-.13-.12-.13Z';
+import { FireworkBurst } from './firework-burst';
+import { HUES } from './firework-levels';
+import { shapePath } from './firework-outlines';
 
 /** Where the show's fireworks burst, in percent of the sky. */
 const SHOW_SPOTS = [
@@ -55,7 +52,7 @@ const LANTERN_SEATS = [
  */
 @Component({
   selector: 'app-firework-sky',
-  imports: [Flick],
+  imports: [Flick, FireworkBurst],
   templateUrl: './firework-sky.html',
   styleUrl: './firework-sky.css',
   host: {
@@ -78,11 +75,6 @@ export class FireworkSky {
   protected readonly lit = computed(() => 4 + (this.frame().launched.length * 9) / 13);
   /** One element per burst, so a new burst (a peek, a try again) glows up afresh. */
   protected readonly burstKey = computed(() => [`${this.frame().firework}-${this.frame().bursts}`]);
-  protected readonly viewBox = computed(() => {
-    const box = bounds(this.frame().pattern);
-    return `${box.left} ${-box.top} ${box.right - box.left} ${box.top - box.bottom}`;
-  });
-  protected readonly star = STAR;
   protected readonly pose = computed<FlickPose>(() => {
     const { phase } = this.frame();
     return phase === 'launch'
@@ -102,38 +94,4 @@ export class FireworkSky {
     })),
   );
   protected readonly shapePath = computed(() => shapePath(this.frame().shape));
-
-  protected boxTransform(box: Box) {
-    return `translate(${box.x} ${-box.y}) rotate(${(-box.angle * 180) / Math.PI})`;
-  }
-  protected at(point: Point) {
-    return `translate(${point.x} ${-point.y})`;
-  }
-  protected shapeOf(pattern: Pattern, burst: 0 | 1) {
-    return pattern.shapes[burst];
-  }
-}
-
-/** The pattern's extent with a margin, in spark units (y up). */
-function bounds(pattern: Pattern) {
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const p of [...pattern.sparks, ...pattern.empty]) {
-    xs.push(p.x);
-    ys.push(p.y);
-  }
-  for (const box of [...pattern.frames, ...pattern.groups]) {
-    const c = Math.abs(Math.cos(box.angle));
-    const s = Math.abs(Math.sin(box.angle));
-    const hw = (box.w * c + box.h * s) / 2;
-    const hh = (box.w * s + box.h * c) / 2;
-    xs.push(box.x - hw, box.x + hw);
-    ys.push(box.y - hh, box.y + hh);
-  }
-  return {
-    left: Math.min(...xs) - MARGIN,
-    right: Math.max(...xs) + MARGIN,
-    bottom: Math.min(...ys) - MARGIN,
-    top: Math.max(...ys) + MARGIN,
-  };
 }

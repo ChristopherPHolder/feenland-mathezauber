@@ -44,23 +44,32 @@ import { FairBagMaker } from './fair-bag-maker';
 import { FairDemo } from './fair-demo';
 import {
   DRAW_DELAY,
+  DRAW_SECONDS,
   drawSeconds,
   MISS_SECONDS,
   SHELVE_SECONDS,
   type FairFrame,
 } from './fair-frame';
-import { builtOf, emptyHand, shelfOf, stallView, workFor, type Work } from './fair-frames';
+import {
+  builtOf,
+  emptyHand,
+  shelfOf,
+  stallKind,
+  stallView,
+  workFor,
+  type Work,
+} from './fair-frames';
 import { GUIDE_KEY, GUIDED_GUESTS, IDLE_GUIDE } from './fair-guide';
 import { FairLabels } from './fair-labels';
 import { fieldSpot, placeBags, placeWheel, project, stallFor } from './fair-layout';
-import { fairPosition, fairStage, fairStages, TOTAL_STAGES } from './fair-levels';
+import { fairPosition, fairStage, fairStages, TOTAL_STAGES } from './fair-stages';
 import { fairText, type FairMessageKey } from './fair-messages';
 import { FairPark } from './fair-park';
 import { FairPanorama } from './fair-panorama';
 import { FairParts } from './fair-parts';
 import { bagArt } from './fair-pictures';
 import { FairScene } from './fair-scene';
-import { FairScores, partOfLevel } from './fair-scores';
+import { FairScores, PARK_ORDER, partOfLevel } from './fair-scores';
 import { FairSounds } from './fair-sounds';
 import {
   allCombos,
@@ -73,7 +82,9 @@ import {
   helpFor,
   helpForOrder,
   inOrder,
+  isBanned,
   isMastered,
+  isRow,
   lanternSeconds,
   MAX_COMEBACKS,
   MOST_BALLS,
@@ -82,6 +93,7 @@ import {
   parseFairPace,
   roundStars,
   sameCombo,
+  seated,
   withComeback,
   type Answer,
   type FairPace,
@@ -89,7 +101,7 @@ import {
   type RoundPlan,
   type Task,
 } from './fair-tasks';
-import { bagSize, FAIR_PARTS, GUESTS, type Bag, type Guest } from './fair-things';
+import { bagSize, GUESTS, type Bag, type Guest } from './fair-things';
 import { FairTryout } from './fair-tryout';
 import { FairWish } from './fair-wish';
 import { FairWords } from './fair-words';
@@ -203,7 +215,8 @@ export class Fair {
   protected readonly lampArt = LAMP_ART;
   protected readonly balloonArt = balloonArt;
   protected readonly parkArt = PARK_ART;
-  protected readonly parts = FAIR_PARTS;
+  /** In the order of the levels that light them. */
+  protected readonly parts = PARK_ORDER;
   protected readonly tryoutArt = TRYOUT_ART;
   protected readonly mostBalls = MOST_BALLS;
   protected readonly stage = computed(() => fairStage(this.params()?.get('id')) ?? fairStages[0]);
@@ -392,7 +405,8 @@ export class Fair {
   });
   /** The two bags can be tapped themselves; the buttons under them say the same. */
   protected readonly bagTaps = computed(() => {
-    if (this.task().kind !== 'bags' || this.round().solved) return [];
+    const { kind } = this.task();
+    if ((kind !== 'bags' && kind !== 'which') || this.round().solved) return [];
     const { width, height } = this.size();
     const stall = stallFor(width, height, this.timed());
     return placeBags(stall, 2).map(({ x, y, r }, n) => ({
@@ -408,14 +422,30 @@ export class Fair {
     const round = this.round();
     const words = this.words();
     const said: string[] = [];
-    if (task.kind === 'word' || task.kind === 'more')
+    if (
+      task.kind === 'word' ||
+      task.kind === 'more' ||
+      task.kind === 'pair' ||
+      task.kind === 'sure'
+    )
       said.push(this.t('srBag', { list: words.counts(task.bag) }));
-    if (task.kind === 'fill') said.push(this.t('srBag', { list: words.counts(round.bag) }));
-    if (task.kind === 'bags')
+    if (task.kind === 'fill') {
+      const { order } = task;
+      const list = words.counts(round.bag);
+      if (order.is === 'like')
+        said.push(
+          this.t('srBagLeft', { list: words.counts(order.model) }),
+          this.t('srBagRight', { list }),
+        );
+      else said.push(this.t('srBag', { list }));
+    }
+    if (task.kind === 'which') said.push(this.t('srDrawn', { list: words.balls(task.drawn) }));
+    if (task.kind === 'bags' || task.kind === 'which')
       said.push(
         this.t('srBagLeft', { list: words.counts(task.bags[0]) }),
         this.t('srBagRight', { list: words.counts(task.bags[1]) }),
       );
+    if (task.kind === 'spin') said.push(this.t('srSteps', { list: words.steps(task) }));
     if (task.kind === 'wheel')
       said.push(this.t('srWheel', { list: words.counts(builtOf(task, round)) }));
     if (task.kind === 'ways' || task.kind === 'count')
@@ -466,9 +496,9 @@ export class Fair {
     if (!round.solved || round.drawing || !n || !round.draws.length) return null;
     if (round.draws.length + n > mostDraws(task)) return null;
     const key =
-      task.kind === 'wheel'
+      stallKind(task) === 'wheel'
         ? 'drawMoreWheel'
-        : task.kind === 'dice'
+        : stallKind(task) === 'dice'
           ? 'drawMoreDice'
           : 'drawMoreBag';
     return { text: this.t('drawMore', { n }), label: this.t(key, { n }) };
@@ -623,10 +653,10 @@ export class Fair {
     const { hand } = this.round();
     if (task.kind !== 'ways' || !hand || this.locked()) return;
     let next: (number | null)[] = [...hand];
-    if (task.what !== 'lanterns') next[row] = choice;
+    if (!isRow(task)) next[row] = choice;
     else {
       const hook = next.indexOf(choice);
-      // A second tap takes the lantern down; the ones after it move up.
+      // A second tap takes the lantern down, or the guest out of the boat; those after it move up.
       if (hook >= 0) next = [...next.filter((_, n) => n !== hook), null];
       else if (next.includes(null)) next[next.indexOf(null)] = choice;
       else next[next.length - 1] = choice;
@@ -660,11 +690,21 @@ export class Fair {
 
   private shelve(task: Extract<Task, { kind: 'ways' }>) {
     const round = this.round();
-    const combo = round.hand as readonly number[];
+    const combo = seated(task, round.hand as readonly number[]);
+    if (isBanned(task, combo)) {
+      this.missed('helpBan');
+      return;
+    }
     const twin = shelfOf(task, round).findIndex((other) => sameCombo(other, combo));
     if (twin >= 0) {
       this.sounds.play('twin');
-      this.missed(task.what === 'lanterns' ? 'helpTwinRow' : 'helpTwin', { twin }, false);
+      const help =
+        task.what === 'lanterns'
+          ? 'helpTwinRow'
+          : task.what === 'boats'
+            ? 'helpTwinBoat'
+            : 'helpTwin';
+      this.missed(help, { twin }, false);
       return;
     }
     const found = [...round.found, combo];
@@ -672,8 +712,8 @@ export class Fair {
     this.sounds.play('shelve', found.length);
     this.patch({
       found,
-      // The parts stay in the hand, so only one of them has to change; a row starts empty.
-      hand: task.what === 'lanterns' ? emptyHand(task) : round.hand,
+      // The parts stay in the hand, so only one of them has to change; a row or boat starts empty.
+      hand: isRow(task) ? emptyHand(task) : round.hand,
       touched: false,
       help: null,
       busy: done,
@@ -690,7 +730,7 @@ export class Fair {
     if (task.kind !== 'ways' || !task.open || this.locked()) return;
     const found = task.given.length + this.round().found.length;
     if (found === allCombos(task).length) this.solve();
-    else this.missed('helpMissing');
+    else this.missed(task.what === 'boats' ? 'helpMissingBoat' : 'helpMissing');
   }
 
   // ---- Right and wrong ----------------------------------------------------------------------------
@@ -763,7 +803,9 @@ export class Fair {
   /** Shows the draws one by one. They were made at once, and nothing about them is ever changed. */
   private runDraws(wait: number) {
     clearTimeout(this.drawTimer);
-    const kind = this.task().kind;
+    const task = this.task();
+    const kind = stallKind(task);
+    const seconds = task.kind === 'sure' ? DRAW_SECONDS.sure : drawSeconds(kind);
     const step = () => {
       // Under the open film nothing is drawn: the child would miss it.
       if (this.coachOpen()) {
@@ -783,7 +825,7 @@ export class Fair {
       if (!last) {
         // The more there are, the quicker they come.
         const speed = round.staying ? 0.6 : 1;
-        this.drawTimer = setTimeout(step, drawSeconds(kind) * speed * 1000);
+        this.drawTimer = setTimeout(step, seconds * speed * 1000);
       } else if (!round.staying) this.advanceIn(NEWS_PAUSE);
       if (last) this.armIdle();
     };
@@ -890,11 +932,15 @@ export class Fair {
     const round = this.round();
     const task = this.task();
     if (!round.solved) return this.question();
-    if (round.drawing && round.shown > 0)
-      return this.t(
-        task.kind === 'wheel' ? 'spinning' : task.kind === 'dice' ? 'rolling' : 'drawing',
-        { n: drawsAtOnce(task) },
-      );
+    if (round.drawing && round.shown > 0) {
+      if (task.kind === 'sure') return this.t('worstLuck');
+      const kind = stallKind(task);
+      return this.t(kind === 'wheel' ? 'spinning' : kind === 'dice' ? 'rolling' : 'drawing', {
+        n: drawsAtOnce(task),
+      });
+    }
+    if (task.kind === 'which' || (task.kind === 'sure' && !round.drawing))
+      return this.words().proof(task);
     if (!round.drawing && round.draws.length) {
       const news = newsOf(task, round.draws, builtOf(task, round));
       if (news) return this.words().news(news);
@@ -905,13 +951,13 @@ export class Fair {
     return this.t(round.comebackOf.includes(round.index) ? 'statusBack' : 'statusDone');
   });
 
-  /** After a slip the rule that helps, never the answer; after the dice, the ways they fall. */
+  /** After a slip the rule that helps, never the answer; after dice or a spin, what there was to count. */
   protected readonly hintText = computed(() => {
     const { help, solved, drawing } = this.round();
     const task = this.task();
     if (solved)
-      return task.kind === 'dice' && task.dice === 2 && !drawing
-        ? this.words().diceProof(task)
+      return !drawing && ['dice', 'faces', 'spin'].includes(task.kind)
+        ? this.words().proof(task)
         : '';
     return help ? this.t(help) : '';
   });

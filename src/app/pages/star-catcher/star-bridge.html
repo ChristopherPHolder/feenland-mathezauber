@@ -11,9 +11,21 @@
   />
 </div>
 <div class="meadow"></div>
+@if (frame().look === 'frost') {
+  @for (flake of flakes; track $index) {
+    <span class="flake" [style.left.%]="flake[0]" [style.top.%]="flake[1]"></span>
+  }
+}
 
 <div class="bridge">
   <span class="walkway"></span>
+  @if (frame().parts; as parts) {
+    <span class="parts">
+      @for (lit of partsLit(); track $index) {
+        <i [class.is-lit]="lit"></i>
+      }
+    </span>
+  }
   @for (tick of frame().ticks; track $index) {
     <span
       class="post"
@@ -27,6 +39,11 @@
     </span>
   }
 </div>
+
+@if (frame().look === 'piece' || frame().look === 'zoom') {
+  <span class="fog is-left"></span>
+  <span class="fog is-right"></span>
+}
 
 <div class="nova" [style.left.%]="netX()" [class.is-shrug]="frame().phase === 'bounced'">
   <svg viewBox="0 0 80 120">
@@ -45,6 +62,21 @@
     <path class="smile" d="M34 43q3 3 6 0" />
   </svg>
 </div>
+
+@if (frame().frog; as frog) {
+  <div class="frog" [style.left.%]="frogX()">
+    <svg viewBox="0 0 60 50">
+      <path d="M6 44q-6-14 8-18 4-16 16-16t16 16q14 4 8 18z" />
+      <circle cx="20" cy="11" r="8" />
+      <circle cx="40" cy="11" r="8" />
+      <circle class="eye-white" cx="20" cy="10" r="5" />
+      <circle class="eye-white" cx="40" cy="10" r="5" />
+      <circle class="eye" cx="21" cy="11" r="2.400" />
+      <circle class="eye" cx="39" cy="11" r="2.400" />
+    </svg>
+    <span>{{ frog.label }}</span>
+  </div>
+}
 
 @switch (frame().kind) {
   @case ('place') {
@@ -69,7 +101,7 @@
           />
         </svg>
         <ng-container [ngTemplateOutlet]="dazed" />
-        <span class="star-label">{{ frame().label }}</span>
+        <span class="star-label"><app-star-number [text]="frame().label" /></span>
       </div>
     }
   }
@@ -94,7 +126,7 @@
           />
         </svg>
         <ng-container [ngTemplateOutlet]="dazed" />
-        <span class="star-label">{{ label }}</span>
+        <span class="star-label"><app-star-number [text]="label" /></span>
       </div>
     }
   }

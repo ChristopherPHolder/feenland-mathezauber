@@ -17,8 +17,12 @@ describe('the festival hall', () => {
     expect(scores.finish('weaver-3', 90, [row, row])).toEqual({ best: false, first: false });
     expect(scores.best()['weaver-3']).toBe(120);
     // The newest blanket hangs, whatever it scored.
-    expect(scores.blankets()[2]).toEqual([row, row]);
+    expect(scores.blankets()[2]).toEqual({ stage: 3, rows: [row, row] });
     expect(scores.woven()).toBe(1);
+    // A level that joined later hangs where it is played, and is kept by its own number.
+    scores.finish('weaver-13', 50, [row]);
+    expect(scores.blankets()[3]).toEqual({ stage: 13, rows: [row] });
+    expect(scores.blankets()).toHaveLength(20);
     const stored = parseWeaver(JSON.parse(localStorage.getItem(KEY)!));
     expect(stored.blankets['weaver-3']).toEqual([row, row]);
   });
@@ -41,13 +45,19 @@ describe('the festival hall', () => {
     expect(
       parseWeaver({
         version: 1,
-        best: { 'weaver-1': 40, 'weaver-13': 9, 'weaver-2': 'lots', 'weaver-4': -3 },
+        best: {
+          'weaver-1': 40,
+          'weaver-20': 9,
+          'weaver-21': 9,
+          'weaver-2': 'lots',
+          'weaver-4': -3,
+        },
         blankets: { 'weaver-1': [row, 'nonsense', 3], 'weaver-2': ['?'], other: [row] },
         own: [design, { beads: [] }, { beads: ['stone'] }, { ...design, color: 99 }],
       }),
     ).toEqual({
       version: 1,
-      best: { 'weaver-1': 40 },
+      best: { 'weaver-1': 40, 'weaver-20': 9 },
       blankets: { 'weaver-1': [row] },
       own: [design, { ...design, color: 0 }],
     });

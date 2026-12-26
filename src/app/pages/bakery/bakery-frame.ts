@@ -25,7 +25,15 @@ export interface BakeryFrame {
   readonly cols: number;
   readonly dir: CutDir | null;
   readonly cuts: readonly number[];
+  /** The cut in the other direction, on a tray cut both ways. */
+  readonly cross: number | null;
   readonly ghost: CutDir | null;
+  /** How many ghost rows (or columns) there are. */
+  readonly ghosts: number;
+  /** How far a tray being built is filled; null when it is full. */
+  readonly filled: { readonly rows: number; readonly cols: number } | null;
+  /** What the mouse ate out of the corner. */
+  readonly bite: { readonly rows: number; readonly cols: number } | null;
   readonly look: TrayLook;
   /** The area model's "Show the cookies" switch. */
   readonly cookies: boolean;
@@ -89,4 +97,29 @@ export function cookieColor(frame: Pick<BakeryFrame, 'phase' | 'browning' | 'cri
   if (frame.crispy) return DOUGH[3];
   if (frame.phase === 'baked') return DOUGH[2];
   return mixColor(DOUGH[0], DOUGH[1], Math.min(1, frame.browning));
+}
+
+/** Whether a place on the tray has a cookie: not where it is still empty, or bitten away. */
+export function hasCookie(
+  frame: Pick<BakeryFrame, 'rows' | 'cols' | 'filled' | 'bite'>,
+  row: number,
+  col: number,
+): boolean {
+  const { rows, cols, filled, bite } = frame;
+  if (row >= rows || col >= cols) return false;
+  if (filled) return row < filled.rows && col < filled.cols;
+  return !bite || row < rows - bite.rows || col < cols - bite.cols;
+}
+
+/**
+ * Where a treat stands in the shop window: its share of the shelf from the left, its shelf from
+ * the bottom, and its size. Up to twelve stand four to a shelf; more of them stand closer.
+ */
+export function treatSpot(index: number, count: number) {
+  const row = count > 12 ? 7 : 4;
+  return {
+    across: (index % row) / (row - 1),
+    up: Math.floor(index / row),
+    size: count > 12 ? 0.62 : 1,
+  };
 }

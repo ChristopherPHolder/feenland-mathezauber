@@ -5,6 +5,7 @@ import {
   EMPTY_BAG,
   FLAVORS,
   GLASSES,
+  GUESTS,
   HATS,
   KINDS,
   kindsIn,
@@ -14,7 +15,30 @@ import {
   type Kind,
   type PartId,
 } from './fair-things';
-import type { FairStage, OrderShape, Recipe, WaysThing } from './fair-levels';
+import type { FairStage, OrderShape, Recipe, WaysThing } from './fair-stages';
+import {
+  facesOf,
+  faceSign,
+  fitsPair,
+  isFace,
+  makeFaces,
+  makePair,
+  makeSpin,
+  makeSure,
+  makeTwin,
+  makeWhich,
+  pairWord,
+  roomOf,
+  whichBag,
+  worstLuck,
+  WHEEL_STEPS,
+  type FaceSet,
+  type FacesTask,
+  type PairTask,
+  type SpinTask,
+  type SureTask,
+  type WhichTask,
+} from './fair-twists';
 
 // ---- Tasks -----------------------------------------------------------------------------------------
 
@@ -55,7 +79,9 @@ export type Order =
   /** These colours have the same chance. */
   | { readonly is: 'same'; readonly kinds: readonly Kind[] }
   /** `a` is the most likely, and each of the others can happen too. */
-  | { readonly is: 'most'; readonly a: Kind; readonly others: readonly Kind[] };
+  | { readonly is: 'most'; readonly a: Kind; readonly others: readonly Kind[] }
+  /** `a` has the same chance as in this other bag, whose balls are of the same colours. */
+  | { readonly is: 'like'; readonly a: Kind; readonly model: Bag };
 /** Fill the bag to an order, from what lies in it already. */
 export interface FillTask {
   readonly kind: 'fill';
@@ -82,13 +108,18 @@ export interface DiceTask {
 }
 /** One way to put the parts together: which choice for each part, or which lantern on each hook. */
 export type Combo = readonly number[];
-/** What can be put together. For lanterns there is one row of choices for all the hooks. */
+/** What can be put together. For lanterns and boats there is one row of choices for all places. */
 export interface Kit {
   readonly what: WaysThing;
   readonly parts: readonly (readonly PartId[])[];
-  /** Hooks in a row (lanterns), else the number of parts. */
+  /** Hooks in a row (lanterns) or seats in a boat, else the number of parts. */
   readonly places: number;
+  /** Things nobody may have. */
+  readonly bans?: readonly Combo[];
 }
+/** Every place takes from the same row of choices, each of them once. */
+export const isRow = ({ what }: Pick<Kit, 'what'>): boolean =>
+  what === 'lanterns' || what === 'boats';
 /** Find every way that is not on the shelf yet. */
 export interface WaysTask extends Kit {
   readonly kind: 'ways';
@@ -102,6 +133,11 @@ export interface CountTask extends Kit {
 }
 export type Task =
   | WordTask
+  | WhichTask
+  | PairTask
+  | SureTask
+  | SpinTask
+  | FacesTask
   | MoreTask
   | BagsTask
   | FillTask
@@ -156,6 +192,10 @@ export function meets(order: Order, bag: Bag): boolean {
       return order.kinds.every((kind) => bag[kind] === bag[order.kinds[0]]);
     case 'most':
       return order.others.every((kind) => bag[kind] > 0 && bag[order.a] > bag[kind]);
+    case 'like':
+      return (
+        compareShares(bag[order.a], all, order.model[order.a], bagSize(order.model)) === 'same'
+      );
   }
 }
 
@@ -170,23 +210,33 @@ export const countFields = (fields: readonly Kind[]): Bag => {
 export const comboKey = (combo: Combo): string => combo.join('-');
 export const sameCombo = (a: Combo, b: Combo): boolean => comboKey(a) === comboKey(b);
 
+/** The same boat whoever sits on the left. */
+export const seated = ({ what }: Kit, combo: Combo): Combo =>
+  what === 'boats' ? [...combo].sort((a, b) => a - b) : combo;
+export const isBanned = ({ bans }: Kit, combo: Combo): boolean =>
+  !!bans?.some((ban) => sameCombo(ban, combo));
+
 /** Every way, in the order that misses none: the first part stays while the others go through. */
-export function allCombos({ what, parts, places }: Kit): readonly Combo[] {
-  const rows = Array.from({ length: places }, (_, n) => parts[what === 'lanterns' ? 0 : n]);
+export function allCombos(kit: Kit): readonly Combo[] {
+  const { what, parts, places } = kit;
+  const rows = Array.from({ length: places }, (_, n) => parts[isRow(kit) ? 0 : n]);
   let found: Combo[] = [[]];
   for (const row of rows)
     found = found.flatMap((combo) =>
-      row.flatMap((_, choice) =>
-        // A lantern hangs on one hook only.
-        what === 'lanterns' && combo.includes(choice) ? [] : [[...combo, choice]],
-      ),
+      row.flatMap((_, choice) => {
+        // A lantern hangs on one hook only, and nobody sits in a boat twice.
+        if (isRow(kit) && combo.includes(choice)) return [];
+        // Fox and bunny are the same boat as bunny and fox.
+        if (what === 'boats' && combo.some((other) => other > choice)) return [];
+        return [[...combo, choice]];
+      }),
     );
-  return found;
+  return found.filter((combo) => !isBanned(kit, combo));
 }
 
 /** The part a choice stands for. */
-export const partOf = ({ what, parts }: Kit, place: number, choice: number): PartId =>
-  parts[what === 'lanterns' ? 0 : place][choice];
+export const partOf = (kit: Kit, place: number, choice: number): PartId =>
+  kit.parts[isRow(kit) ? 0 : place][choice];
 
 /**
  * Whether the child went about it in an order: some part keeps each of its choices until all
@@ -209,6 +259,16 @@ export function answerOf(task: Task): Answer | null {
   switch (task.kind) {
     case 'word':
       return wordFor(task.bag, task.wish);
+    case 'which':
+      return whichBag(task);
+    case 'pair':
+      return pairWord(task);
+    case 'sure':
+      return worstLuck(task).length;
+    case 'spin':
+      return compareShares(roomOf(task, task.left), 1, roomOf(task, task.right), 1);
+    case 'faces':
+      return compareShares(facesOf(task.left).length, 1, facesOf(task.right).length, 1);
     case 'more':
       return compareShares(task.bag[task.left], 1, task.bag[task.right], 1);
     case 'bags': {
@@ -233,11 +293,16 @@ export function answerOf(task: Task): Answer | null {
 export function answersOf(task: Task): readonly Answer[] {
   switch (task.kind) {
     case 'word':
+    case 'pair':
       return task.words;
+    case 'which':
     case 'more':
     case 'bags':
+    case 'spin':
+    case 'faces':
     case 'dice':
       return ['left', 'same', 'right'];
+    case 'sure':
     case 'count':
       return task.options;
     default:
@@ -254,6 +319,15 @@ export type Help =
   | 'helpSame'
   | 'helpShare'
   | 'helpOneBag'
+  | 'helpWhich'
+  | 'helpPairSure'
+  | 'helpPairSome'
+  | 'helpPairNever'
+  | 'helpWorst'
+  | 'helpTwinColour'
+  | 'helpLike'
+  | 'helpWidth'
+  | 'helpFaces'
   | 'helpDie'
   | 'helpDice'
   | 'helpSize'
@@ -262,7 +336,10 @@ export type Help =
   | 'helpWheel'
   | 'helpTwin'
   | 'helpTwinRow'
+  | 'helpTwinBoat'
+  | 'helpBan'
   | 'helpMissing'
+  | 'helpMissingBoat'
   | 'helpSum'
   | 'helpCount'
   | 'helpCountRow';
@@ -276,6 +353,20 @@ export function helpFor(task: Task, answer: Answer): Help {
         : answer === 'possible'
           ? 'helpPossible'
           : 'helpImpossible';
+    case 'which':
+      return 'helpWhich';
+    case 'pair':
+      return answer === 'certain'
+        ? 'helpPairSure'
+        : answer === 'possible'
+          ? 'helpPairSome'
+          : 'helpPairNever';
+    case 'sure':
+      return task.want === null ? 'helpTwinColour' : 'helpWorst';
+    case 'spin':
+      return 'helpWidth';
+    case 'faces':
+      return 'helpFaces';
     case 'more':
       return answer === 'same' ? 'helpSame' : 'helpMore';
     case 'bags': {
@@ -313,6 +404,8 @@ export function helpForOrder(order: Order, bag: Bag, wheel = false): Help | null
       return 'helpMore';
     case 'most':
       return order.others.some((kind) => bag[kind] === 0) ? 'helpEach' : 'helpMore';
+    case 'like':
+      return 'helpLike';
   }
 }
 
@@ -616,9 +709,9 @@ function makeKit(what: WaysThing, sizes: readonly number[], random: Random): Kit
     const chosen = shuffle(random, all).slice(0, size);
     return all.filter((part) => chosen.includes(part));
   };
-  if (what === 'lanterns') {
-    const [places, lanterns] = sizes;
-    return { what, parts: [some(KINDS, lanterns)], places };
+  if (isRow({ what })) {
+    const [places, choices] = sizes;
+    return { what, parts: [some(what === 'boats' ? GUESTS : KINDS, choices)], places };
   }
   const shelves: readonly (readonly PartId[])[] =
     what === 'cones' ? [FLAVORS, TOPPINGS] : [HATS, GLASSES, NECKS];
@@ -626,9 +719,19 @@ function makeKit(what: WaysThing, sizes: readonly number[], random: Random): Kit
 }
 
 function makeWays(recipe: Extract<Recipe, { kind: 'ways' }>, random: Random): WaysTask {
-  const kit = makeKit(recipe.what, recipe.sizes, random);
+  const plain = makeKit(recipe.what, recipe.sizes, random);
+  const kit = recipe.bans ? { ...plain, bans: pickBans(plain, recipe.bans, random) } : plain;
   const given = shuffle(random, allCombos(kit)).slice(0, recipe.given);
   return { kind: 'ways', ...kit, given, open: recipe.open ?? false };
+}
+
+/** Things nobody may have, no two with a part in common, so each flavour keeps some topping. */
+function pickBans(kit: Kit, count: number, random: Random): readonly Combo[] {
+  const bans: Combo[] = [];
+  for (const combo of shuffle(random, allCombos(kit)))
+    if (bans.length < count && bans.every((ban) => ban.every((part, n) => part !== combo[n])))
+      bans.push(combo);
+  return bans;
 }
 
 function makeCount(recipe: Extract<Recipe, { kind: 'count' }>, random: Random): CountTask {
@@ -657,6 +760,18 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
   switch (recipe.kind) {
     case 'word':
       return makeWord(recipe, random);
+    case 'which':
+      return makeWhich(recipe, random);
+    case 'pair':
+      return makePair(recipe, random);
+    case 'sure':
+      return makeSure(recipe, random);
+    case 'twin':
+      return makeTwin(recipe, random);
+    case 'spin':
+      return makeSpin(recipe, random);
+    case 'faces':
+      return makeFaces(recipe, random);
     case 'more':
       return makeMore(recipe, random);
     case 'bags':
@@ -679,6 +794,16 @@ export function taskKey(task: Task): string {
   switch (task.kind) {
     case 'word':
       return `word:${ballsOf(task.bag).join()}:${task.wish.not}:${task.wish.kinds.join()}`;
+    case 'which':
+      return `which:${task.bags.map((bag) => ballsOf(bag).join()).join('|')}`;
+    case 'pair':
+      return `pair:${ballsOf(task.bag).join()}:${task.pair.join()}`;
+    case 'sure':
+      return `sure:${ballsOf(task.bag).join()}:${task.want}:${task.need}`;
+    case 'spin':
+      return `spin:${[task.left, task.right].sort().join()}:${task.widths.join()}`;
+    case 'faces':
+      return `faces:${[task.left, task.right].map(faceSign).sort().join('|')}`;
     case 'more':
       return `more:${ballsOf(task.bag).join()}`;
     case 'bags':
@@ -693,7 +818,7 @@ export function taskKey(task: Task): string {
     case 'dice':
       return `dice:${task.dice}:${[task.left, task.right].sort((a, b) => a - b).join()}`;
     case 'ways':
-      return `ways:${JSON.stringify(task.parts)}:${task.places}:${task.given.map(comboKey).sort().join()}`;
+      return `ways:${JSON.stringify(task.parts)}:${task.places}:${task.given.map(comboKey).sort().join()}:${task.bans?.map(comboKey).join() ?? ''}`;
     case 'count':
       return `count:${task.what}:${JSON.stringify(task.parts)}`;
   }
@@ -719,13 +844,30 @@ export interface Bar {
   readonly kind: Kind | null;
   readonly number: number | null;
   readonly side: 'left' | 'right' | null;
+  /** Two balls that are what was wished for, or a group of the die's numbers. */
+  readonly mark?: 'hit' | FaceSet;
 }
 
 /** Draws in one go: enough to see something, few enough for a surprise. */
-export const drawsAtOnce = (task: Task): number =>
-  task.kind === 'ways' || task.kind === 'count' ? 0 : task.kind === 'dice' ? 30 : 10;
-/** The bars stay readable up to here. */
-export const mostDraws = (task: Task): number => (task.kind === 'dice' ? 120 : 100);
+export function drawsAtOnce(task: Task): number {
+  switch (task.kind) {
+    case 'ways':
+    case 'count':
+    case 'which':
+      return 0;
+    case 'dice':
+    case 'faces':
+      return 30;
+    // Not by chance at all: the worst luck there can be.
+    case 'sure':
+      return worstLuck(task).length;
+    default:
+      return 10;
+  }
+}
+/** The bars stay readable up to here; the worst luck is shown once. */
+export const mostDraws = (task: Task): number =>
+  task.kind === 'sure' ? 0 : task.kind === 'dice' || task.kind === 'faces' ? 120 : 100;
 
 /** The bars of a turn. `built` is the bag the child filled, or the wheel as a bag. */
 export function barsOf(task: Task, built: Bag = EMPTY_BAG): readonly Bar[] {
@@ -739,11 +881,18 @@ export function barsOf(task: Task, built: Bag = EMPTY_BAG): readonly Bar[] {
     case 'word':
       return colors([...kindsIn(task.bag), ...task.wish.kinds]);
     case 'more':
+    case 'sure':
       return colors(kindsIn(task.bag));
+    case 'pair':
+      return [{ ...REST, mark: 'hit' }, REST];
+    case 'spin':
+      return colors(task.fields);
+    case 'faces':
+      return [{ ...REST, mark: task.left }, { ...REST, mark: task.right }, REST];
     case 'bags':
-      return (['left', 'right'] as const).map((side) => ({ kind: task.want, number: null, side }));
+      return sides(task.want);
     case 'fill':
-      return colors(task.kinds);
+      return task.order.is === 'like' ? sides(task.order.a) : colors(task.kinds);
     case 'wheel':
       return colors([...task.paints, ...kindsIn(built)]);
     case 'dice':
@@ -752,11 +901,16 @@ export function barsOf(task: Task, built: Bag = EMPTY_BAG): readonly Bar[] {
         { kind: null, number: task.right, side: null },
         { kind: null, number: null, side: null },
       ];
+    case 'which':
     case 'ways':
     case 'count':
       return [];
   }
 }
+/** The bar for everything else. */
+const REST: Bar = { kind: null, number: null, side: null };
+const sides = (kind: Kind): readonly Bar[] =>
+  (['left', 'right'] as const).map((side) => ({ kind, number: null, side }));
 
 /** Draws `count` times, every time from the full bag: each ball goes back in. */
 export function drawFrom(
@@ -768,22 +922,52 @@ export function drawFrom(
 ): readonly Draw[] {
   const bars = barsOf(task, built);
   const barFor = (kind: Kind) => bars.findIndex((bar) => bar.kind === kind);
-  const one = (): Draw => {
+  /** A ball from each of two bags; those of the wanted colour count. */
+  const both = (none: Draw, bags: readonly Bag[], want: Kind): Draw => {
+    const kinds = bags.map((bag) => pick(random, ballsOf(bag)));
+    return { ...none, kinds, bars: [0, 1].filter((side) => kinds[side] === want) };
+  };
+  const one = (n: number): Draw => {
     const none: Draw = { bars: [], kinds: [], field: -1, dice: [] };
     switch (task.kind) {
+      case 'pair': {
+        const balls = ballsOf(task.bag);
+        const first = randomInt(random, 0, balls.length - 1);
+        const second = (first + randomInt(random, 1, balls.length - 1)) % balls.length;
+        const kinds = [balls[first], balls[second]];
+        return { ...none, kinds, bars: [fitsPair(task.pair, kinds[0], kinds[1]) ? 0 : 1] };
+      }
+      case 'sure': {
+        const kind = worstLuck(task)[n];
+        return { ...none, kinds: [kind], bars: [barFor(kind)] };
+      }
+      case 'spin': {
+        const step = randomInt(random, 1, WHEEL_STEPS);
+        let from = 0;
+        const field = task.widths.findIndex((width) => (from += width) >= step);
+        const kind = task.fields[field];
+        return { ...none, field, kinds: [kind], bars: [barFor(kind)] };
+      }
+      case 'faces': {
+        const value = randomInt(random, 1, 6);
+        const hits = [task.left, task.right].flatMap((set, side) =>
+          isFace(set, value) ? [side] : [],
+        );
+        return { ...none, dice: [value], bars: hits.length ? hits : [2] };
+      }
       case 'word':
       case 'more': {
         const kind = pick(random, ballsOf(task.bag));
         return { ...none, kinds: [kind], bars: [barFor(kind)] };
       }
       case 'fill': {
+        const { order } = task;
+        if (order.is === 'like') return both(none, [order.model, built], order.a);
         const kind = pick(random, ballsOf(built));
         return { ...none, kinds: [kind], bars: [barFor(kind)] };
       }
-      case 'bags': {
-        const kinds = task.bags.map((bag) => pick(random, ballsOf(bag)));
-        return { ...none, kinds, bars: [0, 1].filter((side) => kinds[side] === task.want) };
-      }
+      case 'bags':
+        return both(none, task.bags, task.want);
       case 'wheel': {
         const field = randomInt(random, 0, fields.length - 1);
         return { ...none, field, kinds: [fields[field]], bars: [barFor(fields[field])] };
@@ -797,7 +981,7 @@ export function drawFrom(
         return none;
     }
   };
-  return Array.from({ length: count }, one);
+  return Array.from({ length: count }, (_, n) => one(n));
 }
 
 /** How high each bar is after these draws. */
@@ -862,9 +1046,13 @@ export function newsOf(
       const hits = draws.filter((draw) => fulfils(task.wish, draw.kinds[0])).length;
       return word(hits, wordFor(task.bag, task.wish));
     }
+    case 'pair':
+      return word(heights[0], pairWord(task));
     case 'more':
+    case 'spin':
       return sides(answerOf(task) as Side, of(task.left), of(task.right));
     case 'bags':
+    case 'faces':
     case 'dice':
       return sides(answerOf(task) as Side, heights[0], heights[1]);
     case 'fill':
@@ -883,6 +1071,8 @@ export function newsOf(
           const counts = order.kinds.map(of);
           return compare(Math.max(...counts), Math.min(...counts), false);
         }
+        case 'like':
+          return compare(heights[0], heights[1], false);
       }
     }
   }
@@ -958,6 +1148,11 @@ export type FairPace = (typeof FAIR_PACES)[number]['id'];
 
 const PACE_SHARE: Readonly<Record<TaskKind, number>> = {
   word: 0.7,
+  which: 1,
+  pair: 1.1,
+  sure: 1.4,
+  spin: 1.1,
+  faces: 1.1,
   more: 0.7,
   bags: 1,
   fill: 1.4,

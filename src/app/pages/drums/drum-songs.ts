@@ -94,6 +94,54 @@ const SONGS: readonly WrittenSong[] = [
     tune: 'E5:4 C5:4 | D5:4 B4:4 | C5:4 A4:4 | B4:4 G4:4 | A4 B4 C5:2 A4:2 F4:2 | G4 A4 C5:2 E5:2 C5:2 | D5 E5 D5 C5 B4:2 D5:2 | C5:6 r:2',
     low: 'x..xx.x.',
   },
+  // 13: up the hill and down again
+  {
+    chords: 'C F G C Am Dm G C',
+    tune: 'C4 D4 E4 F4 G4 F4 E4 D4 | F4 G4 A4 B4 C5 B4 A4 G4 | G4 A4 B4 C5 D5 C5 B4 A4 | G4:4 E4:4 | A4 B4 C5 D5 E5 D5 C5 B4 | A4 G4 F4 G4 A4 G4 F4 E4 | D4 E4 F4 G4 B4:2 D5:2 | C5:6 r:2',
+    low: 'x..xx...',
+  },
+  // 14: every second note is missing
+  {
+    chords: 'C Am F G C F G C',
+    tune: 'E4 r G4 r C5 r G4 r | C5 r A4 r E4 r A4 r | F4 r A4 r C5:3 A4 | B4:2 G4:2 D4:4 | E4 r G4 r C5 r E5 r | C5:3 D5 A4:4 | B4 r D5 r G4:2 B4:2 | C5:6 r:2',
+    low: 'x...x.x.',
+  },
+  // 15: the view from the top
+  {
+    chords: 'C G F C Am F G C',
+    tune: 'G4:2 C5:2 E5:3 D5 | D5:2 B4:2 G4:4 | A4:2 C5:2 F5:3 E5 | E5:2 C5:2 G4:4 | C5:3 B4 A4:2 E5:2 | F5 E5 D5 C5 A4:2 F4:2 | G4:2 B4:2 D5:3 B4 | C5:6 r:2',
+    low: 'x..x..x.',
+  },
+  // 16: a leap and a little step
+  {
+    chords: 'C F G C F Dm G C',
+    tune: 'E4 C5 B4 C5 G4:4 | F4 D5 C5 D5 A4:4 | G4 E5 D5 E5 B4:4 | C5:2 G4:2 E4:4 | A4 F5 E5 F5 C5:2 A4:2 | F4 D5 C5 D5 A4:2 F4:2 | D4:2 G4:2 B4 C5 D5 B4 | C5:6 r:2',
+    low: 'x.x.x...',
+  },
+  // 17: ten on, one back
+  {
+    chords: 'C Em Am G F C G C',
+    tune: 'E4:3 G4 C5 B4 G4:2 | B4:3 G4 E4:4 | C5:3 B4 A4 C5 E5:2 | D5:4 B4:4 | C5:3 A4 F4 A4 C5:2 | E5:3 D5 C5:2 G4:2 | B4 A4 G4 B4 D5:2 B4:2 | C5:6 r:2',
+    low: 'x..x.x..',
+  },
+  // 18: the giant goes for a walk
+  {
+    chords: 'C F Am G F C G C',
+    tune: 'C4:4 G4:4 | A4:4 F4:4 | E4:4 C5:4 | B4:3 A4 G4:4 | F4:2 C5:2 A4:4 | G4:2 E5:2 C5:4 | D5:2 C5:2 B4 A4 B4 G4 | C5:6 r:2',
+    low: 'x...x...',
+  },
+  // 19: one note, two notes, more and more
+  {
+    chords: 'C C F G Am F G C',
+    tune: 'C4:8 | E4:4 G4:4 | F4:2 A4:2 C5:4 | D4:2 G4:2 B4:2 D5:2 | C5:2 B4 A4 E4:2 A4:2 | F4 G4 A4 B4 C5:2 A4:2 | G4 A4 B4 C5 D5 C5 B4 D5 | C5:6 r:2',
+    low: 'x..xx.x.',
+  },
+  // 20: one high, one low, turn about
+  {
+    chords: 'C F C G Am F G C',
+    tune: 'C5:2 r:2 E4 F4 G4 r | C5:2 r:2 F4 G4 A4 r | E5:2 r:2 G4 F4 E4 r | D5:2 r:2 B4 A4 G4 r | E5:2 r:2 A4 B4 C5 r | C5:2 r:2 A4 G4 F4 r | D5 r G4 r B4 C5 D5 B4 | C5:6 r:2',
+    low: 'x...x.x.',
+  },
 ];
 
 export interface DrumNote {
@@ -109,7 +157,7 @@ export interface DrumSong {
   readonly low: string;
 }
 
-/** The song of a level (1–12). */
+/** The song of a level, by the number in its address (1–20). */
 export function drumSong(level: number): DrumSong {
   const index = Math.max(0, Math.floor(level) - 1);
   const song = SONGS[index % SONGS.length];

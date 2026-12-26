@@ -15,7 +15,8 @@ import { clockStage, createRound as clockRound } from '../../pages/clock/clock-l
 import { comparisonStage, createComparisonRound } from '../../pages/crocodile/comparison';
 import { duelSprite } from '../../pages/dragon-duel/duel';
 import { quickSum } from '../facts/quick-sums';
-import { buildRound, drumStage } from '../../pages/drums/drum-patterns';
+import { buildRound } from '../../pages/drums/drum-patterns';
+import { drumStage } from '../../pages/drums/drum-stages';
 import { createJourney, expressStage } from '../../pages/express/express-riddles';
 import { SIDES, SIGNS, squareSteps } from '../../pages/express/express-squares';
 import { glassStage } from '../../pages/glass/glass-levels';

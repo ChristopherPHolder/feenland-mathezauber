@@ -1,4 +1,5 @@
 import type { ConstellationId } from './star-constellations';
+import type { StarLine } from './star-line';
 
 /**
  * Where the bridge sits on the board, as shares of the board's box: its left and right posts,
@@ -11,7 +12,10 @@ export const BRIDGE = { left: 0.08, right: 0.92, y: 0.78 } as const;
 /** A post on the bridge. `at` runs from 0 (left post) to 1 (right post). */
 export interface FrameTick {
   readonly at: number;
-  /** The number on the post, "?" on a mystery bridge's far post, or null for a plain post. */
+  /**
+   * The number on the post, "?" on a mystery bridge's far post, nothing on a board nobody has
+   * written on, or null for a plain post.
+   */
   readonly label: string | null;
   /** A faded post the help card brings back for this star: no number, drawn faint. */
   readonly hint: boolean;
@@ -27,6 +31,12 @@ export interface StarFrame {
   readonly label: string;
   /** The two labels of a "which is further?" pair. */
   readonly pair: readonly [string, string] | null;
+  /** What is special about this star's bridge: fog, frost, a frog, blank boards … */
+  readonly look?: StarLine['look'];
+  /** Where the frog sits, from 0 to 1, and the number it sits on. */
+  readonly frog?: { readonly at: number; readonly label: string } | null;
+  /** The bridge from 0 to 1 shows its parts once the star is caught: 3 of 4 light up. */
+  readonly parts?: { readonly cut: number; readonly lit: number } | null;
   /** Where a landed star lies on the bridge, or the pair's spots once answered. */
   readonly landed: readonly number[];
   /** Where Nova's lantern net is on the bridge, from 0 to 1. */

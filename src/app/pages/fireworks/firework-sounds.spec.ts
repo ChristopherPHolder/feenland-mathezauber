@@ -10,6 +10,8 @@ const KINDS: readonly FireworkSound[] = [
   'start',
   'whoosh',
   'pop',
+  'fallOut',
+  'flyIn',
   'aah',
   'fizzle',
   'peek',

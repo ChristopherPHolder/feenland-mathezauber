@@ -1,11 +1,14 @@
 import type { Combo, Kit } from './fair-tasks';
 import type { Bag, FairPart, Guest, Kind } from './fair-things';
+import type { FaceSet } from './fair-twists';
 
 /** What one bar shows, and how high it is. */
 export interface BarView {
   readonly kind: Kind | null;
   /** The number or the sum on the dice it counts; "…" is written on the one for all others. */
   readonly number: number | null;
+  /** Two balls that are what was wished for, or a group of the die's numbers. */
+  readonly mark?: 'hit' | FaceSet;
   readonly count: number;
 }
 export interface TallyView {
@@ -33,6 +36,13 @@ export interface WaysView {
   readonly twin: number | null;
 }
 
+export interface WheelView {
+  readonly fields: readonly Kind[];
+  readonly fixed: readonly boolean[];
+  /** How many of the wheel's `WHEEL_STEPS` steps each field is wide; without it all are the same. */
+  readonly widths?: readonly number[];
+}
+
 export interface GuestView {
   readonly guest: Guest;
   /** Waiting for an answer, or served: with a balloon for a first try, a lantern otherwise. */
@@ -49,7 +59,7 @@ export interface FairFrame {
   readonly bags: readonly Bag[];
   /** The balls lie colour by colour (the help after a second slip), else mixed. */
   readonly sorted: boolean;
-  readonly wheel: { readonly fields: readonly Kind[]; readonly fixed: readonly boolean[] } | null;
+  readonly wheel: WheelView | null;
   /** The faces that show on top. */
   readonly dice: readonly number[] | null;
   readonly ways: WaysView | null;
@@ -71,8 +81,12 @@ export interface FairFrame {
   readonly misses: number;
 }
 
-/** From one draw to the next. */
-export const DRAW_SECONDS = { bag: 0.34, wheel: 0.46, dice: 0.16 } as const;
+/** Whether this bar counts everything the others do not. */
+export const isRest = ({ kind, number, mark }: Omit<BarView, 'count'>): boolean =>
+  !kind && number === null && !mark;
+
+/** From one draw to the next. The worst luck comes ball by ball, slowly enough to think along. */
+export const DRAW_SECONDS = { bag: 0.34, wheel: 0.46, dice: 0.16, sure: 0.75 } as const;
 export const drawSeconds = (kind: FairFrame['kind']): number =>
   kind === 'wheel' ? DRAW_SECONDS.wheel : kind === 'dice' ? DRAW_SECONDS.dice : DRAW_SECONDS.bag;
 /** The guest cheers before the first ball is drawn. */

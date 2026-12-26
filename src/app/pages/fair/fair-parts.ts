@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { partArt } from './fair-art';
 import { FairArt } from './fair-art-view';
-import type { Kit } from './fair-tasks';
+import { isRow, type Kit } from './fair-tasks';
 import { FairWords } from './fair-words';
 
 /**
@@ -138,6 +138,7 @@ export class FairParts {
     const kit = this.kit();
     const hand = this.hand();
     const words = new FairWords(this.i.locale());
+    const row = isRow(kit);
     const lanterns = kit.what === 'lanterns';
     return kit.parts.map((parts, index) => ({
       index,
@@ -149,7 +150,7 @@ export class FairParts {
           art: partArt(part),
           name: words.part(part),
           hook,
-          held: lanterns ? hook > 0 : hand[index] === choice,
+          held: row ? hand.includes(choice) : hand[index] === choice,
         };
       }),
     }));

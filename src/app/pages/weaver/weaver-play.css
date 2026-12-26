@@ -143,56 +143,9 @@
 }
 
 /* What lies over the scene: numbers of places and steps, the question, buttons on beads. */
-.place-label,
-.rolled,
-.asked,
 .bead-button {
   position: absolute;
   translate: -50% -50%;
-}
-.place-label,
-.rolled,
-.asked {
-  z-index: 1;
-  pointer-events: none;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.place-label {
-  color: #fff8e6;
-  text-shadow: 0 1px 2px #1b1640;
-}
-.place-label.mine {
-  padding: 0.12em 0.42em;
-  border-radius: var(--radius-pill);
-  background: #ffd35a;
-  color: #2e1a06;
-  text-shadow: none;
-}
-/* Under a staircase the numbers stand on the grass. */
-.place-label.step {
-  padding: 0.12em 0.42em;
-  border-radius: var(--radius-pill);
-  background: #3b2a5e;
-  text-shadow: none;
-}
-.place-label.step.mine {
-  background: #ffd35a;
-}
-.rolled {
-  color: #fff8e6;
-  font-size: 26px;
-  text-shadow: 0 1px 3px #1b1640;
-}
-.asked {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border: 3px dashed #ffd35a;
-  border-radius: 14px;
-  background: #ffd35a2e;
-  color: #ffe9a6;
 }
 .bead-button {
   z-index: 2;
@@ -276,6 +229,10 @@
   display: grid;
   gap: 4px;
   min-width: 0;
+}
+/* The bead to count, beside the question. */
+.asked-bead {
+  flex: 0 0 46px;
 }
 /* Plays the ribbon: a pattern can be heard as well as seen. */
 .listen {

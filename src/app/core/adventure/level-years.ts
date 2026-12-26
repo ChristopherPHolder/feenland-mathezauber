@@ -6,11 +6,11 @@ import type { Chapter, Level, World } from '../catalog';
  * per game rates every level. The adventure uses it to start a child in the right place.
  */
 const SPANS: Readonly<Record<string, readonly [number, number]>> = {
-  fireworks: [0.8, 2],
+  fireworks: [0.8, 2.4],
   'compare-crocodile': [1, 3.4],
   'pattern-weaver': [1, 3.2],
   'friends-of-ten': [1.2, 3.6],
-  'star-catcher': [1.2, 3.6],
+  'star-catcher': [1.2, 4.4],
   'clock-tower': [1.2, 3.2],
   'dragon-duel': [1.2, 4],
   'unicorn-race': [1.3, 3.6],
@@ -25,7 +25,7 @@ const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   market: [1.4, 3.2],
   'hundred-garden': [1.4, 2.8],
   'glass-workshop': [1.4, 3.2],
-  'mushroom-drums': [1.6, 3],
+  'mushroom-drums': [1.6, 3.4],
   gondola: [1.6, 3],
   'gem-mine': [1.6, 3.4],
   'penguin-ferry': [2, 3.8],
@@ -63,7 +63,7 @@ const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   'treasure-lock': [2, 3.8],
   'beaver-bridge': [2, 3.6],
   picnic: [2.2, 3.8],
-  bakery: [2.4, 3.8],
+  bakery: [2.4, 4.4],
 };
 /** A game nobody has rated yet runs through all of it. */
 const ANY: readonly [number, number] = [1.2, 3.4];

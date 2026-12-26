@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import type { FairFrame } from './fair-frame';
+import { faceSign } from './fair-twists';
 import { barRoom, placeTubes, project, stallFor } from './fair-layout';
 
 /** The numbers over the bars: how many each has, and on the dice which sum it counts. */
@@ -31,6 +32,7 @@ import { barRoom, placeTubes, project, stallFor } from './fair-layout';
       font-weight: 700;
       line-height: 1.15;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .label.name {
       background: #ffdf8a;
@@ -60,10 +62,19 @@ export class FairLabels {
         name: false,
       };
       if (bar.kind) return [count];
-      const text = bar.number === null ? '…' : `${bar.number}`;
+      const { mark, number } = bar;
+      const text =
+        mark === 'hit' ? '✓' : mark ? faceSign(mark) : number === null ? '…' : `${number}`;
+      // A long name ("2, 4 …") is as wide as its bar has room.
+      const most = ((tubes.xs[1] - tubes.xs[0]) * stall.scale) / (text.length * 0.42 + 0.85);
       return [
         count,
-        { text, ...project(stall, tubes.xs[n], tubes.floor - 0.3, 0.3), size, name: true },
+        {
+          text,
+          ...project(stall, tubes.xs[n], tubes.floor - 0.3, 0.3),
+          size: text.length > 3 ? Math.min(size, most) : size,
+          name: true,
+        },
       ];
     });
   });

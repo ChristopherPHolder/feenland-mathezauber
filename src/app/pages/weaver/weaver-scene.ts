@@ -68,10 +68,12 @@ export function drawing(frame: WeaverFrame, loom: Loom) {
   const high = loom.cloth.rowHeight;
   return {
     beads,
-    bands: ribbon.bands.map(({ from, to, y, height }) =>
-      px({ x: (from + to) / 2, y }, to - from + 0.24, height),
-    ),
-    gap: ribbon.gap && frame.slots.length ? px(ribbon.gap, 0.5, ribbon.bands[0].height) : null,
+    bands: ribbon.bands.map(({ from, to, y, height }, row) => ({
+      ...px({ x: (from + to) / 2, y }, to - from + 0.24, height),
+      // The upper ribbon of a pair is another one, so it has another colour.
+      color: CLOTHS[(frame.color + (frame.pair && row === 0 ? 2 : 0)) % CLOTHS.length],
+    })),
+    gap: ribbon.gap && frame.slots.length ? px(ribbon.gap, 0.5, ribbon.gapHeight) : null,
     mirror:
       frame.mirror && ribbon.bands[0]
         ? px({ x: 0, y: ribbon.bands[0].y }, 0.13, ribbon.bands[0].height + 0.3)
@@ -222,8 +224,8 @@ function tildaX(
         [attr.width]="band.width"
         [attr.height]="band.height"
         rx="12"
-        [attr.fill]="color().band"
-        [attr.stroke]="color().edge"
+        [attr.fill]="band.color.band"
+        [attr.stroke]="band.color.edge"
         stroke-width="3"
       />
     }
@@ -261,6 +263,7 @@ function tildaX(
     @if (d.mirror; as mirror) {
       <rect
         class="mirror"
+        [class.magic]="frame().swap"
         [attr.x]="mirror.x"
         [attr.y]="mirror.y"
         [attr.width]="mirror.width"

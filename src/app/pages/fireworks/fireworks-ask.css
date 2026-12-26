@@ -1,0 +1,54 @@
+/* What a firework of its own kind asks, as a sign in the corner of the sky, clear of the sparks. */
+.sign {
+  position: absolute;
+  top: 46px;
+  left: 12px;
+  z-index: 2;
+}
+
+/* Past twenty: the tens in one row, the ones below. */
+.pad.is-split {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.part {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.pad.is-split .key.typed {
+  outline: 4px solid var(--gold);
+  outline-offset: 1px;
+}
+@media (min-width: 640px) {
+  .part.ones {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .part {
+    gap: 9px 6px;
+  }
+}
+@media (max-width: 600px) {
+  .sign {
+    top: 26px;
+    left: 8px;
+  }
+}
+/* A phone on its side: the keys stand beside the sky, in rows of five. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sign {
+    top: 22px;
+    left: 8px;
+  }
+  .pad.is-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .part,
+  .part.ones {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 9px 6px;
+  }
+}

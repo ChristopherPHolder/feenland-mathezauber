@@ -265,7 +265,7 @@ export const curriculumFr: CurriculumMessages = {
   bakeryFriendly: 'Plaques faciles',
   bakeryOneMore: 'Une rangée de plus',
   bakeryDoubling: 'Le double',
-  bakeryOneLess: 'Une rangée de moins',
+  bakeryOneLess: 'Rangées fantômes',
   bakeryBig: 'Grandes plaques',
   bakeryChallenge: 'Défi du boulanger',
   bakery1: 'Lire la plaque',
@@ -292,6 +292,24 @@ export const curriculumFr: CurriculumMessages = {
   bakery11Help: 'Toutes les tables jusqu’à 100, en rectangles.',
   bakery12: 'Maître boulanger',
   bakery12Help: 'Les calculs les plus difficiles et ceux que tu as manqués avant.',
+  bakeryFill: 'Remplir la plaque',
+  bakeryGiant: 'Plaques géantes',
+  bakery13: 'Fois 5 par la moitié',
+  bakery13Help: '×5, c’est la moitié de ×10 : remplis jusqu’à dix rangées, puis prends la moitié.',
+  bakery14: 'Fois 8 à partir de dix',
+  bakery14Help: '×8, c’est ×10 avec deux rangées de moins.',
+  bakery15: 'Combien de rangées ?',
+  bakery15Help: '24 biscuits, 4 par rangée : remplis autant de rangées qu’il en faut.',
+  bakery16: 'La plaque de ton choix',
+  bakery16Help: 'Fais une plaque d’exactement 24 biscuits. Il y en a plusieurs !',
+  bakery17: 'Presque un carré',
+  bakery17Help: '7 × 6, c’est le carré 6 × 6 et une rangée de plus.',
+  bakery18: 'Une souris est passée',
+  bakery18Help: 'Il manque un coin : enlève la bouchée de la plaque pleine.',
+  bakery19: 'Plus de dix rangées',
+  bakery19Help: 'De 11 à 16 rangées : dix rangées et quelques-unes. Coupe sur la ligne du dix.',
+  bakery20: 'Coupe en croix',
+  bakery20Help: '13 × 12 en quatre morceaux que tu connais : 100, 20, 30 et 6.',
 
   // Attrapeuse d’étoiles
   starCatcherChapter: 'L’attrapeuse d’étoiles',
@@ -302,6 +320,7 @@ export const curriculumFr: CurriculumMessages = {
   starHundred: 'Ponts jusqu’à 100',
   starSums: 'Calculs dans le ciel',
   starBig: 'Grands ponts',
+  starStrange: 'Ponts spéciaux',
   starCatcher1: 'Nombres jusqu’à 10',
   starCatcher1Help:
     'Chaque poteau a son nombre : attrape l’étoile là, comme 7 sur un pont jusqu’à 10.',
@@ -333,6 +352,25 @@ export const curriculumFr: CurriculumMessages = {
   starCatcher11Help: '500 est le milieu du grand pont, comme 230 sur un pont jusqu’à 1000.',
   starCatcher12: 'Pont mystère',
   starCatcher12Help: 'Le bout est caché : compte les pas depuis 0, comme 40 quand un pas vaut 10.',
+  starCatcher13: 'Un morceau du pont',
+  starCatcher13Help:
+    'Le pont ne commence pas à 0 : lis les deux bouts, comme 53 sur un morceau de 40 à 60.',
+  starCatcher14: 'La grenouille qui saute',
+  starCatcher14Help: 'Pars de la grenouille et saute, comme + 5 depuis 8 sur un pont jusqu’à 20.',
+  starCatcher15: 'Les tables dans le ciel',
+  starCatcher15Help:
+    'Calcule la multiplication, puis place le résultat, comme 6 × 7 sur un pont jusqu’à 100.',
+  starCatcher16: 'Que comptent les poteaux ?',
+  starCatcher16Help: 'Trouve combien vaut un saut, comme pour 4 sauts égaux jusqu’à 100.',
+  starCatcher17: 'Le télescope',
+  starCatcher17Help: 'Trouve un nombre à peu près, puis de tout près, comme 347 entre 300 et 400.',
+  starCatcher18: 'Sous zéro',
+  starCatcher18Help:
+    'Les nombres avec un moins habitent à gauche de 0, comme −4 sur un pont de −10 à 10.',
+  starCatcher19: 'Les parts de un',
+  starCatcher19Help: 'Place des fractions sur le pont de 0 à 1, comme 3/4.',
+  starCatcher20: 'Un nouveau pont à chaque fois',
+  starCatcher20Help: 'Chaque étoile apporte un autre pont : lis d’abord ses bouts.',
   // Pique-nique des fées
   picnicChapter: 'Le pique-nique des fées',
   picnicChapterHelp:
@@ -822,6 +860,25 @@ export const curriculumFr: CurriculumMessages = {
   weaver11Help: 'Quelle perle vient à la place 10 ? Réfléchis sans toutes les enfiler.',
   weaver12: 'Maître tisserand',
   weaver12Help: 'Tous les motifs tour à tour. Trois étoiles pour le maîtriser.',
+  weaver13: 'Trous de mites',
+  weaver13Help: 'Il manque des perles partout dans le ruban, même au début. Remplis chaque trou.',
+  weaver14: 'Même motif, autres perles',
+  weaver14Help: 'Deux rubans : celui du bas imite celui du haut avec ses propres perles.',
+  weaver15: 'Le miroir magique',
+  weaver15Help: 'Ce miroir retourne la frise et échange deux des perles.',
+  weaver16: 'Petits groupes qui grandissent',
+  weaver16Help:
+    'Ici, rien ne se répète : chaque petit groupe est plus grand ou plus petit que le précédent.',
+  weaver17: 'Deux sauts à tour de rôle',
+  weaver17Help:
+    'Le ruban de nombres monte de 5 et descend de 2, encore et encore. Que vient ensuite ?',
+  weaver18: 'Des sauts qui grandissent',
+  weaver18Help: 'Chaque saut est plus grand que le précédent, comme 1, 2, 4, 7, 11.',
+  weaver19: 'Combien jusque-là ?',
+  weaver19Help: 'Compte des perles que tu ne vois pas : combien d’étoiles jusqu’à la place 12 ?',
+  weaver20: 'Là où les étoiles se croisent',
+  weaver20Help:
+    'Deux rubans, une étoile toutes les 2 perles et toutes les 3. À quelle place se croisent-elles ?',
 
   // Dragon Meadows
   pastureChapter: 'Les enclos des dragons',
@@ -900,6 +957,28 @@ export const curriculumFr: CurriculumMessages = {
   fair12: 'Combien y en a-t-il ?',
   fair12Help:
     'Dis combien il y a de façons sans toutes les construire. Trois étoiles pour le maîtriser.',
+  fair13: 'Quel sac était-ce ?',
+  fair13Help:
+    'Ces boules sont sorties d’un des deux sacs. Était-ce celui de gauche, celui de droite, ou les deux sont-ils possibles ?',
+  fair14: 'Deux boules à la fois',
+  fair14Help:
+    'Tu en tires deux ensemble : est-ce certain, possible ou impossible qu’elles aillent ?',
+  fair15: 'Combien pour être certain ?',
+  fair15Help:
+    'Imagine la pire malchance : après combien de boules la bonne est-elle forcément là ?',
+  fair16: 'La même chance',
+  fair16Help: 'Remplis un sac plus grand ou plus petit sans que la chance change.',
+  fair17: 'Cases larges, cases étroites',
+  fair17Help:
+    'Cette roue est coupée en parts inégales. Ce n’est pas le nombre de cases qui compte, mais leur place.',
+  fair18: 'Pair, impair ou plus de 4 ?',
+  fair18Help:
+    'Un dé, et plusieurs nombres comptent à la fois. Qu’est-ce qui sort le plus souvent ?',
+  fair19: 'La glace interdite',
+  fair19Help: 'Trouve toutes les glaces, sauf celle que personne ne peut avoir.',
+  fair20: 'À deux dans le cygne',
+  fair20Help:
+    'Chaque visiteur monte avec chacun des autres. Renard et lapin, c’est la même paire que lapin et renard.',
   suitcaseChapter: 'Dans ma valise',
   suitcaseChapterHelp:
     'Fais ta valise avec le petit dragon et retiens tout dans le bon ordre. Atchoum ! À chaque fois, une chose de plus.',

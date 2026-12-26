@@ -18,11 +18,12 @@ import { demoFilm } from '../../shared/demo-film';
 import { WeaverBead } from './weaver-bead';
 import { rowOf, type BeadId } from './weaver-beads';
 import { weaverDemoText, type WeaverDemoKey } from './weaver-demo-text';
-import { slotsOf, stairsOf, type Progress, type WeaverFrame } from './weaver-frame';
+import { looksOf, slotsOf, stairsOf, type Progress, type WeaverFrame } from './weaver-frame';
 import { loomFor, placeRibbon, project } from './weaver-layout';
-import { type DemoKind } from './weaver-levels';
+import { type DemoKind } from './weaver-stages';
 import { clothRow, trayOf, type Task } from './weaver-tasks';
 import { WeaverScene } from './weaver-scene';
+import { WeaverSigns } from './weaver-signs';
 
 /** One picture of a film: how far the ribbon is, and where the finger points. */
 export interface DemoStep extends Progress {
@@ -41,6 +42,13 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
     blanks: 2,
     tray: ['star', 'berry', 'shell'],
   },
+  holes: {
+    kind: 'holes',
+    unit: ['leaf', 'leaf', 'star'],
+    length: 8,
+    blanks: [2, 6],
+    tray: ['star', 'drop', 'leaf'],
+  },
   mend: {
     kind: 'mend',
     unit: ['leaf', 'star'],
@@ -50,11 +58,34 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
     tray: ['star', 'leaf', 'drop'],
   },
   piece: { kind: 'piece', unit: ['heart', 'heart', 'drop'], shown: 7 },
+  twin: {
+    kind: 'twin',
+    above: ['berry', 'berry', 'drop', 'berry', 'berry', 'drop'],
+    below: ['star', 'star', 'leaf', 'star', 'star', 'leaf'],
+    shown: 4,
+    tray: ['leaf', 'star', 'berry'],
+  },
   mirror: {
     kind: 'mirror',
     half: ['bloom', 'nut', 'leaf'],
     blanks: [3, 4, 5],
     tray: ['bloom', 'leaf', 'nut'],
+  },
+  swap: {
+    kind: 'mirror',
+    half: ['leaf', 'berry', 'star'],
+    blanks: [3, 4, 5],
+    swap: ['berry', 'star'],
+    tray: ['star', 'berry', 'leaf'],
+  },
+  bunch: {
+    kind: 'bunch',
+    form: 'one',
+    beads: [1, 2, 3]
+      .flatMap((size): BeadId[] => ['star', ...Array<BeadId>(size).fill('leaf')])
+      .concat('star'),
+    shown: 7,
+    tray: ['drop', 'leaf', 'star'],
   },
   build: { kind: 'build', start: 1, step: 2, shown: 3 },
   rule: {
@@ -68,6 +99,17 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
       [15, 18, 17],
     ],
   },
+  turns: {
+    kind: 'rule',
+    op: 'turns',
+    by: 5,
+    terms: [3, 8, 6, 11, 9, 14, 12],
+    shown: 5,
+    options: [
+      [7, 14, 10],
+      [19, 13, 12],
+    ],
+  },
   double: {
     kind: 'rule',
     op: 'double',
@@ -79,6 +121,17 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
       [24, 18, 32],
     ],
   },
+  grow: {
+    kind: 'rule',
+    op: 'grow',
+    by: 1,
+    terms: [1, 2, 4, 7, 11, 16],
+    shown: 4,
+    options: [
+      [10, 11, 12],
+      [15, 17, 16],
+    ],
+  },
   place: {
     kind: 'place',
     unit: ['leaf', 'star'],
@@ -86,17 +139,34 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
     target: 10,
     tray: ['leaf', 'star', 'nut'],
   },
+  count: {
+    kind: 'count',
+    unit: ['star', 'leaf'],
+    bead: 'star',
+    shown: 5,
+    target: 10,
+    options: [3, 5, 6],
+  },
+  meet: { kind: 'meet', top: 2, bottom: 3, fill: ['drop', 'bloom'], shown: 4, options: [8, 6, 9] },
 };
 
 const SUMMARY: Readonly<Record<DemoKind, WeaverDemoKey>> = {
   next: 'summaryNext',
+  holes: 'summaryHoles',
   mend: 'summaryMend',
   piece: 'summaryPiece',
+  twin: 'summaryTwin',
   mirror: 'summaryMirror',
+  swap: 'summarySwap',
+  bunch: 'summaryBunch',
   build: 'summaryBuild',
   rule: 'summaryRule',
+  turns: 'summaryTurns',
   double: 'summaryDouble',
+  grow: 'summaryGrow',
   place: 'summaryPlace',
+  count: 'summaryCount',
+  meet: 'summaryMeet',
 };
 
 /** The film's pictures for each kind of level. The last one is where the film rests. */
@@ -120,6 +190,61 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         step('capNext', 1500, pick(1)),
         step('capGoOn', 1700, { filled: 1, ...pick(2) }),
         step('capWoven', 2600, { filled: 2, solved: true }),
+      ];
+    case 'holes':
+      return [
+        step('capMoths', 2200),
+        step('capWhole', 2400),
+        step('capNext', 1600, pick(0)),
+        step('capGoOn', 1600, { filled: 1, ...pick(2) }),
+        step('capWoven', 2600, { filled: 2, solved: true }),
+      ];
+    case 'twin':
+      return [
+        step('capAbove', 2400),
+        step('capUnder', 2300, pick(1)),
+        step('capGoOn', 1900, { filled: 1, ...pick(0) }),
+        step('capWoven', 2600, { filled: 2, solved: true }),
+      ];
+    case 'swap':
+      return [
+        step('capMagic', 2600),
+        step('capStarBall', 2200, pick(1)),
+        step('capBallStar', 2200, { filled: 1, ...pick(0) }),
+        step('capStays', 1900, { filled: 2, ...pick(2) }),
+        step('capWoven', 2600, { filled: 3, solved: true }),
+      ];
+    case 'bunch':
+      return [
+        step('capBunch', 2400),
+        step('capOneMore', 1900, pick(1)),
+        step('capOneMore', 1300, { filled: 1, ...pick(1) }),
+        step('capFull', 2200, { filled: 2, ...pick(2) }),
+        step('capWoven', 2600, { filled: 3, solved: true }),
+      ];
+    case 'turns':
+    case 'grow':
+      return [
+        step(kind === 'turns' ? 'capTurns' : 'capJump', 2200),
+        step(kind === 'turns' ? 'capPlusMinus' : 'capJumpGrows', 2700, { light: true }),
+        step('capNumber', 1700, { light: true, ...pick(1) }),
+        step('capGoOn', 1700, { light: true, filled: 1, ...pick(2) }),
+        step('capWoven', 2600, { light: true, filled: 2, solved: true }),
+      ];
+    case 'count':
+      return [
+        step('capHowMany', 2400),
+        step('capEach', 2300),
+        step('capFive', 2400, pick(1)),
+        step('capProof', 3000, { filled: 1, solved: true }),
+      ];
+    case 'meet':
+      return [
+        step('capEvery', 2400),
+        step('capTop', 2100),
+        step('capBottom', 2100),
+        step('capBoth', 2000, pick(1)),
+        step('capProof', 3000, { filled: 1, solved: true }),
       ];
     case 'mend':
       return [
@@ -183,13 +308,12 @@ export function demoFrame(kind: DemoKind, step: DemoStep): WeaverFrame {
   const ribbon = slotsOf(task, step);
   const tower = stairsOf(task, step);
   return {
+    ...looksOf(task),
     turn: 0,
-    kind: task.kind,
     slots: ribbon.slots,
     gapAfter: ribbon.gapAfter ?? tower.gapAfter,
     stairs: tower.stairs,
-    places: task.kind === 'place',
-    mirror: task.kind === 'mirror',
+    light: step.light,
     piece: task.kind === 'piece' ? step.size : 0,
     stamp: task.kind === 'piece' ? 'choose' : 'none',
     clash: [],
@@ -217,16 +341,17 @@ export function demoFrame(kind: DemoKind, step: DemoStep): WeaverFrame {
  */
 @Component({
   selector: 'app-weaver-demo',
-  imports: [WeaverScene, WeaverBead, FilmControls],
+  imports: [WeaverScene, WeaverSigns, WeaverBead, FilmControls],
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
         <app-weaver-scene [frame]="frame()" [width]="stage.width" [height]="stage.height" />
-        @if (target(); as label) {
-          <span class="target" [style.left.px]="label.x" [style.top.px]="label.y">10</span>
-        }
+        <app-weaver-signs [frame]="frame()" [loom]="loom" />
         <div class="tools">
           @if (tray().length) {
+            @if (asked(); as bead) {
+              <app-weaver-bead class="asked" [bead]="bead" />
+            }
             @for (item of tray(); track $index) {
               <span class="pick" [class.pressed]="pressed($index)">
                 <app-weaver-bead [bead]="item.bead" [number]="item.number" />
@@ -299,18 +424,11 @@ export class WeaverDemo {
       number: typeof answer === 'number' ? answer : null,
     }));
   });
-  private readonly loom = loomFor(STAGE.width, STAGE.height);
-  private spot(index: number) {
-    const frame = this.frame();
-    const { spots, label } = placeRibbon(this.loom, frame.slots.length, frame);
-    return { bead: spots[index], label };
-  }
-  /** The number of the place the film asks for. */
-  protected readonly target = computed(() => {
+  protected readonly loom = loomFor(STAGE.width, STAGE.height);
+  /** The bead to count, beside the number beads. */
+  protected readonly asked = computed(() => {
     const task = this.task();
-    if (task.kind !== 'place') return null;
-    const { bead, label } = this.spot(this.frame().slots.length - 1);
-    return project(this.loom, bead.x, bead.y - label);
+    return task.kind === 'count' ? task.bead : null;
   });
   protected readonly finger = computed(() => {
     const { finger } = this.step();
@@ -322,7 +440,8 @@ export class WeaverDemo {
       const count = this.tray().length;
       return `${STAGE.width / 2 + (finger.pick - (count - 1) / 2) * PICK - 10}px ${y}px`;
     }
-    const { bead } = this.spot(finger.bead);
+    const frame = this.frame();
+    const bead = placeRibbon(this.loom, frame.slots.length, frame).spots[finger.bead];
     const at = project(this.loom, bead.x, bead.y);
     return `${at.x - 12}px ${at.y - 2}px`;
   });

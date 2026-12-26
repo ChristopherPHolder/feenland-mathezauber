@@ -1,0 +1,88 @@
+/* The special bridges drawn flat: fog, frost, the frog, blank boards. */
+:host([data-look='piece']) .walkway,
+:host([data-look='zoom']) .walkway {
+  inset-inline: -20%;
+}
+.fog {
+  position: absolute;
+  top: calc(var(--bridge-y, 78%) - 14%);
+  width: 16%;
+  height: 28%;
+  background: radial-gradient(closest-side, #aab4eef2 40%, #aab4ee00);
+}
+.fog.is-left {
+  left: -9%;
+}
+.fog.is-right {
+  right: -9%;
+}
+:host([data-look='frost']) .walkway {
+  background: linear-gradient(90deg, #f1fbff 50%, #6f9ddc 50%);
+}
+:host([data-look='frost']) .meadow {
+  background: linear-gradient(90deg, #a9c9e6 46%, #24564a 54%);
+}
+.flake {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffffcc;
+}
+.post-label:empty {
+  height: 1.3em;
+  box-sizing: content-box;
+}
+/* A caught fraction lights its parts of the bridge. */
+.parts {
+  position: absolute;
+  inset: -7px 0 auto;
+  display: flex;
+  gap: 4px;
+  height: 16px;
+}
+.parts i {
+  flex: 1;
+  border-radius: 4px;
+  background: #3d4aa0;
+}
+.parts i.is-lit {
+  background: #ff9fdc;
+  box-shadow: 0 0 10px #ff6fcb;
+}
+.frog {
+  position: absolute;
+  top: var(--bridge-y, 78%);
+  width: clamp(34px, 11cqmin, 72px);
+  translate: -50% -94%;
+  transition: left 0.6s ease-in-out;
+  z-index: 1;
+}
+.frog svg {
+  display: block;
+  width: 100%;
+}
+.frog path,
+.frog circle {
+  fill: #6fd35c;
+}
+.frog .eye-white {
+  fill: #fff;
+}
+.frog .eye {
+  fill: #14301a;
+}
+.frog span {
+  position: absolute;
+  inset: 46% 0 auto;
+  color: #10280f;
+  font-size: clamp(14px, 4cqmin, 24px);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .frog {
+    transition: none;
+  }
+}

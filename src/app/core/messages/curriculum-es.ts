@@ -260,7 +260,7 @@ export const curriculumEs: CurriculumMessages = {
   bakeryFriendly: 'Bandejas amigas',
   bakeryOneMore: 'Una fila más',
   bakeryDoubling: 'El doble',
-  bakeryOneLess: 'Una fila menos',
+  bakeryOneLess: 'Filas fantasma',
   bakeryBig: 'Bandejas grandes',
   bakeryChallenge: 'Reto de pastelería',
   bakery1: 'Lee la bandeja',
@@ -287,6 +287,24 @@ export const curriculumEs: CurriculumMessages = {
   bakery11Help: 'Todas las tablas hasta 100, como rectángulos.',
   bakery12: 'Maestra pastelera',
   bakery12Help: 'Las multiplicaciones más difíciles y las que fallaste antes.',
+  bakeryFill: 'Llenar la bandeja',
+  bakeryGiant: 'Bandejas gigantes',
+  bakery13: 'Por 5 con mitades',
+  bakery13Help: '×5 es la mitad de ×10: llena hasta diez filas y quédate con la mitad.',
+  bakery14: 'Por 8 desde el diez',
+  bakery14Help: '×8 es ×10 con dos filas menos.',
+  bakery15: '¿Cuántas filas?',
+  bakery15Help: '24 galletas, 4 en cada fila: llena las filas que necesita el pedido.',
+  bakery16: 'La bandeja que quieras',
+  bakery16Help: 'Haz una bandeja con justo 24 galletas. ¡Hay más de una!',
+  bakery17: 'Casi un cuadrado',
+  bakery17Help: '7 × 6 es el cuadrado 6 × 6 y una fila más.',
+  bakery18: 'Aquí hubo un ratón',
+  bakery18Help: 'Falta una esquina: quita el mordisco de la bandeja llena.',
+  bakery19: 'Más de diez filas',
+  bakery19Help: 'De 11 a 16 filas: diez filas y unas pocas más. Corta en la línea del diez.',
+  bakery20: 'Cortar en cruz',
+  bakery20Help: '13 × 12 en cuatro trozos que conoces: 100, 20, 30 y 6.',
 
   // Cazadora de estrellas
   starCatcherChapter: 'La cazadora de estrellas',
@@ -297,6 +315,7 @@ export const curriculumEs: CurriculumMessages = {
   starHundred: 'Puentes hasta 100',
   starSums: 'Cuentas en el cielo',
   starBig: 'Puentes grandes',
+  starStrange: 'Puentes especiales',
   starCatcher1: 'Números hasta 10',
   starCatcher1Help:
     'Cada poste tiene su número: atrapa la estrella ahí, como el 7 en un puente hasta 10.',
@@ -328,6 +347,26 @@ export const curriculumEs: CurriculumMessages = {
   starCatcher12: 'Puente misterioso',
   starCatcher12Help:
     'El final está escondido: cuenta pasos desde el 0, como el 40 cuando un paso es 10.',
+  starCatcher13: 'Un trozo del puente',
+  starCatcher13Help:
+    'El puente no empieza en 0: lee los dos extremos, como el 53 en un trozo de 40 a 60.',
+  starCatcher14: 'La rana saltarina',
+  starCatcher14Help:
+    'Empieza donde está la rana y salta, como + 5 desde el 8 en un puente hasta 20.',
+  starCatcher15: 'Tablas en el cielo',
+  starCatcher15Help:
+    'Resuelve la multiplicación y coloca el resultado, como 6 × 7 en un puente hasta 100.',
+  starCatcher16: '¿Qué cuentan los postes?',
+  starCatcher16Help: 'Averigua cuánto vale un salto, como en 4 saltos iguales hasta 100.',
+  starCatcher17: 'El telescopio',
+  starCatcher17Help: 'Busca un número más o menos y luego de cerca, como el 347 entre 300 y 400.',
+  starCatcher18: 'Bajo cero',
+  starCatcher18Help:
+    'Los números con un menos viven a la izquierda de 0, como −4 en un puente de −10 a 10.',
+  starCatcher19: 'Partes de uno',
+  starCatcher19Help: 'Coloca fracciones en el puente de 0 a 1, como 3/4.',
+  starCatcher20: 'Cada vez un puente nuevo',
+  starCatcher20Help: 'Cada estrella trae otro tipo de puente: lee primero sus extremos.',
   // Picnic de las hadas
   picnicChapter: 'El picnic de las hadas',
   picnicChapterHelp:
@@ -802,6 +841,22 @@ export const curriculumEs: CurriculumMessages = {
   weaver11Help: '¿Qué cuenta va en el lugar 10? Piénsalo sin enhebrarlas todas.',
   weaver12: 'Maestra tejedora',
   weaver12Help: 'Todas las clases de patrones por turnos. Tres estrellas para dominarlo.',
+  weaver13: 'Agujeros de polilla',
+  weaver13Help: 'Faltan cuentas por toda la cinta, hasta al principio. Rellena cada hueco.',
+  weaver14: 'Mismo patrón, otras cuentas',
+  weaver14Help: 'Dos cintas: la de abajo imita a la de arriba con sus propias cuentas.',
+  weaver15: 'El espejo mágico',
+  weaver15Help: 'Este espejo da la vuelta a la cenefa y cambia dos de las cuentas.',
+  weaver16: 'Grupitos que crecen',
+  weaver16Help: 'Aquí nada se repite: cada grupito es más grande o más pequeño que el anterior.',
+  weaver17: 'Dos saltos por turnos',
+  weaver17Help: 'La cinta de números sube 5 y baja 2, una y otra vez. ¿Qué viene después?',
+  weaver18: 'Saltos que crecen',
+  weaver18Help: 'Cada salto es más grande que el anterior, como 1, 2, 4, 7, 11.',
+  weaver19: '¿Cuántas hasta ahí?',
+  weaver19Help: 'Cuenta cuentas que no ves: ¿cuántas estrellas hay hasta el lugar 12?',
+  weaver20: 'Donde se juntan las estrellas',
+  weaver20Help: 'Dos cintas, una estrella cada 2 cuentas y cada 3. ¿En qué lugar se juntan?',
 
   // Dragon Meadows
   pastureChapter: 'El valle de los dragones',
@@ -876,6 +931,25 @@ export const curriculumEs: CurriculumMessages = {
   fair12: '¿Cuántos hay?',
   fair12Help:
     'Di de cuántas maneras se puede sin construirlas todas. Tres estrellas para dominarlo.',
+  fair13: '¿Qué bolsa era?',
+  fair13Help:
+    'Estas bolas salieron de una de las dos bolsas. ¿Era la izquierda, la derecha o pueden ser las dos?',
+  fair14: 'Dos bolas a la vez',
+  fair14Help: 'Sacas dos juntas: ¿es seguro, posible o imposible que valgan?',
+  fair15: '¿Cuántas para estar seguro?',
+  fair15Help: 'Piensa en la peor suerte: ¿después de cuántas bolas tiene que estar la buena?',
+  fair16: 'La misma probabilidad',
+  fair16Help: 'Llena una bolsa más grande o más pequeña sin que cambie la probabilidad.',
+  fair17: 'Campos anchos y estrechos',
+  fair17Help:
+    'Esta rueda está cortada en partes desiguales. No cuenta cuántos campos hay, sino cuánto ocupan.',
+  fair18: '¿Par, impar o más de 4?',
+  fair18Help: 'Un dado, y varios números valen a la vez. ¿Qué sale más veces?',
+  fair19: 'El helado prohibido',
+  fair19Help: 'Encuentra todos los helados menos el que nadie puede tener.',
+  fair20: 'De dos en dos en el cisne',
+  fair20Help:
+    'Cada invitado va con cada uno de los demás. Zorro y conejo son la misma pareja que conejo y zorro.',
   suitcaseChapter: 'Hago mi maleta',
   suitcaseChapterHelp:
     'Haz la maleta con el pequeño dragón y recuérdalo todo en el orden correcto. ¡Achís! Cada vez se suma una cosa más.',
