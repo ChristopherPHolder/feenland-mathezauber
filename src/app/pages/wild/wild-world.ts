@@ -31,6 +31,8 @@ interface Actor {
   /** Its place glides there when the row moves. */
   readonly at: { x: number; y: number; z: number };
   size: number;
+  /** How big it is when it is all there: glides too, as the land gets fuller. */
+  full: number;
   /** When its movement began, and how many of its snaps were seen. */
   since: number;
   snaps: number;
@@ -150,6 +152,7 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
         one,
         at: { x, y, z },
         size: 0,
+        full: one.size,
         since: elapsed,
         snaps: 0,
         phase: (x * 3.7 + z * 1.9 + 20) % 6.28,
@@ -201,6 +204,7 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
       at.y = approach(at.y, gy, 9, dt);
       at.z = approach(at.z, gz, 9, dt);
     }
+    actor.full = calm ? one.size : approach(actor.full, one.size, 9, dt);
     let [x, y, z] = [at.x, at.y, at.z];
     let [tall, lean, turn] = [1, 0, 0];
     // It comes with a pop and goes with a puff.
@@ -252,7 +256,7 @@ export class WildWorld extends Stage implements StateWorld<WildState> {
         this.hearts(at.x, at.y + one.size, at.z);
       }
     }
-    const grown = one.size * (calm ? clamp01(actor.size) : actor.gone || one.does === 'eaten' ? actor.size : easeOutBack(actor.size)); // prettier-ignore
+    const grown = actor.full * (calm ? clamp01(actor.size) : actor.gone || one.does === 'eaten' ? actor.size : easeOutBack(actor.size)); // prettier-ignore
     body.visible = grown > 0.01;
     body.position.set(x, y, z);
     body.scale.set(grown, grown * tall, grown);

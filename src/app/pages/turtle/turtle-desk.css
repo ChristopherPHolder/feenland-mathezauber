@@ -186,32 +186,35 @@ small {
     line-height: 32px;
   }
 }
-/* A tablet on its side: the desk is one low row. The sum stands under its question, in the grid of
-   the card, and the pad has the other half to itself. */
-@media (orientation: landscape) and (min-height: 521px) {
-  :host([data-kind='pad']) {
-    display: contents;
-  }
+/* Beside the sea the sum has to fit into one line. */
+@media (orientation: landscape) and (min-height: 521px) and (max-width: 1240px) {
   .line {
-    grid-row: 2;
-    grid-column: 1;
+    flex-wrap: nowrap;
+    gap: 4px 6px;
+    font-size: 21px;
   }
-  ui-number-pad {
-    grid-row: 1 / span 3;
-    grid-column: 2;
-  }
-  .offer {
-    grid-template-columns: repeat(3, minmax(0, 166px));
-  }
-  .lay {
-    min-height: 54px;
-  }
-  .line {
-    min-height: 40px;
-    font-size: 23px;
+  .factor {
+    padding: 0 7px;
+    line-height: 34px;
   }
   .typed {
-    line-height: 36px;
+    min-width: 2.2em;
+    padding: 0 4px;
+    line-height: 38px;
+  }
+  small {
+    font-size: 13px;
+  }
+}
+/* A tablet on its side: the desk is a column, with the tiles big below each other. */
+@media (orientation: landscape) and (min-height: 521px) {
+  :host {
+    gap: clamp(8px, 2dvh, 14px);
+  }
+  .offer {
+    grid-template-columns: minmax(0, clamp(112px, 38dvh - 82px, 216px));
+    gap: clamp(8px, 1.6dvh, 12px);
+    padding: 4px 0;
   }
 }
 /* A phone on its side: everything compact. */

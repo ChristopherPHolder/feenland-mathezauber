@@ -27,7 +27,9 @@ path {
 }
 @media (prefers-reduced-motion: no-preference) {
   .one {
-    transition: translate 0.25s ease-out;
+    transition:
+      translate 0.25s ease-out,
+      width 0.25s ease-out;
     animation: comes 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
   .one[data-does='eats'] app-wild-picture {
