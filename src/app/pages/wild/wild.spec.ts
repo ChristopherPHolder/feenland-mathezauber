@@ -199,6 +199,10 @@ describe('The Little Wilderness', () => {
     await wild.until('back');
     expect(here()).toBe(true);
     expect(wild.text('.status')).toBe(en.backAgain);
+    // And at the party nobody is missing.
+    while (wild.phase() !== 'party') await wild.solve();
+    const { lost } = wild.play().task as Extract<WildTask, { kind: 'gone' }>;
+    expect(wild.game.frame().creatures.some(({ kind }) => kind === lost)).toBe(true);
   });
 
   it('helps with a look at the food, never with a number', () => {

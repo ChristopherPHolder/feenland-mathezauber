@@ -242,7 +242,7 @@ export class WildPlace {
       day,
       meal,
       rain: late && phase !== 'party',
-      before: phase === 'opens' || phase === 'back',
+      before: ['opens', 'back', 'party'].includes(phase),
       mood:
         phase === 'party' ? 'party' : good ? 'good' : phase === 'day' ? 'day' : 'calm', // prettier-ignore
     });
