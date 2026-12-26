@@ -100,7 +100,11 @@ export type TimeTrackState = 'running' | 'over' | 'won';
     }
     .strip {
       position: absolute;
-      inset: calc(8px + var(--time-track-top, 0px)) 8px auto;
+      /* A page moves or shortens the strip with these, never the element itself: the red edge has
+         to stay on the edge of the board. */
+      inset: calc(8px + var(--time-track-top, 0px)) calc(8px + var(--time-track-right, 0px)) auto
+        calc(8px + var(--time-track-left, 0px));
+      width: var(--time-track-width, auto);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -302,7 +306,8 @@ export type TimeTrackState = 'running' | 'over' | 'won';
         --figure: 32px;
       }
       .strip {
-        inset: calc(5px + var(--time-track-top, 0px)) 5px auto;
+        inset: calc(5px + var(--time-track-top, 0px)) calc(5px + var(--time-track-right, 0px)) auto
+          calc(5px + var(--time-track-left, 0px));
         gap: 6px;
         height: 34px;
       }

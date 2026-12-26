@@ -345,9 +345,9 @@
   }
   /* The time track runs between the suns of the round and the help. */
   .board ui-time-track {
-    top: -48px;
-    left: calc(min(42px, (100vw - 336px) / var(--beads)) * var(--beads) + 6px);
-    right: -20px;
+    --time-track-top: -48px;
+    --time-track-left: calc(min(42px, (100vw - 336px) / var(--beads)) * var(--beads) + 6px);
+    --time-track-right: -20px;
   }
   .board.timed .banner {
     top: 8px;
