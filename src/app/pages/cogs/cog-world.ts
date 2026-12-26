@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   CatmullRomCurve3,
   Color,
   Group,
@@ -7,7 +6,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   type Object3D,
-  PointLight,
   RingGeometry,
   TubeGeometry,
   Vector3,
@@ -16,11 +14,14 @@ import { made } from '../../shared/bits/bits-solid';
 import { ball } from '../../shared/bits/bits';
 import { aimFarCamera } from '../../shared/three/far-camera';
 import { approach, clamp01, easeOutBack } from '../../shared/three/motion';
-import { ParticleShape, ParticleSystem, softDot } from '../../shared/three/particles';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
+import type { Spread } from '../../shared/three/spread';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { dancerBits, type Feels, hamsterBits, noteBits, paceBits, type Runs } from './cog-animals';
+import { Candles } from './cog-candles';
 import type { CogFrame } from './cog-frame';
 import { type Belt, type Peg, type Size, teethOf, type Way } from './cog-gears';
 import { bubbleSide, cogLayout, type CogLayout, PITCH, type Point } from './cog-layout';
@@ -84,8 +85,6 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
   private readonly ink = new MeshBasicMaterial({ color: LOOK.ink, toneMapped: false });
   private readonly right = new MeshBasicMaterial({ color: WAYS[1], toneMapped: false });
   private readonly left = new MeshBasicMaterial({ color: WAYS[-1], toneMapped: false });
-  private readonly flame = new MeshBasicMaterial({ color: LOOK.flame, toneMapped: false });
-  private readonly halo = new MeshBasicMaterial({ map: softDot(), color: '#ff9c3c', transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false, toneMapped: false }); // prettier-ignore
   private readonly tubes: TubeGeometry[] = [];
   private wheels: (Wheel | null)[] = [];
   private leaving: Wheel[] = [];
@@ -100,7 +99,10 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
   private readonly poses = {} as Record<Runs, Mesh>;
   private roller?: Mesh;
   private rolled = 0;
-  private readonly candles: { readonly wax: Mesh; readonly top: Group; readonly light: PointLight }[] = []; // prettier-ignore
+  private readonly candles = new Candles(this.kit, () =>
+    this.baked('dish', () => buildDish(this.kit)),
+  );
+  private gone = 0;
   private readonly notes: { readonly mesh: Mesh; life: number; x: number; z: number }[] = [];
   private nextNote = 0;
   private nextBits = 0;
@@ -134,9 +136,13 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
       scene.add(mesh);
     }
     this.plate.add(this.machine);
-    scene.add(this.lamp, this.room, this.plate, this.fx);
+    scene.add(this.lamp, this.room, this.plate, this.fx, this.candles.pool);
   }
 
+  override spread(around: Spread) {
+    super.spread(around);
+    if (this.state) this.setState(this.state);
+  }
   protected override layout() {
     this.sized = true;
     if (this.state) this.setState(this.state);
@@ -169,6 +175,13 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
     return [((x - this.width / 2) / unit) * near, (-up * near) / SIN];
   }
 
+  /** The pixel where a place on the ground shows: `onGround` the other way round. */
+  private showsAt(x: number, z: number): Point {
+    const { unit } = this.at!;
+    const near = DISTANCE / (DISTANCE - z * COS);
+    return { x: this.width / 2 + x * near * unit, y: this.height / 2 + z * SIN * near * unit };
+  }
+
   // ---- The machine -------------------------------------------------------------------------------------
 
   private baked(name: string, build: () => Group) {
@@ -182,7 +195,7 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
     const { width, height, kit, machine, room, plate } = this;
     const { board, number } = frame;
     aimFarCamera(this.camera, { width, height, scale: at.unit, cx: width / 2, cy: height / 2 }, { pitch: PITCH, distance: DISTANCE }); // prettier-ignore
-    const key = [number, width, height, at.top].join(' ');
+    const key = [number, width, height, at.top, ...Object.values(this.around)].join(' ');
     if (this.built === key) return;
     this.built = key;
     const side = Math.max(width, height / SIN) / at.unit / 2 + 1;
@@ -197,6 +210,8 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
     const [fw, fd] = [Math.ceil(width / at.unit) + 4, Math.ceil(height / at.unit / SIN) + 4];
     const floor = this.baked(`floor ${fw} ${fd}`, () => buildFloor(kit, fw, fd));
     floor.castShadow = false;
+    // The candles' light falls on it before anything else is drawn.
+    floor.renderOrder = -2;
     room.add(floor);
     const table = this.baked(`table ${at.wide.toFixed(2)} ${at.deep.toFixed(2)}`, () => buildTable(kit, at.wide, at.deep)); // prettier-ignore
     table.position.x = mx;
@@ -204,35 +219,15 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
     machine.position.x = mx;
     machine.rotation.y = at.turned ? -Math.PI / 2 : 0;
 
-    // Behind the table: the drum with its comb, and a candle on each side
-    const long = Math.max(2, at.wide - 1.6);
+    // Behind the table: the drum with its comb. The candles have a place of their own.
+    const long = Math.max(2, at.wide - 2.6);
     const roller = this.baked(`roller ${long.toFixed(1)}`, () => buildRoller(kit, long));
     roller.position.set(mx, 0.3, -at.deep / 2 - 1.35);
     const comb = this.baked(`comb ${long.toFixed(1)}`, () => buildComb(kit, long));
     comb.position.set(mx, 0, -at.deep / 2 - 1.35);
     this.roller = roller;
     plate.add(roller, comb);
-    this.candles.splice(0);
-    for (const end of [-1, 1]) {
-      const spot = new Group();
-      spot.position.set(mx + end * (at.wide / 2 + 0.05), 0, -at.deep / 2 - 1.2);
-      spot.add(this.baked('dish', () => buildDish(kit)));
-      const wax = kit.can(kit.mat(LOOK.wax), 0.2, 1, 0, 0.7, 0);
-      wax.castShadow = true;
-      const top = new Group();
-      const fire = kit.blob(this.flame, 0.11, 0.2, 0.11, 0, 0.24, 0);
-      const heart = kit.blob(this.white, 0.05, 0.1, 0.05, 0, 0.18, 0.05);
-      const halo = new Mesh(kit.disc, this.halo);
-      halo.scale.setScalar(1.25);
-      halo.position.y = 0.24;
-      halo.rotation.x = -PITCH;
-      const light = new PointLight('#ffb35c', 0, 9, 1.4);
-      light.position.y = 0.6;
-      top.add(fire, heart, halo, light);
-      spot.add(wax, top);
-      plate.add(spot);
-      this.candles.push({ wax, top, light });
-    }
+    this.candles.stand(plate, at, mx, this.around, (x, z) => this.showsAt(x, z + mz));
 
     // From here on everything lies as on the board, its middle at the origin.
     const spot = ({ x, y }: Peg): readonly [number, number] => [x - board.width / 2, y - board.height / 2]; // prettier-ignore
@@ -542,16 +537,8 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
     lamp.color.lerpColors(WARM, DUSK, this.night * 0.85);
     sun.intensity = 1 + this.warm * 1.1 - this.night * 0.75 - evening * lit * 0.35;
     sun.color.lerpColors(WARM, DUSK, this.night);
-    this.candles.forEach(({ wax, top, light }, n) => {
-      const high = Math.max(0.12, 1.15 * (1 - evening * 0.92));
-      wax.scale.y = high;
-      wax.position.y = 0.2 + high / 2;
-      top.position.y = 0.2 + high;
-      top.visible = this.night < 0.6;
-      const flick = calm ? 1 : 1 + Math.sin(t * 13 + n * 2) * 0.09 + Math.sin(t * 7.3 + n) * 0.07;
-      top.scale.set(2 - flick, flick, 1);
-      light.intensity = 7 * flick * lit;
-    });
+    this.gone = followGone(this.gone, evening, dt, calm);
+    this.candles.update(this.gone, late, this.away.x, t, calm, this.fx);
   }
   private sing(t: number) {
     this.nextNote = t + 0.32;
@@ -583,8 +570,8 @@ export class CogWorld extends Stage implements StateWorld<CogState> {
     super.dispose();
     this.fx.dispose();
     for (const tube of this.tubes) tube.dispose();
-    for (const material of [this.ring, this.white, this.ink, this.right, this.left, this.flame, this.halo]) material.dispose(); // prettier-ignore
-    this.halo.map?.dispose();
+    for (const material of [this.ring, this.white, this.ink, this.right, this.left]) material.dispose(); // prettier-ignore
+    this.candles.dispose();
     this.kit.dispose();
   }
 }

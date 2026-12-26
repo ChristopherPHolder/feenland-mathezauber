@@ -992,7 +992,7 @@ A game about cogs (issue #887), after building sets and gear puzzles that exist 
 - **No help shows the answer.** When it is asked who turns which way, only cogs without a dancer show theirs, and at most two of them (`cog-game.spec.ts`).
 - **Colours have shapes.** The arrows of the two ways round differ in colour and point in different directions, so nobody has to tell green from purple.
 
-With the optional clock the candles beside the machine burn down. Then it plays in the dark, and only the bonus is gone.
+With the optional clock two big candles beside the machine burn down: the wax gets shorter, drips run, and their light on the wooden floor shrinks. Then the box plays in the dark, and only the bonus is gone.
 
 ### The Bathtub Harbour: 14 levels (`pages/tub/tub-stages.ts`)
 

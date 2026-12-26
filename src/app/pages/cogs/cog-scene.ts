@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { MotionPreference } from '../../core/motion';
 import { Bits } from '../../shared/bits/bits-art';
+import { dripLength, waxLeft } from '../../shared/three/candle-wax';
 import { dancerBits, hamsterBits, paceBits } from './cog-animals';
 import type { CogFrame } from './cog-frame';
 import { SIZES, teethOf } from './cog-gears';
@@ -32,6 +33,18 @@ const PATHS = Object.fromEntries(SIZES.map((size) => [size, cornersToPath(cogOut
     <svg [attr.viewBox]="'0 0 ' + at.width + ' ' + at.height" aria-hidden="true">
       <rect class="box" [attr.width]="at.width" [attr.height]="at.height" />
       @let plate = table();
+      @if (evening()) {
+        <radialGradient id="cog-light">
+          <stop offset="0" stop-color="#ffb35c" stop-opacity="0.75" />
+          <stop offset="1" stop-color="#ffb35c" stop-opacity="0" />
+        </radialGradient>
+        <rect
+          class="night"
+          [attr.width]="at.width"
+          [attr.height]="at.height"
+          [attr.opacity]="evening() * 0.72"
+        />
+      }
       <rect
         [attr.x]="plate.x"
         [attr.y]="plate.y"
@@ -44,6 +57,38 @@ const PATHS = Object.fromEntries(SIZES.map((size) => [size, cornersToPath(cogOut
       />
       @if (frame().late) {
         <rect class="dark" [attr.width]="at.width" [attr.height]="at.height" />
+      }
+      @for (candle of candles(); track $index) {
+        <g [attr.transform]="candle.at">
+          @if (!frame().late) {
+            <circle r="1" [attr.transform]="candle.light" fill="url(#cog-light)" />
+          }
+          <ellipse cy="0" rx="0.62" ry="0.24" [attr.fill]="look.frame2" />
+          <ellipse cy="-0.05" [attr.rx]="candle.puddle" ry="0.16" [attr.fill]="look.wax" />
+          <rect
+            x="-0.34"
+            [attr.y]="-candle.high"
+            width="0.68"
+            [attr.height]="candle.high"
+            rx="0.12"
+            [attr.fill]="look.wax"
+          />
+          @for (drip of candle.drips; track $index) {
+            <rect
+              class="drip"
+              [attr.x]="drip.x"
+              [attr.y]="-candle.high"
+              width="0.12"
+              [attr.height]="drip.long"
+              rx="0.06"
+            />
+          }
+          <path
+            [attr.transform]="'translate(0 ' + -candle.high + ')'"
+            [attr.d]="candle.fire"
+            [attr.fill]="look.flame"
+          />
+        </g>
       }
       <g [attr.transform]="plane()">
         @for (peg of pegs(); track $index) {
@@ -150,6 +195,12 @@ const PATHS = Object.fromEntries(SIZES.map((size) => [size, cornersToPath(cogOut
       fill: #1d1a4a;
       opacity: 0.45;
     }
+    .night {
+      fill: #150a1c;
+    }
+    .drip {
+      fill: #ffe0ac;
+    }
     .ring {
       fill: #fff3b055;
       stroke: #fff3b0;
@@ -187,7 +238,26 @@ export class CogScene {
   readonly frame = input.required<CogFrame>();
   /** The films tell when they run by themselves. */
   readonly still = input(false);
+  /** 0: the candles are new, at 1 they go out; without a clock they stay new. */
+  readonly evening = input(0);
   protected readonly look = LOOK;
+  /** The two candles behind the table, as high as they still are, in steps of size. */
+  protected readonly candles = computed(() => {
+    const { x, y, w } = this.table();
+    const { unit } = this.layout();
+    const gone = this.evening();
+    const { late } = this.frame();
+    const high = 1.5 * waxLeft(gone);
+    const reach = 1.4 + (1 - gone) * 4;
+    return [x + unit * 0.7, x + w - unit * 0.7].map((at) => ({
+      at: `translate(${at} ${y - unit * 0.18}) scale(${unit})`,
+      high,
+      light: `translate(0 ${-high}) scale(${reach})`,
+      puddle: 0.36 + gone * 0.2,
+      drips: [0, 1, 2].map((n) => ({ x: -0.3 + n * 0.24, long: dripLength(gone, n * 2) * 1.5 })),
+      fire: late ? '' : 'M0 .05C-.22 -.1 -.12 -.35 0 -.6C.12 -.35 .22 -.1 0 .05Z',
+    }));
+  });
 
   private readonly motion = inject(MotionPreference);
   private readonly drive = new Drive();

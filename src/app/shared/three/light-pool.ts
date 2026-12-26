@@ -1,4 +1,16 @@
-import { Color, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
+import {
+  Color,
+  CustomBlending,
+  Mesh,
+  NormalBlending,
+  OneMinusSrcAlphaFactor,
+  PlaneGeometry,
+  ShaderMaterial,
+  SrcAlphaFactor,
+  Vector2,
+  Vector3,
+  Vector4,
+} from 'three';
 import type { Spread } from './spread';
 
 const MOST = 2;
@@ -27,22 +39,29 @@ export class LightPool extends Mesh<PlaneGeometry, ShaderMaterial> {
 
   /**
    * `soft` is how much of its radius a pool takes to fade out (1: all of it); `flat` below 1 makes
-   * it an ellipse lying on the floor.
+   * it an ellipse lying on the floor. `under` darkens only the ground: whatever is drawn before it
+   * (give the floor a `renderOrder` of -2), and the things on it stay as bright as they are.
    */
   constructor({
     dark = '#0b0f2c',
     warm = '#ffc873',
     soft = 0.45,
     flat = 1,
+    under = false,
   }: {
     readonly dark?: string;
     readonly warm?: string;
     readonly soft?: number;
     readonly flat?: number;
+    readonly under?: boolean;
   } = {}) {
     super(new PlaneGeometry(2, 2));
     this.material = new ShaderMaterial({
-      transparent: true,
+      // Solid things are drawn first, and among them the order counts.
+      transparent: !under,
+      blending: under ? CustomBlending : NormalBlending,
+      blendSrc: SrcAlphaFactor,
+      blendDst: OneMinusSrcAlphaFactor,
       depthTest: false,
       depthWrite: false,
       uniforms: {
@@ -81,7 +100,7 @@ export class LightPool extends Mesh<PlaneGeometry, ShaderMaterial> {
         }`,
     });
     this.frustumCulled = false;
-    this.renderOrder = 50;
+    this.renderOrder = under ? -1 : 50;
     this.visible = false;
     this.onBeforeRender = (renderer) => {
       renderer.getDrawingBufferSize(this.size);
