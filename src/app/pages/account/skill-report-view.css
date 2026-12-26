@@ -104,9 +104,18 @@ li {
 .empty p {
   margin: 4px 0 0;
 }
-@container (width >= 680px) {
+/* A tablet held upright: one group under the other, its skills side by side. */
+@container (width >= 560px) {
+  ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (width >= 900px) {
   .groups {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+  }
+  ul {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

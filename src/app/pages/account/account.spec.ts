@@ -705,6 +705,9 @@ describe('grown-up pages', () => {
     expect(miaReport?.querySelector('.is-tricky a')?.getAttribute('href')).toBe(
       '/adventure/clock-2',
     );
+    expect(text(miaReport?.querySelector('.skill-map summary'))).toBe(
+      'Everything at a glance for Mia',
+    );
     expect(text(leoReport)).toContain('Not enough played yet');
     expect(leoReport?.querySelector('.group')).toBeNull();
   });
@@ -727,7 +730,12 @@ describe('grown-up pages', () => {
     expect(text(page(harness).querySelector('h1'))).toBe('What Lou can do');
     expect(text(page(harness).querySelector('.week'))).toContain('2 rounds · 3 min · 2 skills');
     expect(text(page(harness).querySelector('.is-tricky'))).toContain('3 of 12 right first time');
-    expect(text(page(harness))).toContain('Too early to say: Weighing and pouring');
+    const map = page(harness).querySelector('app-skill-map-view');
+    expect(text(map)).toContain('Weighing and pouring: Only just started');
+    expect(text(map)).toContain('Telling the time: Tricky right now');
+    expect(text(map)).toContain('Money: Not tried yet');
+    expect(text(map)).toContain('2 of 9 tried');
+    expect(map?.querySelectorAll('.next[href^="/adventure/"]')).toHaveLength(6);
     expect(calls(sent).filter((call) => call !== 'GET /api/auth/get-session')).toEqual([]);
   });
 
