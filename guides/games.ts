@@ -656,6 +656,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'farm-1',
+    'farmChapter',
+    ['Der wachsende Bauernhof', 'The Growing Farm', 'La ferme qui grandit', 'La granja que crece'],
+    [
+      'vorausplanen mit dem, was man hat: jetzt etwas ausgeben, damit es später jeden Tag mehr gibt, und rechtzeitig wieder anfangen zu sparen',
+      'planning with what you have: spending something now so that there is more every day later, and starting to save again in time',
+      'planifier avec ce qu’on a : dépenser maintenant pour avoir plus chaque jour ensuite, et recommencer à économiser à temps',
+      'planificar con lo que se tiene: gastar algo ahora para tener más cada día después, y volver a ahorrar a tiempo',
+    ],
+  ),
+  game(
     'paint-1',
     'paintChapter',
     ['Frisch gestrichen!', 'Wet Paint!', 'Peinture fraîche !', '¡Recién pintado!'],

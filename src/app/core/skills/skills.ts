@@ -30,6 +30,7 @@ export const SKILL_IDS = [
   'mixed',
   'stories',
   'money',
+  'investing',
   'time',
   'calendar',
   'length',
@@ -96,6 +97,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   // Turtle Land counts the sums at the end of a land.
   'land-tiles': { add: 'sums20', times: 'times' },
   money: 'money',
+  investing: 'investing',
   'telling-time': 'time',
   calendar: 'calendar',
   'place-value': 'place',

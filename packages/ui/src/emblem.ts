@@ -833,6 +833,25 @@ import { Component, input } from '@angular/core';
         />
       </svg>
     }
+    @case ('growing-farm') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#bfe8f7" />
+        <path d="M3 43q15-7 29-3t29-3v10a14 14 0 0 1-14 14H17A14 14 0 0 1 3 47z" fill="#8ccf62" />
+        <path d="M31 44V24l5-9 9-5 9 5 5 9v20z" fill="#c2513e" />
+        <path d="M29 26l6-12 10-6 10 6 6 12" fill="none" stroke="#8f3426" stroke-width="3.500" />
+        <path d="M39 30h12v14H39z" fill="#fff6e2" />
+        <path d="M39 30l12 14M51 30L39 44" stroke="#c2513e" stroke-width="2.200" />
+        <ellipse cx="21" cy="41" rx="13" ry="11" fill="#fffaf0" />
+        <circle cx="15" cy="29" r="7.500" fill="#fffaf0" />
+        <path d="M10 22q0-5 3.500-3 1.500-4 4 0 3.500-1 2.500 4z" fill="#e2383f" />
+        <path d="M8.500 28L3.500 31l6 2z" fill="#ff9a2e" />
+        <circle cx="13" cy="28" r="1.700" fill="#2a2140" />
+        <path d="M20 38q9-1 9 5-7 5-10-1z" fill="#efe3d3" />
+        <path d="M17 51v5M24 51v5" stroke="#ff9a2e" stroke-width="2.600" stroke-linecap="round" />
+        <ellipse cx="37" cy="53" rx="4.500" ry="5.500" fill="#fff4dd" />
+        <ellipse cx="47" cy="54" rx="4.500" ry="5.500" fill="#fff4dd" />
+      </svg>
+    }
     @case ('wandering-library') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#8a5836" />

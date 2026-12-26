@@ -42,6 +42,7 @@ const ROWS: Readonly<Record<string, readonly [game: string, heading: string | nu
   hotel: ['ghost-hotel', 'albumRow'],
   paint: ['wet-paint', 'albumRow'],
   maze: ['wandering-library', 'albumRow'],
+  farm: ['growing-farm', 'albumRow'],
   ray: ['sunbeam-palace', 'albumRow'],
   cogs: ['music-box', 'albumRow'],
   tub: ['bathtub-harbour', 'albumRow'],

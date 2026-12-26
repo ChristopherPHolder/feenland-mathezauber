@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 790 selectable levels across fifty-six games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 804 selectable levels across fifty-seven games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -74,6 +74,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
 | The Wandering Library | 4–5 books with 1–2 pushes each, or a match of 18–23 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
+| The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–11 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -940,6 +941,35 @@ A game about thinking ahead (issue #901). Labyrinths with ways that are pushed a
 - **No help shows the answer.** The first lamp lights all the ways of the mole and of its book. The second shows a line without saying from which end or how to turn the piece, and then the book no longer counts for the stars, unless the child starts it again.
 
 With the optional candle it gets dark when time is up, and only the bonus is gone.
+
+### The Growing Farm: 14 levels (`pages/farm/farm-stages.ts`)
+
+| Level | Topic               | What is new                                                           |
+| ----- | ------------------- | --------------------------------------------------------------------- |
+| 1     | Hens lay eggs       | One hen; another one costs two eggs and pays for itself in two nights |
+| 2     | Hens lay eggs       | Bigger trucks: hens pay for more hens                                 |
+| 3     | Hens lay eggs       | A hen costs three eggs                                                |
+| 4     | Hens lay eggs       | Hen or goose: dearer, but two eggs a night                            |
+| 5     | One helps the other | The truck wants milk, and a cow costs eggs                            |
+| 6     | One helps the other | Eggs and milk in one truck                                            |
+| 7     | One helps the other | Eggs buy a cow, milk buys a sheep, the sheep gives wool               |
+| 8     | One helps the other | The same farm for three trucks: what helps with the next one, too?    |
+| 9     | Little room         | Four places, so a goose is worth more than a hen                      |
+| 10    | Little room         | Five places for eggs and milk                                         |
+| 11    | Little room         | Three goods from six places                                           |
+| 12    | Against the fox     | Day by day with a fox who buys and fills trucks, too                  |
+| 13    | Against the fox     | Trucks that want eggs, milk or both                                   |
+| 14    | Against the fox     | All animals, three trucks and a fox who plans well                    |
+
+A game about investing (issue #904): giving something up today so that there is more every day from tomorrow on. Board games call this engine building, and [Splendor Kids](https://whatsericplaying.com/2026/01/26/splendor-kids/) and [Super Farmer](https://rulespal.com/super-farmer/rulebook) show that children of six and seven can do it. Waiting for something bigger, planning ahead and choosing between two wishes are what teachers of money matters name for this age, before any sums ([CFPB](https://consumerfinance.gov/blog/heres-why-childhood-is-an-important-time-to-learn-about-money), [St. Louis Fed](https://www.stlouisfed.org/open-vault/2019/april/how-teach-kids-money)). The farm, everybody on it, the levels, the prices and the rules are our own.
+
+- **Buying and stopping.** `nextTask` only takes a truck where saving up from the start needs at least one night more than the best plan, on most levels two, and where buying for ever is slower as well. So neither habit is enough. Level 5 is easy on purpose, because the cow is new there.
+- **The goal is one night more than the best.** `fastest` tries every way of shopping to find the fewest nights. Nobody has to find the very best plan for three stars; it only pays 15 points more.
+- **No dead ends without a word.** Where a yard is full of hens and the truck wants milk, `stuck` notices and the way back to the start hops. Trucks that neither farm can ever fill drive on in a match.
+- **A fair fox.** It does what it is allowed to do and nothing else, and plans only with the chance its level gives it. In `farm-game.spec.ts` a child that simply buys for a few days and then saves wins about 82, 58 and 50 of 100 matches on levels 12 to 14; one that plans ahead wins about 80.
+- **No help shows the answer.** The lamp shows numbers for the next five mornings, never which animal is better.
+
+With the optional sun the evening comes when time is up. Only the bonus is gone; against the fox the day ends.
 
 ### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
 
