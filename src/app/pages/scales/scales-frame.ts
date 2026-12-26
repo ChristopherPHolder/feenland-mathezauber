@@ -134,11 +134,11 @@ export function thingSize(thing: PanThing): { w: number; h: number } {
       return { w: 30 + 26 * size, h: 24 + 22 * size };
     }
     case 'weight':
-      return { w: 19 + 17 * thing.size, h: 17 + 15 * thing.size };
+      return { w: 26 + 15 * thing.size, h: 23 + 13 * thing.size };
     case 'mystery':
-      return { w: 24, h: 22 };
+      return { w: 28, h: 26 };
     case 'sack':
-      return { w: 22, h: 24 };
+      return { w: 24, h: 26 };
   }
 }
 
