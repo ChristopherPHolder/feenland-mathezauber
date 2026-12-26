@@ -2283,6 +2283,18 @@ export const curriculumEn = {
   farm13Help: 'Some want eggs, some want milk.',
   farm14: 'The big market day',
   farm14Help: 'All the animals, three trucks and a clever fox.',
+  farm15: 'A chick grows up',
+  farm15Help: 'It costs one egg and needs two nights.',
+  farm16: 'Two trucks at once',
+  farm16Help: 'You decide which one drives off first.',
+  farm17: 'A bigger yard',
+  farm17Help: 'A piece of fence makes room for two more.',
+  farm18: 'A hen for a goose',
+  farm18Help: 'The hen moves out, the goose moves in.',
+  farm19: 'One fence, two farms',
+  farm19Help: 'Small yards, and the fox wants the fence, too.',
+  farm20: 'The harvest festival',
+  farm20Help: 'Chicks, fences and four trucks to win.',
 
   // The Ghost Hotel: read what the letter says
   hotelChapter: 'The Ghost Hotel',

@@ -67,7 +67,7 @@ import { TOTAL_STAGES as LIBRARY_BOOKS } from './pages/maze/maze-levels';
 import { MazeScores } from './pages/maze/maze-scores';
 import { TOTAL_STAGES as AGENT_PRIZES } from './pages/agent/agent-levels';
 import { AgentScores } from './pages/agent/agent-scores';
-import { TOTAL_STAGES as FARM_PRIZES } from './pages/farm/farm-levels';
+import { TOTAL_STAGES as FARM_PRIZES } from './pages/farm/farm-cards';
 import { FarmScores } from './pages/farm/farm-scores';
 import { TOTAL_STAGES as HOTEL_GUESTS } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';

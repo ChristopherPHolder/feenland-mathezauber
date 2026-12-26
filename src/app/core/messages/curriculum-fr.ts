@@ -2345,6 +2345,18 @@ export const curriculumFr: CurriculumMessages = {
   farm13Help: 'Les uns veulent des œufs, les autres du lait.',
   farm14: 'Le grand jour de marché',
   farm14Help: 'Tous les animaux, trois camions et un renard malin.',
+  farm15: 'Un poussin grandit',
+  farm15Help: 'Il coûte un œuf et il lui faut deux nuits.',
+  farm16: 'Deux camions à la fois',
+  farm16Help: 'C’est toi qui choisis lequel part en premier.',
+  farm17: 'Une ferme plus grande',
+  farm17Help: 'Un morceau de clôture fait de la place pour deux.',
+  farm18: 'Une poule contre une oie',
+  farm18Help: 'La poule s’en va, l’oie arrive.',
+  farm19: 'Une clôture, deux fermes',
+  farm19Help: 'Peu de place, et le renard veut aussi la clôture.',
+  farm20: 'La fête des récoltes',
+  farm20Help: 'Poussins, clôtures et quatre camions pour gagner.',
 
   // L’hôtel des fantômes : lis bien ce que dit la lettre
   hotelChapter: 'L’hôtel des fantômes',

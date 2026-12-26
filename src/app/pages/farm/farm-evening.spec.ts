@@ -4,7 +4,12 @@ import { layoutFor } from './farm-layout';
 
 describe('the evening on the farm', () => {
   const at = (fox: boolean) =>
-    layoutFor(600, 500, { places: 8, trays: [1, 1, 0], trucks: 1, fox }, { timed: true });
+    layoutFor(
+      600,
+      500,
+      { places: fox ? [8, 6] : [8], trays: [1, 1, 0], trucks: fox ? 2 : 1 },
+      { timed: true },
+    );
   it('has lanterns round every farm and none where an animal stands', () => {
     for (const fox of [false, true]) {
       const { yards } = at(fox);

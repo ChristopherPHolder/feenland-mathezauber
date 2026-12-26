@@ -101,7 +101,7 @@ import { mazeLevels } from './pages/maze/maze-levels';
 import { MazeScores } from './pages/maze/maze-scores';
 import { agentLevels } from './pages/agent/agent-levels';
 import { AgentScores } from './pages/agent/agent-scores';
-import { farmLevels } from './pages/farm/farm-levels';
+import { farmLevels } from './pages/farm/farm-cards';
 import { FarmScores } from './pages/farm/farm-scores';
 import { hotelLevels } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';

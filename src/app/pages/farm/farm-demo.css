@@ -82,6 +82,10 @@
   font-weight: 700;
   line-height: 1;
 }
+.card .mini {
+  width: 24px;
+  margin-block: -4px;
+}
 .gives {
   background: #2f3f78;
   color: #fff;

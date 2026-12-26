@@ -36,6 +36,7 @@ import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
 import { FarmFace, FarmRosette, FarmTruck } from './farm-art';
+import { TOTAL_STAGES } from './farm-cards';
 import { demoOf, FarmDemo } from './farm-demo';
 import { FarmDesk, type StallCard } from './farm-desk';
 import { FarmForecast, type Outlook } from './farm-forecast';
@@ -43,7 +44,6 @@ import { DUSK, type FarmFrame, FULL, NIGHT, PARTY } from './farm-frame';
 import {
   act,
   BEST_POINTS,
-  canLoad,
   CLEAN_POINTS,
   dawn,
   type Deed,
@@ -70,21 +70,25 @@ import {
 import { GUIDE_KEY, GUIDED_TRUCKS, IDLE_GUIDE } from './farm-guide';
 import { besideTruck, FarmLabels, givenBy, partsOf } from './farm-labels';
 import { layoutFor, project, shapeOf } from './farm-layout';
-import { TOTAL_STAGES } from './farm-levels';
 import { farmText, type FarmMessageKey } from './farm-messages';
 import { FARM_MUSIC } from './farm-music';
 import {
   buy,
   canBuy,
   covers,
+  EMPTY,
   type Farm,
+  FENCE_PLACES,
+  fits,
   GIVES,
   GOODS,
-  harvest,
+  grownUp,
+  harvestLater,
   hasRoom,
   minus,
   type Offer,
   type Pile,
+  plus,
   sleep,
   stuck,
 } from './farm-rules';
@@ -108,6 +112,8 @@ interface Round {
   readonly match: Match | null;
   /** The farm as it is now. In a match the match holds it. */
   readonly farm: Farm;
+  /** What the trucks on the road still take; null: filled and gone. In a match the match has them. */
+  readonly waiting: readonly (Pile | null)[];
   /** The child's day; the fox's turn; night; a truck is loaded; the end. */
   readonly phase: 'day' | 'fox' | 'night' | 'full' | 'party';
   /** Nights since the truck came. */
@@ -190,15 +196,16 @@ export class GrowingFarm {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => farmStage(this.params()?.get('id')) ?? farmStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `farm-${this.position()}`);
-  protected readonly levelLinks = farmStages.map(({ stage }) => ({
+  /** The number in the level's id, and its place in the row, which is what the child reads. */
+  protected readonly number = computed(() => this.stage().stage);
+  protected readonly position = computed(() => farmStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `farm-${this.number()}`);
+  protected readonly levelLinks = farmStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `farm-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `farm-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => demoOf(this.stage()));
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -225,6 +232,17 @@ export class GrowingFarm {
   private readonly match = computed(() => this.round().match);
   protected readonly farm = computed(() => this.match()?.farms[MINE] ?? this.round().farm);
   protected readonly versus = computed(() => this.stage().kind === 'match');
+  /** Everything the trucks still take, together. */
+  private readonly wish = computed(() =>
+    this.round().waiting.reduce<Pile>((sum, order) => (order ? plus(sum, order) : sum), EMPTY),
+  );
+  /** With more than one truck on the road the child sends each of them off. */
+  private readonly road = computed(() => this.match()?.trucks ?? this.round().waiting);
+  protected readonly many = computed(() => this.road().length > 1);
+  private readonly fillable = computed(() => {
+    const { goods } = this.farm();
+    return this.road().map((order) => this.many() && !!order && covers(goods, order));
+  });
   protected readonly locked = computed(() => this.round().phase !== 'day');
   protected readonly stars = computed(() => {
     const { match, finishes } = this.round();
@@ -256,12 +274,17 @@ export class GrowingFarm {
 
   /** The trucks of the round; those still to come are only a shape. */
   protected readonly beads = computed(() => {
-    const { count, n, finishes } = this.round();
-    return Array.from({ length: count }, (_, k) => ({
-      done: k < finishes.length,
-      clean: k < finishes.length && finishes[k] !== 'Free',
-      now: k === n && k >= finishes.length,
-    }));
+    const { count, n, finishes, waiting } = this.round();
+    const each = waiting.length;
+    const gone = finishes.length === n ? waiting.filter((order) => !order).length : 0;
+    return Array.from({ length: count * each }, (_, k) => {
+      const finish = finishes[Math.floor(k / each)];
+      return {
+        done: !!finish || k < n * each + gone,
+        clean: !!finish && finish !== 'Free',
+        now: !finish && k >= n * each + gone && k < (n + 1) * each,
+      };
+    });
   });
   /** In a match: the trucks of each of the two, with room for as many as it takes to win. */
   protected readonly rows = computed(() => {
@@ -278,12 +301,16 @@ export class GrowingFarm {
   /** So many trucks fit into the bar on top. */
   protected readonly places = computed(() => {
     const stage = this.stage();
-    return stage.kind === 'match' ? stage.need : stage.nights.length;
+    return stage.kind === 'match' ? stage.need : stage.nights.length * (stage.pair ? 2 : 1);
   });
   protected readonly beadsText = computed(() => {
-    const { match, count, n } = this.round();
+    const { match } = this.round();
     const stage = this.stage();
-    if (!match || stage.kind !== 'match') return this.t('truckOf', { n: n + 1, total: count });
+    if (!match || stage.kind !== 'match') {
+      const beads = this.beads();
+      const now = beads.findIndex(({ done }) => !done);
+      return this.t('truckOf', { n: now < 0 ? beads.length : now + 1, total: beads.length });
+    }
     const [mine, theirs] = match.won;
     return this.t('scoreOf', { mine, theirs, need: stage.need });
   });
@@ -298,7 +325,8 @@ export class GrowingFarm {
   protected readonly trackState = computed(() => {
     const { late, phase, leaves } = this.round();
     if (late) return 'over';
-    return phase === 'full' && leaves?.who === MINE ? 'won' : 'running';
+    const all = this.versus() || !this.round().waiting.some(Boolean);
+    return phase === 'full' && leaves?.who === MINE && all ? 'won' : 'running';
   });
   protected readonly showsTrack = computed(() => this.timed() && this.round().phase !== 'party');
 
@@ -307,7 +335,9 @@ export class GrowingFarm {
     const { task } = this.round();
     const { stall, herd, kind } = this.stage();
     const used = (k: number) =>
-      [...herd, ...stall.map(({ beast }) => beast)].some((beast) => GIVES[beast][k]);
+      [...herd, ...stall.flatMap(({ ware }) => (ware === 'fence' ? [] : ware))].some(
+        (beast) => GIVES[grownUp(beast)][k],
+      );
     const trays = GOODS.map((_, k) =>
       !used(k) ? 0 : kind === 'match' ? (k ? 1 : 2) : Math.max(1, Math.ceil(task!.order[k]! / 10)),
     );
@@ -320,15 +350,13 @@ export class GrowingFarm {
     return state === 'won' ? null : state === 'over' ? 1 : 1 - this.sunShare();
   });
   protected readonly frame = computed<FarmFrame>(() => {
-    const { number, phase, dark, late, leaves, noes, task, match, farm } = this.round();
+    const { number, phase, dark, late, leaves, noes, match, farm } = this.round();
     const mood = phase === 'fox' ? 'play' : phase === 'day' ? 'play' : phase;
-    const open = phase === 'full' || phase === 'party' ? null : (task?.order ?? null);
     return {
       number,
       farms: match ? match.farms : [farm],
-      places: this.stage().places,
       trays: this.trays(),
-      trucks: match ? match.trucks : [open],
+      trucks: this.road(),
       leaves,
       nights: dark,
       late: late && phase !== 'party',
@@ -354,20 +382,19 @@ export class GrowingFarm {
   });
   /** "The truck is full!" stands beside the only truck, so the child sees it being filled. */
   protected readonly bannerSpot = computed(() => {
-    if (this.versus() || this.banner() !== 'fullBanner') return null;
+    if (this.many() || this.banner() !== 'fullBanner') return null;
     const { x, y } = besideTruck(this.layout());
     return { x: Math.round(x), y: Math.round(y) };
   });
-  /** In a match every truck is a button. */
+  /** Where several wait, every truck is a button. */
   protected readonly trucks = computed(() => {
-    const match = this.match();
-    if (!match) return [];
+    if (!this.many()) return [];
     const at = this.layout();
-    return match.trucks.flatMap((order, n) => {
+    return this.road().flatMap((order, n) => {
       if (!order) return [];
       const { x, z } = at.trucks[n]!;
       const spot = project(at, x, 0.42, z);
-      const ready = !this.locked() && canLoad(match, MINE, n);
+      const ready = !this.locked() && this.fillable()[n]!;
       const what = this.t('fillTruck', { n: n + 1, what: pileText(this.i.locale(), order) });
       return [{ n, ready, x: spot.x, y: spot.y, width: 1.95 * at.scale, height: Math.max(44, 1.05 * at.scale), label: ready ? `${what} ${this.t('canFill')}` : what }]; // prettier-ignore
     });
@@ -375,11 +402,11 @@ export class GrowingFarm {
   /** The whole farm in words. */
   protected readonly sceneText = computed(() => {
     const locale = this.i.locale();
-    const { task, match, farm } = this.round();
+    const { match, farm, waiting } = this.round();
     const say = (key: FarmMessageKey, { herd, goods }: Farm) =>
       this.t(key, { herd: herdText(locale, herd), goods: pileText(locale, goods) });
     if (match) return `${say('farmNow', match.farms[MINE])} ${say('foxNow', match.farms[FOX])}`;
-    return `${say('farmNow', farm)} ${this.t('truckNow', { what: pileText(locale, task!.order) })}`;
+    return `${say('farmNow', farm)} ${waiting.flatMap((order) => (order ? this.t('truckNow', { what: pileText(locale, order) }) : [])).join(' ')}`; // prettier-ignore
   });
 
   // ---- The desk --------------------------------------------------------------------------------------------
@@ -392,18 +419,21 @@ export class GrowingFarm {
     const farm = this.farm();
     return this.offers().map((offer, slot) => {
       if (!offer)
-        return { slot, beast: null, price: [], gives: null, can: false, label: this.t('sold') };
-      const { beast, price } = offer;
+        return { slot, ware: null, price: [], swaps: null, gives: null, grows: null, room: 0, can: false, label: this.t('sold') }; // prettier-ignore
+      const { ware, price, swaps } = offer;
       const can = canBuy(farm, offer);
-      const label = this.t(`buy${beast}`, {
+      const label = this.t(swaps ? 'swapgoose' : `buy${ware}`, {
         price: pileText(locale, price),
-        gives: pileText(locale, GIVES[beast]),
+        gives: ware === 'fence' ? FENCE_PLACES : pileText(locale, GIVES[grownUp(ware)]),
       });
       return {
         slot,
-        beast,
+        ware,
         price: partsOf(price),
-        gives: givenBy(beast),
+        swaps: swaps ?? null,
+        gives: ware === 'fence' ? null : givenBy(ware),
+        grows: ware === 'chick' ? { nights: [1, 2], into: grownUp(ware) } : null,
+        room: ware === 'fence' ? FENCE_PLACES : 0,
         can,
         label: can ? label : `${label} ${this.t('notYet')}`,
       };
@@ -412,48 +442,54 @@ export class GrowingFarm {
   /** This farm can never fill the truck any more. */
   private readonly lost = computed(() => {
     const { task, farm } = this.round();
-    return !!task && stuck(farm, this.stage().stall, task.order);
+    return !!task && stuck(farm, this.stage().stall, this.wish());
   });
 
   // ---- The lamp --------------------------------------------------------------------------------------------
 
-  /** The pages of the forecast: one for every animal the child could pay for. */
+  /** The pages of the forecast: one for every animal the child could pay for. A fence gives nothing. */
   private readonly pages = computed(() => {
     const farm = this.farm();
     const seen = new Set<string>();
     return this.offers().flatMap((offer) => {
-      if (!offer || seen.has(offer.beast) || !canBuy(farm, offer)) return [];
-      seen.add(offer.beast);
+      if (!offer || offer.ware === 'fence' || seen.has(offer.ware) || !canBuy(farm, offer)) return []; // prettier-ignore
+      seen.add(offer.ware);
       return [offer];
     });
   });
+  /** There is something at the stall that can be bought today. */
+  private readonly payable = computed(() =>
+    this.offers().some((offer) => offer && canBuy(this.farm(), offer)),
+  );
   protected readonly outlook = computed<Outlook | null>(() => {
-    const { lamp, task, phase } = this.round();
+    const { lamp, phase, waiting } = this.round();
     if (!lamp || phase !== 'day') return null;
     const farm = this.farm();
     const offer = this.pages()[lamp - 1];
-    const order = task?.order ?? [0, 0, 0];
+    const order = this.wish();
+    const beast = offer && offer.ware !== 'fence' ? offer.ware : null;
     // The good that this animal gives; otherwise one that the farm brings, best what the truck lacks.
-    const brings = harvest(farm.herd);
+    const brings = harvestLater(farm.herd);
     const lacks = order.map((need, k) => (brings[k] ? need - farm.goods[k]! : -Infinity));
-    const k = offer
-      ? GOODS.indexOf(givenBy(offer.beast).good)
+    const k = beast
+      ? GOODS.indexOf(givenBy(beast).good)
       : Math.max(0, lacks.indexOf(Math.max(...lacks)));
     const counts = (one: Farm) => forecast(one, MORNINGS).map((goods) => goods[k]!);
-    const row = (one: Farm, beast: Offer['beast'] | null) => ({
-      beast,
-      label: beast ? this.t(`${beast}1`) : this.t('asNow'),
+    const row = (one: Farm, more: typeof beast) => ({
+      beast: more,
+      label: more ? this.t(`${more}1`) : this.t('asNow'),
       counts: counts(one),
     });
     return {
       good: GOODS[k]!,
-      need: order[k]!,
-      rows: [row(farm, null), ...(offer ? [row(buy(farm, offer), offer.beast)] : [])],
+      // What two trucks take together is for the child to find out.
+      need: waiting.filter(Boolean).length > 1 ? 0 : order[k]!,
+      rows: [row(farm, null), ...(offer ? [row(buy(farm, offer), beast)] : [])],
     };
   });
 
   protected readonly reward = computed(() => {
-    const { phase, complete, count, match } = this.round();
+    const { phase, complete, match } = this.round();
     if (phase !== 'party' || complete) return null;
     const stars = this.stars();
     if (match) {
@@ -467,7 +503,7 @@ export class GrowingFarm {
     return {
       big: stars === 3,
       cheer: this.t(`rewardStars${stars}` as FarmMessageKey),
-      points: this.t('rewardTrucks', { n: count }),
+      points: this.t('rewardTrucks', { n: this.beads().length }),
     };
   });
 
@@ -578,18 +614,19 @@ export class GrowingFarm {
     const { match, farm, today } = this.round();
     if (!canBuy(this.farm(), offer)) {
       const locale = this.i.locale();
+      const full = offer.ware === 'fence' ? 'bigEnough' : offer.swaps ? 'noSwap' : 'noRoom';
       return this.refuse(
-        hasRoom(this.farm())
+        fits(this.farm(), offer)
           ? this.t('tooDear', { price: pileText(locale, offer.price) })
-          : this.t('noRoom'),
+          : this.t(full),
       );
     }
-    this.sounds.play(offer.beast, today);
+    this.sounds.play(offer.ware, today);
     this.patch({
       ...(match ? { match: take(match, MINE, slot) } : { farm: buy(farm, offer) }),
       today: today + 1,
       lamp: 0,
-      said: this.t('bought'),
+      said: this.t(offer.ware === 'fence' ? 'fenced' : offer.ware === 'chick' ? 'boughtChick' : 'bought'), // prettier-ignore
     });
     this.armIdle();
   }
@@ -598,15 +635,15 @@ export class GrowingFarm {
     this.patch({ noes: this.round().noes + 1, said });
     this.armIdle();
   }
-  /** In a match: a tap on a truck. */
+  /** A tap on one of several trucks. */
   protected loadAt(truck: number) {
     const { match } = this.round();
-    if (this.locked() || !match) return;
-    const order = match.trucks[truck];
-    if (!order) return;
-    if (!canLoad(match, MINE, truck))
+    const order = this.road()[truck];
+    if (this.locked() || !order) return;
+    if (!this.fillable()[truck])
       return this.refuse(this.t('truckDear', { what: pileText(this.i.locale(), order) }));
-    this.filled(load(match, MINE, truck), truck, MINE);
+    if (match) this.filled(load(match, MINE, truck), truck, MINE);
+    else this.sendOff(truck);
   }
 
   /** The child has done enough for today. */
@@ -633,7 +670,7 @@ export class GrowingFarm {
         if (!deed) return this.night();
         const next = act(match, FOX, deed);
         if (deed.what === 'load') return this.filled(next, deed.truck, FOX, rest);
-        this.sounds.play(match.stall[deed.slot]?.beast ?? 'hen', 1);
+        this.sounds.play(match.stall[deed.slot]?.ware ?? 'hen', 1);
         this.patch({ match: next });
         this.foxDoes(rest);
       };
@@ -663,7 +700,7 @@ export class GrowingFarm {
   private morning() {
     const { task, farm, match } = this.round();
     this.sounds.play('morning');
-    if (task && covers(farm.goods, task.order)) return this.orderDone();
+    if (task && !this.many() && covers(farm.goods, task.order)) return this.sendOff(0);
     this.patch({ phase: 'day', today: 0, late: match ? false : this.round().late });
     this.sun.release('moves');
     if (match) this.startSun(1);
@@ -673,18 +710,34 @@ export class GrowingFarm {
   // ---- A truck is full ------------------------------------------------------------------------------------
 
   /** Everything the truck takes is there: it is loaded and drives off. */
-  private orderDone() {
+  private sendOff(truck: number) {
     const round = this.round();
     const { task, nights, again, farm } = round;
     if (!task) return;
+    const change = {
+      farm: { ...farm, goods: minus(farm.goods, round.waiting[truck]!) },
+      waiting: round.waiting.map((order, n) => (n === truck ? null : order)),
+      leaves: { n: ++loads, truck, who: MINE },
+    } as const;
+    if (change.waiting.some(Boolean)) {
+      // The other one still waits: the day goes on.
+      this.sun.hold('moves');
+      this.sounds.play('truck');
+      this.patch({ ...change, phase: 'full', lamp: 0, said: null, score: round.score + TRUCK_POINTS }); // prettier-ignore
+      this.showBanner('fullBanner');
+      return this.later(FULL, () => {
+        this.patch({ phase: 'day' });
+        this.sun.release('moves');
+        this.armIdle();
+      });
+    }
     const finish: Finish =
       nights > task.goal ? 'Free' : nights <= task.best && !again ? 'Best' : 'Clean';
     const points = (finish === 'Free' ? 0 : CLEAN_POINTS) + (finish === 'Best' ? BEST_POINTS : 0);
     if (finish !== 'Free') this.sounds.play('clean', 0, 0.9);
     this.reap(points, {
+      ...change,
       finishes: [...round.finishes, finish],
-      farm: { ...farm, goods: minus(farm.goods, task.order) },
-      leaves: { n: ++loads, truck: 0, who: MINE },
     });
     this.showBanner('fullBanner');
     this.later(FULL, () => this.nextTruck());
@@ -715,6 +768,7 @@ export class GrowingFarm {
       number: stage.grows ? number : ++farms,
       n: n + 1,
       task,
+      waiting: task.trucks,
       farm: task.farm,
       phase: 'day',
       nights: 0,
@@ -759,7 +813,7 @@ export class GrowingFarm {
     const { task, nights, today } = this.round();
     if (this.locked() || !task || (!nights && !today)) return;
     this.sounds.play('back');
-    this.patch({ farm: task.farm, number: ++farms, nights: 0, today: 0, lamp: 0, said: null, again: true }); // prettier-ignore
+    this.patch({ farm: task.farm, waiting: task.trucks, number: ++farms, nights: 0, today: 0, lamp: 0, said: null, again: true }); // prettier-ignore
     this.armIdle();
   }
   /** Turns the pages of the forecast, and puts it away after the last one. */
@@ -797,7 +851,7 @@ export class GrowingFarm {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newPrize.set(result.first);
     // The winner's fanfare by stars, then the new best and the new rosette.
@@ -831,22 +885,23 @@ export class GrowingFarm {
   // ---- Status and help text ---------------------------------------------------------------------
 
   protected readonly statusText = computed(() => {
-    const { phase, finishes, match, task, nights, leaves, said } = this.round();
+    const { phase, finishes, task, nights, leaves, said, match, waiting } = this.round();
     if (phase === 'party') return this.t('statusParty');
     if (phase === 'night') return this.t('statusNight');
     if (phase === 'fox') return this.t('foxTurn');
     if (phase === 'full')
-      return this.t(match ? (leaves?.who === FOX ? 'statusTheirs' : 'statusMine') : `status${finishes.at(-1)!}`); // prettier-ignore
+      return this.t(match || waiting.some(Boolean) ? (leaves?.who === FOX ? 'statusTheirs' : 'statusMine') : `status${finishes.at(-1)!}`); // prettier-ignore
     if (this.lost()) return this.t('isStuck');
     if (said) return said;
     const farm = this.farm();
-    if (match && match.trucks.some((_, n) => canLoad(match, MINE, n))) return this.t('askFill');
+    if (this.fillable().some(Boolean)) return this.t('askFill');
     if (task && nights > task.goal) return this.t('nightsOver', { goal: task.goal });
     // The sign beside the truck shows it all: only the first look at one kind of thing says it, too.
-    if (task && !nights && partsOf(task.order).length === 1)
+    if (task && !this.many() && !nights && partsOf(task.order).length === 1)
       return this.t('ask', { what: pileText(this.i.locale(), task.order) });
-    if (!hasRoom(farm)) return this.t('askFull');
-    if (!this.pages().length) return this.t('askSleep');
+    if (!hasRoom(farm) && !this.offers().some((offer) => offer && fits(farm, offer)))
+      return this.t('askFull');
+    if (!this.payable()) return this.t('askSleep');
     return this.t(task ? 'askToday' : 'askMatch');
   });
   protected readonly nightsText = computed(() => {
@@ -861,17 +916,16 @@ export class GrowingFarm {
     if (!this.started() || this.coachOpen() || this.locked()) return null;
     if (this.lost()) return 'restart';
     const { today, lamp } = this.round();
-    const match = this.match();
-    if (match?.trucks.some((_, n) => canLoad(match, MINE, n))) return 'truck';
+    if (this.fillable().some(Boolean)) return 'truck';
     if (this.idle()) return lamp ? 'night' : 'lamp';
     if (!this.learning()) return null;
-    return this.pages().length && !today ? 'stall' : 'night';
+    return this.payable() && !today ? 'stall' : 'night';
   });
 
   // ---- The finish card and the collection -------------------------------------------------------------
 
   protected readonly result = computed(() => {
-    const { finishes, count, match } = this.round();
+    const { finishes, count, match, waiting } = this.round();
     const stars = this.stars();
     if (match)
       return {
@@ -881,22 +935,28 @@ export class GrowingFarm {
       };
     const clean = finishes.filter((one) => one !== 'Free').length;
     const best = finishes.filter((one) => one === 'Best').length;
+    const trucks = waiting.length;
     return {
       title: (stars < 3 ? 'done' : 'perfectRound') as FarmMessageKey,
       help: (['oneStar', 'twoStars', 'threeStars'] as const)[stars - 1]!,
       tiles: [
-        [`${clean}/${count}`, 'tileGoal'],
-        [`${best}`, 'tileBest'],
+        [`${clean * trucks}/${count * trucks}`, 'tileGoal'],
+        [`${best * trucks}`, 'tileBest'],
       ] as const,
     };
   });
   /** The rosette of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return farmStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.prizeName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return farmStages.map(({ stage }, n) => {
+      const mine = found.includes(`farm-${stage}`);
+      const values = { n: n + 1, name: this.prizeName(stage) };
+      return {
+        stage,
+        position: n + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
 
@@ -990,9 +1050,9 @@ export class GrowingFarm {
     } as const;
     if (stage.kind === 'match') {
       const match = openMatch(stage);
-      return { ...base, count: 0, task: null, match, farm: match.farms[MINE] };
+      return { ...base, count: 0, task: null, waiting: [], match, farm: match.farms[MINE] };
     }
     const task = nextTask(stage, 0, null);
-    return { ...base, count: stage.nights.length, task, match: null, farm: task.farm };
+    return { ...base, count: stage.nights.length, task, waiting: task.trucks, match: null, farm: task.farm }; // prettier-ignore
   }
 }

@@ -8,7 +8,7 @@ import { GrowingFarm } from './farm';
 import type { FarmFrame } from './farm-frame';
 import { type Match, MINE, type Task, think } from './farm-game';
 import { farmTranslations } from './farm-messages';
-import { type Farm, fastest } from './farm-rules';
+import { EMPTY, type Farm, fastest, type Pile, plus } from './farm-rules';
 import { farmStages } from './farm-stages';
 
 const en = farmTranslations.en;
@@ -19,6 +19,7 @@ interface Round {
   readonly task: Task | null;
   readonly match: Match | null;
   readonly farm: Farm;
+  readonly waiting: readonly (Pile | null)[];
   readonly phase: 'day' | 'fox' | 'night' | 'full' | 'party';
   readonly nights: number;
   readonly finishes: readonly string[];
@@ -67,7 +68,7 @@ function setup(id: string, pace = 'off') {
     fixture.detectChanges();
   };
   const buy = (beast: string) =>
-    click(`button.card[data-slot="${stage.stall.findIndex((one) => one.beast === beast)}"]`);
+    click(`button.card[data-slot="${stage.stall.findIndex((one) => one.ware === beast)}"]`);
   const night = async () => {
     click('button.night');
     await wait(2000);
@@ -81,8 +82,15 @@ function setup(id: string, pace = 'off') {
     const { n } = game.round();
     for (let k = 0; k < 14 && game.round().n === n && game.round().phase === 'day'; k++) {
       const { farm, task } = game.round();
-      const { today } = fastest(farm, stage.stall, task!.order)!;
-      for (const beast of today.herd.slice(farm.herd.length)) buy(beast);
+      const left = game.round().waiting.reduce<Pile>((sum, one) => (one ? plus(sum, one) : sum), EMPTY); // prettier-ignore
+      const { nights, buys } = fastest(farm, stage.stall, left)!;
+      if (!task || !nights) {
+        // Two trucks: everything is there, and the child sends them off.
+        click('button.truck.ready');
+        await wait(2500);
+        continue;
+      }
+      for (const { ware } of buys) buy(ware);
       await night();
     }
     await wait(2500);
@@ -118,7 +126,7 @@ describe('The Growing Farm', () => {
       await farm.wait(5000);
       expect(farm.game.round().complete).toBe(true);
       expect(JSON.parse(localStorage.getItem('feenland.farm.v1')!).best).toEqual({
-        [`farm-${stage}`]: count * 75,
+        [`farm-${stage}`]: count * (stage === 16 ? 115 : 75),
       });
       expect(rounds()).toEqual([
         { levelId: `farm-${stage}`, stars: 3, correct: count, mistakes: 0 },

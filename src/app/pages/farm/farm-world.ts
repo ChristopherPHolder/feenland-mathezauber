@@ -48,7 +48,7 @@ import {
   POND,
   SCENERY,
 } from './farm-props';
-import { type Beast, GIVES, GOODS } from './farm-rules';
+import { type Beast, GIVES, GOODS, GROWS } from './farm-rules';
 
 export interface FarmState {
   readonly frame: FarmFrame;
@@ -72,6 +72,8 @@ interface Animal {
   readonly to: Spot;
   readonly size: number;
   readonly since: number;
+  /** It has just grown: it was smaller until now. */
+  readonly grownAt: number;
 }
 /** An egg in its tray, on its way there, or on its way out. */
 interface Item {
@@ -98,6 +100,8 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
   private readonly evening = new FarmDusk(this.kit);
   private readonly fx = new ParticleSystem({ capacity: 320 });
   private readonly herds: Animal[][] = [[], []];
+  /** Swapped for another animal, and on their way out. */
+  private goers: { readonly one: Animal; readonly at: number }[] = [];
   private readonly items: Item[][] = [[], [], []];
   private leaving: { readonly good: number; readonly item: Item }[] = [];
   private readonly piles: readonly InstancedMesh[];
@@ -112,6 +116,7 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
   private shape = '';
   private number = -1;
   private bornAt = NEVER;
+  private places = 0;
   private readonly nights = new EventCounter();
   private nightAt = NEVER;
   private leaves = 0;
@@ -172,6 +177,9 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
       this.furnish(frame, timed);
     }
     const fresh = frame.number !== this.number;
+    const { places } = frame.farms[0]!;
+    if (!fresh && !this.calm && places > this.places) this.sweep(this.places, places);
+    this.places = places;
     const still = fresh || moved || this.calm;
     if (fresh) {
       this.number = frame.number;
@@ -227,7 +235,7 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     yards.forEach((yard, who) => {
       flat(LOOK.yard, yard.w, yard.d, yard.x, 0.01, yard.z);
       put(kit.bake(`fence ${who} ${yard.w} ${yard.d}`, () => buildFence(kit, yard, OWN[who]!)), yard.x, 0, yard.z); // prettier-ignore
-      for (let n = 0; n < frame.places; n++) {
+      for (let n = 0; n < frame.farms[who]!.places; n++) {
         const { x, z } = standsAt(yard, n);
         const straw = put(
           kit.bake(`straw ${n % 3}`, () => buildStraw(kit, n % 3)),
@@ -275,15 +283,19 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
   // ---- Who is there -----------------------------------------------------------------------------------------
 
   private meet(frame: FarmFrame, still: boolean) {
-    const { kit, at, farm } = this;
+    const { kit, at, farm, elapsed } = this;
+    if (still) for (const { one } of this.goers.splice(0)) one.group.removeFromParent();
     frame.farms.forEach(({ herd }, who) => {
       const yard = at.yards[who];
       if (!yard) return;
       const old = this.herds[who]!;
-      const same = !still && old.length <= herd.length && old.every(({ beast }, n) => herd[n] === beast); // prettier-ignore
-      if (!same) for (const { group } of old.splice(0)) group.removeFromParent();
-      herd.slice(old.length).forEach((beast) => {
-        const n = old.length;
+      for (const { group } of old.splice(still ? 0 : herd.length)) group.removeFromParent();
+      herd.forEach((beast, n) => {
+        const before = old[n];
+        if (before?.beast === beast) return;
+        const grows = !!before && GROWS[before.beast] === beast;
+        if (grows) before.group.removeFromParent();
+        else if (before) this.goers.push({ one: before, at: elapsed });
         const size = BEAST_SIZE[beast] * yard.size;
         const figure = made(kit, beast, () => beastBits(beast), true);
         figure.scale.setScalar(size);
@@ -294,8 +306,9 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
         const group = new Group();
         group.add(figure, shadow);
         farm.add(group);
-        const gate = { x: yard.x, z: at.road };
-        old.push({ group, figure, beast, from: gate, to: standsAt(yard, n), size, since: same ? this.elapsed : NEVER }); // prettier-ignore
+        const to = standsAt(yard, n);
+        const from = grows ? to : { x: yard.x, z: at.road };
+        old[n] = { group, figure, beast, from, to, size, since: still || grows ? NEVER : elapsed, grownAt: grows ? elapsed : NEVER }; // prettier-ignore
       });
     });
     for (const herd of this.herds.slice(frame.farms.length)) for (const { group } of herd.splice(0)) group.removeFromParent(); // prettier-ignore
@@ -378,6 +391,12 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     this.dusk = followGone(this.dusk, frame.gone, dt, calm, 2.5);
     this.evening.update(this.dusk, this.dark, t, calm, this.sun, this.day);
     this.herds.forEach((herd, who) => herd.forEach((one, n) => this.moveAnimal(one, who, n, frame, t))); // prettier-ignore
+    this.goers = this.goers.filter(({ one, at }) => {
+      const s = (t - at) / WALK;
+      if (s >= 1) one.group.removeFromParent();
+      else this.walkOut(one, clamp01(s));
+      return s < 1;
+    });
     this.moveFarmers(frame, t);
     this.moveTrucks(t);
     this.moveItems(t);
@@ -388,7 +407,7 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
 
   private moveAnimal(one: Animal, who: number, n: number, frame: FarmFrame, t: number) {
     const { calm, dark } = this;
-    const { group, figure, from, to, size, since } = one;
+    const { group, figure, from, to, size, since, grownAt } = one;
     const s = calm ? 1 : clamp01((t - since) / WALK);
     const born = calm || since !== NEVER ? 1 : easeOutBack(clamp01((t - this.bornAt - n * 0.06) / 0.4)); // prettier-ignore
     const going = s < 1;
@@ -400,7 +419,8 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     const gives = !calm && night > 0 && night < 0.4 ? Math.sin((night / 0.4) * Math.PI) : 0;
     const hop = calm ? 0 : going ? Math.abs(Math.sin(s * Math.PI * 4)) * 0.2 : party ? Math.abs(Math.sin(t * 6 + n)) * 0.22 : gives * 0.24; // prettier-ignore
     group.position.set(x, hop, z);
-    group.scale.setScalar(Math.max(0.001, born));
+    const grows = calm ? 1 : 0.6 + 0.4 * easeOutBack(clamp01((t - grownAt) / 0.5));
+    group.scale.setScalar(Math.max(0.001, born * grows));
     const breathe = calm ? 0 : Math.sin(t * (2 - dark) + n * 1.3) * (0.02 + dark * 0.02);
     // In the evening they sit down one after the other, and only breathe.
     const sleepy = going || party ? 0 : sleepyAt(this.dusk, n, this.herds[who]!.length) * (1 - dark); // prettier-ignore
@@ -408,6 +428,12 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     figure.scale.set(size * (1 + low * 0.5 - breathe), size * (1 - low + breathe), size);
     figure.rotation.y = calm ? 0 : going ? Math.sign(to.x - from.x || 1) * 0.5 : Math.sin(t * 0.7 + n * 2.1) * 0.24 * (1 - dark) * (1 - sleepy); // prettier-ignore
     figure.rotation.z = going ? Math.sin(t * 15) * 0.07 : sleepy * (n % 2 ? 0.09 : -0.09);
+  }
+  /** Back to the stall, past the one that comes instead. */
+  private walkOut({ group, figure, from, to }: Animal, s: number) {
+    group.position.set(to.x + (from.x + 0.5 - to.x) * smooth(s), Math.abs(Math.sin(s * Math.PI * 4)) * 0.2, to.z + (from.z - to.z) * smooth(s)); // prettier-ignore
+    group.scale.setScalar(1 - Math.max(0, s - 0.8) * 4);
+    figure.rotation.y = Math.PI * 0.8;
   }
   private moveFarmers(frame: FarmFrame, t: number) {
     const { calm } = this;
@@ -464,7 +490,7 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
   /** Rings round every place that has to be full for the truck. */
   private ringWishes(frame: FarmFrame, t: number) {
     const { at, wishes, calm } = this;
-    const order = frame.farms.length === 1 && frame.mood !== 'party' ? frame.trucks[0] : null;
+    const order = frame.trucks.length === 1 && frame.mood !== 'party' ? frame.trucks[0] : null;
     let k = 0;
     if (order)
       for (const tray of at.trays)
@@ -476,6 +502,25 @@ export class FarmWorld extends Stage implements StateWorld<FarmState> {
     wishes.count = k;
     wishes.instanceMatrix.needsUpdate = true;
     this.gold.emissiveIntensity = calm ? 0.6 : 0.5 + Math.sin(t * 3) * 0.2;
+  }
+
+  /** Dust and stars where the yard has just got bigger. */
+  private sweep(from: number, to: number) {
+    const { fx, state } = this;
+    const at = layoutFor(this.width, this.height, shapeOf(state!.frame), { timed: state!.timed });
+    for (let n = from; n < to; n++) {
+      const { x, z } = standsAt(at.yards[0]!, n);
+      for (let k = 0; k < 12; k++) {
+        const spec = fx.spec.reset();
+        const turn = (k / 12) * Math.PI * 2;
+        spec.shape = ParticleShape.Sparkle;
+        spec.life = 0.9;
+        spec.size = 0.26;
+        spec.grow = -0.5;
+        spec.color.set(k % 2 ? '#ffd23e' : '#fff6e2');
+        fx.emit(x, 0.25, z, Math.cos(turn) * 1.1, 0.8, Math.sin(turn) * 0.9);
+      }
+    }
   }
 
   /** Fireflies at night, seeds in the air by day, and stars when a truck is full. */

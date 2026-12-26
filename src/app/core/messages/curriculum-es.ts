@@ -2300,6 +2300,18 @@ export const curriculumEs: CurriculumMessages = {
   farm13Help: 'Unos quieren huevos y otros leche.',
   farm14: 'El gran día de mercado',
   farm14Help: 'Todos los animales, tres camiones y un zorro listo.',
+  farm15: 'Un pollito que crece',
+  farm15Help: 'Cuesta un huevo y necesita dos noches.',
+  farm16: 'Dos camiones a la vez',
+  farm16Help: 'Tú decides cuál se va primero.',
+  farm17: 'Una granja más grande',
+  farm17Help: 'Un trozo de valla hace sitio para dos más.',
+  farm18: 'Gallina por oca',
+  farm18Help: 'La gallina se va y llega la oca.',
+  farm19: 'Una valla, dos granjas',
+  farm19Help: 'Poco sitio, y el zorro también quiere la valla.',
+  farm20: 'La fiesta de la cosecha',
+  farm20Help: 'Pollitos, vallas y cuatro camiones para ganar.',
 
   // El hotel de los fantasmas: lee bien lo que dice la carta
   hotelChapter: 'El hotel de los fantasmas',

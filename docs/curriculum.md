@@ -74,7 +74,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
 | The Wandering Library | 4–9 books with 1–2 pushes each, or a match of 18–25 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
-| The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–11 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
+| The Growing Farm      | 3 trucks of 3–7 nights each, or a match of 10–14 days                                                | 3 × 30–70 s ≈ 2–4 min, a match ≈ 4–5 min (rules and balance checked by `farm-game.spec.ts`, seconds are an estimate)          |
 | Agent Chameleon       | 5 messages of 3–7 letters, or 4 where the key has to be found out                                    | 5 × 15–40 s or 4 × 30–70 s ≈ 1.5–4 min (rules checked by `agent-game.spec.ts`, seconds are an estimate)                       |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
@@ -1068,31 +1068,37 @@ A game about thinking ahead (issue #901). Labyrinths with ways that are pushed a
 
 With the optional candle the library falls asleep: the books beside the floor droop, close and pull up little blankets, one after the other from the edge to the middle, and the light goes with them. When time is up everybody sleeps, and only the bonus is gone.
 
-### The Growing Farm: 14 levels (`pages/farm/farm-stages.ts`)
+### The Growing Farm: 20 levels (`pages/farm/farm-stages.ts`)
 
-| Level | Topic               | What is new                                                           |
-| ----- | ------------------- | --------------------------------------------------------------------- |
-| 1     | Hens lay eggs       | One hen; another one costs two eggs and pays for itself in two nights |
-| 2     | Hens lay eggs       | Bigger trucks: hens pay for more hens                                 |
-| 3     | Hens lay eggs       | A hen costs three eggs                                                |
-| 4     | Hens lay eggs       | Hen or goose: dearer, but two eggs a night                            |
-| 5     | One helps the other | The truck wants milk, and a cow costs eggs                            |
-| 6     | One helps the other | Eggs and milk in one truck                                            |
-| 7     | One helps the other | Eggs buy a cow, milk buys a sheep, the sheep gives wool               |
-| 8     | One helps the other | The same farm for three trucks: what helps with the next one, too?    |
-| 9     | Little room         | Four places, so a goose is worth more than a hen                      |
-| 10    | Little room         | Five places for eggs and milk                                         |
-| 11    | Little room         | Three goods from six places                                           |
-| 12    | Against the fox     | Day by day with a fox who buys and fills trucks, too                  |
-| 13    | Against the fox     | Trucks that want eggs, milk or both                                   |
-| 14    | Against the fox     | All animals, three trucks and a fox who plans well                    |
+| Level | Id      | Topic               | What is new                                                            |
+| ----- | ------- | ------------------- | ---------------------------------------------------------------------- |
+| 1     | farm-1  | Hens lay eggs       | One hen; another one costs two eggs and pays for itself in two nights  |
+| 2     | farm-2  | Hens lay eggs       | Bigger trucks: hens pay for more hens                                  |
+| 3     | farm-3  | Hens lay eggs       | A hen costs three eggs                                                 |
+| 4     | farm-15 | Hens lay eggs       | A chick costs one egg and is a hen after two nights                    |
+| 5     | farm-4  | Hens lay eggs       | Hen or goose: dearer, but two eggs a night                             |
+| 6     | farm-5  | One helps the other | The truck wants milk, and a cow costs eggs                             |
+| 7     | farm-6  | One helps the other | Eggs and milk in one truck                                             |
+| 8     | farm-16 | One helps the other | Two trucks at once: the child sends each of them off                   |
+| 9     | farm-7  | One helps the other | Eggs buy a cow, milk buys a sheep, the sheep gives wool                |
+| 10    | farm-8  | One helps the other | The same farm for three trucks: what helps with the next one, too?     |
+| 11    | farm-9  | Little room         | Four places, so a goose is worth more than a hen                       |
+| 12    | farm-18 | Little room         | A hen is given back for a goose, who takes her place                   |
+| 13    | farm-10 | Little room         | Five places for eggs and milk                                          |
+| 14    | farm-17 | Little room         | A piece of fence costs three eggs and makes the yard bigger            |
+| 15    | farm-11 | Little room         | Three goods from six places                                            |
+| 16    | farm-12 | Against the fox     | Day by day with a fox who buys and fills trucks, too                   |
+| 17    | farm-13 | Against the fox     | Trucks that want eggs, milk or both                                    |
+| 18    | farm-19 | Against the fox     | Small yards, and only now and then a piece of fence for one of the two |
+| 19    | farm-14 | Against the fox     | All animals, three trucks and a fox who plans well                     |
+| 20    | farm-20 | Against the fox     | Chicks and fences as well, and four trucks to win                      |
 
 A game about investing (issue #904): giving something up today so that there is more every day from tomorrow on. Board games call this engine building, and [Splendor Kids](https://whatsericplaying.com/2026/01/26/splendor-kids/) and [Super Farmer](https://rulespal.com/super-farmer/rulebook) show that children of six and seven can do it. Waiting for something bigger, planning ahead and choosing between two wishes are what teachers of money matters name for this age, before any sums ([CFPB](https://consumerfinance.gov/blog/heres-why-childhood-is-an-important-time-to-learn-about-money), [St. Louis Fed](https://www.stlouisfed.org/open-vault/2019/april/how-teach-kids-money)). The farm, everybody on it, the levels, the prices and the rules are our own.
 
-- **Buying and stopping.** `nextTask` only takes a truck where saving up from the start needs at least one night more than the best plan, on most levels two, and where buying for ever is slower as well. So neither habit is enough. Level 5 is easy on purpose, because the cow is new there.
+- **Buying and stopping.** `nextTask` only takes a truck where saving up from the start needs at least one night more than the best plan, on most levels two, and where buying for ever is slower as well. So neither habit is enough. Level 6 (`farm-5`) is easy on purpose, because the cow is new there. Where the stall sells something new (`pays`), every truck takes longer without it.
 - **The goal is one night more than the best.** `fastest` tries every way of shopping to find the fewest nights. Nobody has to find the very best plan for three stars; it only pays 15 points more.
 - **No dead ends without a word.** Where a yard is full of hens and the truck wants milk, `stuck` notices and the way back to the start hops. Trucks that neither farm can ever fill drive on in a match.
-- **A fair fox.** It does what it is allowed to do and nothing else, and plans only with the chance its level gives it. In `farm-game.spec.ts` a child that simply buys for a few days and then saves wins about 82, 58 and 50 of 100 matches on levels 12 to 14; one that plans ahead wins about 80.
+- **A fair fox.** It does what it is allowed to do and nothing else, and plans only with the chance its level gives it. In `farm-game.spec.ts` a child that simply buys for a few days and then saves wins about 83, 62, 50, 52 and 54 of 100 matches on levels 16 to 20; one that plans ahead wins 60 to 80. When nobody has taken anything from the stall, something else comes to it the next morning.
 - **No help shows the answer.** The lamp shows numbers for the next five mornings, never which animal is better.
 
 With the optional sun the evening comes while the time runs: the shadows get longer, the light golden and then violet, and one lantern after the other comes on. When the time is up the sun has set. Only the bonus is gone; against the fox the day ends.

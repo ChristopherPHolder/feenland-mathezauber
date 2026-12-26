@@ -12,6 +12,10 @@ export type FarmSound =
   | 'goose'
   | 'cow'
   | 'sheep'
+  | 'chick'
+  | 'pullet'
+  /** A new piece of fence: two blows with the hammer. */
+  | 'fence'
   /** It gets dark. */
   | 'night'
   /** The animals give what they can (`level` = which night). */
@@ -73,6 +77,17 @@ const VOICES: Record<FarmSound, Voice> = {
   },
   sheep: (s, at, key) => {
     for (let n = 0; n < 5; n++) s.synth.note('clarinet', s.out, at + n * 0.08, key - 10 - (n % 2), 0.07, 0.26); // prettier-ignore
+  },
+  chick: (s, at, key, level) => {
+    // Cheep, cheep: soft, and not high.
+    [0, 0.14].forEach((t, i) => s.synth.note('marimba', s.out, at + t, key + degree(s, (level % 3) + i), 0.1, 0.4)); // prettier-ignore
+  },
+  pullet: (s, at, key) => {
+    [0, 0.14].forEach((t, i) => s.synth.note('marimba', s.out, at + t, key - 5 + i * 2, 0.1, 0.4));
+  },
+  fence: (s, at, key) => {
+    [0, 0.2, 0.34].forEach((t) => s.synth.drum('tock', s.out, at + t, 0.3));
+    [0, 2, 4].forEach((n, i) => wood(s, at + 0.5 + i * 0.09, key - 12 + degree(s, n), 0.45));
   },
   night: (s, at, key) => {
     // Down goes the sun, and the crickets begin.

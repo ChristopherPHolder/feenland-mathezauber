@@ -26,6 +26,14 @@ const en = {
   tip12: 'The fox fills trucks, too. Do not save too long, and do not buy too long!',
   tip13: 'Look at both trucks. Which one can you fill first?',
   tip14: 'Whatever you take from the stall today, the fox cannot have.',
+  tip15:
+    'A chick costs only one egg, but it needs two nights to become a hen. When is it too late for one?',
+  tip16:
+    'Two trucks are waiting. An egg that has driven off cannot buy a hen any more. So when do you send it?',
+  tip17: 'A fence gives nothing at night, but it makes room for animals that do.',
+  tip18: 'Only four places! Give back a hen and pay a few eggs, and a goose stands in her place.',
+  tip19: 'There is hardly ever more than one piece of fence. Do you need it before the fox does?',
+  tip20: 'Four trucks this time! Look at the stall, at the trucks and at the fox’s yard.',
   start: 'To the farm!',
   paceTitle: 'Do you want the sun to set?',
   paceHelp:
@@ -58,6 +66,12 @@ const en = {
   prize12: 'The Cleverest Farmer',
   prize13: 'The Best Neighbour',
   prize14: 'The Great Farm Cup',
+  prize15: 'The Fluffiest Feathers',
+  prize16: 'The Quickest Trucks',
+  prize17: 'The Longest Fence',
+  prize18: 'The Fairest Swap',
+  prize19: 'The Friendliest Race',
+  prize20: 'The Golden Harvest Cup',
   boardLabel: 'The farm',
   stall: 'Animals for sale',
   points: 'Points',
@@ -80,12 +94,21 @@ const en = {
   cows: '{n} cows',
   sheep1: 'one sheep',
   sheeps: '{n} sheep',
+  chick1: 'one chick',
+  chicks: '{n} chicks',
+  pullet1: 'one half-grown chick',
+  pullets: '{n} half-grown chicks',
   nothing: 'nothing yet',
   and: '{a} and {b}',
   buyhen: 'Buy a hen for {price}. She gives {gives} every night.',
   buygoose: 'Buy a goose for {price}. She gives {gives} every night.',
   buycow: 'Buy a cow for {price}. She gives {gives} every night.',
   buysheep: 'Buy a sheep for {price}. It gives {gives} every night.',
+  buychick:
+    'Buy a chick for {price}. In two nights it is a hen, and then it gives {gives} every night.',
+  buyfence: 'Buy a piece of fence for {price}. Then {gives} more animals have room.',
+  swapgoose:
+    'Give back a hen and pay {price} for a goose. She takes the hen’s place and gives {gives} every night.',
   notYet: 'You cannot buy it right now.',
   sold: 'Empty until tomorrow',
   farmNow: 'Your farm: {herd}. You have {goods}.',
@@ -100,8 +123,12 @@ const en = {
   askMatch: 'Your day: buy animals, or save up for a truck. Then say good night.',
   askFill: 'You have enough for a truck. Tap it!',
   bought: 'Welcome! From tonight on there is more.',
+  boughtChick: 'Welcome, little one! In two nights it will be a hen.',
+  fenced: 'Now there is more room in your yard.',
   tooDear: 'That costs {price}. You do not have that much yet.',
   noRoom: 'There is no more room in your yard.',
+  bigEnough: 'Your yard cannot get any bigger.',
+  noSwap: 'You have no hen to give back.',
   truckDear: 'This truck takes {what}. You do not have that much yet.',
   isStuck: 'This farm can never fill the truck. Go back to the start!',
   statusNight: 'Shh … the animals are busy.',
@@ -172,13 +199,32 @@ const en = {
   capFox: 'The fox fills trucks, too',
   capTap: 'You have enough? Tap the truck!',
   capFoxTurn: 'After you comes the fox',
-  capFirst: 'Whoever has filled three wins',
+  capFirst: 'Whoever is quicker wins',
+  capWantFour: 'The truck wants four eggs',
+  capChick: 'A chick costs only one egg',
+  capGrows: 'It grows for two nights',
+  capGrown: 'Now it is a hen and lays eggs, too!',
+  capPair: 'Two trucks are waiting',
+  capBoth: 'Both are full: done!',
+  capYardFull: 'There is no room in the yard',
+  capFence: 'A fence makes room for two more',
+  capFits: 'Now a hen fits in',
+  capSwap: 'The hen moves out, the goose moves in',
+  capGoose: 'The goose lays two eggs!',
   summaryOrder:
     'Eggs pay for new animals. After every night all the animals have given something, so more animals bring more. When everything the truck wants is there, it drives off.',
   summaryChain:
     'You pay for a cow with eggs, and for a sheep with milk. After every night the animals give what they can. When everything the truck wants is there, it drives off.',
   summaryMatch:
-    'Tap a truck as soon as you have everything it wants. After you, the fox may buy and fill trucks, then it is night for both. Whoever has filled three trucks first wins.',
+    'Tap a truck as soon as you have everything it wants. After you, the fox may buy and fill trucks, then it is night for both. Whoever has filled enough trucks first wins.',
+  summaryChick:
+    'A chick costs little and gives nothing at first. After two nights it is a hen, and from then on it lays an egg every night.',
+  summaryPair:
+    'Two trucks wait at once. Tap one as soon as you have everything it wants, and it drives off. When both are gone, you have done it.',
+  summaryFence:
+    'When the yard is full, no more animals fit in. A piece of fence costs eggs and makes room for two more.',
+  summarySwap:
+    'When the yard is full, you can give back a hen and pay a few eggs. Then a goose takes her place, and she lays two eggs every night.',
 };
 export type FarmMessageKey = keyof typeof en;
 type Messages = Readonly<Record<FarmMessageKey, string>>;
@@ -207,6 +253,16 @@ const de: Messages = {
   tip12: 'Auch der Fuchs füllt Laster. Spare nicht zu lange und kaufe nicht zu lange!',
   tip13: 'Schau dir beide Laster an. Welchen kannst du zuerst füllen?',
   tip14: 'Was du heute vom Stand nimmst, bekommt der Fuchs nicht.',
+  tip15:
+    'Ein Küken kostet nur ein Ei, aber es braucht zwei Nächte, bis es ein Huhn ist. Wann ist es dafür zu spät?',
+  tip16:
+    'Zwei Laster warten. Ein Ei, das weggefahren ist, kauft kein Huhn mehr. Wann schickst du sie also los?',
+  tip17: 'Ein Zaun gibt nachts nichts, aber er macht Platz für Tiere, die etwas geben.',
+  tip18:
+    'Nur vier Plätze! Gib ein Huhn zurück und zahl ein paar Eier dazu, dann steht dort eine Gans.',
+  tip19: 'Meistens gibt es nur ein Stück Zaun. Brauchst du es vor dem Fuchs?',
+  tip20:
+    'Diesmal sind es vier Laster! Schau auf den Stand, auf die Laster und auf den Hof vom Fuchs.',
   start: 'Auf zum Hof!',
   paceTitle: 'Soll die Sonne untergehen?',
   paceHelp:
@@ -239,6 +295,12 @@ const de: Messages = {
   prize12: 'Der klügste Kopf',
   prize13: 'Die beste Nachbarschaft',
   prize14: 'Der große Hofpokal',
+  prize15: 'Das flauschigste Federkleid',
+  prize16: 'Die schnellsten Laster',
+  prize17: 'Der längste Zaun',
+  prize18: 'Der fairste Tausch',
+  prize19: 'Das netteste Wettrennen',
+  prize20: 'Der goldene Erntepokal',
   boardLabel: 'Der Bauernhof',
   stall: 'Tiere zu verkaufen',
   points: 'Punkte',
@@ -261,12 +323,21 @@ const de: Messages = {
   cows: '{n} Kühe',
   sheep1: 'ein Schaf',
   sheeps: '{n} Schafe',
+  chick1: 'ein Küken',
+  chicks: '{n} Küken',
+  pullet1: 'ein halb großes Küken',
+  pullets: '{n} halb große Küken',
   nothing: 'noch nichts',
   and: '{a} und {b}',
   buyhen: 'Ein Huhn für {price} kaufen. Es gibt jede Nacht {gives}.',
   buygoose: 'Eine Gans für {price} kaufen. Sie gibt jede Nacht {gives}.',
   buycow: 'Eine Kuh für {price} kaufen. Sie gibt jede Nacht {gives}.',
   buysheep: 'Ein Schaf für {price} kaufen. Es gibt jede Nacht {gives}.',
+  buychick:
+    'Ein Küken für {price} kaufen. In zwei Nächten ist es ein Huhn und gibt dann jede Nacht {gives}.',
+  buyfence: 'Ein Stück Zaun für {price} kaufen. Dann haben {gives} Tiere mehr Platz.',
+  swapgoose:
+    'Ein Huhn zurückgeben und {price} für eine Gans zahlen. Sie bekommt den Platz vom Huhn und gibt jede Nacht {gives}.',
   notYet: 'Das geht gerade nicht.',
   sold: 'Bis morgen leer',
   farmNow: 'Dein Hof: {herd}. Du hast {goods}.',
@@ -281,8 +352,12 @@ const de: Messages = {
   askMatch: 'Dein Tag: Kauf Tiere oder spare für einen Laster. Dann sag gute Nacht.',
   askFill: 'Du hast genug für einen Laster. Tipp ihn an!',
   bought: 'Willkommen! Ab heute Nacht gibt es mehr.',
+  boughtChick: 'Willkommen, du Kleines! In zwei Nächten ist es ein Huhn.',
+  fenced: 'Jetzt ist mehr Platz auf deinem Hof.',
   tooDear: 'Das kostet {price}. So viel hast du noch nicht.',
   noRoom: 'Auf deinem Hof ist kein Platz mehr.',
+  bigEnough: 'Größer kann dein Hof nicht werden.',
+  noSwap: 'Du hast kein Huhn zum Zurückgeben.',
   truckDear: 'Dieser Laster möchte {what}. So viel hast du noch nicht.',
   isStuck: 'So wird der Laster nie voll. Geh zurück zum Anfang!',
   statusNight: 'Pst … die Tiere haben zu tun.',
@@ -353,13 +428,32 @@ const de: Messages = {
   capFox: 'Auch der Fuchs füllt Laster',
   capTap: 'Du hast genug? Tipp den Laster an!',
   capFoxTurn: 'Nach dir kommt der Fuchs',
-  capFirst: 'Wer zuerst drei gefüllt hat, gewinnt',
+  capFirst: 'Wer schneller ist, gewinnt',
+  capWantFour: 'Der Laster möchte vier Eier',
+  capChick: 'Ein Küken kostet nur ein Ei',
+  capGrows: 'Es wächst zwei Nächte lang',
+  capGrown: 'Jetzt ist es ein Huhn und legt auch Eier!',
+  capPair: 'Zwei Laster warten',
+  capBoth: 'Beide sind voll: geschafft!',
+  capYardFull: 'Auf dem Hof ist kein Platz mehr',
+  capFence: 'Ein Zaun macht Platz für zwei mehr',
+  capFits: 'Jetzt passt ein Huhn hinein',
+  capSwap: 'Das Huhn zieht aus, die Gans zieht ein',
+  capGoose: 'Die Gans legt zwei Eier!',
   summaryOrder:
     'Mit Eiern bezahlst du neue Tiere. Nach jeder Nacht haben alle Tiere etwas gegeben, mehr Tiere bringen also mehr. Ist alles da, was der Laster möchte, fährt er los.',
   summaryChain:
     'Eine Kuh bezahlst du mit Eiern, ein Schaf mit Milch. Nach jeder Nacht haben die Tiere etwas gegeben. Ist alles da, was der Laster möchte, fährt er los.',
   summaryMatch:
-    'Tippe einen Laster an, sobald du alles hast, was er möchte. Nach dir darf der Fuchs kaufen und beladen, dann wird es für beide Nacht. Wer zuerst drei Laster gefüllt hat, gewinnt.',
+    'Tippe einen Laster an, sobald du alles hast, was er möchte. Nach dir darf der Fuchs kaufen und beladen, dann wird es für beide Nacht. Wer zuerst genug Laster gefüllt hat, gewinnt.',
+  summaryChick:
+    'Ein Küken kostet wenig und gibt zuerst nichts. Nach zwei Nächten ist es ein Huhn, und dann legt es jede Nacht ein Ei.',
+  summaryPair:
+    'Zwei Laster warten zugleich. Tippe einen an, sobald du alles hast, was er möchte, dann fährt er los. Sind beide weg, hast du es geschafft.',
+  summaryFence:
+    'Ist der Hof voll, passt kein Tier mehr hinein. Ein Stück Zaun kostet Eier und macht Platz für zwei mehr.',
+  summarySwap:
+    'Ist der Hof voll, kannst du ein Huhn zurückgeben und ein paar Eier dazu zahlen. Dann bekommt eine Gans seinen Platz, und sie legt jede Nacht zwei Eier.',
 };
 
 const es: Messages = {
@@ -387,6 +481,14 @@ const es: Messages = {
     'El zorro también llena camiones. ¡Ni guardes demasiado tiempo ni compres demasiado tiempo!',
   tip13: 'Mira los dos camiones. ¿Cuál puedes llenar antes?',
   tip14: 'Lo que te llevas hoy del puesto, el zorro ya no lo tiene.',
+  tip15:
+    'Un pollito cuesta solo un huevo, pero necesita dos noches para ser gallina. ¿Cuándo es demasiado tarde?',
+  tip16:
+    'Esperan dos camiones. Un huevo que ya se ha ido no compra ninguna gallina. ¿Cuándo los mandas?',
+  tip17: 'Una valla no da nada por la noche, pero hace sitio para animales que sí dan.',
+  tip18: '¡Solo cuatro sitios! Devuelve una gallina, paga unos huevos y en su sitio habrá una oca.',
+  tip19: 'Casi siempre hay un solo trozo de valla. ¿Lo necesitas antes que el zorro?',
+  tip20: '¡Esta vez son cuatro camiones! Mira el puesto, los camiones y la granja del zorro.',
   start: '¡A la granja!',
   paceTitle: '¿Quieres que se ponga el sol?',
   paceHelp:
@@ -419,6 +521,12 @@ const es: Messages = {
   prize12: 'La cabeza más lista',
   prize13: 'Los mejores vecinos',
   prize14: 'La gran copa de la granja',
+  prize15: 'El plumaje más esponjoso',
+  prize16: 'Los camiones más rápidos',
+  prize17: 'La valla más larga',
+  prize18: 'El cambio más justo',
+  prize19: 'La carrera más amistosa',
+  prize20: 'La copa de oro de la cosecha',
   boardLabel: 'La granja',
   stall: 'Animales a la venta',
   points: 'Puntos',
@@ -441,12 +549,20 @@ const es: Messages = {
   cows: '{n} vacas',
   sheep1: 'una oveja',
   sheeps: '{n} ovejas',
+  chick1: 'un pollito',
+  chicks: '{n} pollitos',
+  pullet1: 'un pollito a medio crecer',
+  pullets: '{n} pollitos a medio crecer',
   nothing: 'todavía nada',
   and: '{a} y {b}',
   buyhen: 'Comprar una gallina por {price}. Da {gives} cada noche.',
   buygoose: 'Comprar una oca por {price}. Da {gives} cada noche.',
   buycow: 'Comprar una vaca por {price}. Da {gives} cada noche.',
   buysheep: 'Comprar una oveja por {price}. Da {gives} cada noche.',
+  buychick: 'Comprar un pollito por {price}. En dos noches es una gallina y da {gives} cada noche.',
+  buyfence: 'Comprar un trozo de valla por {price}. Así caben {gives} animales más.',
+  swapgoose:
+    'Devolver una gallina y pagar {price} por una oca. Ocupa el sitio de la gallina y da {gives} cada noche.',
   notYet: 'Ahora no puedes comprarla.',
   sold: 'Vacío hasta mañana',
   farmNow: 'Tu granja: {herd}. Tienes {goods}.',
@@ -461,8 +577,12 @@ const es: Messages = {
   askMatch: 'Tu día: compra animales o guarda para un camión. Luego, buenas noches.',
   askFill: 'Tienes bastante para un camión. ¡Tócalo!',
   bought: '¡Bienvenida! Desde esta noche habrá más.',
+  boughtChick: '¡Bienvenido, pequeño! En dos noches será una gallina.',
+  fenced: 'Ahora hay más sitio en tu granja.',
   tooDear: 'Cuesta {price}. Todavía no tienes tanto.',
   noRoom: 'En tu granja ya no hay sitio.',
+  bigEnough: 'Tu granja ya no puede ser más grande.',
+  noSwap: 'No tienes ninguna gallina para devolver.',
   truckDear: 'Este camión quiere {what}. Todavía no tienes tanto.',
   isStuck: 'Así el camión no se llenará nunca. ¡Vuelve al principio!',
   statusNight: 'Chis… los animales están ocupados.',
@@ -533,13 +653,32 @@ const es: Messages = {
   capFox: 'El zorro también llena camiones',
   capTap: '¿Tienes bastante? ¡Toca el camión!',
   capFoxTurn: 'Después de ti va el zorro',
-  capFirst: 'Gana quien llene antes tres',
+  capFirst: 'Gana quien sea más rápido',
+  capWantFour: 'El camión quiere cuatro huevos',
+  capChick: 'Un pollito cuesta solo un huevo',
+  capGrows: 'Crece durante dos noches',
+  capGrown: '¡Ahora es una gallina y también pone huevos!',
+  capPair: 'Esperan dos camiones',
+  capBoth: 'Los dos están llenos. ¡Hecho!',
+  capYardFull: 'En la granja no queda sitio',
+  capFence: 'Una valla hace sitio para dos más',
+  capFits: 'Ahora cabe una gallina',
+  capSwap: 'La gallina se va y llega la oca',
+  capGoose: '¡La oca pone dos huevos!',
   summaryOrder:
     'Con huevos compras animales nuevos. Después de cada noche todos los animales han dado algo, así que más animales dan más. Cuando está todo lo que quiere el camión, se va.',
   summaryChain:
     'La vaca se paga con huevos y la oveja con leche. Después de cada noche los animales han dado algo. Cuando está todo lo que quiere el camión, se va.',
   summaryMatch:
-    'Toca un camión en cuanto tengas todo lo que quiere. Después de ti, el zorro puede comprar y llenar camiones, y luego es de noche para los dos. Gana quien llene antes tres camiones.',
+    'Toca un camión en cuanto tengas todo lo que quiere. Después de ti, el zorro puede comprar y llenar camiones, y luego es de noche para los dos. Gana quien llene antes bastantes camiones.',
+  summaryChick:
+    'Un pollito cuesta poco y al principio no da nada. Después de dos noches es una gallina y pone un huevo cada noche.',
+  summaryPair:
+    'Esperan dos camiones a la vez. Toca uno en cuanto tengas todo lo que quiere y se irá. Cuando se hayan ido los dos, lo has conseguido.',
+  summaryFence:
+    'Cuando la granja está llena, no caben más animales. Un trozo de valla cuesta huevos y hace sitio para dos más.',
+  summarySwap:
+    'Cuando la granja está llena, puedes devolver una gallina y pagar unos huevos. Entonces una oca ocupa su sitio y pone dos huevos cada noche.',
 };
 
 const fr: Messages = {
@@ -567,6 +706,17 @@ const fr: Messages = {
     'Le renard remplit aussi des camions. N’attends pas trop, et n’achète pas trop longtemps !',
   tip13: 'Regarde les deux camions. Lequel peux-tu remplir en premier ?',
   tip14: 'Ce que tu prends aujourd’hui au marché, le renard ne l’aura pas.',
+  tip15:
+    'Un poussin ne coûte qu’un œuf, mais il lui faut deux nuits pour devenir une poule. Quand est-ce trop tard ?',
+  tip16:
+    'Deux camions attendent. Un œuf déjà parti n’achète plus de poule. Alors, quand les fais-tu partir ?',
+  tip17:
+    'Une clôture ne donne rien la nuit, mais elle fait de la place pour des animaux qui donnent.',
+  tip18:
+    'Seulement quatre places ! Rends une poule, paie quelques œufs, et une oie prend sa place.',
+  tip19: 'Il n’y a presque toujours qu’un morceau de clôture. Te le faut-il avant le renard ?',
+  tip20:
+    'Cette fois, il faut quatre camions ! Regarde le marché, les camions et la ferme du renard.',
   start: 'À la ferme !',
   paceTitle: 'Veux-tu que le soleil se couche ?',
   paceHelp:
@@ -599,6 +749,12 @@ const fr: Messages = {
   prize12: 'La tête la plus maligne',
   prize13: 'Les meilleurs voisins',
   prize14: 'La grande coupe de la ferme',
+  prize15: 'Le plumage le plus duveteux',
+  prize16: 'Les camions les plus rapides',
+  prize17: 'La clôture la plus longue',
+  prize18: 'L’échange le plus juste',
+  prize19: 'La course la plus amicale',
+  prize20: 'La coupe d’or des récoltes',
   boardLabel: 'La ferme',
   stall: 'Animaux à vendre',
   points: 'Points',
@@ -621,12 +777,22 @@ const fr: Messages = {
   cows: '{n} vaches',
   sheep1: 'un mouton',
   sheeps: '{n} moutons',
+  chick1: 'un poussin',
+  chicks: '{n} poussins',
+  pullet1: 'un poussin à moitié grand',
+  pullets: '{n} poussins à moitié grands',
   nothing: 'rien pour l’instant',
   and: '{a} et {b}',
   buyhen: 'Acheter une poule pour {price}. Elle donne {gives} chaque nuit.',
   buygoose: 'Acheter une oie pour {price}. Elle donne {gives} chaque nuit.',
   buycow: 'Acheter une vache pour {price}. Elle donne {gives} chaque nuit.',
   buysheep: 'Acheter un mouton pour {price}. Il donne {gives} chaque nuit.',
+  buychick:
+    'Acheter un poussin pour {price}. Dans deux nuits, c’est une poule, et elle donne {gives} chaque nuit.',
+  buyfence:
+    'Acheter un morceau de clôture pour {price}. Il y a alors de la place pour {gives} animaux de plus.',
+  swapgoose:
+    'Rendre une poule et payer {price} pour une oie. Elle prend la place de la poule et donne {gives} chaque nuit.',
   notYet: 'Ce n’est pas possible pour l’instant.',
   sold: 'Vide jusqu’à demain',
   farmNow: 'Ta ferme : {herd}. Tu as {goods}.',
@@ -641,8 +807,12 @@ const fr: Messages = {
   askMatch: 'Ta journée : achète des animaux ou garde tout pour un camion. Puis dis bonne nuit.',
   askFill: 'Tu en as assez pour un camion. Touche-le !',
   bought: 'Bienvenue ! Dès cette nuit, il y en aura plus.',
+  boughtChick: 'Bienvenue, petit poussin ! Dans deux nuits, ce sera une poule.',
+  fenced: 'Il y a maintenant plus de place dans ta ferme.',
   tooDear: 'Ça coûte {price}. Tu n’en as pas encore assez.',
   noRoom: 'Il n’y a plus de place dans ta ferme.',
+  bigEnough: 'Ta ferme ne peut pas être plus grande.',
+  noSwap: 'Tu n’as pas de poule à rendre.',
   truckDear: 'Ce camion veut {what}. Tu n’en as pas encore assez.',
   isStuck: 'Ainsi, le camion ne sera jamais plein. Retourne au début !',
   statusNight: 'Chut … les animaux sont occupés.',
@@ -714,13 +884,32 @@ const fr: Messages = {
   capFox: 'Le renard remplit aussi des camions',
   capTap: 'Tu en as assez ? Touche le camion !',
   capFoxTurn: 'Après toi, c’est au renard',
-  capFirst: 'Le premier à trois camions gagne',
+  capFirst: 'Le plus rapide gagne',
+  capWantFour: 'Le camion veut quatre œufs',
+  capChick: 'Un poussin ne coûte qu’un œuf',
+  capGrows: 'Il grandit pendant deux nuits',
+  capGrown: 'C’est une poule, et elle pond aussi !',
+  capPair: 'Deux camions attendent',
+  capBoth: 'Les deux sont pleins : bravo !',
+  capYardFull: 'Il n’y a plus de place dans la ferme',
+  capFence: 'Une clôture fait de la place pour deux',
+  capFits: 'Maintenant, une poule a sa place',
+  capSwap: 'La poule s’en va, l’oie arrive',
+  capGoose: 'L’oie pond deux œufs !',
   summaryOrder:
     'Avec des œufs, tu achètes de nouveaux animaux. Après chaque nuit, tous les animaux ont donné quelque chose : plus d’animaux donnent donc plus. Quand tout ce que veut le camion est là, il part.',
   summaryChain:
     'La vache se paie avec des œufs, et le mouton avec du lait. Après chaque nuit, les animaux ont donné quelque chose. Quand tout ce que veut le camion est là, il part.',
   summaryMatch:
-    'Touche un camion dès que tu as tout ce qu’il veut. Après toi, le renard peut acheter et remplir des camions, puis il fait nuit pour vous deux. Le premier à remplir trois camions gagne.',
+    'Touche un camion dès que tu as tout ce qu’il veut. Après toi, le renard peut acheter et remplir des camions, puis il fait nuit pour vous deux. Le premier à remplir assez de camions gagne.',
+  summaryChick:
+    'Un poussin coûte peu et ne donne rien au début. Après deux nuits, c’est une poule, et elle pond un œuf chaque nuit.',
+  summaryPair:
+    'Deux camions attendent en même temps. Touche-en un dès que tu as tout ce qu’il veut, et il part. Quand les deux sont partis, tu as réussi.',
+  summaryFence:
+    'Quand la ferme est pleine, plus aucun animal n’a de place. Un morceau de clôture coûte des œufs et fait de la place pour deux de plus.',
+  summarySwap:
+    'Quand la ferme est pleine, tu peux rendre une poule et payer quelques œufs. Une oie prend alors sa place, et elle pond deux œufs chaque nuit.',
 };
 
 export const farmTranslations: Readonly<Record<Locale, Messages>> = {

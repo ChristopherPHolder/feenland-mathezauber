@@ -63,15 +63,15 @@ export interface Layout {
   /** The farthest to the front that anything reaches. */
   readonly front: number;
 }
-export type Shape = Pick<FarmFrame, 'places' | 'trays'> & {
+export type Shape = Pick<FarmFrame, 'trays'> & {
+  /** The places of every farm: the child's, and in a match the fox's. */
+  readonly places: readonly number[];
   readonly trucks: number;
-  readonly fox: boolean;
 };
-export const shapeOf = ({ places, trays, trucks, farms }: FarmFrame): Shape => ({
-  places,
+export const shapeOf = ({ trays, trucks, farms }: FarmFrame): Shape => ({
+  places: farms.map(({ places }) => places),
   trays,
   trucks: trucks.length,
-  fox: farms.length > 1,
 });
 
 const DEFAULT = { width: 366, height: 400 };
@@ -113,24 +113,29 @@ function trayLines(trays: Pile, wide: number) {
 export function layoutFor(
   boxWidth: number,
   boxHeight: number,
-  { places, trays, trucks, fox }: Shape,
+  { places: each, trays, trucks }: Shape,
   { timed = false }: { readonly timed?: boolean } = {},
 ): Layout {
   const width = boxWidth || DEFAULT.width;
   const height = boxHeight || DEFAULT.height;
   const inset = timed ? trackInset(width, height) : 0;
   const free = height - inset - footInset(height) - 4;
+  const fox = each.length > 1;
+  // Both yards have as many animals in a row, so nobody has to count which one is bigger.
+  const places = Math.max(...each);
+  const deepOf = (count: number, cols: number) => Math.ceil(count / cols) * CELL.d + FENCE * 2;
   let best: Layout | null = null;
   for (let cols = 2; cols <= places; cols++) {
     const rows = Math.ceil(places / cols);
     // No column without an animal.
     if (cols > 2 && Math.ceil(places / (cols - 1)) === rows) continue;
     const yardWide = cols * CELL.w + FENCE * 2;
-    const roadWide = fox ? trucks * TRUCK + 0.5 : ALONE;
+    const roadWide = trucks > 1 ? trucks * TRUCK + 0.5 : ALONE;
     const wide = Math.max(yardWide, roadWide);
     const lines = trayLines(trays, wide + 0.3);
-    const mine = rows * CELL.d + FENCE * 2;
-    const theirs = fox ? mine * FAR + GAP : 0;
+    const mine = deepOf(each[0]!, cols);
+    const far = fox ? deepOf(each[1]!, cols) * FAR : 0;
+    const theirs = fox ? far + GAP : 0;
     const deep = theirs + ROAD + GAP + mine + GAP + lines.length * (TRAY.d + 0.12);
     const back = -deep / 2;
     const road = back + theirs + ROAD / 2;
@@ -163,20 +168,20 @@ export function layoutFor(
       cx: width / 2,
       cy: inset + 2 + (free - scale * (bottom - top)) / 2 - scale * top,
       yards: [
-        { x: 0, z: yard, cols, rows, size: 1, w: yardWide, d: mine },
+        { x: 0, z: yard, cols, rows: Math.ceil(each[0]! / cols), size: 1, w: yardWide, d: mine },
         ...(fox
-          ? [{ x: 0, z: back + (mine * FAR) / 2, cols, rows, size: FAR, w: yardWide * FAR, d: mine * FAR }] // prettier-ignore
+          ? [{ x: 0, z: back + far / 2, cols, rows: Math.ceil(each[1]! / cols), size: FAR, w: yardWide * FAR, d: far }] // prettier-ignore
           : []),
       ],
       road,
-      trucks: Array.from({ length: trucks }, (_, n) => ({ x: fox ? (n - (trucks - 1) / 2) * TRUCK : -0.75, z: road })), // prettier-ignore
+      trucks: Array.from({ length: trucks }, (_, n) => ({ x: trucks > 1 ? (n - (trucks - 1) / 2) * TRUCK : -0.75, z: road })), // prettier-ignore
       trays: placed,
       farmers: fox
         ? [
             { x: roadWide / 2 - 0.05, z: road + 0.5 },
             { x: 0.05 - roadWide / 2, z: road - 0.6 },
           ]
-        : [{ x: -2.2, z: road + 0.42 }],
+        : [{ x: trucks > 1 ? -roadWide / 2 - 0.05 : -2.2, z: road + 0.42 }],
       front: deep / 2,
     };
   }

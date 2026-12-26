@@ -1,7 +1,15 @@
 import { Component, computed, input } from '@angular/core';
 import { Bits } from '../../shared/bits/bits-art';
-import { beastBits, foxBits, goodBits, pigBits, rosetteBits, truckBits } from './farm-pictures';
-import type { Beast, Good } from './farm-rules';
+import {
+  foxBits,
+  goodBits,
+  pigBits,
+  placeBits,
+  rosetteBits,
+  truckBits,
+  wareBits,
+} from './farm-pictures';
+import type { Beast, Good, Ware } from './farm-rules';
 
 const styles = `
   :host,
@@ -11,7 +19,7 @@ const styles = `
   }
 `;
 
-/** An animal, looking at the child. */
+/** An animal, looking at the child, or a piece of fence. */
 @Component({
   selector: 'app-farm-beast',
   imports: [Bits],
@@ -19,18 +27,21 @@ const styles = `
   styles,
 })
 export class FarmBeast {
-  readonly kind = input.required<Beast>();
-  protected readonly bits = computed(() => beastBits(this.kind()));
+  readonly kind = input.required<Ware | Beast>();
+  protected readonly bits = computed(() => wareBits(this.kind()));
   protected readonly box = computed(() => BOXES[this.kind()]);
 }
-const BOXES: Readonly<Record<Beast, string>> = {
+const BOXES: Readonly<Record<Ware | Beast, string>> = {
   hen: '-1.900 -3.700 3.800 3.800',
   goose: '-2.150 -4.200 4.300 4.300',
   cow: '-2.200 -4.400 4.400 4.400',
   sheep: '-1.850 -3.650 3.700 3.700',
+  chick: '-1.900 -3.500 3.800 3.800',
+  pullet: '-1.900 -3.600 3.800 3.800',
+  fence: '-2.150 -3.300 4.300 4.300',
 };
 
-/** An egg, a bottle of milk or a ball of wool. */
+/** An egg, a bottle of milk or a ball of wool; or a place with straw. */
 @Component({
   selector: 'app-farm-good',
   imports: [Bits],
@@ -40,8 +51,11 @@ const BOXES: Readonly<Record<Beast, string>> = {
   styles,
 })
 export class FarmGood {
-  readonly kind = input.required<Good>();
-  protected readonly bits = computed(() => goodBits(this.kind()));
+  readonly kind = input.required<Good | 'place'>();
+  protected readonly bits = computed(() => {
+    const kind = this.kind();
+    return kind === 'place' ? placeBits() : goodBits(kind);
+  });
 }
 
 /** The rosette of a level. */

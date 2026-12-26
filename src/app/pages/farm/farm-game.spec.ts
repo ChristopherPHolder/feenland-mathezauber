@@ -19,7 +19,7 @@ import {
   take,
   think,
 } from './farm-game';
-import { canBuy, type Farm, fastest, hasRoom, nightsToWait, stuck } from './farm-rules';
+import { canBuy, type Farm, fastest, hasRoom, nightsToWait, plus, stuck } from './farm-rules';
 import { farmStages, type MatchStage, type OrderStage } from './farm-stages';
 
 const orders = farmStages.filter((one) => one.kind === 'order');
@@ -44,7 +44,9 @@ describe('the trucks', () => {
     const tasks = tasksOf(stage);
     let waits = 0;
     let buys = 0;
-    for (const { farm, order, best, goal } of tasks) {
+    for (const { farm, order, trucks, best, goal } of tasks) {
+      expect(trucks).toHaveLength(stage.pair ? 2 : 1);
+      expect(trucks.reduce(plus)).toEqual(order);
       expect(stuck(farm, stage.stall, order)).toBe(false);
       expect(best).toBeGreaterThanOrEqual(2);
       expect(best).toBeLessThanOrEqual(8);
@@ -56,6 +58,20 @@ describe('the trucks', () => {
     if (!stage.grows) expect(waits / tasks.length).toBeGreaterThan(stage.stage === 1 ? 0.3 : 0.9);
     // Neither is it right to buy for ever, except where something new comes first.
     if (!stage.easy && !stage.grows) expect(buys / tasks.length).toBeGreaterThan(0.85);
+    // What is new at the stall is worth its price in every single task.
+    if (!stage.pays) return;
+    const old = stage.stall.filter(({ ware }) => ware !== stage.pays);
+    for (const { farm, order, best } of tasks)
+      expect(fastest(farm, old, order)?.nights ?? 99).toBeGreaterThan(best);
+  });
+  it('two trucks need as many nights as both of them together, whoever drives off first', () => {
+    const stage = orders.find(({ pair }) => pair)!;
+    for (const { farm, trucks, best } of tasksOf(stage)) {
+      // Neither of them alone takes as long, or the other would not matter.
+      for (const one of trucks)
+        expect(fastest(farm, stage.stall, one)!.nights).toBeLessThanOrEqual(best);
+      expect(trucks.every((one) => fastest(farm, stage.stall, one)!.nights < best)).toBe(true);
+    }
   });
   it('gives stars for trucks within their goal', () => {
     expect(starsFor([true, true, true])).toBe(3);
@@ -69,12 +85,13 @@ describe('the trucks', () => {
   });
 });
 
-/** Somebody who buys in the first days whatever there is, and then saves up. */
+/** Somebody who buys in the first days whatever there is, and then saves up as long as there is hope. */
 function childsDay(match: Match, days: number): Match {
   let now = match;
   for (let truck = 0; truck < now.trucks.length; truck++)
     if (canLoad(now, MINE, truck)) now = load(now, MINE, truck);
-  if (now.day > days) return now;
+  const hope = now.trucks.some((one) => one && nightsToWait(now.farms[MINE], one) < 9);
+  if (now.day > days && hope) return now;
   for (let slot = 0; slot < STALL; slot++) {
     const offer = now.stall[slot];
     if (offer && canBuy(now.farms[MINE], offer)) now = take(now, MINE, slot);
@@ -109,6 +126,14 @@ describe('day by day with the fox', () => {
     expect(after.farms[MINE].herd).toHaveLength(3);
     expect(take(after, MINE, 1)).toBe(after);
     expect(dawn(stage, after, seeded(4)).stall.every(Boolean)).toBe(true);
+  });
+  it('something else comes to the stall when nobody has taken anything', () => {
+    const stage = matches.at(-1)!;
+    for (let seed = 0; seed < 30; seed++) {
+      const start = openMatch(stage, seeded(seed));
+      const wares = (match: Match) => match.stall.map((one) => one!.ware).join();
+      expect(wares(dawn(stage, start, seeded(seed + 1)))).not.toBe(wares(start));
+    }
   });
   it('a truck that neither of the two can ever fill drives on', () => {
     const stage = matches[1]!;

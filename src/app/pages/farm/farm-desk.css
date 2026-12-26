@@ -96,6 +96,11 @@ svg {
 .gives app-farm-good {
   width: 20px;
 }
+.card .facts app-farm-beast.mini {
+  flex: none;
+  width: 1.4em;
+  margin-block: -0.2em;
+}
 .gives svg {
   width: 15px;
   height: 15px;

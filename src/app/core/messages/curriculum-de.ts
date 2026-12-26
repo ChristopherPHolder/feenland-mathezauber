@@ -2312,6 +2312,18 @@ export const curriculumDe: CurriculumMessages = {
   farm13Help: 'Manche wollen Eier, manche Milch.',
   farm14: 'Der große Markttag',
   farm14Help: 'Alle Tiere, drei Laster und ein schlauer Fuchs.',
+  farm15: 'Ein Küken wird groß',
+  farm15Help: 'Es kostet ein Ei und braucht zwei Nächte.',
+  farm16: 'Zwei Laster zugleich',
+  farm16Help: 'Du entscheidest, welcher zuerst losfährt.',
+  farm17: 'Ein größerer Hof',
+  farm17Help: 'Ein Stück Zaun macht Platz für zwei mehr.',
+  farm18: 'Huhn gegen Gans',
+  farm18Help: 'Das Huhn zieht aus, die Gans zieht ein.',
+  farm19: 'Ein Zaun, zwei Höfe',
+  farm19Help: 'Kleine Höfe, und der Fuchs will den Zaun auch.',
+  farm20: 'Das Erntefest',
+  farm20Help: 'Küken, Zäune und vier Laster bis zum Sieg.',
 
   // Das Geisterhotel: Lies genau, was im Brief steht
   hotelChapter: 'Das Geisterhotel',

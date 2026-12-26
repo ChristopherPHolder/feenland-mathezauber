@@ -245,9 +245,9 @@ export class FarmScene {
   protected readonly yards = computed(() => {
     const { yards } = this.layout();
     const { places } = this.shape();
-    return yards.map((yard) => ({
+    return yards.map((yard, who) => ({
       ground: this.quad(yard.x, yard.z, yard.w, yard.d),
-      straw: Array.from({ length: places }, (_, n) => {
+      straw: Array.from({ length: places[who]! }, (_, n) => {
         const { x, z } = standsAt(yard, n);
         return this.round(x, z, 0.46 * yard.size);
       }).join(''),
@@ -255,8 +255,8 @@ export class FarmScene {
   });
   protected readonly trays = computed(() => {
     const { trays } = this.layout();
-    const { trucks, farms, mood } = this.frame();
-    const order = farms.length === 1 && mood !== 'party' ? trucks[0] : null;
+    const { trucks, mood } = this.frame();
+    const order = trucks.length === 1 && mood !== 'party' ? trucks[0] : null;
     const slots = trays.flatMap((tray) => Array.from({ length: 10 }, (_, n) => ({ ...slotAt(tray, n), asked: !!order && tray.n * 10 + n < order[tray.good]! }))); // prettier-ignore
     return {
       boxes: trays.map(({ x, z }) => this.quad(x, z, TRAY.w, TRAY.d)).join(''),

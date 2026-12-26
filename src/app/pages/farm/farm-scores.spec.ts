@@ -8,12 +8,12 @@ describe('what The Growing Farm keeps', () => {
   it('keeps the best round of every level, and its rosette', () => {
     const scores = TestBed.inject(FarmScores);
     expect(scores.found()).toEqual([]);
-    expect(scores.finish(3, 120)).toEqual({ best: true, first: true });
-    expect(scores.finish(3, 80)).toEqual({ best: false, first: false });
-    expect(scores.finish(3, 140)).toEqual({ best: true, first: false });
-    expect(scores.finish(1, 0)).toEqual({ best: true, first: true });
+    expect(scores.finish('farm-3', 120)).toEqual({ best: true, first: true });
+    expect(scores.finish('farm-3', 80)).toEqual({ best: false, first: false });
+    expect(scores.finish('farm-3', 140)).toEqual({ best: true, first: false });
+    expect(scores.finish('farm-1', 0)).toEqual({ best: true, first: true });
     expect(scores.best()).toEqual({ 'farm-3': 140, 'farm-1': 0 });
-    expect(scores.found()).toEqual([1, 3]);
+    expect(scores.found()).toEqual(['farm-1', 'farm-3']);
   });
 
   it('reads only what it can trust', () => {

@@ -1,6 +1,6 @@
 import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
 import { LOOK, OWN } from './farm-look';
-import type { Beast, Good } from './farm-rules';
+import type { Beast, Good, Ware } from './farm-rules';
 
 /*
  * The animals, the two farmers, the truck and what the animals give. Figures stand on y = 0 and are about
@@ -91,10 +91,47 @@ const sheep = (): readonly Bit[] => [
   ]),
   ball(PINK, 0, -2.12, 0.34, 0.22, { z: 1.16, deep: 0.1 }),
 ];
-const BEASTS: Readonly<Record<Beast, () => readonly Bit[]>> = { hen, goose, cow, sheep };
-export const beastBits = (beast: Beast): readonly Bit[] => BEASTS[beast]();
+/** Small and all yellow. */
+const chick = (): readonly Bit[] => [
+  ...pair((side) => [
+    line(ORANGE, [side * 0.36, -0.5], [side * 0.38, -0.08], 0.14, { z: 0.1, deep: 0.14 }),
+    ball(ORANGE, side * 0.42, -0.08, 0.46, 0.18, { z: 0.22, deep: 0.3 }),
+  ]),
+  ball('#ffd84a', 0, -1.1, 1.95, 1.6, { deep: 0.84 }),
+  ...pair((side) => [ball('#f2bd2a', side * 0.92, -1.15, 0.46, 0.85, { z: 0.05, deep: 0.5, turn: side * -24 })]), // prettier-ignore
+  ball('#ffd84a', 0, -2.15, 1.55, 1.45, { z: 0.2, deep: 0.68 }),
+  line('#f2bd2a', [0, -2.8], [0.16, -3.12], 0.1, { z: 0.3, deep: 0.1 }),
+  line('#f2bd2a', [0, -2.8], [-0.14, -3.06], 0.1, { z: 0.3, deep: 0.1 }),
+  shape(ORANGE, [[-0.24, -2.16], [0.24, -2.16], [0, -1.82]], { z: 0.78, deep: 0.24 }), // prettier-ignore
+  ...eyes(0.36, -2.32, 0.78, 0.28),
+];
+/** Almost a hen: the first white feathers, and the very start of a comb. */
+const pullet = (): readonly Bit[] => [
+  ...pair((side) => [
+    line(ORANGE, [side * 0.38, -0.62], [side * 0.4, -0.08], 0.15, { z: 0.1, deep: 0.15 }),
+    ball(ORANGE, side * 0.45, -0.08, 0.5, 0.2, { z: 0.25, deep: 0.32 }),
+  ]),
+  ball('#fff1c0', 0, -1.3, 2.05, 1.75, { deep: 0.9 }),
+  ...pair((side) => [ball('#ffd84a', side * 0.96, -1.32, 0.52, 1.02, { z: 0.05, deep: 0.58, turn: side * -14 })]), // prettier-ignore
+  ball('#ffe07a', 0, -2.4, 1.4, 1.4, { z: 0.22, deep: 0.66 }),
+  ...[-0.16, 0.16].map((x) => ball('#e2383f', x, -3.08, 0.28, 0.32, { z: 0.35, deep: 0.16 })),
+  shape(ORANGE, [[-0.26, -2.44], [0.26, -2.44], [0, -2.05]], { z: 0.78, deep: 0.26 }), // prettier-ignore
+  ...eyes(0.36, -2.6, 0.8, 0.26),
+];
+/** A piece of the fence round the yard. */
+const fence = (): readonly Bit[] => [
+  ball(LOOK.straw, 0, -0.12, 4.1, 0.72, { z: -0.5, deep: 0.3 }),
+  ...[-1.35, 1.35].flatMap((x) => [
+    box(LOOK.fence, x, -1.25, 0.46, 2.4, { r: 0.1, z: 0, deep: 0.4 }),
+    ball(OWN[0], x, -2.55, 0.62, 0.5, { z: 0, deep: 0.5 }),
+  ]),
+  ...[-0.85, -1.7].map((y) => box(LOOK.fence2, 0, y, 3.9, 0.4, { r: 0.12, z: 0.2, deep: 0.24 })),
+];
+const WARES: Readonly<Record<Ware | Beast, () => readonly Bit[]>> = { hen, goose, cow, sheep, chick, pullet, fence }; // prettier-ignore
+export const wareBits = (ware: Ware | Beast): readonly Bit[] => WARES[ware]();
+export const beastBits = (beast: Beast): readonly Bit[] => WARES[beast]();
 /** How big each animal is beside the others. */
-export const BEAST_SIZE: Readonly<Record<Beast, number>> = { hen: 0.19, goose: 0.2, cow: 0.27, sheep: 0.25 }; // prettier-ignore
+export const BEAST_SIZE: Readonly<Record<Beast, number>> = { hen: 0.19, goose: 0.2, cow: 0.27, sheep: 0.25, chick: 0.15, pullet: 0.17 }; // prettier-ignore
 
 const hat = (y: number, z = 0.1): readonly Bit[] => [
   ball('#f2cf6b', 0, y, 2.7, 0.5, { z, deep: 1.1 }),
@@ -165,6 +202,12 @@ const GOODS: Readonly<Record<Good, () => readonly Bit[]>> = {
     ...[[[-0.3, -0.24], [0.26, 0.3]], [[-0.1, -0.38], [0.38, 0.1]], [[-0.38, 0], [0.06, 0.4]]].map(([a, b]) => line('#e7b3f0', a as unknown as Corner, b as unknown as Corner, 0.07, { z: 0, deep: 0.05 })), // prettier-ignore
   ],
 };
+/** A place in the yard, with straw on it. */
+export const placeBits = (): readonly Bit[] => [
+  ball(LOOK.straw2, 0, 0.1, 1.06, 0.72),
+  ball(LOOK.straw, 0, 0.05, 0.94, 0.58),
+  ...[[-0.3, 0.02, 0.02, 0.18], [0, -0.1, 0.32, 0.04], [-0.12, 0.2, 0.2, 0.14]].map(([x1, y1, x2, y2]) => line(LOOK.straw2, [x1!, y1!], [x2!, y2!], 0.06)), // prettier-ignore
+];
 export const goodBits = (good: Good): readonly Bit[] => GOODS[good]();
 
 /** The truck from the side, on its way to the left. */
@@ -212,17 +255,6 @@ const small = (bits: readonly Bit[], size: number, x: number, y: number): readon
       ...(bit.points && { points: bit.points.map(([px, py]): Corner => [px * size + x, py * size + y]) }), // prettier-ignore
     };
   });
-const chick = (): readonly Bit[] => [
-  ball('#ffd84a', 0, -1.3, 2.3, 2.1),
-  ball('#ffd84a', 0, -2.6, 1.6, 1.5),
-  ...pair((side) => [ball('#f2bd2a', side * 1.1, -1.35, 0.55, 1.05, { turn: side * -14 }), ball(ORANGE, side * 0.45, -0.2, 0.6, 0.26)]), // prettier-ignore
-  shape(ORANGE, [
-    [-0.3, -2.55],
-    [0.3, -2.55],
-    [0, -2.1],
-  ]),
-  ...eyes(0.4, -2.75, 0.5, 0.28),
-];
 const cup = (): readonly Bit[] => [
   ...pair((side) => [ball('#e2a92a', side * 0.95, -2.7, 0.9, 1.1), ball('#bfe3f5', side * 0.95, -2.7, 0.45, 0.62)]), // prettier-ignore
   shape(
@@ -246,7 +278,7 @@ type Sign = readonly [ribbon: string, picture: () => readonly Bit[], size: numbe
 const SHOW: readonly Sign[] = [
   ['#e2616b', () => goodBits('egg'), 1.2, -2.5],
   ['#e28a2e', hen, 0.42, -1.75],
-  ['#d9a514', chick, 0.44, -1.8],
+  ['#d9a514', chick, 0.5, -1.8],
   ['#3f8fd8', goose, 0.37, -1.72],
   ['#4a7fc4', () => goodBits('milk'), 1.35, -2.42],
   ['#7a5ab8', cow, 0.37, -1.72],
@@ -258,7 +290,13 @@ const SHOW: readonly Sign[] = [
   ['#5a8a2e', pigBits, 0.37, -1.65],
   ['#c8641a', foxBits, 0.38, -1.7],
   ['#a13a5e', cup, 0.42, -1.6],
-];
+  ['#4f9a3c', pullet, 0.42, -1.75],
+  ['#2f7a9a', () => [...small(truckBits('#d9594c'), 0.8, -0.9, -1.9), ...small(truckBits('#4a7fc4'), 0.8, 0.9, 0.2)], 0.27, -1.9],
+  ['#9a5a2e', fence, 0.4, -1.95],
+  ['#6a7a1e', () => [...small(goose(), 0.8, -0.95, 0), ...small(hen(), 0.72, 1.25, 0)], 0.34, -1.75],
+  ['#b0447a', () => [...small(foxBits(), 0.8, 0.95, 0), ...small(pigBits(), 0.8, -0.95, 0)], 0.32, -1.6],
+  ['#d08a00', () => [...small(cup(), 1, 0, 0), ball('#ffffff', 0, -2.6, 1.1, 1.1), ball('#e2616b', 0, -2.6, 0.7, 0.7)], 0.42, -1.6],
+]; // prettier-ignore
 /** The rosette of a level, standing like the figures: about four units high. */
 export function rosetteBits(kind: number): readonly Bit[] {
   const [ribbon, picture, size, y] = SHOW[(kind - 1) % SHOW.length]!;

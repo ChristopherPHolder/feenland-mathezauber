@@ -10,18 +10,25 @@ import {
   standsAt,
   trackInset,
 } from './farm-layout';
-import { harvest } from './farm-rules';
+import { harvestLater, MOST_PLACES } from './farm-rules';
 import { farmStages } from './farm-stages';
 
 const SIZES = [[768, 560], [1024, 640], [390, 470], [350, 260], [320, 190], [300, 150], [560, 260], [844, 330], [1366, 980]] as const; // prettier-ignore
-const shapes = farmStages.map((stage): Shape => {
-  const gives = harvest([...stage.herd, ...stage.stall.map(({ beast }) => beast)]);
-  return {
-    places: stage.places,
-    trays: [stage.kind === 'match' ? 2 : 3, gives[1] ? 1 : 0, gives[2] ? 1 : 0],
-    trucks: stage.kind === 'match' ? stage.trucks : 1,
-    fox: stage.kind === 'match',
-  };
+const shapes = farmStages.flatMap((stage): readonly Shape[] => {
+  const wares = stage.stall.flatMap(({ ware }) => (ware === 'fence' ? [] : ware));
+  const gives = harvestLater([...stage.herd, ...wares]);
+  const fox = stage.kind === 'match';
+  const shape = {
+    trays: [fox ? 2 : 3, gives[1] ? 1 : 0, gives[2] ? 1 : 0],
+    trucks: fox ? stage.trucks : stage.pair ? 2 : 1,
+  } as const;
+  const own = Array.from({ length: fox ? 2 : 1 }, () => stage.places);
+  if (!stage.stall.some(({ ware }) => ware === 'fence')) return [{ ...shape, places: own }];
+  // A yard grows piece by piece, and the fox's does not have to be as big.
+  const sizes = [stage.places, stage.places + 2, MOST_PLACES];
+  return sizes.flatMap((mine) =>
+    fox ? sizes.map((fox) => ({ ...shape, places: [mine, fox] })) : [{ ...shape, places: [mine] }],
+  );
 });
 
 describe('where everything stands on the farm', () => {
@@ -51,16 +58,17 @@ describe('where everything stands on the farm', () => {
   });
   it('has a place for every animal, and none lies on another', () => {
     for (const shape of shapes) {
-      const [yard] = layoutFor(768, 560, shape).yards;
-      expect(yard!.cols * yard!.rows).toBeGreaterThanOrEqual(shape.places);
-      const spots = Array.from({ length: shape.places }, (_, n) => standsAt(yard!, n));
-      spots.forEach((a, n) =>
-        spots
-          .slice(n + 1)
-          .forEach((b) =>
-            expect(Math.abs(a.x - b.x) + Math.abs(a.z - b.z)).toBeGreaterThan(CELL.d - 0.01),
+      layoutFor(768, 560, shape).yards.forEach((yard, who) => {
+        const places = shape.places[who]!;
+        expect(yard.cols * yard.rows).toBeGreaterThanOrEqual(places);
+        const spots = Array.from({ length: places }, (_, n) => standsAt(yard, n));
+        spots.forEach((a, n) =>
+          spots.slice(n + 1).forEach(
+            (b) =>
+              expect(Math.abs(a.x - b.x) + Math.abs(a.z - b.z)).toBeGreaterThan(CELL.d * yard.size - 0.01), // prettier-ignore
           ),
-      );
+        );
+      });
     }
   });
   it('lays the eggs in rows of five, and the eleventh into the next tray', () => {
