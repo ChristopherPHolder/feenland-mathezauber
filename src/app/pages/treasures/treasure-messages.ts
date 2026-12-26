@@ -111,6 +111,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'picky-monsters': 'Your book of picky eaters',
     'popup-book': 'Your pop-up book',
     'xray-clinic': 'Your X‑ray photos',
+    'little-wilderness': 'Your nature photos',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -160,6 +161,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'picky-monsters': 'Dein Buch der Feinschmecker',
     'popup-book': 'Dein Pop-up-Buch',
     'xray-clinic': 'Deine Röntgenbilder',
+    'little-wilderness': 'Deine Naturfotos',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -209,6 +211,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'picky-monsters': 'Tu libro de tiquismiquis',
     'popup-book': 'Tu libro pop-up',
     'xray-clinic': 'Tus radiografías',
+    'little-wilderness': 'Tus fotos de la naturaleza',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -258,6 +261,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'picky-monsters': 'Ton livre des difficiles',
     'popup-book': 'Ton livre pop-up',
     'xray-clinic': 'Tes radios',
+    'little-wilderness': 'Tes photos de nature',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

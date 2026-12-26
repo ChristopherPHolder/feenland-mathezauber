@@ -36,6 +36,7 @@ const ROWS: Readonly<Record<string, readonly [game: string, heading: string | nu
   picky: ['picky-monsters', 'albumRow'],
   popup: ['popup-book', 'albumRow'],
   xray: ['xray-clinic', 'albumRow'],
+  wild: ['little-wilderness', 'albumRow'],
   fireworks: ['fireworks', 'bookTitle'],
   // Its row holds more than the jar; the treasures page counts the jar.
   garden: ['hundred-garden', null],

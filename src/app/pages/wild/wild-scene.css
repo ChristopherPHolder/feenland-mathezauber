@@ -1,0 +1,92 @@
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+path {
+  fill: none;
+  stroke-linecap: round;
+}
+.rain {
+  stroke: #d5ebff;
+  stroke-width: 2;
+}
+.one {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.one[data-does='eaten'] app-wild-picture {
+  scale: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .one {
+    transition: translate 0.25s ease-out;
+    animation: comes 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  .one[data-does='eats'] app-wild-picture {
+    animation: eats var(--hop) var(--when) ease-in-out var(--bites);
+  }
+  .one[data-does='eaten'] app-wild-picture {
+    animation: eaten 0.16s var(--when) ease-in both;
+  }
+  .one[data-does='glad'] app-wild-picture {
+    animation: glad 0.5s var(--when) ease-in-out 5;
+  }
+  .one[data-does='hungry'] app-wild-picture {
+    animation: hungry 0.5s ease-in-out infinite;
+  }
+  .rain {
+    animation: rain 0.7s linear infinite;
+  }
+}
+@keyframes comes {
+  from {
+    scale: 0;
+  }
+}
+@keyframes eats {
+  50%,
+  56% {
+    translate: var(--dx) var(--dy);
+  }
+}
+@keyframes eaten {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 0;
+  }
+}
+@keyframes glad {
+  50% {
+    translate: 0 -9%;
+  }
+}
+@keyframes hungry {
+  50% {
+    rotate: 5deg;
+    scale: 0.95;
+  }
+}
+@keyframes rain {
+  from {
+    translate: 2px -18px;
+  }
+  to {
+    translate: -2px 18px;
+  }
+}
+:host-context(.calm-motion) .one,
+:host-context(.calm-motion) .one app-wild-picture,
+:host-context(.calm-motion) .rain {
+  animation: none;
+  transition: none;
+}

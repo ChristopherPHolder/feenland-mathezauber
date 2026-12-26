@@ -1,0 +1,225 @@
+import { type Counts, type Day, fewest, many } from './wild-day';
+import { isLiving, type WildPlay } from './wild-game';
+import { foodsHere, isPlant, type KindId, type LandId, tierOf } from './wild-kinds';
+import { groundOf, type Point, ROW } from './wild-layout';
+import { huntersOf, tiersOf, type WildTask } from './wild-stages';
+
+/** What the scene shows at one moment. The 3D world and the flat scene both draw this. */
+
+/** From one bite to the next of the same animal; in the middle of it the food is gone. */
+export const HOP = 0.8;
+export const SNAP = 0.4;
+/** All of a kind have begun after this time at the latest. */
+const SPREAD = 0.75;
+const BEFORE = 0.3;
+const AFTER = 0.35;
+
+export interface Creature {
+  readonly key: string;
+  readonly kind: KindId;
+  readonly size: number;
+  readonly at: Point;
+  readonly does: 'waits' | 'eats' | 'eaten' | 'hungry' | 'glad' | 'leaves';
+  /** Seconds after the step has begun: when it hops, is eaten or comes. */
+  readonly when: number;
+  /** Where its food is, one bite after the other. */
+  readonly to: readonly Point[];
+}
+export interface WildFrame {
+  /** A number of its own for every place. */
+  readonly number: number;
+  /** Goes up with everything that begins a new movement. */
+  readonly step: number;
+  readonly land: LandId;
+  readonly tiers: number;
+  /** Which steps are water. */
+  readonly water: readonly boolean[];
+  readonly creatures: readonly Creature[];
+  /** Who is hungry, and for what. */
+  readonly bubbles: readonly { readonly key: string; readonly food: KindId; readonly at: Point }[];
+  readonly mood: 'calm' | 'day' | 'good' | 'party';
+  readonly rain: boolean;
+}
+export interface Moment {
+  readonly number: number;
+  readonly step?: number;
+  readonly mood?: WildFrame['mood'];
+  readonly rain?: boolean;
+  readonly day?: Day | null;
+  /** The meal that is on; after the last one the young come. */
+  readonly meal?: number;
+  /** gone: the lost ones are still here; or, once that is solved, here again. */
+  readonly before?: boolean;
+}
+
+const SIZES: Partial<Readonly<Record<KindId, number>>> = {
+  algae: 0.86,
+  flea: 0.86,
+  krill: 0.95,
+  grasshopper: 0.92,
+  caterpillar: 0.95,
+  mouse: 0.92,
+  tit: 0.95,
+  hare: 1.05,
+  frog: 0.98,
+  heron: 1.5,
+  kingfisher: 1.15,
+  snake: 1.25,
+  fox: 1.45,
+  owl: 1.2,
+  sparrowhawk: 1.35,
+  marten: 1.35,
+  gannet: 1.4,
+  otter: 1.4,
+  zebra: 1.3,
+  gazelle: 1.3,
+  lion: 1.65,
+  penguin: 1.1,
+  orca: 1.9,
+};
+/** These live in the water, so their step is water. */
+export const SWIMS: ReadonlySet<KindId> = new Set(['algae', 'flea', 'stickleback', 'krill', 'herring', 'kelp', 'urchin', 'otter', 'orca']); // prettier-ignore
+const waterOf = (kinds: readonly KindId[]) =>
+  Array.from({ length: tiersOf(kinds) }, (_, tier) =>
+    kinds.some((kind) => SWIMS.has(kind) && tierOf(kind, kinds) === tier),
+  );
+export const sizeOf = (kind: KindId): number => SIZES[kind] ?? 0.92;
+
+/** The places of a row: everybody of a kind beside each other, and in two lines when it gets narrow. */
+export function rowOf(
+  kinds: readonly KindId[],
+  counts: Counts,
+  tier: number,
+): ReadonlyMap<KindId, readonly Point[]> {
+  const here = kinds.filter((kind) => tierOf(kind, kinds) === tier);
+  const units = here.flatMap((kind, group) =>
+    Array.from({ length: many(counts, kind) }, (_, n) => ({ kind, first: group > 0 && n === 0 })),
+  );
+  let x = 0;
+  const xs = units.map(({ kind, first }, n) => {
+    if (n) x += (sizeOf(units[n - 1]!.kind) + sizeOf(kind)) / 2 + (first ? 0.35 : 0);
+    return x;
+  });
+  // A few have more space around them.
+  const loose = Math.min(1.3, Math.max(1, (ROW - 1) / Math.max(1, x)));
+  x *= loose;
+  const wide = x + (units.length ? sizeOf(units.at(-1)!.kind) : 0);
+  const squeeze = Math.min(1, ROW / Math.max(ROW, wide));
+  const { y, z } = groundOf(tier);
+  // Side by side while there is room; closer together, every second one stands further back.
+  const back = squeeze < 1 ? 0.3 : 0.1;
+  const rows = new Map<KindId, Point[]>();
+  units.forEach(({ kind }, n) => {
+    const spot: Point = [(xs[n]! * loose - x / 2) * squeeze, y, z + (n % 2 ? -back : back)];
+    rows.set(kind, [...(rows.get(kind) ?? []), spot]);
+  });
+  return rows;
+}
+const places = (kinds: readonly KindId[], counts: Counts) => {
+  const all = new Map<KindId, readonly Point[]>();
+  for (let tier = 0; tier < tiersOf(kinds); tier++)
+    for (const [kind, spots] of rowOf(kinds, counts, tier)) all.set(kind, spots);
+  return all;
+};
+
+/** How many of everybody are to be seen before a day begins. */
+export function countsOf({ task, counts, placed }: WildPlay): Counts {
+  if (isLiving(task)) return counts;
+  if (task.kind === 'gone') return task.start;
+  // A chain shows at once that there are more plants than hunters.
+  const all = chainCounts(task);
+  return Object.fromEntries(placed.map((kind) => [kind, all[kind]!]));
+}
+export const chainCounts = ({ kinds }: Pick<WildTask, 'kinds'>): Counts =>
+  fewest(kinds, Object.fromEntries(huntersOf(kinds).map((kind) => [kind, 1])));
+
+const stagger = (n: number) => (n > 1 ? Math.min(0.2, SPREAD / (n - 1)) : 0);
+/** So long takes one meal, with everybody back in their place. */
+export function mealSeconds(day: Day, meal: number): number {
+  const { bites, hungry } = day.meals[meal]!;
+  const eaters = new Set([...bites.map(({ eater }) => eater), ...hungry]).size;
+  const each = Math.max(1, ...bites.map(({ eater }) => bites.filter((bite) => bite.eater === eater).length)); // prettier-ignore
+  return BEFORE + stagger(eaters) * (eaters - 1) + HOP * each + AFTER;
+}
+/** When food is snapped during a meal, for the sounds. */
+export const snaps = (day: Day, meal: number): readonly number[] =>
+  timed(day, meal).map(({ when }) => when + SNAP);
+function timed(day: Day, meal: number) {
+  const { bites, hungry } = day.meals[meal]!;
+  const each = new Map<number, number>();
+  const eaters = new Set([...bites.map(({ eater }) => eater), ...hungry]).size;
+  return bites.map((bite) => {
+    const nth = each.get(bite.eater) ?? 0;
+    each.set(bite.eater, nth + 1);
+    return { ...bite, when: BEFORE + bite.eater * stagger(eaters) + nth * HOP };
+  });
+}
+
+export function frameOf(play: WildPlay, moment: Moment): WildFrame {
+  const { task } = play;
+  const { number, step = 0, mood = 'calm', rain = false, day = null, meal = -1 } = moment;
+  const { kinds, land } = task;
+  const counts = countsOf(play);
+  const rows = places(kinds, counts);
+  const over = !!day && meal >= day.meals.length;
+  const past = day ? day.meals.slice(0, Math.max(0, meal)).flatMap(({ bites }) => bites) : [];
+  const now = day && day.meals[meal] ? timed(day, meal) : [];
+  const hungry = day?.meals[meal]?.hungry ?? [];
+  const eater = day?.meals[meal]?.eater;
+  /** gone: the child knows what happens now, and here it is to be seen. */
+  const gone = task.kind === 'gone' && play.solved && !moment.before;
+  const creatures: Creature[] = [];
+  const bubbles: WildFrame['bubbles'][number][] = [];
+  for (const [kind, spots] of rows)
+    spots.forEach((at, n) => {
+      const key = `${number} ${kind} ${n}`;
+      const one = { key, kind, at, size: sizeOf(kind), when: 0, to: [] };
+      if (task.kind === 'gone' && kind === task.lost) {
+        if (moment.before) creatures.push({ ...one, does: play.solved ? 'glad' : 'waits', when: n * 0.15 }); // prettier-ignore
+        return;
+      }
+      const was = past.some(({ food, prey }) => food === kind && prey === n);
+      // In the end as many are there again.
+      if (was && over) return creatures.push({ ...one, does: 'glad', when: 0.35 + (n % 5) * 0.14 });
+      if (was) return;
+      const snap = now.find(({ food, prey }) => food === kind && prey === n);
+      if (snap) return creatures.push({ ...one, does: 'eaten', when: snap.when + SNAP });
+      if (kind === eater) {
+        const mine = now.filter((bite) => bite.eater === n);
+        const to = mine.map(({ food, prey }) => rows.get(food)![prey]!);
+        const empty = hungry.includes(n);
+        if (empty) bubbles.push(bubble(one, foodsHere(kind, kinds)[0]!));
+        const does = to.length ? 'eats' : empty ? 'hungry' : 'waits';
+        return creatures.push({ ...one, does, to, when: mine[0]?.when ?? 0 });
+      }
+      const starves = gone && task.asks === 'hungry' && kind === task.answer; // prettier-ignore
+      if (starves) bubbles.push(bubble(one, task.lost));
+      const glad = mood === 'good' || mood === 'party';
+      creatures.push({
+        ...one,
+        does: starves ? 'hungry' : glad && !isPlant(kind) ? 'glad' : 'waits',
+      });
+      return;
+    });
+  // Nobody eats them any more: they get more and more.
+  if (gone && task.asks === 'more') {
+    const spots = rows.get(task.answer)!;
+    spots.forEach(([x, y, z], n) => {
+      const at: Point = [x + (n % 2 ? 0.3 : -0.3), y, z + 0.34];
+      const key = `${number} ${task.answer} new ${n}`;
+      creatures.push({ key, kind: task.answer, at, size: sizeOf(task.answer) * 0.7, does: 'glad', when: 0.3 + n * 0.22, to: [] }); // prettier-ignore
+    });
+  }
+  return {
+    number,
+    step,
+    land,
+    tiers: tiersOf(kinds),
+    water: waterOf(kinds),
+    creatures,
+    bubbles,
+    mood,
+    rain,
+  };
+}
+const bubble = ({ key, at: [x, y, z], size }: Pick<Creature, 'key' | 'at' | 'size'>, food: KindId) => ({ key, food, at: [x, y + size * 0.92, z] as Point }); // prettier-ignore

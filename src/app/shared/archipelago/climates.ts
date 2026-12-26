@@ -534,6 +534,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3f97a6',
     plants: ['roundTree', 'lamp', 'tulip', 'roundTree', 'tulip'],
   },
+  /** A piece of land that nobody has tidied up: tall grass, reeds and old trees. */
+  'little-wilderness': {
+    grass: '#7dbb4c',
+    lip: '#5b9a3c',
+    earth: '#9a7048',
+    sand: '#efe0b0',
+    path: '#d9c78f',
+    shallow: '#8fdcd4',
+    deep: '#2f86a0',
+    plants: ['oak', 'reeds', 'flowers', 'oak', 'bush', 'reeds'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',
