@@ -6,22 +6,27 @@ const seeded =
   () =>
     ((seed = (seed * 48271) % 2147483647) % 1000) / 1000;
 
+/** What an expression comes to, times and sharing before plus and minus. */
+function valueOf(expression: string): number {
+  const words = expression.split(' ');
+  const terms: number[] = [Number(words[0])];
+  for (let index = 1; index < words.length; index += 2) {
+    const n = Number(words[index + 1]);
+    if (words[index] === '×') terms.push(terms.pop()! * n);
+    else if (words[index] === '÷') terms.push(terms.pop()! / n);
+    else terms.push(words[index] === '+' ? n : -n);
+  }
+  return terms.reduce((sum, term) => sum + term, 0);
+}
 /** Works out a sum's real value from its text, to check every generated question. */
 function solve(text: string): number {
+  if (!text.includes('=')) return valueOf(text);
   const [left, right] = text.split(' = ');
-  const value = (expression: string) => {
-    const [a, op, b, , c] = expression.split(' ');
-    if (c) return Number(a) + Number(b) + Number(c);
-    if (op === '+') return Number(a) + Number(b);
-    if (op === '−') return Number(a) - Number(b);
-    if (op === '÷') return Number(a) / Number(b);
-    return Number(a) * Number(b);
-  };
-  if (!right) return value(left);
-  const [a, op, b] = left.split(' ');
-  const total = Number(right);
-  if (a === '?') return op === '+' ? total - Number(b) : total + Number(b);
-  return op === '+' ? total - Number(a) : Number(a) - total;
+  const fits = Array.from({ length: 1001 }, (_, n) => n).filter(
+    (n) => valueOf(left.replace('?', String(n))) === Number(right),
+  );
+  expect(fits, text).toHaveLength(1);
+  return fits[0];
 }
 
 describe('quick sums', () => {
@@ -36,7 +41,16 @@ describe('quick sums', () => {
     plus100: [1, 100],
     tables: [6, 81],
     share: [2, 9],
+    fillTen: [1, 90],
+    three: [2, 19],
+    missing100: [1, 100],
+    missingTimes: [2, 81],
+    twoStep: [1, 90],
+    hundreds: [10, 1000],
+    timesShare: [1, 100],
+    mixed100: [1, 100],
     mixed: [1, 100],
+    grand: [1, 1000],
   };
   for (const [skill, [min, max]] of Object.entries(ranges) as [SumKind, [number, number]][]) {
     it(`asks right ${skill} sums with four different choices`, () => {

@@ -32,8 +32,8 @@ import { TreasureShelf } from './treasure-shelf';
 /** Taps that crack a ready egg or a treasure chest open, or help a ready dragon evolve. */
 export const CRACK_TAPS = 3;
 
-/** Dragon Duels levels, `dragon-duel-1` to `dragon-duel-8`; a spec keeps it in step with Duels. */
-export const DUEL_LEVELS = 8;
+/** The Dragon Duels in the order they are played, by level number; a spec keeps it in step. */
+export const DUEL_ORDER = [1, 2, 9, 3, 10, 4, 5, 11, 6, 12, 13, 14, 7, 8, 15, 16, 17, 18, 19, 20];
 
 /**
  * What the panel shows: the egg (or the dragon getting ready to evolve), a hatch, a dragon from
@@ -165,10 +165,9 @@ export class Hatchery {
   /** The first duel not won yet, so a dragon taken to Duels picks up where the child left off. */
   protected readonly duelLink = computed(() => {
     const done = this.progress.progress().completed ?? [];
-    const level = Array.from(
-      { length: DUEL_LEVELS },
-      (_, index) => `dragon-duel-${index + 1}`,
-    ).find((id) => !done.includes(id));
+    const level = DUEL_ORDER.map((stage) => `dragon-duel-${stage}`).find(
+      (id) => !done.includes(id),
+    );
     return ['/adventure', level ?? 'dragon-duel-1'];
   });
   /** Three.js only downloads when the hatchery opens. */

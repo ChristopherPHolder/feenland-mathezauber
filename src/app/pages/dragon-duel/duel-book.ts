@@ -6,6 +6,8 @@ import { SpriteFace } from '../../shared/sprite-face';
 /** One sprite's page in the book. */
 export interface BookPage {
   readonly stage: number;
+  /** Its number in the book. */
+  readonly place: number;
   readonly sprite: SpriteId;
   readonly route: readonly string[];
   /** Best stars against it; 0 until it is beaten. */
@@ -17,7 +19,8 @@ export interface BookPage {
 }
 
 /**
- * The sprite book: all eight sprites in a row, each a link to its duel. A sprite not beaten
+ * The sprite book: all twenty sprites, each a link to its duel, in one line where there is
+ * room and in two lines of ten otherwise. A sprite not beaten
  * yet is a shadow with its number; a beaten one shows in colour with its best stars, three
  * stars give it a crown, and a won rematch adds a lightning medal.
  */
@@ -42,7 +45,7 @@ export interface BookPage {
                 } @else {
                   <app-sprite-face [sprite]="page.sprite" />
                 }
-                <span class="number" aria-hidden="true">{{ page.stage }}</span>
+                <span class="number" aria-hidden="true">{{ page.place }}</span>
                 @if (page.stars === 3) {
                   <svg class="crown" viewBox="0 0 32 20" aria-hidden="true">
                     <path d="M2 18 4 4l7 7 5-10 5 10 7-7 2 14z" />
@@ -79,16 +82,22 @@ export interface BookPage {
       box-shadow: none;
     }
     ul {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 54px));
       justify-content: center;
-      gap: 6px;
+      gap: 12px 8px;
       margin: 0;
       padding: 0;
       list-style: none;
     }
     li {
-      flex: 0 1 54px;
       min-width: 0;
+    }
+    @media (min-width: 800px) {
+      ul {
+        grid-template-columns: repeat(20, minmax(0, 46px));
+        gap: 6px;
+      }
     }
     /* A card is only its round face: the number, a crown, a medal and the stars sit on it. */
     .card {
@@ -209,17 +218,22 @@ export interface BookPage {
       stroke: var(--amber-ink);
       stroke-width: 1.5;
     }
+    @media (min-width: 800px) {
+      .number {
+        left: -6px;
+        top: -7px;
+        width: 18px;
+        height: 18px;
+        font-size: 11px;
+      }
+    }
     @media (max-width: 700px) {
       .book {
         margin: 0 -6px 2px;
         padding: 3px 6px 7px;
       }
       ul {
-        gap: 4px;
-      }
-      li {
-        flex: 1 1 0;
-        max-width: 42px;
+        gap: 9px 5px;
       }
       /* The header names the duel; only the current card keeps its number. */
       .number {

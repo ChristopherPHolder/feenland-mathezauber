@@ -43,6 +43,7 @@ import {
   HEARTS,
   parseDuelPace,
   POWER_STREAK,
+  REMATCH_AFTER,
   SPRITES,
   startDuel,
   TOTAL_DUELS,
@@ -172,6 +173,8 @@ export class DragonDuel {
   protected readonly sprite = computed(() => duelSprite(this.params()?.get('id')) ?? SPRITES[0]);
   protected readonly levelId = computed(() => `dragon-duel-${this.sprite().stage}`);
   protected readonly total = TOTAL_DUELS;
+  /** Which duel this is, counted along the book. */
+  protected readonly place = computed(() => SPRITES.indexOf(this.sprite()) + 1);
   protected readonly heartSlots = Array.from({ length: HEARTS }, (_, index) => index + 1);
   protected readonly streakSlots = Array.from({ length: POWER_STREAK }, (_, index) => index + 1);
   protected readonly tierSlots = [1, 2, 3];
@@ -191,7 +194,7 @@ export class DragonDuel {
       const stars = this.levelStars()[index] ?? 0;
       const rematch = rematches[`dragon-duel-${sprite.stage}`] ?? 0;
       const words = [
-        this.t('level', { n: sprite.stage, total: TOTAL_DUELS }),
+        this.t('level', { n: index + 1, total: TOTAL_DUELS }),
         this.spriteName(sprite.stage),
         stars ? this.t('starsLabel', { n: stars }) : this.t('bookUnbeaten'),
       ];
@@ -199,6 +202,7 @@ export class DragonDuel {
       if (rematch) words.push(this.t('bookRematch'));
       return {
         stage: sprite.stage,
+        place: index + 1,
         sprite: sprite.id,
         route: ['/adventure', `dragon-duel-${sprite.stage}`],
         stars,
@@ -207,8 +211,10 @@ export class DragonDuel {
       };
     });
   });
-  /** Rematches open once every sprite has been beaten. */
-  protected readonly rematchOpen = computed(() => this.levelStars().every((stars) => stars > 0));
+  /** Rematches open once enough sprites have been beaten, whichever they are. */
+  protected readonly rematchOpen = computed(
+    () => this.levelStars().filter((stars) => stars > 0).length >= REMATCH_AFTER,
+  );
   /** The child chose a rematch; it stays chosen from sprite to sprite. */
   protected readonly rematchPicked = signal(false);
   protected readonly rematch = computed(() => this.rematchOpen() && this.rematchPicked());
@@ -217,8 +223,8 @@ export class DragonDuel {
   /** The won duel's points and whether they beat the best. */
   protected readonly points = signal<{ n: number; best: boolean } | null>(null);
   protected readonly nextLink = computed(() => {
-    const stage = this.sprite().stage;
-    return stage < TOTAL_DUELS ? ['/adventure', `dragon-duel-${stage + 1}`] : null;
+    const next = SPRITES[this.place()];
+    return next ? ['/adventure', `dragon-duel-${next.stage}`] : null;
   });
   protected readonly paces = DUEL_PACES;
   protected readonly pace = saved(PACE_KEY, parseDuelPace, { format: 'text' });
@@ -282,7 +288,7 @@ export class DragonDuel {
   /** The sum as it is asked; once answered, the right number stands in its gap. */
   protected readonly sum = computed(() => {
     const answered = this.answered();
-    const text = shownSum(this.question().text);
+    const text = this.signs(shownSum(this.question().text));
     return answered ? text.replace('?', this.i.format(answered.value)) : text;
   });
   protected readonly showTip = computed(() => this.fighting() && this.tries() >= TIP_AFTER);
@@ -399,6 +405,10 @@ export class DragonDuel {
       this.room.set(next);
   }
 
+  /** The signs as the child's school writes them: ÷ or a colon. */
+  protected signs(text: string) {
+    return text.replace('÷', this.i.t('divide'));
+  }
   protected t(key: DuelMessageKey, values: Record<string, string | number> = {}) {
     return duelText(this.i.locale(), key, values);
   }
@@ -446,7 +456,7 @@ export class DragonDuel {
   }
   /** The sum for screen readers, with the hidden number read as a pause. */
   protected spoken() {
-    return this.t('question', { q: this.question().text.replace('?', '…') });
+    return this.t('question', { q: this.signs(this.question().text).replace('?', '…') });
   }
 
   protected pick(dragon: Dragon) {

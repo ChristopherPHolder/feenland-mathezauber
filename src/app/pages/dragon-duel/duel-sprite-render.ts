@@ -1,7 +1,7 @@
 import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { disposeTree } from '../../shared/three/stage';
 import type { SpriteId } from './duel';
-import { SpriteModel } from '../../shared/three/sprites/sprite-model';
+import { pictureScale, SpriteModel } from '../../shared/three/sprites/sprite-model';
 
 /**
  * Renders each sprite once into a small picture for the sprite book, then drops the GL context
@@ -33,7 +33,7 @@ export function renderSpritePictures(ids: readonly SpriteId[], size = 160): Reco
     model.root.rotation.y = -0.25;
     // Floating sprites sit lower in the frame, the bigger boss further out.
     model.root.position.y = model.floats ? -0.12 : 0;
-    model.root.scale.setScalar(id === 'grumble' ? 0.9 : 1);
+    model.root.scale.setScalar(pictureScale(id));
     model.update(0.4, true);
     scene.add(model.root);
     renderer.render(scene, camera);

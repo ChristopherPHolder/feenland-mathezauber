@@ -12,25 +12,18 @@ import {
 import { SoftParts } from '../../shared/archipelago/soft-parts';
 import type { Xyz } from '../../shared/archipelago/parts';
 import { Kit } from '../../shared/three/toy-kit';
+import type { FarSpriteId } from '../../shared/three/sprites/sprite-looks';
 import type { SpriteId } from './duel';
+import { type Build, type LandTools, type Mover, scatter } from './duel-land-tools';
+import { LANDS } from './duel-lands';
 import { DUEL_PLACES } from './duel-places';
-
-/** Something in a place that moves: the sails, a lantern, the snow. */
-type Mover = (t: number) => void;
-type Build = (parts: SoftParts) => void;
-
-/** A steady scatter: the same number for the same index, so a place never jumps about. */
-const scatter = (index: number, salt = 0) => {
-  const x = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
-  return x - Math.floor(x);
-};
 
 /**
  * The world round the two fighters: the sprite's own home, with its ground, its sky and one or
  * two things that never stand still. Everything that keeps its place is baked into one mesh, and
  * what glows into a second one, so a whole place costs a handful of draws.
  */
-export class DuelScenery {
+export class DuelScenery implements LandTools {
   readonly root = new Group();
   private readonly kit = new Kit();
   private readonly glow = new MeshBasicMaterial({ vertexColors: true });
@@ -50,7 +43,9 @@ export class DuelScenery {
       p.patch(place.ring, [-1.25, 0.012, 0.15], 0.66);
       p.patch(place.ring, [1.3, 0.012, 0], 0.66);
     });
-    this[id]();
+    // Eight homes are built below; the ones that came later live in `duel-lands.ts`.
+    if (id in LANDS) LANDS[id as FarSpriteId](this);
+    else this[id as Exclude<SpriteId, FarSpriteId>]();
   }
 
   /** The sky turns darker for the storm. */
@@ -79,7 +74,7 @@ export class DuelScenery {
     });
   }
 
-  private still(key: string, build: Build) {
+  still(key: string, build: Build) {
     const mesh = this.baked(key, build);
     mesh.receiveShadow = true;
     mesh.castShadow = key !== 'floor';
@@ -88,7 +83,7 @@ export class DuelScenery {
   }
 
   /** Parts that shine by themselves: lava, lanterns, stars. */
-  private shine(key: string, build: Build) {
+  shine(key: string, build: Build) {
     const mesh = this.baked(key, build);
     mesh.material = this.glow;
     this.root.add(mesh);
@@ -96,7 +91,7 @@ export class DuelScenery {
   }
 
   /** A part that moves on its own round `at`. */
-  private live(key: string, at: Xyz, build: Build, move: (part: Mesh, t: number) => void) {
+  live(key: string, at: Xyz, build: Build, move: (part: Mesh, t: number) => void) {
     const mesh = this.still(key, build);
     mesh.position.set(...at);
     // They hang in the air or stand far back: their shadows would cost more than they show.
@@ -106,12 +101,7 @@ export class DuelScenery {
   }
 
   /** Many small things in the air (snow, petals, fireflies): one draw for all of them. */
-  private swarm(
-    color: string,
-    size: number,
-    count: number,
-    place: (index: number, t: number) => Xyz,
-  ) {
+  swarm(color: string, size: number, count: number, place: (index: number, t: number) => Xyz) {
     const many = new InstancedMesh(
       this.kit.shape('duel-fleck', () => new SphereGeometry(1, 6, 5)),
       new MeshBasicMaterial({ color }),
@@ -131,7 +121,7 @@ export class DuelScenery {
   }
 
   /** Clouds that drift slowly from side to side. */
-  private clouds(color: string, shade: string, spots: readonly Xyz[]) {
+  clouds(color: string, shade: string, spots: readonly Xyz[]) {
     spots.forEach((at, index) =>
       this.live(
         `cloud-${index % 2}`,

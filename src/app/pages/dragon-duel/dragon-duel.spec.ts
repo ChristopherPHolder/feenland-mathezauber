@@ -1,3 +1,4 @@
+import { LocaleService } from '../../core/locale';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -94,9 +95,9 @@ describe('Dragon Duels', () => {
     expect(text).toContain('Weak spot: leaf');
     expect(text).toContain(en.guest.replace('{name}', 'Ember'));
     const book = el(fixture).querySelectorAll('app-duel-book a');
-    expect(book).toHaveLength(8);
+    expect(book).toHaveLength(20);
     const current = el(fixture).querySelector('app-duel-book [aria-current="page"]')!;
-    expect(current.getAttribute('aria-label')).toBe('Duel 2 of 8 · Puddle Pixie · not beaten yet');
+    expect(current.getAttribute('aria-label')).toBe('Duel 2 of 20 · Puddle Pixie · not beaten yet');
     expect(el(fixture).querySelector('.rematch-toggle')).toBeNull();
     expect(text).toContain(en.rematchLocked);
     expect(el(fixture).querySelectorAll('input[name="duel-pace"]')).toHaveLength(4);
@@ -342,7 +343,7 @@ describe('Dragon Duels', () => {
     const fixture = setup('dragon-duel-1');
     const cards = [...el(fixture).querySelectorAll('app-duel-book a')];
     expect(cards[0]!.getAttribute('aria-label')).toBe(
-      'Duel 1 of 8 · Pebble Pixie · 3 of 3 stars · crowned · rematch won',
+      'Duel 1 of 20 · Pebble Pixie · 3 of 3 stars · crowned · rematch won',
     );
     expect(cards[0]!.querySelector('.crown')).not.toBeNull();
     expect(cards[0]!.querySelector('.medal')).not.toBeNull();
@@ -354,8 +355,28 @@ describe('Dragon Duels', () => {
     expect(el(fixture).querySelector('.best-line')!.textContent).toContain('5 critical hits');
   });
 
-  it('opens rematches once all eight are beaten: a tougher sprite whose win is kept', () => {
-    beaten(Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`dragon-duel-${i + 1}`, 2])));
+  it('follows the order of the book, not the number in the address', () => {
+    const fixture = setup('dragon-duel-9');
+    expect(el(fixture).querySelector('app-duel-book [aria-current="page"] .number')).not.toBeNull();
+    expect(el(fixture).textContent).toContain('Duel 3 of 20 · Acorn Imp');
+  });
+
+  it('writes sharing as the child’s school does', () => {
+    const fixture = setup('dragon-duel-12');
+    TestBed.inject(LocaleService).select('de');
+    fixture.detectChanges();
+    expect(el(fixture).querySelector('.example')!.textContent).toBe('20 : 5');
+    start(fixture);
+    const shown = el(fixture).querySelector('.question-row')!.textContent!;
+    expect(shown).toMatch(/\d+ : \d+ = \?/);
+    expect(shown).not.toContain('÷');
+  });
+
+  it('opens rematches once any eight are beaten: a tougher sprite whose win is kept', () => {
+    beaten(Object.fromEntries([1, 2, 9, 3, 4, 5, 14].map((n) => [`dragon-duel-${n}`, 2])));
+    expect(el(setup('dragon-duel-4')).querySelector('.rematch-toggle')).toBeNull();
+    TestBed.resetTestingModule();
+    beaten(Object.fromEntries([1, 2, 9, 3, 4, 5, 14, 20].map((n) => [`dragon-duel-${n}`, 2])));
     const fixture = setup('dragon-duel-4');
     const toggle = el(fixture).querySelector<HTMLButtonElement>('.rematch-toggle')!;
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
