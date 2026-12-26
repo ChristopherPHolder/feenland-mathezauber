@@ -1,8 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
-import { LIGHT, WING } from './ball-looks';
+import { LIGHT, MOONLIGHT, WING } from './ball-looks';
 import { hatBits, noxBody, noxWing, outlineBits } from './ball-things';
+import type { Wish } from './ball-stages';
 import { type Feature, type Match, type Value, valueOf, type Wing } from './ball-wings';
 
 // ---- The butterfly book ----------------------------------------------------------------------------------
@@ -302,9 +303,125 @@ const BOOK: readonly (readonly Bit[])[] = [
       spot(0.34, 0.12, 0.06, 0.06, '#5b3a4e'),
     ],
   }),
+  // Map butterfly, as it looks in spring: orange with black patches and fine lines.
+  butterfly({
+    ...EDGED,
+    colors: ['#e8802f', '#dd7226'],
+    rim: '#4a2f22',
+    marks: (spot) => [
+      spot(0.36, -0.5, 0.12, 0.26, '#33241a', 32),
+      spot(0.54, -0.34, 0.15, 0.2, '#33241a', 40),
+      spot(0.68, -0.58, 0.18, 0.15, '#33241a', 10),
+      spot(0.76, -0.44, 0.07, 0.07, '#ffffff'),
+      spot(0.3, -0.16, 0.05, 0.32, '#f7dca8', 62),
+      spot(0.3, 0.2, 0.05, 0.4, '#f7dca8', -52),
+      ...[0.2, 0.34, 0.48].map((y, n) => spot(0.62 - n * 0.09, y, 0.12, 0.09, '#33241a')),
+    ],
+  }),
+  // Camberwell beauty: dark velvet with blue dots and a cream-coloured hem.
+  butterfly({
+    ...EDGED,
+    colors: ['#5a2230', '#51202c'],
+    rim: '#f6e7a9',
+    marks: (spot) => [
+      ...[
+        [0.44, -0.6],
+        [0.6, -0.57],
+        [0.72, -0.44],
+        [0.7, -0.26],
+        [0.64, 0.2],
+        [0.58, 0.36],
+        [0.45, 0.5],
+      ].map(([x, y]) => spot(x!, y!, 0.09, 0.09, '#6fb2ff')),
+      spot(0.52, -0.64, 0.16, 0.05, '#f6e7a9', 10),
+    ],
+  }),
+  // Atlas moth: red-brown, with little windows and tips like the head of a snake.
+  butterfly({
+    upper: curve([
+      [0.03, 0],
+      [0.14, -0.4],
+      [0.62, -0.72],
+      [1, -0.78],
+      [0.9, -0.5],
+      [0.66, -0.12],
+      [0.4, 0.04],
+    ]),
+    lower: curve([
+      [0.03, 0],
+      [0.44, 0],
+      [0.7, 0.3],
+      [0.56, 0.66],
+      [0.28, 0.6],
+      [0.08, 0.36],
+    ]),
+    colors: ['#b4532a', '#a94a25'],
+    rim: '#e9b765',
+    body: '#8a3a1e',
+    marks: (spot) => [
+      spot(0.5, -0.36, 0.2, 0.17, '#33241a', -30),
+      spot(0.5, -0.36, 0.13, 0.11, '#fdf3dc', -30),
+      spot(0.4, 0.28, 0.2, 0.17, '#33241a', 20),
+      spot(0.4, 0.28, 0.13, 0.11, '#fdf3dc', 20),
+      spot(0.86, -0.66, 0.17, 0.12, '#f3cf7a', -20),
+      spot(0.88, -0.67, 0.06, 0.06, '#33241a'),
+      spot(0.22, -0.2, 0.05, 0.34, '#f1d7a0', 40),
+    ],
+  }),
+  // Silver-washed fritillary: golden orange with black stripes and rows of dots.
+  butterfly({
+    ...ROUND,
+    colors: ['#f0a030', '#ea942a'],
+    marks: (spot) => [
+      ...[0, 1, 2, 3].map((n) => spot(0.3 + n * 0.11, -0.2 - n * 0.07, 0.045, 0.3, '#33241a', 62)),
+      ...[
+        [0.66, -0.66],
+        [0.77, -0.54],
+        [0.79, -0.38],
+        [0.72, -0.24],
+      ].map(([x, y]) => spot(x!, y!, 0.085, 0.085, '#33241a')),
+      ...[0.16, 0.32, 0.48].map((y, n) => spot(0.63 - n * 0.06, y, 0.085, 0.085, '#33241a')),
+      ...[0.14, 0.28, 0.42].map((y, n) => spot(0.44 - n * 0.05, y, 0.085, 0.085, '#33241a')),
+      spot(0.24, 0.12, 0.05, 0.24, '#33241a', -60),
+    ],
+  }),
+  // Owl butterfly: brown and blue, with one big eye on every lower wing.
+  butterfly({
+    ...ROUND,
+    colors: ['#8a6a4c', '#6b4f3a'],
+    rim: '#4b382b',
+    marks: (spot) => [
+      spot(0.42, -0.34, 0.5, 0.16, '#7f8fc0', -40),
+      spot(0.62, -0.52, 0.3, 0.09, '#e6c98d', -30),
+      spot(0.42, 0.32, 0.4, 0.4, '#f0cf6a'),
+      spot(0.42, 0.32, 0.3, 0.3, '#2a1f1a'),
+      spot(0.46, 0.27, 0.09, 0.12, '#ffffff'),
+    ],
+  }),
+  // Apollo: white with black patches and red eyes.
+  butterfly({
+    ...ROUND,
+    colors: ['#fbfaf3', '#f7f5ea'],
+    rim: '#c3c0b2',
+    marks: (spot) => [
+      spot(0.3, -0.4, 0.14, 0.13, '#3a3633'),
+      spot(0.46, -0.54, 0.14, 0.13, '#3a3633'),
+      spot(0.5, -0.26, 0.15, 0.12, '#3a3633'),
+      spot(0.7, -0.46, 0.13, 0.12, '#3a3633'),
+      ...[
+        [0.46, 0.18],
+        [0.4, 0.46],
+      ].flatMap(([x, y]) => [
+        spot(x!, y!, 0.24, 0.24, '#33241a'),
+        spot(x!, y!, 0.18, 0.18, '#e0372b'),
+        spot(x!, y!, 0.07, 0.07, '#ffffff'),
+      ]),
+    ],
+    body: '#5a554e',
+  }),
 ];
 
-/** A butterfly of the book (counted from 1), for the album and the finish card. */
+/** A butterfly of the book, by the number in its level's id, for the album and the finish card. */
 @Component({
   selector: 'app-book-butterfly',
   imports: [Bits],
@@ -364,6 +481,16 @@ export function valueBits(feature: Feature, value: Value): readonly Bit[] {
   }
 }
 
+/** A sign for the feature itself, whatever its value. */
+const featureBits = (feature: Feature): readonly Bit[] =>
+  feature === 'color'
+    ? [
+        ball(WING[0].main, 0, -0.2, 0.5, 0.5),
+        ball(WING[1].main, -0.22, 0.17, 0.5, 0.5),
+        ball(WING[2].main, 0.22, 0.17, 0.5, 0.5),
+      ]
+    : valueBits(feature, feature === 'dots' ? 2 : 0);
+
 /**
  * The dance card: for every feature what the three on the floor have. With two it says whether they
  * are the same or different, with three whether that goes together.
@@ -379,6 +506,7 @@ export function valueBits(feature: Feature, value: Value): readonly Bit[] {
         [attr.data-match]="row.match"
         [class.odd]="odd() === row.feature"
         [class.lit]="lit() === row.feature"
+        [class.wish]="row.wish"
       >
         <span class="slots">
           @for (value of row.values; track $index) {
@@ -391,22 +519,29 @@ export function valueBits(feature: Feature, value: Value): readonly Bit[] {
             </svg>
           }
         </span>
-        <svg class="mark" viewBox="0 0 24 24">
-          @switch (row.mark) {
-            @case ('same') {
-              <path d="M6 9.500h12M6 14.500h12" />
-            }
-            @case ('different') {
-              <path d="M6 9.500h12M6 14.500h12M15.500 5l-7 14" />
-            }
-            @case ('good') {
-              <path d="M6 12.500l4 4 8-9" />
-            }
-            @case ('bad') {
-              <path d="M7 7l10 10M17 7L7 17" />
-            }
+        <span class="signs">
+          @if (row.wish) {
+            <svg class="moon" viewBox="-.62 -.62 1.24 1.24">
+              <g [appBits]="what(row.feature)" />
+            </svg>
           }
-        </svg>
+          <svg class="mark" viewBox="0 0 24 24">
+            @switch (row.mark) {
+              @case ('same') {
+                <path d="M6 9.500h12M6 14.500h12" />
+              }
+              @case ('different') {
+                <path d="M6 9.500h12M6 14.500h12M15.500 5l-7 14" />
+              }
+              @case ('good') {
+                <path d="M6 12.500l4 4 8-9" />
+              }
+              @case ('bad') {
+                <path d="M7 7l10 10M17 7L7 17" />
+              }
+            }
+          </svg>
+        </span>
       </span>
     }
   `,
@@ -459,6 +594,22 @@ export function valueBits(feature: Feature, value: Value): readonly Bit[] {
       stroke-width: 3;
       stroke-linecap: round;
       stroke-linejoin: round;
+    }
+    .signs {
+      display: flex;
+      flex: none;
+      gap: 3px;
+    }
+    /* What the moon would like to see. */
+    .moon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .row.wish {
+      background: ${MOONLIGHT.face};
+      box-shadow: inset 0 0 0 3px #c99a1e;
     }
     .row[data-match] .mark {
       background: #5a5490;
@@ -542,24 +693,25 @@ export class DanceCard {
   readonly lit = input<Feature | null>(null);
   /** One beside the other on a wide screen too. */
   readonly flat = input(false);
+  /** How the moon would like the three to be. */
+  readonly wish = input<Wish | null>(null);
   protected readonly art = valueBits;
+  protected readonly what = featureBits;
 
   protected readonly rows = computed(() => {
     const wings = this.wings();
     const matches = this.matches();
+    const wish = this.wish();
     return this.features().map((feature) => {
       const values = [0, 1, 2].map((n) => (wings[n] ? valueOf(wings[n], feature) : null));
       const judged = matches?.[feature];
       const mark = judged
-        ? judged === 'odd'
+        ? judged === 'odd' || this.odd() === feature
           ? 'bad'
           : 'good'
-        : wings.length === 2
-          ? values[0] === values[1]
-            ? 'same'
-            : 'different'
-          : null;
-      return { feature, values, mark, match: mark } as const;
+        : (wish?.[feature] ??
+          (wings.length === 2 ? (values[0] === values[1] ? 'same' : 'different') : null));
+      return { feature, values, mark, match: mark, wish: !!wish?.[feature] } as const;
     });
   });
 }

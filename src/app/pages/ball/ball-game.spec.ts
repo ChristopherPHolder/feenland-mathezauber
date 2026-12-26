@@ -8,6 +8,7 @@ import {
   goBack,
   helpFor,
   isDone,
+  isUntouched,
   judge,
   leave,
   mixUp,
@@ -18,7 +19,7 @@ import {
   starsFor,
   touch,
 } from './ball-game';
-import { ballStages, openTask } from './ball-stages';
+import { answersIn, ballStage, ballStages, openRound } from './ball-stages';
 import { keyOf, triosIn, type Wing } from './ball-wings';
 
 /** The same numbers every time. */
@@ -26,7 +27,8 @@ const seeded = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 };
-const open = (stage: number, seed = 7) => startPlay(openTask(ballStages[stage - 1]!, seeded(seed)));
+const open = (stage: number, seed = 7) =>
+  startPlay(openRound(ballStage(`ball-${stage}`)!, seeded(seed))[0]!);
 const callAll = (play: ReturnType<typeof open>, places: readonly number[]) =>
   places.reduce(touch, play);
 
@@ -45,7 +47,26 @@ describe('calling butterflies to the floor', () => {
     const play = open(1);
     expect(roomLeft(play)).toBe(1);
     expect(judge(play)).toBeNull();
-    expect(dancers(touch(play, 0))).toEqual([...play.task.pair!, play.field[0]]);
+    expect(dancers(touch(play, 0))).toEqual([...play.task.there, play.field[0]]);
+  });
+
+  it('of three who dance one may go, and whoever has gone before comes back', () => {
+    const play = open(16);
+    const [a, b, c] = play.task.wrong as readonly [number, number, number];
+    const waits = play.field.findIndex((_, n) => !play.task.wrong.includes(n));
+    expect(roomLeft(play)).toBe(0);
+    // Nobody can come before somebody has gone.
+    expect(touch(play, waits)).toBe(play);
+    expect(touch(play, a).picked).toEqual([b, c]);
+    expect(touch(touch(play, a), b).picked).toEqual([a, c]);
+    expect(isUntouched(touch(touch(play, a), a))).toBe(true);
+    const changed = touch(touch(play, a), waits);
+    expect(changed.picked).toEqual([b, c, waits]);
+    expect(goBack(changed).picked).toEqual(play.task.wrong);
+    const mixed = mixUp(changed, seeded(4));
+    expect(mixed.picked).toEqual(play.task.wrong);
+    for (const n of play.task.wrong) expect(mixed.field[n]).toEqual(play.field[n]);
+    expect(new Set(mixed.field)).toEqual(new Set(play.field));
   });
 
   it('says what is odd, one feature at a time', () => {
@@ -60,11 +81,15 @@ describe('calling butterflies to the floor', () => {
     expect(judge(callAll(play, [0, 1, 2]))).toEqual({
       good: false,
       odd: 'color',
+      why: 'odd',
+      lights: 1,
       matches: { color: 'odd', wings: 'same' },
     });
     expect(judge(callAll(play, [0, 1, 3]))).toEqual({
       good: true,
       odd: null,
+      why: null,
+      lights: 1,
       matches: { color: 'different', wings: 'same' },
     });
   });
@@ -84,7 +109,7 @@ describe('calling butterflies to the floor', () => {
   it('has a trio for every turn against Nox, and counts who found it', () => {
     for (let seed = 1; seed < 40; seed++) {
       const random = seeded(seed);
-      let play = startPlay(openTask(ballStages[9]!, random));
+      let play = startPlay(openRound(ballStage('ball-10')!, random)[0]!);
       while (!isDone(play)) {
         const [trio] = triosIn(play.field);
         expect(trio, `seed ${seed}`).toBeDefined();
@@ -115,12 +140,15 @@ describe('Nox and the cloud', () => {
 
 describe('the lantern', () => {
   it('never lights up the answer alone', () => {
-    for (const { stage, kind } of ballStages)
+    for (const { stage } of ballStages)
       for (let seed = 1; seed < 30; seed++)
         for (const more of [false, true]) {
           const play = open(stage, seed);
           const { places, feature } = helpFor(play, more);
-          if (kind === 'third') {
+          const { kind } = play.task;
+          if (kind === 'swap') {
+            expect(places).toHaveLength(2);
+          } else if (kind === 'third') {
             // Several fit in the one feature, the right one among them.
             expect(places.length, `level ${stage} seed ${seed}`).not.toBe(1);
             const right = play.field.findIndex((_, n) => judge(touch(play, n))!.good);
@@ -129,10 +157,9 @@ describe('the lantern', () => {
               expect(places).toContain(right);
             }
           } else if (kind !== 'whether') {
-            expect(places).toHaveLength(more ? 2 : 1);
-            expect(triosIn(play.field).some((trio) => places.every((n) => trio.includes(n)))).toBe(
-              true,
-            );
+            expect(places).toHaveLength(more && kind !== 'partner' ? 2 : 1);
+            const answers = answersIn(play.task, play.field);
+            expect(answers.some((all) => places.every((n) => all.includes(n)))).toBe(true);
           }
         }
   });

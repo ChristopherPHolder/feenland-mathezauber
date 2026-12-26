@@ -358,11 +358,11 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
       model.root.position.set(from.x, -from.y, Z.fly);
       this.night.add(model.root);
     };
-    frame.pair.forEach((wing, n) => place(`pair ${n}`, wing, at.floor[n]!, n, n * 0.12));
+    frame.there.forEach((wing, n) => place(`there ${n}`, wing, at.floor[n]!, n, n * 0.12));
     frame.field.forEach((wing, n) => {
       if (!wing) return;
       const k = frame.picked.indexOf(n);
-      const floor = frame.pair.length + k;
+      const floor = frame.there.length + k;
       place(
         keyOf(wing),
         wing,
@@ -389,7 +389,7 @@ export class BallWorld extends Stage implements StateWorld<BallState> {
         if (!fresh) this.sparkle(at.lamps[n]!, LAMP[who], 8);
       } else if (!who) lamp.lit = NEVER;
     });
-    const taken = frame.pair.length + frame.picked.length;
+    const taken = frame.there.length + frame.picked.length;
     this.rings.forEach((ring, n) => (ring.visible = n >= taken));
     const lit = new Set(frame.mood === 'play' && frame.dance === null ? frame.help?.places : []);
     this.glows.forEach((glow, n) => {

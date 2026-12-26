@@ -1811,6 +1811,18 @@ export const curriculumDe: CurriculumMessages = {
   ball13Help: 'Manchmal passt keiner.',
   ball14: 'Der große Ball',
   ball14Help: 'Zwölf Schmetterlinge, vier Dinge.',
+  ball15: 'Einer tanzt allein',
+  ball15Help: 'Welche zwei passen dazu?',
+  ball16: 'Einer gehört nicht dazu',
+  ball16Help: 'Einer fliegt weg, ein anderer kommt.',
+  ball17: 'Der Mond wünscht sich etwas',
+  ball17Help: 'Nicht jedes Trio ist das richtige.',
+  ball18: 'Keiner bleibt sitzen',
+  ball18Help: 'Alle neun müssen tanzen.',
+  ball19: 'Goldene Laternen',
+  ball19Help: 'In allem verschieden zählt doppelt.',
+  ball20: 'Der bunte Ball',
+  ball20Help: 'Jeder Garten fragt etwas anderes.',
 
   // The Picky Monsters: finding out a rule from what is eaten and what is spat out.
   pickyChapter: 'Die Mäkelmonster',

@@ -1844,6 +1844,18 @@ export const curriculumFr: CurriculumMessages = {
   ball13Help: 'Parfois, aucun ne va.',
   ball14: 'Le grand bal',
   ball14Help: 'Douze papillons, quatre choses.',
+  ball15: 'L’un danse seul',
+  ball15Help: 'Quels sont les deux qui vont avec lui ?',
+  ball16: 'Un intrus danse',
+  ball16Help: 'L’un s’envole, un autre arrive.',
+  ball17: 'La lune a un souhait',
+  ball17Help: 'Tous les trios ne conviennent pas.',
+  ball18: 'Personne ne reste assis',
+  ball18Help: 'Les neuf doivent danser.',
+  ball19: 'Les lanternes dorées',
+  ball19Help: 'Différents en tout, ça compte double.',
+  ball20: 'Le bal des surprises',
+  ball20Help: 'Chaque jardin demande autre chose.',
 
   // The Picky Monsters: finding out a rule from what is eaten and what is spat out.
   pickyChapter: 'Les Monstres difficiles',

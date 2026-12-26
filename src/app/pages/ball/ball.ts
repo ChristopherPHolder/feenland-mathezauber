@@ -63,6 +63,7 @@ import {
   type Help,
   helpFor,
   isDone,
+  isUntouched,
   judge,
   leave,
   mixUp,
@@ -78,14 +79,21 @@ import {
 } from './ball-game';
 import { GUIDE_KEY, GUIDED_TRIOS, IDLE_GUIDE } from './ball-guide';
 import { ballLayout, project } from './ball-layout';
-import { TOTAL_STAGES } from './ball-levels';
+import { TOTAL_STAGES } from './ball-cards';
 import { ballText, type BallMessageKey } from './ball-messages';
 import { BALL_MUSIC } from './ball-music';
 import { BallScene } from './ball-scene';
 import { BallScores } from './ball-scores';
 import { BallSounds } from './ball-sounds';
-import { ballStage, ballStages, type BallTask, openRound, type TaskKind } from './ball-stages';
-import { FEATURES, type Feature, type Places, thirdOf, valueOf, type Wing } from './ball-wings';
+import {
+  type BallFilm,
+  ballStage,
+  ballStages,
+  type BallTask,
+  filmOf,
+  openRound,
+} from './ball-stages';
+import { type Feature, type Places, thirdOf, valueOf, type Wing } from './ball-wings';
 import type { BallState } from './ball-world';
 
 interface Said {
@@ -190,17 +198,17 @@ export class ButterflyBall {
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
   protected readonly stage = computed(() => ballStage(this.params()?.get('id')) ?? ballStages[0]!);
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `ball-${this.position()}`);
-  protected readonly levelLinks = ballStages.map(({ stage }) => ({
+  /** The number in the level's id, and its place in the row, which is what the child reads. */
+  protected readonly number = computed(() => this.stage().stage);
+  protected readonly position = computed(() => ballStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `ball-${this.number()}`);
+  protected readonly levelLinks = ballStages.map(({ stage }, n) => ({
+    position: n + 1,
     stage,
     route: ['/adventure', `ball-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `ball-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
-  protected readonly film = computed(() => this.stage().film);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
   protected readonly started = linkedSignal<boolean>(() => {
     this.stage();
@@ -223,7 +231,9 @@ export class ButterflyBall {
   private readonly idle = signal(false);
 
   protected readonly task = computed(() => this.round().tasks[this.round().at]!);
-  protected readonly kind = computed(() => this.stage().kind);
+  protected readonly kind = computed(() => this.task().kind);
+  /** How this garden is played; at a mixed ball every garden has a film of its own. */
+  protected readonly film = computed(() => filmOf(this.task()));
   protected readonly rival = computed(() => this.kind() === 'rival');
   protected readonly locked = computed(() => this.round().phase !== 'play');
   protected readonly mine = computed(() => countOf(this.round().play, 'me'));
@@ -259,7 +269,7 @@ export class ButterflyBall {
         nox: play.found[n] === 'nox',
         now: n === play.found.length,
       }));
-    const many = tasks.length * Math.max(1, this.stage().want);
+    const many = tasks.reduce((sum, { want }) => sum + Math.max(1, want), 0);
     return Array.from({ length: many }, (_, n) => ({
       done: n < clean.length,
       clean: clean[n] === true,
@@ -307,7 +317,7 @@ export class ButterflyBall {
     const { task, field, picked, found } = play;
     return {
       game: number,
-      pair: task.pair ?? [],
+      there: task.there,
       field,
       picked,
       dance,
@@ -340,7 +350,7 @@ export class ButterflyBall {
   protected readonly flowers = computed(() => {
     const { play } = this.round();
     const at = this.layout();
-    const first = play.task.pair?.length ?? 0;
+    const first = play.task.there.length;
     return play.field.map((wing, n) => {
       const k = play.picked.indexOf(n);
       return {
@@ -354,14 +364,20 @@ export class ButterflyBall {
   });
   /** Everything about a butterfly in words, as far as this level looks at it. */
   private looksOf(wing: Wing): string {
-    return FEATURES.slice(0, this.stage().features)
-      .map((feature) => this.valueName(feature, wing))
+    return this.task()
+      .features.map((feature) => this.valueName(feature, wing))
       .join(', ');
   }
   private valueName(feature: Feature, wing: Wing): string {
     return this.t(`${feature}.${valueOf(wing, feature)}`);
   }
   protected readonly onFloor = computed(() => dancers(this.round().play));
+  /** What every feature does in the three on the floor; of three who have to change also before. */
+  protected readonly matches = computed(() => {
+    const { verdict, play } = this.round();
+    const wrong = this.kind() === 'swap' && isUntouched(play) ? judge(play) : null;
+    return (verdict ?? wrong)?.matches ?? null;
+  });
   /** Who is on the dance floor, in words. */
   protected readonly words = computed(() =>
     this.onFloor().map((wing) => this.t('onFloor', { what: this.looksOf(wing) })),
@@ -370,9 +386,10 @@ export class ButterflyBall {
   /** Nothing has been called yet: arrows over everybody who can be. */
   protected readonly opens = computed(() => {
     const { play, at, phase, clean } = this.round();
-    // In a big garden they would only hide what there is to see.
-    const first = at === 0 && !clean.length && this.learning() && play.field.length < 5;
-    return first && phase === 'play' && !play.picked.length;
+    // In a big garden they would only hide what there is to see; of three who dance one has to go.
+    const first =
+      this.kind() === 'swap' || (this.learning() && play.field.length < 5 && !play.task.wish);
+    return at === 0 && !clean.length && first && phase === 'play' && isUntouched(play);
   });
 
   protected readonly reward = computed(() => {
@@ -496,15 +513,31 @@ export class ButterflyBall {
     if (phase !== 'play') return;
     this.armIdle();
     const next = touch(play, place);
-    if (next === play) return this.sounds.play('knock');
+    const swap = play.task.kind === 'swap';
+    if (next === play) {
+      this.sounds.play('knock');
+      // All three places are taken: somebody has to go first.
+      if (swap) this.patch({ said: { key: 'askSwap' } });
+      return;
+    }
     const up = next.picked.length > play.picked.length;
-    this.sounds.play(up ? 'fly' : 'back', next.picked.length - 1 + (play.task.pair?.length ?? 0));
+    this.sounds.play(up ? 'fly' : 'back', next.picked.length - 1 + play.task.there.length);
     const left = roomLeft(next);
+    if (swap) {
+      const back = isUntouched(next);
+      this.patch({ play: next, said: back || !left ? null : { key: 'oneMore' } });
+      if (!left && !back) this.judgeSoon('me');
+      return;
+    }
     // A lit trio stays lit while it is called; the lantern for one feature has done its work.
     this.patch({
       play: next,
       said:
-        left === 1 && !play.task.pair ? { key: 'oneMore' } : left === 2 ? { key: 'twoMore' } : null,
+        left === 1 && play.task.kind !== 'third'
+          ? { key: 'oneMore' }
+          : left === 2
+            ? { key: 'twoMore' }
+            : null,
     });
     if (!left) this.judgeSoon('me');
   }
@@ -528,20 +561,33 @@ export class ButterflyBall {
   private miss(verdict: Verdict) {
     this.sounds.play('miss');
     const trio = dancers(this.round().play);
-    const feature = verdict.odd!;
-    const names = trio.map((wing) => this.valueName(feature, wing));
-    // Two have the same, and one does not.
-    const twice = names.find((name, n) => names.indexOf(name) !== n)!;
-    const once = names.find((name) => name !== twice)!;
     this.patch({
       phase: 'miss',
       verdict,
       misses: this.round().misses + 1,
       wrong: this.round().wrong + 1,
-      said: { key: 'missOdd', values: { a: twice, b: once } },
+      said: this.whyNot(verdict, trio),
     });
     this.later(LOOKS, () => this.goOnAfterMiss());
   }
+  private whyNot({ why, odd }: Verdict, trio: readonly Wing[]): Said {
+    if (why === 'left') return { key: 'missLeft' };
+    if (why === 'wish') return { key: 'missWish', values: { what: this.wished() } };
+    const names = trio.map((wing) => this.valueName(odd!, wing));
+    // Two have the same, and one does not.
+    const twice = names.find((name, n) => names.indexOf(name) !== n)!;
+    return { key: 'missOdd', values: { a: twice, b: names.find((name) => name !== twice)! } };
+  }
+  /** What the moon would like to see, in words. */
+  private readonly wished = computed(() => {
+    const { features, wish } = this.task();
+    return features
+      .flatMap((feature) => {
+        const how = wish?.[feature];
+        return how ? [this.t(`${how}.${feature as Exclude<Feature, 'hat'>}`)] : [];
+      })
+      .join(' + ');
+  });
   private goOnAfterMiss() {
     clearTimeout(this.stepTimer);
     this.sounds.play('back');
@@ -562,7 +608,9 @@ export class ButterflyBall {
       verdict,
       dance: ++balls,
       dances: round.dances + 1,
-      said: { key: who === 'me' ? 'fits' : 'noxFound' },
+      said: {
+        key: verdict.lights > 1 ? 'fitsGold' : who === 'me' ? 'fits' : 'noxFound',
+      },
     });
     this.later(DANCES, () => {
       const play = leave(this.round().play, who, Math.random);
@@ -582,7 +630,8 @@ export class ButterflyBall {
     const extra = this.timed() ? this.chain.add(inTime) : 0;
     this.clock.stop();
     if (this.guide.add() >= GUIDED_TRIOS) this.learning.set(false);
-    this.showBanner(round.play.task.want ? 'goodBanner' : 'nobodyBanner');
+    const two = judge(round.play)?.lights === 2;
+    this.showBanner(two ? 'goldBanner' : round.play.task.want ? 'goodBanner' : 'nobodyBanner');
     this.patch({
       clean: [...round.clean, clean],
       quick: round.quick + (inTime ? 1 : 0),
@@ -644,7 +693,7 @@ export class ButterflyBall {
       this.sounds.play('yawn');
       this.patch({ nox: 'dozes', said: { key: 'noxMissed' } });
       this.later(DOZES, () => {
-        this.patch({ ...SEARCH, said: { key: 'askRival' } });
+        this.patch({ ...SEARCH, said: null });
         this.search();
         this.focus('.flower');
       });
@@ -688,9 +737,11 @@ export class ButterflyBall {
       said: {
         key: next.feature
           ? `helpBy.${next.feature}`
-          : next.places.length > 1
-            ? 'helpTwo'
-            : 'helpOne',
+          : kind === 'swap'
+            ? 'helpSwap'
+            : next.places.length > 1
+              ? 'helpTwo'
+              : 'helpOne',
       },
     });
   }
@@ -736,7 +787,7 @@ export class ButterflyBall {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new butterfly.
@@ -767,8 +818,10 @@ export class ButterflyBall {
     const { key } = event;
     const { phase, play } = this.round();
     if (key === 'Enter' && phase === 'party' && !target?.closest('button, a')) return this.finish();
-    if (key === 'Escape' && phase === 'play' && play.picked.length)
-      return this.tap(play.picked.at(-1)!);
+    if (key === 'Escape' && phase === 'play' && !isUntouched(play)) {
+      const gone = play.task.wrong.find((n) => !play.picked.includes(n));
+      return this.tap(gone ?? play.picked.at(-1)!);
+    }
     const digit = /^[1-9]$/.test(key) ? Number(key) - 1 : null;
     if (digit !== null && play.field[digit]) this.tap(digit);
   }
@@ -782,15 +835,20 @@ export class ButterflyBall {
       const text = this.t(said.key, said.values);
       return text.charAt(0).toLocaleUpperCase(this.i.locale()) + text.slice(1);
     }
-    const { kind, want } = play.task;
+    const { want } = play.task;
     const ask = {
       third: 'askThird',
+      partner: 'askPartner',
+      swap: 'askSwap',
       find: 'askFind',
+      wish: 'askWish',
       whether: 'askWhether',
       clear: 'askClear',
+      plan: 'askPlan',
       rival: 'askRival',
-    } as const satisfies Record<TaskKind, BallMessageKey>;
-    return this.t(ask[kind], { n: want - play.found.length });
+      gold: 'askGold',
+    } as const satisfies Record<BallFilm, BallMessageKey>;
+    return this.t(ask[this.film()], { n: want - play.found.length, what: this.wished() });
   });
   protected readonly nextTap = computed(
     () =>
@@ -830,10 +888,15 @@ export class ButterflyBall {
   /** The butterfly of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return ballStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.bookName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return ballStages.map(({ stage }, n) => {
+      const mine = found.includes(`ball-${stage}`);
+      const values = { n: n + 1, name: this.bookName(stage) };
+      return {
+        stage,
+        position: n + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
 
@@ -852,7 +915,7 @@ export class ButterflyBall {
   /** The child looks for a trio: the clock runs from now on. */
   private search() {
     this.hover.set(null);
-    this.clock.start(this.timed() ? clockSeconds(this.pace(), this.stage().seconds) : 0);
+    this.clock.start(this.timed() ? clockSeconds(this.pace(), this.task().seconds) : 0);
     this.armIdle();
   }
   private patch(change: Partial<Round>) {

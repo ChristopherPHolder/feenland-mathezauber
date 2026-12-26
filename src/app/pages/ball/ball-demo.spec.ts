@@ -6,10 +6,21 @@ import { BallDemo, demoSteps } from './ball-demo';
 import { DANCES } from './ball-frame';
 import { type BallPlay, goBack, judge, leave, startPlay, touch } from './ball-game';
 import { ballTranslations } from './ball-messages';
-import { type BallFilm, ballStages } from './ball-stages';
+import { type BallFilm, ballStages, filmOf } from './ball-stages';
 import { triosIn } from './ball-wings';
 
-const KINDS: readonly BallFilm[] = ['third', 'find', 'clear', 'rival', 'whether'];
+const KINDS: readonly BallFilm[] = [
+  'third',
+  'partner',
+  'swap',
+  'find',
+  'wish',
+  'whether',
+  'clear',
+  'plan',
+  'rival',
+  'gold',
+];
 const en = ballTranslations.en;
 const movesFrom = (play: BallPlay): BallPlay[] => [
   ...play.field.map((_, n) => touch(play, n)),
@@ -46,7 +57,7 @@ describe('the film of The Butterfly Ball', () => {
     expect(triosIn(demoSteps('whether')[0]!.play.field)).toEqual([]);
   });
   it('shows on every level how that level is played', () => {
-    expect(new Set(ballStages.map(({ film }) => film))).toEqual(new Set(KINDS));
+    expect(new Set(ballStages.map(filmOf))).toEqual(new Set(KINDS));
   });
 
   describe('on the page', () => {

@@ -1,11 +1,12 @@
-import type { Random } from '../../core/random';
-import { type BallTask, refill } from './ball-stages';
+import { type Random, shuffle } from '../../core/random';
+import { answersIn, type BallTask, empties, grants, refill } from './ball-stages';
 import {
   type Feature,
   fits,
   type Match,
   matchOf,
   type Places,
+  spreadOf,
   type Trio,
   triosIn,
   type Wing,
@@ -24,14 +25,14 @@ export interface BallPlay {
 export const startPlay = (task: BallTask): BallPlay => ({
   task,
   field: task.field,
-  picked: [],
+  picked: task.wrong,
   found: [],
   misses: 0,
 });
 
 /** Who is on the dance floor. */
 export const dancers = ({ task, field, picked }: BallPlay): readonly Wing[] => [
-  ...(task.pair ?? []),
+  ...task.there,
   ...picked.map((n) => field[n]!),
 ];
 /** So many can still be called to the floor. */
@@ -40,36 +41,66 @@ export const roomLeft = (play: BallPlay): number => 3 - dancers(play).length;
 /** A tap on a butterfly: it flies to the floor, or back to its flower. */
 export function touch(play: BallPlay, place: number): BallPlay {
   if (!play.field[place]) return play;
+  if (play.task.kind === 'swap') return change(play, place);
   if (play.picked.includes(place))
     return { ...play, picked: play.picked.filter((n) => n !== place) };
   return roomLeft(play) ? { ...play, picked: [...play.picked, place] } : play;
 }
 
+/** swap: one of the three may go, and another one comes in its place. */
+function change(play: BallPlay, place: number): BallPlay {
+  const { picked, task } = play;
+  const { wrong } = task;
+  // Whoever has left before is back then: only one of them may go.
+  if (picked.includes(place)) return { ...play, picked: wrong.filter((n) => n !== place) };
+  if (wrong.includes(place)) return { ...play, picked: wrong };
+  return roomLeft(play) ? { ...play, picked: [...picked, place] } : play;
+}
+/** Nobody has been called to the floor or sent away from it. */
+export const isUntouched = ({ picked, task }: BallPlay): boolean =>
+  picked.length === task.wrong.length && picked.every((n) => task.wrong.includes(n));
+
 export interface Verdict {
   readonly good: boolean;
   readonly matches: Readonly<Partial<Record<Feature, Match>>>;
-  /** The first feature that is neither the same nor different. */
+  /** The first feature that is neither the same nor different, or not as the moon wishes. */
   readonly odd: Feature | null;
+  /**
+   * What is wrong: something is odd; they fit, and the moon wishes something else; they fit, and
+   * somebody would be left over.
+   */
+  readonly why: 'odd' | 'wish' | 'left' | null;
+  /** They light so many lanterns. */
+  readonly lights: 1 | 2;
 }
 /** What the three on the floor look like together, or null when there are not three yet. */
 export function judge(play: BallPlay): Verdict | null {
   const three = dancers(play);
   if (three.length < 3) return null;
   const trio = three as unknown as Trio;
-  const { features } = play.task;
-  return {
-    good: fits(trio),
-    matches: Object.fromEntries(features.map((feature) => [feature, matchOf(trio, feature)])),
-    odd: features.find((feature) => matchOf(trio, feature) === 'odd') ?? null,
-  };
+  const { features, kind, wish, gold } = play.task;
+  const matches: Partial<Record<Feature, Match>> = {};
+  for (const feature of features) matches[feature] = matchOf(trio, feature);
+  const odd = features.find((feature) => matches[feature] === 'odd') ?? null;
+  const base = { matches, lights: gold && spreadOf(trio) === features.length ? 2 : 1 } as const;
+  if (!fits(trio)) return { ...base, good: false, odd, why: 'odd' };
+  if (wish && !grants(wish, play.picked, play.field)) {
+    const other = features.find((feature) => wish[feature] && wish[feature] !== matches[feature])!;
+    return { ...base, good: false, odd: other, why: 'wish' };
+  }
+  const rest = play.field.map((wing, n) => (play.picked.includes(n) ? null : wing));
+  if (kind === 'plan' && !empties(rest)) return { ...base, good: false, odd: null, why: 'left' };
+  return { ...base, good: true, odd: null, why: null };
 }
 /** They have danced and fly off. New ones come where the level has some. */
 export function leave(play: BallPlay, who: Who, random: Random): BallPlay {
   const { task, picked } = play;
-  const found = [...play.found, who];
+  const lights = Math.min(judge(play)?.lights ?? 1, task.want - play.found.length);
+  const found = [...play.found, ...Array.from({ length: lights }, () => who)];
   const empty = play.field.map((wing, n) => (picked.includes(n) ? null : wing));
   const over = found.length >= task.want;
-  const field = task.refills && !over ? refill(empty, task.features.length, random) : empty;
+  const field =
+    task.refills && !over ? refill(empty, task.features.length, random, task.gold) : empty;
   return { ...play, field, found, picked: [] };
 }
 export const isDone = ({ task, found }: BallPlay): boolean =>
@@ -77,7 +108,7 @@ export const isDone = ({ task, found }: BallPlay): boolean =>
 /** They do not fit: back to the flowers. */
 export const goBack = (play: BallPlay): BallPlay => ({
   ...play,
-  picked: [],
+  picked: play.task.wrong,
   misses: play.misses + 1,
 });
 export const countOf = ({ found }: BallPlay, who: Who): number =>
@@ -93,13 +124,13 @@ export const noxLooks = (play: BallPlay, sharp: number, random: Random): Places 
 
 /** After the time is up a cloud is over the moon, and everybody sits somewhere else. */
 export function mixUp(play: BallPlay, random: Random): BallPlay {
-  const { field } = play;
-  const order = field.map((_, n) => n);
-  for (let n = order.length - 1; n > 0; n--) {
-    const other = Math.floor(random() * (n + 1));
-    [order[n], order[other]] = [order[other]!, order[n]!];
-  }
-  return { ...play, picked: [], field: order.map((n) => field[n]!) };
+  const { field, task } = play;
+  // Who danced from the beginning keeps the own flower.
+  const free = field.flatMap((_, n) => (task.wrong.includes(n) ? [] : [n]));
+  const mixed = shuffle(random, free);
+  const next = [...field];
+  free.forEach((n, k) => (next[n] = field[mixed[k]!]!));
+  return { ...play, picked: task.wrong, field: next };
 }
 
 // ---- Help ----------------------------------------------------------------------------------------------
@@ -112,8 +143,8 @@ export interface Help {
 }
 export function helpFor(play: BallPlay, more: boolean): Help {
   const { task, field } = play;
-  if (task.pair) {
-    const [a, b] = task.pair;
+  if (task.kind === 'third') {
+    const [a, b] = task.there as readonly [Wing, Wing];
     const perFeature = task.features
       .map((feature) => ({
         feature,
@@ -127,15 +158,25 @@ export function helpFor(play: BallPlay, more: boolean): Help {
     const shown = perFeature[more ? 1 : 0] ?? perFeature[0];
     return shown ?? { places: [], feature: null };
   }
+  const answers = answersIn(task, field);
+  if (task.kind === 'swap') {
+    // The one who has to come in, and another one: who has to go stays the question.
+    const right = answers[0]?.find((n) => !task.wrong.includes(n));
+    const other = field.findIndex((one, n) => one && n !== right && !task.wrong.includes(n));
+    return {
+      places: right === undefined ? [] : [right, other].sort((a, b) => a - b),
+      feature: null,
+    };
+  }
   // The trio that shares most with who is on the floor already.
-  const trios = triosIn(field);
-  const shared = (trio: Places) => trio.filter((n) => play.picked.includes(n)).length;
-  const best = [...trios].sort((one, other) => shared(other) - shared(one))[0];
+  const shared = (trio: readonly number[]) => trio.filter((n) => play.picked.includes(n)).length;
+  const best = [...answers].sort((one, other) => shared(other) - shared(one))[0];
   if (!best) return { places: [], feature: null };
   const order = [...best].sort(
     (one, other) => Number(play.picked.includes(other)) - Number(play.picked.includes(one)),
   );
-  return { places: order.slice(0, more ? 2 : 1), feature: null };
+  // Somebody always stays to be found.
+  return { places: order.slice(0, more ? best.length - 1 : 1), feature: null };
 }
 
 // ---- Points, stars and the cloud -----------------------------------------------------------------------
@@ -147,7 +188,7 @@ export const CLOCK_POINTS = 10;
 export const TRIO_POINTS = 3;
 /** A trio may be tried out once where there is a whole garden to look through. */
 export const freeMisses = ({ kind }: Pick<BallTask, 'kind'>): number =>
-  kind === 'find' || kind === 'clear' ? 1 : kind === 'rival' ? 9 : 0;
+  kind === 'third' || kind === 'whether' ? 0 : kind === 'rival' ? 9 : 1;
 
 export function starsFor(clean: readonly boolean[]): 1 | 2 | 3 {
   const good = clean.filter(Boolean).length;

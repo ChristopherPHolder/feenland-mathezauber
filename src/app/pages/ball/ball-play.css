@@ -124,8 +124,9 @@
   outline-offset: -2px;
   box-shadow: 0 0 0 3px var(--paper);
 }
-/* The first ones: these can be called. */
-.opens .flower::before {
+/* The first ones: these can be called, and of three who dance already one has to go. */
+.opens:not(.swap) .flower::before,
+.opens .flower.up::before {
   content: '';
   width: min(34px, 34%);
   aspect-ratio: 1;
@@ -399,6 +400,10 @@
     font-size: 15px;
     line-height: 1.25;
   }
+  .status.long {
+    font-size: 14px;
+    line-height: 1.1;
+  }
   .after .button {
     min-height: 48px;
     padding-inline: 10px;
@@ -502,6 +507,10 @@
   .status {
     font-size: 14px;
     line-height: 1.15;
+  }
+  .status.long {
+    font-size: 12.5px;
+    line-height: 1.1;
   }
 }
 @media (max-width: 359px) and (orientation: portrait) {

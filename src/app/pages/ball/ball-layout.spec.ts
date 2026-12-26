@@ -22,17 +22,24 @@ const BOXES = [
   ['an iPad', 768, 660],
   ['a desk', 860, 700],
 ] as const;
-const needsOf = (stage: number, timed: boolean): BallNeeds => {
-  const { field, want, kind } = ballStages[stage - 1]!;
-  return { places: field, want, rival: kind === 'rival', timed };
-};
+/** Every kind of garden; the mixed ball has several. */
+const gardens = ballStages.flatMap((level) =>
+  (level.parts.length ? level.parts : [level]).map((part) => ({ ...part, stage: level.stage })),
+);
+const needsOf = ({ field, want, kind }: (typeof gardens)[number], timed: boolean): BallNeeds => ({
+  places: field,
+  want,
+  rival: kind === 'rival',
+  timed,
+});
 
 describe('where everything is', () => {
   for (const [name, width, height] of BOXES)
     for (const timed of [false, true])
       it(`fits on ${name}${timed ? ', under the time track' : ''}`, () => {
-        for (const { stage } of ballStages) {
-          const needs = needsOf(stage, timed);
+        for (const garden of gardens) {
+          const { stage } = garden;
+          const needs = needsOf(garden, timed);
           const layout = ballLayout(width, height, needs);
           const { cell, places, floor, lamps, nox } = layout;
           const half = (cell * SITTING) / 2;
@@ -56,13 +63,13 @@ describe('where everything is', () => {
       });
 
   it('has flowers that a finger can hit on every phone', () => {
-    for (const { stage } of ballStages) {
-      const { cell } = ballLayout(320, 300, needsOf(stage, false));
-      expect(cell * 0.92, `level ${stage}`).toBeGreaterThanOrEqual(40);
+    for (const garden of gardens) {
+      const { cell } = ballLayout(320, 300, needsOf(garden, false));
+      expect(cell * 0.92, `level ${garden.stage}`).toBeGreaterThanOrEqual(40);
     }
   });
   it('puts three flowers in one row', () => {
-    const { places } = ballLayout(390, 480, needsOf(1, false));
+    const { places } = ballLayout(390, 480, needsOf(gardens[0]!, false));
     expect(new Set(places.map(({ y }) => y)).size).toBe(1);
   });
 });

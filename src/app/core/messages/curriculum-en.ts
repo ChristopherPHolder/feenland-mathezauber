@@ -1782,6 +1782,18 @@ export const curriculumEn = {
   ball13Help: 'Sometimes nobody fits.',
   ball14: 'The great ball',
   ball14Help: 'Twelve butterflies, four things.',
+  ball15: 'One dances alone',
+  ball15Help: 'Which two go with it?',
+  ball16: 'One does not belong',
+  ball16Help: 'One flies off, another one comes.',
+  ball17: 'The moon has a wish',
+  ball17Help: 'Not every trio is the right one.',
+  ball18: 'Nobody stays sitting',
+  ball18Help: 'All nine have to dance.',
+  ball19: 'Golden lanterns',
+  ball19Help: 'Different in everything counts twice.',
+  ball20: 'The colourful ball',
+  ball20Help: 'Every garden asks something else.',
 
   // The Picky Monsters: finding out a rule from what is eaten and what is spat out.
   pickyChapter: 'The Picky Monsters',

@@ -77,7 +77,7 @@ import { digLevels } from './pages/dig/dig-cards';
 import { DigScores } from './pages/dig/dig-scores';
 import { nutsLevels } from './pages/nuts/nuts-cards';
 import { NutsScores } from './pages/nuts/nuts-scores';
-import { ballLevels } from './pages/ball/ball-levels';
+import { ballLevels } from './pages/ball/ball-cards';
 import { BallScores } from './pages/ball/ball-scores';
 import { pickyLevels } from './pages/picky/picky-levels';
 import { PickyScores } from './pages/picky/picky-scores';

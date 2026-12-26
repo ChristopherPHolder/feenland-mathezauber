@@ -11,8 +11,8 @@ export type NoxMood = 'watches' | 'looks' | 'calls' | 'dozes';
 export interface BallFrame {
   /** A number of its own for every fresh garden. */
   readonly game: number;
-  /** These two dance already. */
-  readonly pair: readonly Wing[];
+  /** They dance already, and nobody can send them back. */
+  readonly there: readonly Wing[];
   readonly field: readonly (Wing | null)[];
   /** Places whose butterflies are on the floor, in this order. */
   readonly picked: readonly number[];

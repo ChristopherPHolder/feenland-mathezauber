@@ -1799,6 +1799,18 @@ export const curriculumEs: CurriculumMessages = {
   ball13Help: 'A veces no encaja ninguna.',
   ball14: 'El gran baile',
   ball14Help: 'Doce mariposas, cuatro cosas.',
+  ball15: 'Una baila sola',
+  ball15Help: '¿Qué dos encajan con ella?',
+  ball16: 'Una no encaja',
+  ball16Help: 'Una se va y otra viene.',
+  ball17: 'La luna tiene un deseo',
+  ball17Help: 'No vale cualquier trío.',
+  ball18: 'Nadie se queda sentada',
+  ball18Help: 'Las nueve tienen que bailar.',
+  ball19: 'Faroles dorados',
+  ball19Help: 'Distintas en todo cuenta doble.',
+  ball20: 'El baile sorpresa',
+  ball20Help: 'Cada jardín pide otra cosa.',
 
   // The Picky Monsters: finding out a rule from what is eaten and what is spat out.
   pickyChapter: 'Los monstruos tiquismiquis',

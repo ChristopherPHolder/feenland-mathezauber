@@ -61,7 +61,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                             | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
 | Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                      | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
 | The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                 | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
-| The Butterfly Ball    | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios                               | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
+| The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                         | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
 | The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
 | The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
 | The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
@@ -1339,22 +1339,26 @@ A machine for thinking ahead, after Turing Tumble (issue #840), whose [educator 
 
 The optional autumn wind plucks the leaves off the oak while the time runs: the crown gets barer, the heap on the ground grows, and when the time is up the last gust lets the nuts go. That costs the bonus and not the star. Every level adds a nut or seed to the store.
 
-### The Butterfly Ball: 14 levels (`pages/ball/ball-stages.ts`)
+### The Butterfly Ball: 20 levels (`pages/ball/ball-cards.ts`, rules in `ball-stages.ts`)
 
-| Topic           | Levels, easiest first                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| Who may dance?  | two are dancing, who fits? colour and wings, 3 to choose from · 4 to choose from · with dots |
-| Find the trio   | one trio among 5 · among 6, with dots · among 8                                              |
-| Trio after trio | nine butterflies, three trios · the same with dots · six trios, new ones come                |
-| Against Nox     | turn by turn, seven trios · nine trios, and Nox is wide awake                                |
-| The great ball  | the first task with hats too · is there a trio at all? · twelve butterflies, four features   |
+| Topic           | Levels, easiest first                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who may dance?  | two are dancing, who fits? colour and wings, 3 to choose from · 4 to choose from · with dots · one dances alone, which two fit? · three dance and one is wrong: swap it |
+| Find the trio   | one trio among 5 · among 6, with dots · among 8 · several trios, and the moon wishes one of them                                                                        |
+| Trio after trio | nine butterflies, three trios · the same with dots · six trios, new ones come · nobody may be left over                                                                 |
+| Against Nox     | turn by turn, seven trios · nine trios, and Nox is wide awake · different in everything lights two lanterns                                                             |
+| The great ball  | the first task with hats too · is there a trio at all? · twelve butterflies, four features · every garden asks something else                                           |
 
 A game of looking after the card game Set (issue #842): three belong together when each feature is the same on all three or different on all three. The [rules of the children's edition](https://rulespal.com/set-junior/rulebook) begin with two features and a card to complete, and so do our levels; the butterflies, the ball and the levels are our own. Because every two butterflies have exactly one third ([Wikipedia](<https://en.wikipedia.com/wiki/Set_(game)>)), a child can work out what is missing instead of guessing. Researchers use the game to study [looking and thinking together](https://research.ucc.ie/en/publications/set-as-an-instance-of-a-real-world-visual-cognitive-task/), and schools for sorting and [reasoning about features](https://www.oise.utoronto.ca/robertson/lesson-plans/set). We found no study with children of this age, and sellers name ages from three to six, so the order of the levels is our own judgement.
 
 - **One feature at a time.** The dance card has a row for each feature: = or ≠ as soon as two are there, a tick or a cross with the third. After a miss it says which one is odd ("orange twice, blue once").
 - **From completing to finding.** First two are given, then one trio is hidden in a small garden, then a whole garden is to be emptied. Trios that share something come before trios that differ in everything, because likeness is seen first.
 - **Every garden works out.** `ball-stages.spec.ts` checks that a level to complete has one answer, a garden to search one trio, and that a garden to be emptied never gets stuck, whichever trio leaves first.
-- **"Nobody" is an answer.** In level 13 the child has to look systematically before saying that nobody fits. There the lantern tells what the third would need, and never whether it is there.
+- **"Nobody" is an answer.** In "Is there one at all?" the child has to look systematically before saying that nobody fits. There the lantern tells what the third would need, and never whether it is there.
+- **From one given to none.** Between "two are dancing" and a whole garden there is a level with one dancer: the child tries somebody out and works out who is still missing.
+- **A mistake to mend.** In "One does not belong" three already dance, and the card shows from the start which feature is wrong. Exactly one swap mends it (checked over many seeds).
+- **The wish of the moon.** One or two rows of the card are moon-yellow and say = or ≠ before anybody is called. Several trios fit, and exactly one is as wished.
+- **Looking ahead.** In "Nobody stays sitting" some trios fit and would still leave others over. They fly back, and the line below says so; whichever good trio is taken, the rest always works out.
 - **Nox can be beaten.** An owl moth sees a trio in every second turn, later in most of them; the child begins, and an odd number of trios means there is always a winner.
 
 The optional cloud moves over the moon from the first second and covers the same piece of it every second, so half a moon is half of the time. The stars fade and the glow-worms along the hedge go out one by one. When the moon is gone the time is up: everybody changes places, and the wind blows the cloud away. That costs the bonus and not the star. Every level adds a real butterfly to the book.

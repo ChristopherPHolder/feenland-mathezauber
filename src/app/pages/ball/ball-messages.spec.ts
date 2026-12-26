@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { TOTAL_STAGES } from './ball-levels';
+import { TOTAL_STAGES } from './ball-cards';
 import { type BallMessageKey, ballTranslations } from './ball-messages';
 
 const LOCALES = Object.keys(ballTranslations) as Locale[];
