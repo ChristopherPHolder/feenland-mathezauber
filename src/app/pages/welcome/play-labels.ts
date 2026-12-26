@@ -52,6 +52,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'dark-dollhouse': 'voltPlay',
   'time-museum': 'museumPlay',
   'ghost-hotel': 'hotelPlay',
+  'wet-paint': 'paintPlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };

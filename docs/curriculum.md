@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 720 selectable levels across fifty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 734 selectable levels across fifty-two games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -69,6 +69,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong    | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                     |
 | The Time Museum       | 6–7 things to put in their place, 4–5 halls with something wrong in them, or 3–4 muddled rows        | 6–7 × 10–25 s, 4–5 × 15–35 s or 3–4 × 30–60 s ≈ 1.5–4 min (rules checked by `museum-stages.spec.ts`, seconds are an estimate) |
 | The Ghost Hotel       | 4–5 letters of 1–5 sentences                                                                         | 4–5 × 20–90 s ≈ 2–5 min (rules checked by `hotel-stages.spec.ts`, seconds are an estimate)                                    |
+| Wet Paint!            | 3–4 towns of 4–13 streets                                                                            | 3–4 × 20–90 s ≈ 2–5 min (rules checked by `paint-stages.spec.ts`, seconds are an estimate)                                    |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -846,6 +847,35 @@ A game about simple electric circuits (issue #869), after building games in whic
 - **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.
 
 With the optional clock a candle burns down. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
+
+### Wet Paint!: 14 levels (`pages/paint/paint-stages.ts`)
+
+| Level | Topic              | What is new                                                            |
+| ----- | ------------------ | ---------------------------------------------------------------------- |
+| 1     | Every street once  | Four to seven streets, and one of them leads into a trap               |
+| 2     | Every street once  | A dead end: it has to come last                                        |
+| 3     | Every street once  | The way ends where it began                                            |
+| 4     | Where do we start? | The child chooses the corner: two of them work, the others never do    |
+| 5     | Where do we start? | The house of Santa Claus, a fish, a crown, a kite, a boat, a butterfly |
+| 6     | Where do we start? | Ten to thirteen streets                                                |
+| 7     | Special streets    | One-way streets                                                        |
+| 8     | Special streets    | The tank is good for four streets, and there is one shop               |
+| 9     | Special streets    | Two trucks, and neither can do it alone                                |
+| 10    | Plan the town      | One street is missing: which of three has to be built?                 |
+| 11    | Plan the town      | One street is too many: which of three has to be closed?               |
+| 12    | Plan the town      | Islands and bridges, some of them side by side                         |
+| 13    | Special streets    | A small tank and one-way streets                                       |
+| 14    | Plan the town      | A bit of everything                                                    |
+
+A game about networks (issue #879): every street of a town exactly once. The puzzle is old and belongs to everybody. Children in Germany draw the [house of Santa Claus](https://mathematische-basteleien.de/house.html) without lifting the pencil, and Euler wrote about the bridges of Königsberg in 1736. NRICH has it for ages seven to eleven as [Networks and Nodes](https://nrich.maths.org/1068), with the question "Is there a node we can start at that won't work?". The town, the chameleon, the levels and all rules around them are our own.
+
+- **The rule is to be found, not told.** Where an odd number of streets meet, the way has to begin or end. No text says so. Help writes the number of white streets on every corner, and levels 4, 10 and 11 only make sense to whoever has begun to notice it.
+- **Every town can be done, and none by driving anywhere.** `buildTown` walks a way first and draws the town from it. Then it counts how often somebody who drives at random gets stuck, and takes only towns in the range of the level (`paint-stages.spec.ts` checks many seeds).
+- **Looking ahead is worth it.** Going back is free until the truck is stuck, so a child who notices in time still gets the star for that town.
+- **Exactly one right choice.** Of the three streets to build or to close, one makes the town possible (`paint-stages.spec.ts`).
+- **No help shows the way**, and no hint points at a street or a corner.
+
+With the optional clock a rain cloud comes closer. When it is there it rains: the bonus and the rainbow are gone then, and not the star.
 
 ### The Ghost Hotel: 14 levels (`pages/hotel/hotel-stages.ts`)
 

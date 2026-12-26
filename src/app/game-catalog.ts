@@ -89,6 +89,8 @@ import { wildLevels } from './pages/wild/wild-levels';
 import { WildScores } from './pages/wild/wild-scores';
 import { voltLevels } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';
+import { paintLevels } from './pages/paint/paint-levels';
+import { PaintScores } from './pages/paint/paint-scores';
 import { hotelLevels } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';
 import { museumLevels } from './pages/museum/museum-levels';
@@ -343,6 +345,13 @@ export const worlds: readonly World[] = [
     color: '#5b4a8a',
     ground: '#ece6f7',
     chapters: [
+      {
+        id: 'wet-paint',
+        title: 'paintChapter',
+        description: 'paintChapterHelp',
+        emblem: '🖌️',
+        levels: paintLevels,
+      },
       {
         id: 'glass-workshop',
         title: 'glassChapter',
@@ -606,6 +615,7 @@ export function provideLevelBests(): Provider {
       inject(WildScores).best,
       inject(VoltScores).best,
       inject(HotelScores).best,
+      inject(PaintScores).best,
       inject(MuseumScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
