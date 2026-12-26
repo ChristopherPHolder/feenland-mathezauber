@@ -25,6 +25,7 @@ export const gardenLevels = levelsFrom(
       'gardenBigPieces',
       [
         [7, '62 ↘ 73 ↘ □', 'slants'],
+        [16, '34 · · □', 'gaps'],
         [8, '□ □ 44 □ □ □', 'big'],
       ],
     ],
@@ -33,6 +34,7 @@ export const gardenLevels = levelsFrom(
       [
         [9, '32 → → ↓ □', 'ways'],
         [10, '71 ↑ ↑ → → → □', 'longWays'],
+        [17, '□ → ↓ ↓ 57', 'back'],
       ],
     ],
     [
@@ -40,6 +42,7 @@ export const gardenLevels = levelsFrom(
       [
         [11, '47 = ?', 'find'],
         [12, '74 ↑ ↑ ↑ ?', 'riddles'],
+        [18, '34 + 25', 'sums'],
         [13, '□ 44 □ · → ↓ · ?', 'master'],
       ],
     ],
@@ -47,7 +50,9 @@ export const gardenLevels = levelsFrom(
       'gardenFamilies',
       [
         [14, '7 · 17 · 27 · □', 'families'],
+        [19, '12 · 16 · 20 · □', 'trails'],
         [15, '16 · 25 · 34 · □', 'secrets'],
+        [20, '□7 > 40', 'twoRules'],
       ],
     ],
   ],

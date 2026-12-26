@@ -781,6 +781,18 @@ export const curriculumEn = {
   garden15: 'Secret families',
   garden15Help:
     'Same digits, tens and ones that make 7 together, all numbers between 37 and 43: which stones fit?',
+  garden16: 'Stones with gaps',
+  garden16Help: 'Cut-outs whose stones do not touch: from 34 two stones on, or two rows down.',
+  garden17: 'Where did Momo start?',
+  garden17Help: 'You see the arrows and where Momo landed. Walk back to the first stone.',
+  garden18: 'Sums on the garden',
+  garden18Help: '34 + 25 is 2 rows down and 5 stones to the right. Tap the answer, no pad needed.',
+  garden19: 'Momo’s jumps',
+  garden19Help:
+    'Always the same jump, like 12, 16, 20: find out how far and light the whole trail.',
+  garden20: 'Two rules at once',
+  garden20Help:
+    '7 ones and bigger than 40, or 3 tens and even: a stone glows only if both are true.',
   gardenWhole: 'The whole garden',
   garden9: 'Momo’s ways',
   garden9Help: 'Follow the arrows from a number: → is 1 more, ↓ is 10 more. Where does Momo land?',

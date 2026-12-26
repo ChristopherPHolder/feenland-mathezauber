@@ -792,6 +792,19 @@ export const curriculumDe: CurriculumMessages = {
   garden15: 'Geheime Familien',
   garden15Help:
     'Gleiche Ziffern, Zehner und Einer zusammen 7, alle Zahlen zwischen 37 und 43: Welche Steine passen?',
+  garden16: 'Steine mit Lücken',
+  garden16Help:
+    'Ausschnitte, deren Steine sich nicht berühren: von 34 zwei Steine weiter oder zwei Zeilen tiefer.',
+  garden17: 'Wo ist Momo gestartet?',
+  garden17Help: 'Du siehst die Pfeile und wo Momo gelandet ist. Geh zurück bis zum ersten Stein.',
+  garden18: 'Rechnen im Garten',
+  garden18Help: '34 + 25 ist 2 Zeilen runter und 5 Steine nach rechts. Tippe auf das Ergebnis.',
+  garden19: 'Momos Sprünge',
+  garden19Help:
+    'Immer der gleiche Sprung, wie 12, 16, 20: Finde heraus, wie weit, und lass die ganze Spur leuchten.',
+  garden20: 'Zwei Regeln auf einmal',
+  garden20Help:
+    '7 Einer und größer als 40, oder 3 Zehner und gerade: Ein Stein leuchtet nur, wenn beides stimmt.',
   gardenWhole: 'Der ganze Garten',
   garden9: 'Momos Wege',
   garden9Help: 'Folge den Pfeilen von einer Zahl aus: → ist 1 mehr, ↓ ist 10 mehr. Wo landet Momo?',

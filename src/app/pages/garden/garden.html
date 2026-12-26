@@ -294,9 +294,16 @@
         >
           @if (task() === 'way') {
             <p class="way-line" role="img" [attr.aria-label]="waySentence()">
-              <span class="way-start">{{ t('wayStart', { n: item().given[0] }) }}</span>
+              @if (item().back) {
+                <span class="way-start is-open">?</span>
+              } @else {
+                <span class="way-start">{{ t('wayStart', { n: item().given[0] }) }}</span>
+              }
               @for (step of waySteps(); track $index) {
                 <span class="way-chip" [class.is-tens]="step.tens">{{ step.arrow }}</span>
+              }
+              @if (item().back) {
+                <span class="way-start">{{ item().given[0] }}</span>
               }
             </p>
           }
@@ -359,7 +366,7 @@
     </div>
     @if (coaching()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
-        <app-garden-demo [kind]="task()" [alternate]="filmClash()" />
+        <app-garden-demo [kind]="helpKind()" [alternate]="filmClash()" />
       </ui-coach-dialog>
     }
   }

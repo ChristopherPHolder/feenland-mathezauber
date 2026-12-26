@@ -804,6 +804,19 @@ export const curriculumFr: CurriculumMessages = {
   garden15: 'Familles secrètes',
   garden15Help:
     'Chiffres pareils, dizaines et unités qui font 7 ensemble, tous les nombres entre 37 et 43 : quelles pierres conviennent ?',
+  garden16: 'Pierres à trous',
+  garden16Help:
+    'Des découpes dont les pierres ne se touchent pas : depuis 34, deux pierres plus loin ou deux lignes plus bas.',
+  garden17: 'D’où Momo est-elle partie ?',
+  garden17Help: 'Tu vois les flèches et où Momo est arrivée. Reviens jusqu’à la première pierre.',
+  garden18: 'Calculer dans le jardin',
+  garden18Help: '34 + 25, c’est 2 lignes plus bas et 5 pierres à droite. Touche le résultat.',
+  garden19: 'Les sauts de Momo',
+  garden19Help:
+    'Toujours le même saut, comme 12, 16, 20 : trouve de combien et allume toute la piste.',
+  garden20: 'Deux règles à la fois',
+  garden20Help:
+    '7 unités et plus grand que 40, ou 3 dizaines et pair : une pierre brille seulement si les deux sont vraies.',
   gardenWhole: 'Tout le jardin',
   garden9: 'Les chemins de Momo',
   garden9Help:

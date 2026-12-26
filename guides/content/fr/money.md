@@ -48,6 +48,6 @@ Pour vérifier vite si l’argent suffit pour plusieurs achats, il est utile de 
 
 ## Le jeu : Le marché des fées
 
-Dans [Le marché des fées](play:/adventure/market-1), Olli la loutre tient une petite boutique dans un arbre creux. Seize niveaux, répartis en sept thèmes, vont des pièces de 1 € et 2 € jusqu’à la monnaie à rendre sur 20 €. Votre enfant paie, passe derrière le comptoir pour rendre la monnaie, et économise dans un bocal.
+Dans [Le marché des fées](play:/adventure/market-1), Olli la loutre tient une petite boutique dans un arbre creux. Vingt niveaux, répartis en sept thèmes, vont des pièces de 1 € et 2 € jusqu’à la monnaie à rendre sur 20 €. Votre enfant paie, passe derrière le comptoir pour rendre la monnaie, et économise dans un bocal.
 
 À la fin viennent les centimes : le prix est de 1,40 €, et dans le porte-monnaie il y a 1 € et 4 centimes. Est-ce que ça suffit ? S’il manque quelque chose, le jeu dit seulement « Olli a besoin d’un peu plus », jamais le montant.

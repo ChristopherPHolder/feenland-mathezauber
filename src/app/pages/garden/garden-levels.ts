@@ -112,6 +112,34 @@ export const SHAPES = {
     [1, 2],
     [2, 1],
   ],
+  // Stones apart from each other: the ones in between lie blank in the grass and count too.
+  gapTent: [
+    [0, 0],
+    [0, 3],
+    [2, 1],
+  ],
+  gapCorner: [
+    [0, 0],
+    [0, 2],
+    [2, 0],
+  ],
+  gapSquare: [
+    [0, 0],
+    [0, 2],
+    [2, 0],
+    [2, 2],
+  ],
+  gapHook: [
+    [0, 0],
+    [2, 1],
+    [3, 3],
+  ],
+  gapWide: [
+    [0, 0],
+    [0, 3],
+    [2, 1],
+    [3, 3],
+  ],
 } as const satisfies Record<string, Offsets>;
 
 export type NamedShape = keyof typeof SHAPES;
@@ -153,6 +181,11 @@ export type GardenTrick =
   | 'riddles'
   | 'families'
   | 'secrets'
+  | 'gaps'
+  | 'back'
+  | 'sums'
+  | 'trails'
+  | 'twoRules'
   | 'master';
 
 /**
@@ -175,6 +208,8 @@ export interface WayRule {
    * it with a finger. Without it only the start stone rises and the arrows show as chips.
    */
   readonly ground: boolean;
+  /** The number at the end of the arrows is on show; the child types where Momo started. */
+  readonly back?: boolean;
 }
 
 /**
@@ -183,7 +218,9 @@ export interface WayRule {
  * - `tensOnes`: "4 tens and 7 ones";
  * - `rowsAbove` / `rowsBelow`: "3 rows above 74" (74 shows as an anchor);
  * - `after` / `before`: "the number after 40" (40 shows as an anchor);
- * - `rowEnd` / `rowStart`: "the end of row 8".
+ * - `rowEnd` / `rowStart`: "the end of row 8";
+ * - `plus` / `minus`: "34 + 25" (34 shows): the tens go down or up, the ones to the side;
+ * - `partner`: "37 + ? = 100" (37 shows).
  */
 export type ClueKind =
   | 'number'
@@ -193,7 +230,10 @@ export type ClueKind =
   | 'after'
   | 'before'
   | 'rowEnd'
-  | 'rowStart';
+  | 'rowStart'
+  | 'plus'
+  | 'minus'
+  | 'partner';
 
 /** How a level asks for stones on the whole garden. */
 export interface FindRule {
@@ -298,6 +338,15 @@ export const gardenStages = stagesFrom<GardenStage>(gardenLevels, [
     turns: 7,
   },
   {
+    stage: 16,
+    trick: 'gaps',
+    shapes: ['gapTent', 'gapCorner', 'gapSquare', 'gapHook'],
+    finale: ['gapWide'],
+    given: ['first', 'first', 'last', 'any'],
+    zone: 'any',
+    turns: 6,
+  },
+  {
     stage: 8,
     trick: 'big',
     shapes: ['grow5', 'grow6', 'stairs', 'cup'],
@@ -330,6 +379,17 @@ export const gardenStages = stagesFrom<GardenStage>(gardenLevels, [
     way: { steps: [4, 6], ways: ['right', 'left', 'down', 'up'], ground: false },
   },
   {
+    stage: 17,
+    trick: 'back',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 7,
+    tasks: ['way'],
+    way: { steps: [2, 4], ways: ['right', 'left', 'down', 'up'], ground: false, back: true },
+  },
+  {
     stage: 11,
     trick: 'find',
     shapes: [],
@@ -353,6 +413,17 @@ export const gardenStages = stagesFrom<GardenStage>(gardenLevels, [
       clues: ['rowsAbove', 'rowsBelow', 'after', 'before', 'rowEnd', 'rowStart', 'tensOnes'],
       rulers: 'corners',
     },
+  },
+  {
+    stage: 18,
+    trick: 'sums',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 9,
+    tasks: ['find'],
+    find: { clues: ['plus', 'minus', 'plus', 'minus', 'partner'], rulers: 'corners' },
   },
   {
     stage: 13,
@@ -379,6 +450,17 @@ export const gardenStages = stagesFrom<GardenStage>(gardenLevels, [
     family: { kinds: ['ones', 'tens'], rulers: 'frame', example: false },
   },
   {
+    stage: 19,
+    trick: 'trails',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 6,
+    tasks: ['family'],
+    family: { kinds: ['trail'], rulers: 'corners', example: false },
+  },
+  {
     stage: 15,
     trick: 'secrets',
     shapes: [],
@@ -388,5 +470,20 @@ export const gardenStages = stagesFrom<GardenStage>(gardenLevels, [
     turns: 6,
     tasks: ['family'],
     family: { kinds: ['twins', 'between', 'sum', 'ones'], rulers: 'corners', example: true },
+  },
+  {
+    stage: 20,
+    trick: 'twoRules',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 7,
+    tasks: ['family'],
+    family: {
+      kinds: ['over', 'under', 'even', 'odd', 'diff'],
+      rulers: 'corners',
+      example: true,
+    },
   },
 ]);

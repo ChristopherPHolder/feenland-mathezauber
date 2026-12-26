@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LocaleService } from '../../core/locale';
-import { GardenDemo } from './garden-demo';
+import { GardenDemo, GardenDemoKind } from './garden-demo';
 import { gardenDemoTranslations } from './garden-demo-text';
 
 describe('the garden film', () => {
@@ -12,7 +12,7 @@ describe('the garden film', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  function play(alternate = false, kind: 'fill' | 'way' | 'find' = 'fill') {
+  function play(alternate = false, kind: GardenDemoKind = 'fill') {
     const fixture = TestBed.createComponent(GardenDemo);
     fixture.componentRef.setInput('alternate', alternate);
     fixture.componentRef.setInput('kind', kind);
@@ -93,6 +93,37 @@ describe('the garden film', () => {
     const other = play(true, 'find');
     other.end();
     expect(other.root.querySelector('.stone.found .number')?.textContent?.trim()).toBe('35');
+  });
+
+  it('walks a way back from the last arrow to the stone Momo started on', () => {
+    const film = play(false, 'back');
+    const chips = () =>
+      [...film.root.querySelectorAll('.chip text')].map((node) => node.textContent?.trim());
+    expect(chips()).toEqual(['?', '→', '↓', '45']);
+    expect(film.numbers()).toEqual(['', '', '45']);
+    film.end();
+    expect(film.numbers()).toEqual(['34', '35', '45']);
+    expect(film.root.querySelector('.caption')?.textContent?.trim()).toBe(
+      gardenDemoTranslations.en.backRule,
+    );
+  });
+
+  it('plays the twists on the small garden, each with two sets of numbers', () => {
+    const ends: [GardenDemoKind, string, string][] = [
+      ['gaps', '14,34', '26,46'],
+      ['sums', '35', '46'],
+      ['trail', '5,14,23,32,41', '3,14,25,36,47'],
+      ['rules', '24,34,44,54', '26,36,46,56'],
+    ];
+    for (const [kind, usual, other] of ends)
+      for (const alternate of [false, true]) {
+        const film = play(alternate, kind);
+        film.end();
+        const found = [...film.root.querySelectorAll('.stone.found .number')].map((node) =>
+          node.textContent?.trim(),
+        );
+        expect(found.join(), `${kind} ${alternate}`).toBe(alternate ? other : usual);
+      }
   });
 
   it('starts over when the kind of turn changes', () => {
