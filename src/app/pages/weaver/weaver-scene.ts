@@ -12,6 +12,7 @@ import {
   tallestStep,
   type Loom,
 } from './weaver-layout';
+import { slack, YARN_TONE, yarnAt } from './weaver-yarn';
 
 interface Drawn {
   readonly key: string;
@@ -112,6 +113,7 @@ export function drawing(frame: WeaverFrame, loom: Loom) {
     ),
     ground: at(0, 0.25).y,
     yarn: yarnOf(frame, loom),
+    rolling: rollingOf(frame, loom),
     // The reward card pops up in the middle: she cheers beside it.
     tilda: at(
       frame.solved ? loom.inner / 2 - 0.45 : tildaX(frame, ribbon.spots, stairs.feet),
@@ -139,6 +141,24 @@ function yarnOf(frame: WeaverFrame, loom: Loom) {
       const y = spilled ? -20 * scale : (index < 3 ? -52 : -74) * scale;
       return { tone, at: `translate(${x}px, ${y}px)`, long: spilled ? x : 0 };
     }),
+  };
+}
+/** The ball that rolls along under the loom as far as the time has run, and its thread. */
+function rollingOf({ timer, gone, solved }: WeaverFrame, loom: Loom) {
+  if (solved || (timer === null && !gone)) return null;
+  const { from, x, radius } = yarnAt(loom, gone ? 1 : 1 - (timer ?? 1));
+  const r = radius * loom.scale;
+  const lie = (at: number) => project(loom, at, slack(at));
+  const ball = project(loom, x, radius);
+  const points = Array.from({ length: 41 }, (_, n) => lie(from + ((x - from) * n) / 40));
+  return {
+    tone: YARN_TONE,
+    thread: 'M' + points.map((one) => `${one.x.toFixed(1)} ${one.y.toFixed(1)}`).join('L'),
+    wide: loom.scale * 0.09,
+    ball:
+      r < 1
+        ? null
+        : `translate(${ball.x} ${ball.y}) rotate(${((x - from) / 0.42) * 57}) scale(${r / 22})`,
   };
 }
 const YARN = ['#ef5f86', '#46b7c9', '#ffc23c', '#8f6fe0', '#7cc35c'] as const;
@@ -307,6 +327,20 @@ function tildaX(
         [attr.height]="box.height"
         rx="10"
       />
+    }
+    @if (d.rolling; as wool) {
+      <path
+        class="rolled"
+        [attr.d]="wool.thread"
+        [attr.stroke]="wool.tone"
+        [attr.stroke-width]="wool.wide"
+      />
+      @if (wool.ball) {
+        <g [attr.transform]="wool.ball">
+          <circle r="22" [attr.fill]="wool.tone" />
+          <path class="wound" d="M-18 -8Q0 -20 18 -6M-21 4Q0 -10 21 6M-14 16Q2 2 18 14" />
+        </g>
+      }
     }
     @if (d.yarn; as yarn) {
       <g class="yarn" [style.transform]="yarn.at">

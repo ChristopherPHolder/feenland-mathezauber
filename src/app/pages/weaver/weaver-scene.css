@@ -27,8 +27,13 @@ svg {
 .handle,
 .weave,
 .wound,
+.rolled,
 .strand {
   fill: none;
+}
+.rolled {
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .handle {
   stroke-width: 8;

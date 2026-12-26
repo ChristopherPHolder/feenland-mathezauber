@@ -10,8 +10,10 @@ import {
   Mesh as ThreeMesh,
 } from 'three';
 import { approach, bounce, clamp01, easeOut, smooth } from '../../shared/three/motion';
+import { followGone } from '../../shared/three/time-gone';
 import type { Kit } from '../../shared/three/toy-kit';
 import type { Loom } from './weaver-layout';
+import { RollingBall, woolBall } from './weaver-rolling';
 
 const YARN = ['#ef5f86', '#46b7c9', '#ffc23c', '#8f6fe0', '#7cc35c'] as const;
 /** Where the balls lie in the basket, and where along the loom they come to rest (0 to 1). */
@@ -53,7 +55,8 @@ export interface Leaning {
 /**
  * The wind that has the loom for a while: trees bend, the sky greys over, the loom shakes in the
  * last quarter, and the gust at the end tips the yarn basket so its balls roll through the grass
- * in front, each on its thread. A finished ribbon rolls them home. Without wind only the basket
+ * in front, each on its thread. How late it is one sees on a ball that rolls along under the loom.
+ * A finished ribbon rolls them home. Without wind only the basket
  * is gone too: an untimed clearing looks as it always did.
  */
 export class Gust {
@@ -64,6 +67,9 @@ export class Gust {
   private blow = 0;
   private grey = 0;
   private there = 0;
+  /** A ball rolls along under the loom as far as the time has run. */
+  private readonly rolling: RollingBall;
+  private late = 0;
   private spilledAt = -100;
   private tidyAt = -100;
   private readonly clear = new Color('#ffffff');
@@ -97,22 +103,10 @@ export class Gust {
     this.basket.add(wicker);
     this.basket.visible = false;
     scene.add(this.basket);
+    this.rolling = new RollingBall(kit);
+    scene.add(this.rolling.root);
     YARN.forEach((tone, index) => {
-      const root = kit.bake(`yarn-${index}`, () => {
-        const group = new Group();
-        const wool = kit.mat(tone, { roughness: 1 });
-        const dark = kit.mat(`#${new Color(tone).multiplyScalar(0.72).getHexString()}`);
-        group.add(kit.blob(wool, BALL, BALL, BALL));
-        for (let turn = 0; turn < 6; turn++) {
-          const strand = new ThreeMesh(
-            kit.shape('strand', () => new TorusGeometry(BALL * 0.97, 0.016, 6, 24)),
-            turn % 2 ? wool : dark,
-          );
-          strand.rotation.set(turn * 0.55, turn * 1.1, 0);
-          group.add(strand);
-        }
-        return group;
-      });
+      const root = woolBall(kit, `yarn-${index}`, tone);
       root.castShadow = true;
       const tail = new ThreeMesh(kit.cylinder, kit.mat(tone, { roughness: 1 }));
       tail.rotation.z = Math.PI / 2;
@@ -174,6 +168,10 @@ export class Gust {
     const rattle = calm || solved ? 0 : last + burst * 1.4;
     this.lean = rattle * (Math.sin(t * 31) * 0.035 + Math.sin(t * 19) * 0.03);
     this.drawYarn(t, calm, last);
+    // With the ribbon woven it rolls home and winds its thread up again.
+    this.late = followGone(this.late, gone && !solved ? 1 : timer === null ? null : late, dt, calm);
+    if (this.loom)
+      this.rolling.update(this.loom, this.late, this.there, RISE, calm ? 0 : this.blow, t);
   }
 
   private drawYarn(t: number, calm: boolean, last: number) {
@@ -210,7 +208,7 @@ export class Gust {
       const depth = 0.5 + z * scale + rolled * (index % 2 ? 0.28 : 0.02);
       root.position.set(px, (y * scale + RISE) * (1 - drop) + ground * drop + hop, depth);
       root.rotation.z = -(px - from) / (BALL * scale) + tremble * 2;
-      root.scale.setScalar(scale);
+      root.scale.setScalar(scale * BALL);
       tail.visible = root.visible && rolled > 0.05;
       if (!tail.visible) return;
       const long = Math.max(0.001, px - from);
