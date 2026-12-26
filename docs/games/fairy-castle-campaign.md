@@ -89,7 +89,7 @@ For the child test, observe whether the wave path and Continue action are clear,
 
 ## Selectable campaign maths
 
-Before Play, choose making ten, mixed addition/subtraction and missing-number sums to 30 (the default), or mixed sums to 100. The choice is remembered in `feenland.campaign-math`. Difficulty further filters the question pool; pace remains independent. The existing twenty-wave path, bosses, encounter counts and saved results are retained. Higher ranges use five answer spells; keyboard keys 1–5 choose their positions. Quantities above ten use numerals without misleading counting dots. The nine dedicated practice stages retain their own skill and range.
+Before Play, choose from easy to hard (the default), making ten, mixed addition/subtraction and missing-number sums to 30, or mixed sums to 100. From easy to hard, the numbers grow with every boss that is beaten: waves 1–5 make ten, 6–10 go to 20, 11–15 to 30 and 16–20 to 100 (`waveRange`). The choice is remembered in `feenland.campaign-math.v2`; the older `feenland.campaign-math` still counts when it is 10 or 100, because 30 was saved there without anybody choosing it. Difficulty further filters the question pool; pace remains independent. The existing twenty-wave path, bosses, encounter counts and saved results are retained. Higher ranges use five answer spells; keyboard keys 1–5 choose their positions. Quantities above ten use numerals without misleading counting dots. The nine dedicated practice stages retain their own skill and range.
 
 Mixed campaign waves alternate crossing-ten addition with subtraction; Hard uses missing starting numbers for subtraction. Medium and relaxed pace remain the defaults, and explicitly saved range choices are respected.
 

@@ -27,7 +27,7 @@ describe('Wave 1 playable integration', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
-    localStorage.setItem('feenland.campaign-math', '10');
+    localStorage.setItem('feenland.campaign-math.v2', '10');
     TestBed.configureTestingModule({
       imports: [FairyDefenseComponent],
       providers: [provideRouter([])],
@@ -402,7 +402,7 @@ describe('Wave 1 playable integration', () => {
       expect(pressed(kind)).toBe(value);
     }
     expect(paceHelp()).toContain('along the bar');
-    expect(localStorage.getItem('feenland.campaign-math')).toBe('100');
+    expect(localStorage.getItem('feenland.campaign-math.v2')).toBe('100');
     expect(JSON.parse(localStorage.getItem('feenland.practice-options')!)).toEqual({
       difficulty: 'easy',
       pace: 'quick',

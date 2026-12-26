@@ -48,7 +48,7 @@
                 <span class="stake">{{ t('wave', { n: campaign.nextWave() }) }}</span>
               }
             </p>
-            @if (!training() && mathRange() === '10') {
+            @if (!training() && nowRange() === 10) {
               <p>{{ t('briefing') }}</p>
             }
             @if (training(); as config) {
@@ -67,7 +67,7 @@
               }
             } @else {
               <p class="rule-copy">
-                {{ mathRange() === '10' ? t('rules') : i.t('mixedMathHelp') }}
+                {{ nowRange() === 10 ? t('rules') : i.t('mixedMathHelp') }}
               </p>
             }
           </div>

@@ -5,6 +5,7 @@ import { LocaleService } from '../../core/locale';
 import type { MessageKey } from '../../core/messages';
 import type { Difficulty, Pace, Skill } from '../../core/practice';
 import { thinkingSeconds } from './thinking-time';
+import type { CampaignRange } from './waves';
 import { gameText, GameMessageKey } from './game-messages';
 
 export interface CastleOptions {
@@ -27,17 +28,21 @@ export class CastleSettings {
   protected readonly i = inject(LocaleService);
   /** The twenty waves are chosen, so their numbers can be picked too; stages bring their own. */
   readonly waves = input(false);
-  readonly range = model.required<string>();
+  readonly range = model.required<CampaignRange>();
   /** The stage's skill: facts to recall have a shorter ring, and the cards say how long. */
   readonly skill = input<Skill>();
   readonly options = model.required<CastleOptions>();
   /** A short name for each card; the example sum comes from the longer label. */
-  protected readonly ranges: readonly { value: string; label: MessageKey; name: GameMessageKey }[] =
-    [
-      { value: '10', label: 'mathTen', name: 'numbersTen' },
-      { value: '30', label: 'mathThirty', name: 'numbersThirty' },
-      { value: '100', label: 'mathHundred', name: 'numbersHundred' },
-    ];
+  protected readonly ranges: readonly {
+    value: CampaignRange;
+    label?: MessageKey;
+    name: GameMessageKey;
+  }[] = [
+    { value: 'grow', name: 'numbersGrow' },
+    { value: '10', label: 'mathTen', name: 'numbersTen' },
+    { value: '30', label: 'mathThirty', name: 'numbersThirty' },
+    { value: '100', label: 'mathHundred', name: 'numbersHundred' },
+  ];
   protected readonly difficulties: readonly {
     value: Difficulty;
     picture: string;

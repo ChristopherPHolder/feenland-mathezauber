@@ -81,7 +81,7 @@ export function practiceBattle(
 /** Keep campaign encounters, bosses and progress while replacing their maths. */
 export function withCampaignMath(
   battle: Battle,
-  max: 30 | 100,
+  max: 20 | 30 | 100,
   difficulty: Difficulty,
   random: () => number = Math.random,
 ): Battle {

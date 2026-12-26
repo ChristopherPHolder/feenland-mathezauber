@@ -20,6 +20,22 @@ export interface Wave {
   /** The top of the numbers the wave's questions use, for the gems of a fact that comes back. */
   readonly range?: number;
 }
+/** Which numbers the twenty waves use: more and more of them, or always the same. */
+export const CAMPAIGN_RANGES = ['grow', '10', '30', '100'] as const;
+export type CampaignRange = (typeof CAMPAIGN_RANGES)[number];
+/** What was saved. Before the waves could grow, 30 was saved for everybody who had chosen nothing. */
+export const parseCampaignRange = (
+  value: string | null | undefined,
+  before: string | null | undefined,
+): CampaignRange =>
+  CAMPAIGN_RANGES.find((range) => range === value) ??
+  (before === '10' || before === '100' ? before : 'grow');
+/** The top of a wave's numbers. 10: friends of ten, the castle's own spells. */
+export function waveRange(range: CampaignRange, wave: number): 10 | 20 | 30 | 100 {
+  if (range !== 'grow') return Number(range) as 10 | 30 | 100;
+  // Every boss is the last one of its kind of numbers.
+  return wave <= 5 ? 10 : wave <= 10 ? 20 : wave <= 15 ? 30 : 100;
+}
 const energies: readonly (readonly number[])[] = [
   [9, 8],
   [7, 6, 8],
