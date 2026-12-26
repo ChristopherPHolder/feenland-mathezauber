@@ -6,6 +6,7 @@ import { factKey } from '../../core/facts/fact-key';
 import { FactMemory } from '../../core/facts/fact-memory';
 import { ProgressService } from '../../core/progress';
 import { CampaignStore } from './campaign';
+import { parseCampaignRange, TOTAL_WAVES, waveRange } from './waves';
 import { FairyDefenseComponent } from './fairy-defense.component';
 import { GameAudio } from '../../shared/game-audio';
 import { practiceBattle, trickyQuestions, withCampaignMath } from './practice-battle';
@@ -31,7 +32,7 @@ describe('tower defense math progression', () => {
       }
   });
   it('keeps all twenty campaign waves playable with harder maths and larger answers', () => {
-    for (const max of [30, 100] as const)
+    for (const max of [20, 30, 100] as const)
       for (const difficulty of ['easy', 'medium', 'hard'] as const)
         for (let wave = 1; wave <= 20; wave++) {
           const original = freshBattle(wave);
@@ -55,6 +56,24 @@ describe('tower defense math progression', () => {
           }
           expect(state.phase).toBe('complete');
         }
+  });
+  it('starts with friends of ten and grows with every boss that is beaten', () => {
+    const tops = Array.from({ length: TOTAL_WAVES }, (_, n) => waveRange('grow', n + 1));
+    expect(tops[0]).toBe(10);
+    expect(tops.at(-1)).toBe(100);
+    for (let n = 1; n < tops.length; n++) {
+      expect(tops[n]).toBeGreaterThanOrEqual(tops[n - 1]!);
+      if (tops[n] !== tops[n - 1]) expect(freshBattle(n).wave.boss).toBe(true);
+    }
+    expect(waveRange('100', 1)).toBe(100);
+  });
+  it('keeps the numbers somebody chose, and lets the waves grow for everybody else', () => {
+    expect(parseCampaignRange(null, null)).toBe('grow');
+    // This was saved without anybody choosing it.
+    expect(parseCampaignRange(null, '30')).toBe('grow');
+    expect(parseCampaignRange(null, '100')).toBe('100');
+    expect(parseCampaignRange('30', '100')).toBe('30');
+    expect(parseCampaignRange('?', '10')).toBe('10');
   });
   it('brings back the facts missed last time on the same stage', () => {
     const config = practiceConfig('practice-30-38')!;
@@ -122,11 +141,11 @@ describe('tower defense math progression', () => {
     const element = fixture.nativeElement as HTMLElement;
     const pressed = () =>
       element.querySelector('[data-range][aria-pressed="true"]')?.getAttribute('data-range');
-    expect(pressed()).toBe('30');
+    expect(pressed()).toBe('grow');
     element.querySelector<HTMLButtonElement>('[data-range="100"]')!.click();
     fixture.detectChanges();
     expect(pressed()).toBe('100');
-    expect(localStorage.getItem('feenland.campaign-math')).toBe('100');
+    expect(localStorage.getItem('feenland.campaign-math.v2')).toBe('100');
     element.querySelector<HTMLButtonElement>('.start-curtain button')!.click();
     fixture.detectChanges();
     expect(element.querySelector('.ten-frame')).toBeNull();

@@ -14,7 +14,7 @@ import { lightningSeconds, thinkingSeconds } from './thinking-time';
 import { WavePathComponent } from './wave-path/wave-path.component';
 import { CampaignStore, waveStars } from './campaign';
 import { WaveReward } from './wave-reward';
-import { TOTAL_WAVES } from './waves';
+import { TOTAL_WAVES, type CampaignRange, parseCampaignRange, waveRange } from './waves';
 import { CompletionService } from '../../core/completion';
 import { Router } from '@angular/router';
 import { GamePause } from './game-pause';
@@ -103,7 +103,14 @@ export class FairyDefenseComponent {
   readonly practiceConfig = input<PracticeConfig>();
   /** Opened from the school book: the card's round, with no difficulty to pick. */
   private readonly book = inject(BookTrail);
-  protected readonly mathRange = signal('30');
+  protected readonly mathRange = signal<CampaignRange>('grow');
+  /** The top of the numbers in the wave that is played, or comes next. */
+  protected readonly nowRange = computed(() =>
+    waveRange(
+      this.mathRange(),
+      this.started() ? this.battle().wave.number : this.campaign.nextWave(),
+    ),
+  );
   protected readonly stages = practiceLevels;
   /** The stage cards in their topics, in path order: Tens and ones, Adding, … */
   protected readonly stageTopics = practiceLevels.reduce<
@@ -155,7 +162,7 @@ export class FairyDefenseComponent {
   private readonly lightningLimit = computed(() =>
     lightningSeconds(
       this.settingsModel().pace,
-      this.training()?.skill ?? (this.mathRange() === '10' ? 'makeTen' : undefined),
+      this.training()?.skill ?? (this.nowRange() === 10 ? 'makeTen' : undefined),
     ),
   );
   /** When the creature in front started waiting for its first spell (Date.now()). */
@@ -369,8 +376,13 @@ export class FairyDefenseComponent {
 
   constructor() {
     try {
-      const range = this.document.defaultView?.localStorage.getItem('feenland.campaign-math');
-      if (range === '10' || range === '30' || range === '100') this.mathRange.set(range);
+      const store = this.document.defaultView?.localStorage;
+      this.mathRange.set(
+        parseCampaignRange(
+          store?.getItem('feenland.campaign-math.v2'),
+          store?.getItem('feenland.campaign-math'),
+        ),
+      );
       const saved: unknown = JSON.parse(
         this.document.defaultView?.localStorage.getItem('feenland.practice-options') ?? 'null',
       );
@@ -393,7 +405,7 @@ export class FairyDefenseComponent {
           'feenland.practice-options',
           JSON.stringify(options),
         );
-        this.document.defaultView?.localStorage.setItem('feenland.campaign-math', range);
+        this.document.defaultView?.localStorage.setItem('feenland.campaign-math.v2', range);
       } catch {
         /* Settings remain in memory. */
       }
@@ -470,8 +482,8 @@ export class FairyDefenseComponent {
     let fresh = training
       ? practiceBattle(training, difficulty, this.trickyDue())
       : freshBattle(number);
-    if (!training && this.mathRange() !== '10')
-      fresh = withCampaignMath(fresh, this.mathRange() === '100' ? 100 : 30, difficulty);
+    const range = waveRange(this.mathRange(), number);
+    if (!training && range !== 10) fresh = withCampaignMath(fresh, range, difficulty);
     this.battle.set(
       !training && difficulty !== 'medium'
         ? {

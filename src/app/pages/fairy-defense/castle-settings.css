@@ -47,6 +47,10 @@ legend {
   max-width: 560px;
   margin: 0 auto;
 }
+/* Four kinds of numbers: two and two, as wide as the other cards are together. */
+.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .chip {
   display: grid;
   justify-items: center;
