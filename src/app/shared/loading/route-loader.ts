@@ -199,7 +199,17 @@ export class RouteLoader {
       this.world = undefined;
       return;
     }
-    canvas.addEventListener('webglcontextlost', () => this.live.set(false), { once: true });
-    this.live.set(true);
+    let lost = false;
+    canvas.addEventListener(
+      'webglcontextlost',
+      () => {
+        lost = true;
+        this.live.set(false);
+      },
+      { once: true },
+    );
+    // Its shaders compile in the background: the star stays until there is a picture.
+    await this.world.drawn;
+    if (!this.destroyed && !lost) this.live.set(true);
   }
 }

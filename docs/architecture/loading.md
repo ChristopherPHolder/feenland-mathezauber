@@ -20,8 +20,17 @@ game inherits.
 ## A 3D scene
 
 `ThreeStage` covers itself, so a game does nothing for it. The order matters: the cover is painted
-first, then the world is built (which can block the page for up to a second on an old tablet),
-then its first picture is drawn (which compiles the shaders), and only then does the cover fade.
+first, then the world is built and gets its state, then the graphics card compiles the shaders of
+its first frame in the background (`Stage.warmUp`), and only with the first picture (`Stage.drawn`)
+does `ready` flip and the cover fade. So the loader keeps moving and the page answers taps.
+
+Whatever hosts a world without `ThreeStage` (the race, the route loader) waits for `drawn` itself.
+
+Building still blocks the page. A game's world is small enough for that; a big one builds itself
+in steps: override `Stage.prepare()` and run a generator through `inSteps()` (`three/in-steps.ts`),
+as the map of all games does. A world with something new to show later on compiles it on the spot,
+so what is hidden at first should already be in the scene: hidden things are compiled too.
+
 The flat scene inside the stage shows where there is no WebGL, when the world fails, or when it
 takes longer than `[hold]` (8 s). `[hold]="0"` is for a stage over a picture that is already
 there (Home).

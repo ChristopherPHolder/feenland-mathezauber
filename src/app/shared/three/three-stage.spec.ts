@@ -106,6 +106,29 @@ describe('ThreeStage', () => {
     expect(made[0]!.disposed).toBe(true);
   });
 
+  it('gives the world its state at once, and shows it with its first picture', async () => {
+    fakeWebGL();
+    let draw!: () => void;
+    const drawing = new Promise<void>((resolve) => (draw = resolve));
+    class SlowWorld extends FakeWorld {
+      readonly drawn = drawing;
+    }
+    const fixture = TestBed.createComponent(HoldHarness);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.arrive(SlowWorld);
+    await vi.waitFor(() => expect(made[0]?.states).toEqual([1]));
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('app-three-stage')!.classList).not.toContain('is-3d');
+    expect(root.querySelector('app-scene-cover')).not.toBeNull();
+    draw();
+    await drawn(root);
+    fixture.detectChanges();
+    expect(root.querySelector('app-three-stage')!.classList).toContain('is-3d');
+    expect(made[0]!.states).toEqual([1]);
+  });
+
   describe('behind the page', () => {
     const page = (fixture: { nativeElement: HTMLElement }) =>
       fixture.nativeElement.querySelector<HTMLElement>('.game')!;

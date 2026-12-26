@@ -24,6 +24,8 @@ export { supportsWebGL };
 export interface StateWorld<S> {
   setState(state: S): void;
   dispose(): void;
+  /** Settles once its first picture is there (`Stage.drawn`). */
+  readonly drawn?: Promise<void>;
   /** Goes on past its box by this much on each side; see `Stage.spread`. */
   spread?(around: Spread): void;
 }
@@ -147,6 +149,8 @@ export class ThreeStage<S> {
   private readonly loading = inject(SceneLoading);
   private readonly webgl = supportsWebGL(this.document);
   private instance?: StateWorld<S>;
+  /** The state the world has: it gets each one once. */
+  private given?: { readonly state: S };
   private around?: Spread;
   private destroyed = false;
   private holdTimer?: ReturnType<typeof setTimeout>;
@@ -162,7 +166,7 @@ export class ThreeStage<S> {
     });
     effect(() => {
       const state = this.state();
-      if (this.ready()) this.instance?.setState(state);
+      if (this.ready()) this.give(state);
     });
     effect((cleanup) => {
       if (!this.wide()) return;
@@ -219,6 +223,12 @@ export class ThreeStage<S> {
     this.uncover?.();
   }
 
+  private give(state: S) {
+    if (!this.instance || (this.given && Object.is(this.given.state, state))) return;
+    this.given = { state };
+    this.instance.setState(state);
+  }
+
   private async mount() {
     if (!this.webgl) {
       this.analytics.rendered2d('no-webgl');
@@ -235,9 +245,13 @@ export class ThreeStage<S> {
     if (this.destroyed) return;
     const canvas = this.canvas().nativeElement;
     try {
-      // The state effect hands it the first state as soon as `ready` flips.
       this.instance = new World(canvas, this.host);
       if (this.around) this.instance.spread?.(this.around);
+      // A stage measures its box in a microtask. After that it can build its first scene, all
+      // of it before the first frame, whose shaders are then compiled in the background.
+      await Promise.resolve();
+      if (this.destroyed) return;
+      this.give(this.state());
     } catch {
       this.instance?.dispose();
       this.instance = undefined;
@@ -246,17 +260,22 @@ export class ThreeStage<S> {
     }
     // A lost GL context (memory pressure on a tablet) drops back to the 2D scene until the
     // browser restores it; Three.js then uploads the world again and it comes back.
+    let lost = false;
     canvas.addEventListener('webglcontextlost', () => {
+      lost = true;
       this.ready.set(false);
       this.analytics.rendered2d('context-lost');
     });
     canvas.addEventListener('webglcontextrestored', () => {
+      lost = false;
       if (!this.destroyed) this.ready.set(true);
     });
-    this.ready.set(true);
+    // Until the first picture is there, the cover stays, or the flat scene where there is none.
+    await this.instance.drawn;
+    if (this.destroyed) return;
+    if (!lost) this.ready.set(true);
     this.settled.set(true);
-    // The first picture compiles the shaders; the cover fades only once it is on screen.
-    if (this.covered()) await painted(this.document);
+    if (this.covered() && !this.instance.drawn) await painted(this.document);
   }
 }
 

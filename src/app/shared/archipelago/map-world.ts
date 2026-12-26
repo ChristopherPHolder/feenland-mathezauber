@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { seeded } from '../../core/random';
 import { buildHero, type HeroModel } from '../three/hero/hero';
+import { atOnce, inSteps } from '../three/in-steps';
 import { clamp01, easeOutBack, smooth } from '../three/motion';
 import { ParticleBurst } from '../three/particles';
 import { Stage } from '../three/stage';
@@ -70,11 +71,14 @@ interface Built {
  * by the same `MapView` this world copies into its camera.
  *
  * Everything that stands still is baked into one mesh per island, and the shadows are drawn once
- * per map, so a frame costs a few dozen draw calls.
+ * per map, so a frame costs a few dozen draw calls. The first map is built in steps behind the
+ * page's clouds, so that the page answers taps all the while.
  */
 export class MapWorld extends Stage implements StateWorld<MapState> {
   private state?: MapState;
   private built?: Built;
+  /** The first map stands: until then `prepare` builds it. */
+  private prepared = false;
   private hero?: HeroModel;
   private heroKit?: Kit;
   private readonly sparkles = new ParticleBurst({
@@ -92,6 +96,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
   private hopAt = -10;
   private pickedAt = -10;
   private landed = true;
+  private gone = false;
   private readonly look = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -109,9 +114,32 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
   }
 
   setState(state: MapState) {
-    const before = this.state;
+    // `prepare` builds the newest state, and only then is there anything to change.
+    if (this.prepared) this.show(state, this.state);
     this.state = state;
-    if (before?.scene.key !== state.scene.key) this.rebuild(state);
+  }
+
+  protected override async prepare() {
+    let state = this.state;
+    while (state && !this.prepared) {
+      const { scene } = state;
+      const built = await inSteps(
+        this.build(scene),
+        () => !this.gone && this.state?.scene.key === scene.key,
+      );
+      if (this.gone) return;
+      state = this.state!;
+      if (!built) continue;
+      this.stand(built);
+      this.prepared = true;
+      this.show(state);
+    }
+    this.prepared = true;
+  }
+
+  private show(state: MapState, before?: MapState) {
+    if (!this.built || (before && before.scene.key !== state.scene.key))
+      this.stand(atOnce(this.build(state.scene)));
     if (!this.hero || before?.avatar !== state.avatar) this.dressHero(state);
     const moved = before?.scene.key === state.scene.key && before.selected !== state.selected;
     const stand = this.built?.stands[state.selected];
@@ -136,6 +164,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
   }
 
   override dispose() {
+    this.gone = true;
     this.hero?.dispose();
     this.heroKit?.dispose();
     this.clear();
@@ -164,16 +193,15 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
     this.scene.add(this.hero.root);
   }
 
-  private rebuild(state: MapState) {
+  private stand(built: Built) {
     this.clear();
-    const { scene } = state;
-    this.built =
-      scene.kind === 'world'
-        ? this.buildWorld(scene)
-        : scene.kind === 'levels'
-          ? this.buildLevels(scene)
-          : this.buildTrail(scene);
-    this.scene.add(this.built.root);
+    this.built = built;
+    this.scene.add(built.root);
+  }
+
+  private *build(scene: MapState['scene']): Generator<void, Built> {
+    if (scene.kind === 'world') return yield* this.buildWorld(scene);
+    return scene.kind === 'levels' ? this.buildLevels(scene) : this.buildTrail(scene);
   }
 
   /** One light for the whole map, its shadow drawn once: nothing that casts one goes anywhere. */
@@ -192,13 +220,13 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
     this.sun.shadow.needsUpdate = true;
   }
 
-  private buildWorld(scene: WorldScene): Built {
+  private *buildWorld(scene: WorldScene): Generator<void, Built> {
     const kit = new Kit();
     const root = new Group();
     const owned: { dispose(): void }[] = [];
     const landmarks: Landmark[] = [];
     const stands: Vector3[] = [];
-    scene.islands.forEach((island, index) => {
+    for (const [index, island] of scene.islands.entries()) {
       const id = scene.ids[index]!;
       const climate = climateOf(id);
       const ground = this.ground(kit, island, climate, owned);
@@ -216,7 +244,8 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
           { x: island.x, z: island.z + 2.2, r: 1.5 },
         ]),
       );
-    });
+      yield;
+    }
     const bounds = boundsOf(scene.islands);
     const water = new Water(scene.islands, bounds, '#a9f2e8', '#2cb1d6');
     root.add(water);
