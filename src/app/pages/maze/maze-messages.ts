@@ -113,7 +113,7 @@ const en = {
   lampOut: 'Yellow: the mole gets there. The book lies on the loose piece.',
   lampLine:
     'Push this line first. But which way? Go back to the start if it should count for the stars.',
-  candleBanner: 'The candle has gone out!',
+  candleBanner: 'Shh, the library is asleep!',
   foundBanner: 'Found!',
   hareBanner: 'The hare has its book!',
   turnBanner: 'Your turn!',
@@ -284,7 +284,7 @@ const de: Messages = {
   lampOut: 'Gelb: Da kommt der Maulwurf hin. Das Buch liegt auf dem losen Teil.',
   lampLine:
     'Schiebe zuerst hier. Aber wohin? Geh zurück zum Anfang, wenn es für die Sterne zählen soll.',
-  candleBanner: 'Die Kerze ist aus!',
+  candleBanner: 'Psst, die Bibliothek schläft!',
   foundBanner: 'Gefunden!',
   hareBanner: 'Der Hase hat sein Buch!',
   turnBanner: 'Du bist dran!',
@@ -453,7 +453,7 @@ const es: Messages = {
   lampOut: 'Amarillo: hasta ahí llega el topo. El libro está en la pieza suelta.',
   lampLine:
     'Empuja primero aquí. Pero ¿hacia dónde? Vuelve al principio si quieres que cuente para las estrellas.',
-  candleBanner: '¡La vela se ha apagado!',
+  candleBanner: '¡Chis, la biblioteca duerme!',
   foundBanner: '¡Encontrado!',
   hareBanner: '¡La liebre tiene su libro!',
   turnBanner: '¡Te toca!',
@@ -621,7 +621,7 @@ const fr: Messages = {
   lampOut: 'Jaune : la taupe y arrive. Le livre est sur la pièce en main.',
   lampLine:
     'Pousse d’abord ici. Mais dans quel sens ? Reviens au début si cela doit compter pour les étoiles.',
-  candleBanner: 'La bougie s’est éteinte !',
+  candleBanner: 'Chut, la bibliothèque dort !',
   foundBanner: 'Trouvé !',
   hareBanner: 'Le lièvre a son livre !',
   turnBanner: 'À toi !',

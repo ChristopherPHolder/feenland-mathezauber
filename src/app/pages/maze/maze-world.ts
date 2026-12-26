@@ -14,10 +14,12 @@ import { seeded } from '../../core/random';
 import { made } from '../../shared/bits/bits-solid';
 import { aimFarCamera } from '../../shared/three/far-camera';
 import { approach, clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { LightPool } from '../../shared/three/light-pool';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import type { Spread } from '../../shared/three/spread';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { followGone, goneOf } from '../../shared/three/time-gone';
 import { Kit } from '../../shared/three/toy-kit';
 import { lineOf } from './maze-board';
 import { type MazeFrame, PACE, SLIDE, walkSeconds } from './maze-frame';
@@ -43,6 +45,8 @@ import {
   buildWing,
   FURNITURE,
 } from './maze-props';
+import { lightRadius } from './maze-sleep';
+import { Sleepers } from './maze-sleepers';
 
 export interface MazeState {
   readonly frame: MazeFrame;
@@ -127,6 +131,9 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
   private readonly noes = new EventCounter();
   private noAt = NEVER;
   private night = 0;
+  private gone = 0;
+  private readonly sleepers = new Sleepers(this.kit);
+  private readonly pool = new LightPool({ dark: '#0d1030', warm: '#ffb84a', soft: 0.3 });
   private nextBits = 0;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -141,7 +148,7 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     this.line.rotation.x = -Math.PI / 2;
     this.line.position.y = 0.04;
     this.line.renderOrder = 3;
-    scene.add(this.lamp, this.hall, this.floor, this.line, this.fx);
+    scene.add(this.lamp, this.hall, this.floor, this.line, this.fx, this.sleepers, this.pool);
   }
 
   override spread(around: Spread) {
@@ -158,12 +165,17 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
     this.state = state;
     if (!this.sized) return;
     const { frame, timed } = state;
-    const shape = [this.width, this.height, frame.size, timed, ...Object.values(this.around)].join(
-      ' ',
-    );
+    const shape = [
+      this.width,
+      this.height,
+      frame.size,
+      frame.gates.length,
+      timed,
+      ...Object.values(this.around),
+    ].join(' ');
     if (shape !== this.shape) {
       this.shape = shape;
-      this.furnish(frame.size, timed);
+      this.furnish(frame, timed);
     }
     const fresh = frame.number !== this.number;
     if (fresh) this.clear(frame);
@@ -177,10 +189,12 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
 
   // ---- The hall ----------------------------------------------------------------------------------------
 
-  private furnish(size: number, timed: boolean) {
+  private furnish({ size, gates }: MazeFrame, timed: boolean) {
     const { kit, hall, width, height } = this;
     this.at = layoutFor(width, height, size, { timed });
     const { scale, cy } = this.at;
+    this.sleepers.settle(this.at, gates, timed);
+    this.pool.around = this.around;
     aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     // What can be seen, behind the bars and the desk as well.
     const { top, right, bottom, left } = this.around;
@@ -229,6 +243,7 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
         const [px, pz] = [x + (random() - 0.5) * step * 0.4, z + (random() - 0.5) * step * 0.4];
         const look = Math.floor(random() * FURNITURE);
         if (Math.max(Math.abs(px), Math.abs(pz)) < edge + 0.42 || random() < 0.12) continue;
+        if (this.sleepers.taken(px, pz)) continue;
         // Nothing tall stands in front of the floor, where it would hide the arrows.
         const kind = pz > 0 && Math.abs(px) < edge + 0.6 ? look % 3 : look;
         put(kit.bake(`thing ${kind}`, () => buildFurniture(kit, kind)), px, -0.24, pz, kind < 3 || kind === 5 ? random() * 3 : (random() - 0.5) * 1.1); // prettier-ignore
@@ -391,11 +406,15 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
       bar.opacity = calm ? 0.42 : 0.38 + Math.sin(t * 4) * 0.12;
     }
     this.night = calm ? (frame.dark ? 1 : 0) : approach(this.night, frame.dark ? 1 : 0, 2.2, dt);
-    this.lamp.intensity = 1.6 - this.night * 0.75;
+    this.lamp.intensity = 1.6 - this.night * 0.6;
     this.lamp.color.lerpColors(WARM, MOON, this.night);
-    this.sun.intensity = 1.9 - this.night * 1.25;
+    this.sun.intensity = 1.9 - this.night * 1.05;
     this.sun.color.lerpColors(SUN, MOON, this.night);
     for (const glow of this.glows) glow.opacity = 0.4 + this.night * 0.35 + (calm ? 0 : Math.sin(t * 3) * 0.03); // prettier-ignore
+    this.gone = followGone(this.gone, goneOf(frame.light), dt, calm);
+    this.sleepers.update(this.gone, frame.mood !== 'play', t, calm);
+    this.pool.light(0, this.at.cx, this.at.cy, lightRadius(this.at, this.gone));
+    this.pool.shine(0.62 * smooth(this.gone * 2.5));
     this.dance(frame, t);
     if (!calm && t > this.nextBits) this.dust(t, frame.mood !== 'play');
     fx.update(dt);
@@ -561,6 +580,9 @@ export class MazeWorld extends Stage implements StateWorld<MazeState> {
   override dispose() {
     super.dispose();
     this.fx.dispose();
+    this.sleepers.release();
+    this.pool.geometry.dispose();
+    this.pool.material.dispose();
     for (const material of [this.plain, this.near, this.far, this.bar, ...this.glows])
       material.dispose();
     this.kit.dispose();

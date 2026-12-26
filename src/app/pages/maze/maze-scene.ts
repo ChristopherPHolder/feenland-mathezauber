@@ -1,11 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 import type { Bit } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
+import { goneOf } from '../../shared/three/time-gone';
 import { lineOf } from './maze-board';
 import { type MazeFrame, SLIDE, walkSeconds } from './maze-frame';
 import { layoutFor, PITCH, project, spotOf } from './maze-layout';
 import { HIGH, LOOK, OWN, type Patch, PIECE, shelvesOf, SPINES, waysOf } from './maze-look';
 import { bookBits, hareBits, moleBits } from './maze-pictures';
+import { BLANKETS, lightRadius, sleepersFor, sleepOf } from './maze-sleep';
 
 const FLAT = Math.sin(PITCH);
 /** The tops of the shelves show this much higher up, in pieces of floor. */
@@ -49,6 +51,38 @@ interface Drawn {
         [attr.stroke]="look.rim2"
         [attr.stroke-width]="unit * 0.05"
       />
+      @for (one of sleepers(); track $index) {
+        <g [attr.transform]="one.at">
+          <g [attr.transform]="one.close">
+            <rect x="-.55" y="-1" width="1.1" height="1" rx=".05" [attr.fill]="one.color" />
+            <rect x="-.5" y="-.94" width="1" height=".88" rx=".04" [attr.fill]="look.cream" />
+            <path d="M0 -.94V-.06" [attr.stroke]="look.edge" stroke-width=".03" />
+            <ellipse cx="-.21" cy="-.64" rx=".07" [attr.ry]="one.eye" [attr.fill]="look.ink" />
+            <ellipse cx=".21" cy="-.64" rx=".07" [attr.ry]="one.eye" [attr.fill]="look.ink" />
+            @if (one.high > 0) {
+              <rect
+                x="-.6"
+                [attr.y]="-one.high"
+                width="1.2"
+                [attr.height]="one.high + 0.04"
+                rx=".1"
+                [attr.fill]="one.blanket"
+              />
+              <rect
+                x="-.62"
+                [attr.y]="-one.high - 0.06"
+                width="1.24"
+                height=".13"
+                rx=".06"
+                fill="#fffaf0"
+              />
+            }
+          </g>
+          @if (one.high > 0.5) {
+            <path class="zzz" d="M.5 -1.02h.22l-.22 .24h.22M.78 -1.32h.16l-.16 .18h.16" />
+          }
+        </g>
+      }
       @for (piece of pieces(); track piece.id) {
         <g class="piece" [class.jumps]="jumps()" [style.transform]="piece.at">
           <g [attr.transform]="ground">
@@ -115,6 +149,24 @@ interface Drawn {
           </g>
         </g>
       }
+      @if (gone()) {
+        <radialGradient
+          id="maze-light"
+          gradientUnits="userSpaceOnUse"
+          [attr.cx]="at.cx"
+          [attr.cy]="at.cy"
+          [attr.r]="radius()"
+        >
+          <stop offset="0.7" stop-color="#0d1030" stop-opacity="0" />
+          <stop offset="1" stop-color="#0d1030" stop-opacity="0.6" />
+        </radialGradient>
+        <rect
+          fill="url(#maze-light)"
+          [attr.width]="at.width"
+          [attr.height]="at.height"
+          [attr.opacity]="gone() * 2.5"
+        />
+      }
       @if (frame().dark) {
         <rect class="night" [attr.width]="at.width" [attr.height]="at.height" />
       }
@@ -135,6 +187,11 @@ interface Drawn {
     }
     .ways {
       transition: fill 0.3s;
+    }
+    .zzz {
+      fill: none;
+      stroke: #fff3c9;
+      stroke-width: 0.06;
     }
     .strip {
       fill: #ffd23e;
@@ -207,6 +264,26 @@ export class MazeScene {
   protected readonly layout = computed(() =>
     layoutFor(this.width(), this.height(), this.frame().size, { timed: this.timed() }),
   );
+  protected readonly gone = computed(() => goneOf(this.frame().light));
+  protected readonly radius = computed(() => lightRadius(this.layout(), this.gone()));
+  private readonly spots = computed(() =>
+    sleepersFor(this.layout(), this.frame().gates, this.timed()),
+  );
+  /** The books beside the floor: open, or closed and under a blanket. */
+  protected readonly sleepers = computed(() => {
+    const spots = this.spots();
+    return spots.map(({ x, y, size, order }, n) => {
+      const sleep = sleepOf(this.gone(), order, spots.length);
+      return {
+        at: `translate(${x} ${y}) scale(${size * 0.88})`,
+        close: `rotate(${(n % 2 ? 9 : -9) * sleep}) scale(${1 - sleep * 0.35} ${1 - sleep * 0.1})`,
+        eye: Math.max(0.018, 0.09 * (1 - sleep * 1.3)),
+        high: Math.max(0, sleep - 0.4),
+        color: SPINES[(n * 5 + 1) % SPINES.length]!,
+        blanket: BLANKETS[n % BLANKETS.length]!,
+      };
+    });
+  });
   /** A new library does not slide in from the old one. */
   protected readonly jumps = computed(() => !this.frame().push);
 

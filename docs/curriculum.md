@@ -1050,7 +1050,7 @@ A game about thinking ahead (issue #901). Labyrinths with ways that are pushed a
 - **A fair hare.** It sees a winning push only with the chance the level gives it, and never what the child cannot see. `maze-game.spec.ts` plays hundreds of matches: a child that finds seven of ten such pushes wins 83, 75, 63 and 45 out of 100 on levels 11 to 14.
 - **No help shows the answer.** The first lamp lights all the ways of the mole and of its book. The second shows a line without saying from which end or how to turn the piece, and then the book no longer counts for the stars, unless the child starts it again.
 
-With the optional candle it gets dark when time is up, and only the bonus is gone.
+With the optional candle the library falls asleep: the books beside the floor droop, close and pull up little blankets, one after the other from the edge to the middle, and the light goes with them. When time is up everybody sleeps, and only the bonus is gone.
 
 ### The Growing Farm: 14 levels (`pages/farm/farm-stages.ts`)
 
