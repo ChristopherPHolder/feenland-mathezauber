@@ -833,6 +833,30 @@ import { Component, input } from '@angular/core';
         />
       </svg>
     }
+    @case ('wandering-library') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#8a5836" />
+        <path d="M3 22h58v20H3z" fill="#f4dfb2" />
+        <path d="M22 42h20v19H22z" fill="#f4dfb2" />
+        <path d="M7 8h18v14H7zM39 8h18v14H39zM7 42h15v14H7zM42 42h15v14H42z" fill="#5a3322" />
+        <path d="M9 10h4v10H9zM42 10h4v10h-4zM15 44h4v10h-4zM50 44h4v10h-4z" fill="#c2475a" />
+        <path d="M14 11h4v9h-4zM47 11h3v9h-3zM9 45h4v9H9z" fill="#4fa8a0" />
+        <path d="M19 10h4v10h-4zM51 10h4v10h-4zM44 45h4v9h-4z" fill="#e2b04a" />
+        <ellipse cx="24" cy="35" rx="11" ry="12" fill="#6d5c86" />
+        <circle cx="20" cy="31" r="3.600" fill="#fff" />
+        <circle cx="28" cy="31" r="3.600" fill="#fff" />
+        <circle cx="20.500" cy="31.500" r="1.700" fill="#2a2140" />
+        <circle cx="28.500" cy="31.500" r="1.700" fill="#2a2140" />
+        <ellipse cx="25" cy="37" rx="3.400" ry="2.500" fill="#ff9db0" />
+        <path d="M41 24h14v17H41z" fill="#4f7fe0" />
+        <path d="M43 26h11v13H43z" fill="#fff6e2" />
+        <path d="M41 24h11v15H41z" fill="#4f7fe0" />
+        <path
+          d="M46.500 27l1.300 2.800 3 .4-2.200 2.100.5 3-2.600-1.500-2.600 1.500.5-3-2.200-2.100 3-.4z"
+          fill="#ffd23e"
+        />
+      </svg>
+    }
     @case ('wet-paint') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#f1efe4" />

@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 776 selectable levels across fifty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 790 selectable levels across fifty-six games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -73,6 +73,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Sunbeam Palace    | 4–6 halls with 1–6 mirrors                                                                           | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
 | The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
+| The Wandering Library | 4–5 books with 1–2 pushes each, or a match of 18–23 turns                                            | 4–5 × 15–40 s ≈ 2–3 min, a match ≈ 3–5 min (rules and balance checked by `maze-game.spec.ts`, seconds are an estimate)        |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -910,6 +911,35 @@ A game about floating, displacement and balance (issue #891). Balancing animals 
 - **No help shows the answer.** It says something about every thing, line or place, never about one of them (`tub.spec.ts`).
 
 With the optional clock a wind-up shark circles closer. When it is there it only watches, and only the bonus is gone.
+
+### The Wandering Library: 14 levels (`pages/maze/maze-stages.ts`)
+
+| Level | Topic                   | What is new                                                             |
+| ----- | ----------------------- | ----------------------------------------------------------------------- |
+| 1     | Push the shelves        | A floor of 3 × 3, and only the row in the middle moves                  |
+| 2     | Push the shelves        | The column in the middle moves as well                                  |
+| 3     | Push the shelves        | 4 × 4, two rows and two columns side by side; the last book takes two   |
+| 4     | Push the shelves        | Two pushes that depend on each other                                    |
+| 5     | Push the shelves        | 5 × 5; first walk onto a line, then ride along with it                  |
+| 6     | The loose piece         | A piece goes in at one end, another one falls out at the other          |
+| 7     | The loose piece         | 5 × 5, and the piece has to be turned first                             |
+| 8     | The loose piece         | Two pushes: what falls out is the next piece                            |
+| 9     | One library, many books | Five books in the same library, each from where the mole stands         |
+| 10    | One library, many books | … and every other one takes two pushes                                  |
+| 11    | Against the hare        | Turn by turn: push once, then walk; three books, and an easy-going hare |
+| 12    | Against the hare        | A hare that gets nearer to its book when it cannot fetch it             |
+| 13    | Against the hare        | Four books and a watchful hare                                          |
+| 14    | Against the hare        | The whole library, 7 × 7                                                |
+
+A game about thinking ahead (issue #901). Labyrinths with ways that are pushed about are known from the board game [Das verrückte Labyrinth](https://www.lidl.de/p/ravensburger-das-verrueckte-labyrinth/p100383229) by Max J. Kobbert. The library, everybody in it, the levels, the boards and the rules round them are our own.
+
+- **First look, then push.** Every task asks the same question: where will everything be afterwards? Whoever sees it in the head needs one push. The goal leaves room for a try or two (`goalFor`), so guessing costs nothing but the third star.
+- **Books that need thinking.** `placeBook` puts a book where it takes exactly so many pushes, and with one push never where more than half of all pushes would do. `lookAhead` proves both.
+- **The mole runs by itself.** As soon as a way leads to the book, it goes. Walking by tap is only needed for riding along (level 5) and in a match.
+- **A fair hare.** It sees a winning push only with the chance the level gives it, and never what the child cannot see. `maze-game.spec.ts` plays hundreds of matches: a child that finds seven of ten such pushes wins 83, 75, 63 and 45 out of 100 on levels 11 to 14.
+- **No help shows the answer.** The first lamp lights all the ways of the mole and of its book. The second shows a line without saying from which end or how to turn the piece, and then the book no longer counts for the stars, unless the child starts it again.
+
+With the optional candle it gets dark when time is up, and only the bonus is gone.
 
 ### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
 

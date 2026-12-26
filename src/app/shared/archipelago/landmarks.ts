@@ -28,6 +28,7 @@ import { XRAY_LANDS } from './scenes/xray-lands';
 import { WILD_LANDS } from './scenes/wild-lands';
 import { HOTEL_LANDS } from './scenes/hotel-lands';
 import { PAINT_LANDS } from './scenes/paint-lands';
+import { MAZE_LANDS } from './scenes/maze-lands';
 import { COG_LANDS } from './scenes/cog-lands';
 import { TUB_LANDS } from './scenes/tub-lands';
 import { RAY_LANDS } from './scenes/ray-lands';
@@ -88,6 +89,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...VOLT_LANDS,
   ...HOTEL_LANDS,
   ...PAINT_LANDS,
+  ...MAZE_LANDS,
   ...COG_LANDS,
   ...TUB_LANDS,
   ...RAY_LANDS,

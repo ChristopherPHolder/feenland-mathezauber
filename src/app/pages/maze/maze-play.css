@@ -1,0 +1,485 @@
+/* A round in play. Upright screens stack the floor over the desk and it keeps one shape, so the
+   camera never jumps when a hint comes. Wide screens have the desk beside the floor. */
+
+/* HUD: a book for every task, or a shelf for each of the two, points and the help, in one row */
+.hud {
+  --play-bar-accent: #8a4b1c;
+}
+.beads {
+  display: flex;
+  gap: 6px;
+}
+.bead {
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border-radius: 50%;
+  background: #ffffffb3;
+}
+.bead app-maze-book {
+  filter: grayscale(1) opacity(0.4);
+}
+.bead.now {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #ffc42e;
+}
+.bead.now app-maze-book,
+.bead.done app-maze-book {
+  filter: none;
+}
+.bead.clean {
+  background: linear-gradient(#ffe680, #ffc21a);
+}
+.shelf {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 7px 0 4px;
+  border-radius: 20px;
+  background: #ffffffb3;
+}
+.shelf.turn {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #ffc42e;
+}
+.shelf.hares.turn {
+  box-shadow: 0 0 0 3px #1f8fd0;
+}
+.face {
+  width: 32px;
+  height: 32px;
+}
+.fur {
+  fill: #7b6a8f;
+}
+.hares .fur {
+  fill: #d8a878;
+}
+.eye {
+  fill: #fff;
+  stroke: #2a2140;
+  stroke-width: 1.6;
+}
+.nose {
+  fill: #ff9db0;
+}
+.slot {
+  width: 24px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 2px dashed #a8743f;
+}
+.slot:has(app-maze-book) {
+  border: 0;
+}
+.game {
+  --desk: 330px;
+  --least: 240px;
+}
+.play-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  /* The reward card in cream and gold. */
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  /* What the header, the HUD and the controls with a two-line hint leave. */
+  block-size: clamp(var(--least), calc(100dvh - var(--safe-y) - var(--desk)), 122vw);
+  border-radius: var(--radius-panel);
+  background: #5a3726;
+  container-type: size;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* A button on every piece of floor, and an arrow at every end that can be pushed. */
+.floor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.cell {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+}
+.cell.goes {
+  cursor: pointer;
+}
+.arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: linear-gradient(#ffe27a, #ffc42e);
+  box-shadow:
+    0 0 0 2px #7a4a12,
+    0 4px 0 2px #7a4a12;
+  cursor: pointer;
+}
+/* The finger may miss it by a little. */
+.arrow::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, (var(--size) - 46px) / 2);
+}
+.arrow svg {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: #4a2a0c;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arrow path {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.arrow:active:not([aria-disabled='true']) {
+  translate: -50% calc(-50% + 3px);
+  box-shadow:
+    0 0 0 2px #7a4a12,
+    0 1px 0 2px #7a4a12;
+}
+.arrow[aria-disabled='true'] {
+  background: #d9c3a0;
+  cursor: default;
+}
+/* The line of the lamp: a ring of light round both of its arrows. */
+.arrow.asked {
+  box-shadow:
+    0 0 0 2px #7a4a12,
+    0 0 0 6px #fffdf2,
+    0 0 18px 10px #ffd84a;
+}
+.arrow.shut {
+  background: #8d6a52;
+}
+.arrow.shut svg {
+  stroke: #ffe9cf;
+}
+.cell:focus-visible,
+.arrow:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+/* Under the time track. */
+.board.timed .banner {
+  top: 58px;
+}
+/* Along the top: the books fly below it. */
+.board ui-reward-burst {
+  inset: 0 0 auto;
+  block-size: 142px;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  background: #3f5f94;
+  color: var(--paper);
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+}
+.banner.gold {
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.status {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.hint {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+  line-height: 1.4;
+}
+.after .button {
+  width: 100%;
+  min-height: 58px;
+  font-size: 22px;
+}
+/* Wide and tall: the floor has the whole height, and the desk stands beside it. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 31vw, 380px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+    min-height: 220px;
+  }
+  .controls {
+    gap: 14px;
+  }
+  .status {
+    font-size: 20px;
+  }
+  .hint {
+    font-size: 17px;
+    line-height: 1.3;
+  }
+}
+/* A phone on its side: the floor on the left, the desk beside it, everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-reward-burst {
+    padding-top: 6px;
+    transform: scale(0.72);
+    transform-origin: 50% 0;
+  }
+  .banner {
+    width: max-content;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 16px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+  }
+  .controls {
+    gap: 6px;
+    padding: 10px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .controls > * {
+    flex-shrink: 0;
+  }
+  .status {
+    font-size: 15px;
+  }
+  .hint {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .after .button {
+    min-height: 48px;
+    padding-inline: 10px;
+    font-size: 18px;
+  }
+  /* The time track runs between the books of the round and the points. */
+  .board {
+    --beads: calc(var(--n) * 44px + 8px);
+  }
+  .board.versus {
+    --beads: calc(var(--n) * 52px + 104px);
+  }
+  .board ui-time-track {
+    top: -46px;
+    left: var(--beads);
+    right: auto;
+    width: calc(
+      100vw - var(--beads) - 170px - env(safe-area-inset-left, 0px) -
+        env(safe-area-inset-right, 0px)
+    );
+  }
+  .board.timed .banner {
+    top: 4px;
+  }
+}
+@media (max-width: 520px) {
+  .controls {
+    gap: 8px;
+    padding: 10px;
+  }
+  .after .button {
+    padding-inline: 8px;
+    font-size: 19px;
+  }
+  .status {
+    font-size: 16px;
+  }
+}
+/* On a phone and in a low desk a hint takes the place of the task: so the floor keeps its room and
+   the buttons stay in sight. */
+@media (max-width: 520px) and (orientation: portrait), (orientation: landscape) {
+  .controls:has(.hint) .says {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 520px) and (orientation: portrait),
+  (max-height: 520px) and (orientation: landscape) {
+  .controls .hint {
+    order: -1;
+    padding: 4px 10px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}
+@media (max-width: 520px) and (max-height: 740px) and (orientation: portrait) {
+  .controls {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .after .button {
+    min-height: 50px;
+  }
+}
+/* A very low screen: a little less air. */
+@media (max-height: 380px) and (orientation: landscape) {
+  .controls {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .controls .hint {
+    font-size: 13px;
+  }
+}
+
+/* Room for the buttons and a hint, so that the floor keeps its size through a whole round. */
+@media (orientation: portrait) and (min-height: 741px) {
+  .play-area {
+    --card-room: 196px;
+  }
+}
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 520px) {
+  .play-area {
+    --card-room: 188px;
+  }
+}
+@media (orientation: portrait) and (max-height: 740px) {
+  .play-area {
+    --card-room: 172px;
+  }
+}
+
+/* A small phone held sideways: the books of the round leave room for the candle. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .bead {
+    width: 32px;
+    height: 32px;
+    padding: 3px 5px;
+  }
+  .beads {
+    gap: 4px;
+  }
+  .slot {
+    width: 17px;
+    height: 23px;
+  }
+  .face {
+    width: 25px;
+    height: 25px;
+  }
+  .shelf {
+    height: 34px;
+    padding-right: 5px;
+  }
+  .board {
+    --beads: calc(var(--n) * 36px + 6px);
+  }
+  .board.versus {
+    --beads: calc(var(--n) * 38px + 80px);
+  }
+}
+/* On a phone the two shelves lie beside the points; on the smallest one below the other. */
+@media (orientation: portrait) and (max-width: 520px) {
+  .slot {
+    width: 18px;
+    height: 24px;
+  }
+  .face {
+    width: 26px;
+    height: 26px;
+  }
+  .shelf {
+    height: 36px;
+    padding: 0 5px 0 3px;
+    gap: 1px;
+  }
+  .beads:has(.shelf) {
+    gap: 4px;
+  }
+}
+@media (orientation: portrait) and (max-width: 374px) {
+  .beads:has(.shelf) {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .shelf {
+    height: 23px;
+    border-radius: 12px;
+  }
+  .slot {
+    width: 14px;
+    height: 18px;
+    border-width: 1px;
+  }
+  .face {
+    width: 20px;
+    height: 20px;
+  }
+}

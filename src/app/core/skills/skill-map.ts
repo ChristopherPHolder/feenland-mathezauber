@@ -37,7 +37,17 @@ export const SKILL_AREAS = {
     'fractions',
   ],
   shapes: ['shapes', 'fitting', 'patterns', 'coordinates', 'data', 'chance', 'combinations'],
-  thinking: ['routes', 'networks', 'logic', 'deduction', 'features', 'rules', 'machines', 'memory'],
+  thinking: [
+    'routes',
+    'networks',
+    'foresight',
+    'logic',
+    'deduction',
+    'features',
+    'rules',
+    'machines',
+    'memory',
+  ],
   world: [
     'spelling',
     'reading',

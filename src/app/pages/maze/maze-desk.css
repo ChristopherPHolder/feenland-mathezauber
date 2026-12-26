@@ -1,0 +1,289 @@
+/* The loose piece at the left, as big as the card allows, and the buttons beside it. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+:host(.has-loose) {
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+}
+:host(.is-match) {
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border-radius: var(--radius-tile);
+  background: var(--warm-ground);
+  box-shadow: inset 0 0 0 2px var(--sun);
+  text-align: center;
+}
+.part {
+  display: grid;
+  line-height: 1.1;
+}
+small {
+  font-size: 14px;
+  font-weight: 600;
+}
+strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.goal strong {
+  color: #1f6b34;
+}
+.over strong {
+  color: var(--amber-ink);
+}
+button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 74px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px #a8743f,
+    0 3px 0 #a8743f;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+}
+button > span:not(.tray, .turns) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+button:active:not([disabled]) {
+  translate: 0 2px;
+  box-shadow:
+    inset 0 0 0 2px #a8743f,
+    0 1px 0 #a8743f;
+}
+button[disabled] {
+  background: #f1efe6;
+  box-shadow: inset 0 0 0 2px #d9d5c4;
+  color: #6d6a60;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.loose {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 6px;
+  background: #ffefc9;
+}
+.loose[disabled] {
+  background: #f1efe6;
+}
+.tray {
+  position: relative;
+  width: 66px;
+}
+.on-it {
+  position: absolute;
+  inset: 14px 20px auto;
+  width: auto;
+}
+.turns {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.lamp svg path {
+  fill: #ffe680;
+}
+.lamp[disabled] svg path {
+  fill: none;
+}
+.lamp.on:not([disabled]) {
+  background: #fff3b8;
+}
+.stay svg {
+  stroke: #1f6b34;
+  stroke-width: 3.2;
+}
+.stay[disabled] svg {
+  stroke: currentColor;
+}
+/* Beside the floor: the loose piece has a line of its own, and it is big. */
+@media (orientation: landscape) and (min-height: 521px) {
+  :host,
+  :host(.has-loose),
+  :host(.is-match) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .count,
+  .loose {
+    grid-column: 1 / -1;
+  }
+  .tray {
+    width: clamp(90px, 15dvh, 128px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :host,
+  :host(.has-loose),
+  :host(.is-match) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .count,
+  .loose {
+    grid-column: 1 / -1;
+  }
+  button {
+    min-height: 50px;
+    font-size: 13px;
+  }
+  .tray {
+    width: 56px;
+  }
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+  strong {
+    font-size: 22px;
+  }
+  small {
+    font-size: 13px;
+  }
+  .part {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+}
+/* The smallest phones: the loose piece and the pushes share a line. */
+@media (orientation: landscape) and (max-height: 380px) {
+  :host(.has-loose:not(.is-match)) .loose {
+    grid-column: 1;
+    gap: 3px;
+    padding: 4px;
+  }
+  :host(.has-loose:not(.is-match)) .count {
+    grid-column: 2;
+    flex-direction: column;
+    gap: 0;
+    padding: 2px 6px;
+  }
+  :host(.has-loose) .part {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .tray {
+    width: 42px;
+  }
+  .on-it {
+    inset: 8px 12px auto;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  :host {
+    gap: 6px;
+  }
+  button {
+    min-height: 66px;
+    font-size: 13px;
+  }
+  small {
+    font-size: 13px;
+  }
+  .loose {
+    gap: 4px;
+    padding: 4px;
+  }
+  .tray {
+    width: 56px;
+  }
+  .on-it {
+    inset: 11px 17px auto;
+  }
+  :host(.has-loose) .count {
+    flex-direction: column;
+    justify-content: center;
+  }
+  :host(.has-loose) .part {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 2px;
+  }
+  :host(.has-loose) strong {
+    font-size: 20px;
+  }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  :host {
+    gap: 4px;
+  }
+  button {
+    min-height: 58px;
+    padding: 4px 2px;
+    font-size: 12px;
+  }
+  small {
+    font-size: 12px;
+  }
+  .part {
+    line-height: 1;
+  }
+  .count {
+    padding: 4px 2px;
+  }
+  .tray {
+    width: 48px;
+  }
+  .on-it {
+    inset: 9px 15px auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .calls {
+    animation: hop 1.6s ease-in-out infinite;
+  }
+}
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(-8px);
+  }
+  86% {
+    transform: translateY(-3px);
+  }
+}
+:host-context(.calm-motion) .calls {
+  animation: none;
+}

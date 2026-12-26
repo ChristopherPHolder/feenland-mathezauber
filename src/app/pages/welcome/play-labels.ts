@@ -53,6 +53,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'time-museum': 'museumPlay',
   'ghost-hotel': 'hotelPlay',
   'wet-paint': 'paintPlay',
+  'wandering-library': 'mazePlay',
   'sunbeam-palace': 'rayPlay',
   'music-box': 'cogPlay',
   bathtub: 'tubPlay',
