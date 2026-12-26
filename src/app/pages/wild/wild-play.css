@@ -88,11 +88,16 @@
   inset: 0;
 }
 
+/* Without WebGL. */
+.flat {
+  position: absolute;
+  inset: 0;
+}
 /* Over somebody hungry: what it would have liked. */
 .bubble {
   position: absolute;
   z-index: 2;
-  width: clamp(38px, 11cqw, 62px);
+  width: clamp(42px, 12cqw, 70px);
   box-sizing: border-box;
   padding: 4px;
   border: 3px solid #b3452f;
@@ -119,8 +124,8 @@
   translate: -50% -50%;
 }
 .bubble.bare app-wild-picture {
-  opacity: 0.45;
-  filter: grayscale(1);
+  opacity: 0.6;
+  filter: grayscale(0.8);
 }
 .bubble.bare::after {
   content: none;
@@ -259,6 +264,10 @@
   .board-wrap {
     display: grid;
   }
+  /* Up to five kinds beside each other. */
+  .play-area.tall {
+    grid-template-columns: minmax(0, 1fr) clamp(290px, 34vw, 430px);
+  }
   .board {
     block-size: auto;
   }
@@ -311,8 +320,11 @@
   }
   .play-area {
     --says: 46px;
-    grid-template-columns: minmax(0, 1.55fr) minmax(246px, 1fr);
     gap: 8px;
+  }
+  .play-area,
+  .play-area.tall {
+    grid-template-columns: minmax(0, 1.4fr) minmax(246px, 1fr);
   }
   .controls {
     gap: 6px;
@@ -370,7 +382,7 @@
     --edge: 9px;
   }
   .play-area.tall {
-    --cards: 204px;
+    --cards: 226px;
   }
   .controls {
     gap: 8px;
@@ -398,7 +410,7 @@
     --edge: 7px;
   }
   .play-area.tall {
-    --cards: 168px;
+    --cards: 182px;
   }
   .controls {
     gap: 5px;
@@ -431,7 +443,7 @@
 }
 @media (orientation: landscape) and (max-height: 340px) {
   .says {
-    height: 60px;
+    height: 44px;
   }
   .controls {
     gap: 4px;

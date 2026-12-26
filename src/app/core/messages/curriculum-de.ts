@@ -1491,7 +1491,7 @@ export const curriculumDe: CurriculumMessages = {
   wild8Help: 'Fehlt ein Jäger, dann wird etwas anderes immer mehr.',
   wild9: 'Zwei wollen dasselbe',
   wild9Help: 'Fuchs und Eule jagen beide Mäuse.',
-  wild10: 'Wer gehört nicht hierher?',
+  wild10: 'Ein falscher Gast',
   wild10Help: 'Was macht denn das Zebra am Teich?',
   wild11: 'Der Fuchs hat die Wahl',
   wild11Help: 'Er frisst Hasen, und er frisst Mäuse.',

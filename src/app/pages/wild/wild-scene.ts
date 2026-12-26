@@ -69,6 +69,8 @@ import { WildPicture } from './wild-picture';
 export class WildScene {
   readonly frame = input.required<WildFrame>();
   readonly layout = input.required<WildLayout>();
+  /** In the small films everybody is bigger. */
+  readonly zoom = input(1);
   protected readonly hop = `${HOP}s`;
   protected readonly snap = `${SNAP}s`;
   protected readonly look = computed(() => LAND_LOOKS[this.frame().land]);
@@ -122,10 +124,11 @@ export class WildScene {
 
   protected readonly herd = computed(() => {
     const at = this.layout();
+    const zoom = this.zoom();
     const { creatures, step } = this.frame();
     const place = (one: Creature, to = one.at): readonly [number, number] => {
       const [x, y] = onScreen(at, to);
-      const size = one.size * at.scale;
+      const size = one.size * at.scale * zoom;
       // Its feet are where the ground is; a picture has a little air under them.
       return [x - size / 2, y - size * 0.92];
     };
@@ -133,7 +136,7 @@ export class WildScene {
       const [x, y] = place(one);
       const [goal] = one.to;
       const [gx, gy] = goal ? place(one, goal) : [x, y];
-      const size = one.size * at.scale;
+      const size = one.size * at.scale * zoom;
       const moves = one.does !== 'waits';
       return {
         key: one.key,

@@ -1477,7 +1477,7 @@ export const curriculumEn = {
   wild8Help: 'When a hunter is gone, there is more and more of something else.',
   wild9: 'Two want the same',
   wild9Help: 'The fox and the owl both hunt mice.',
-  wild10: 'Who does not belong here?',
+  wild10: 'The wrong guest',
   wild10Help: 'What is that zebra doing at the pond?',
   wild11: 'The fox has a choice',
   wild11Help: 'It eats hares, and it eats mice.',

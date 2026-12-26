@@ -314,7 +314,7 @@
                 }
                 <div class="who">
                   <app-wild-picture [kind]="one.kind" />
-                  <span class="many" aria-hidden="true">{{ one.n }}</span>
+                  <span class="count" aria-hidden="true">{{ one.n }}</span>
                   <span class="sr-only"
                     >{{ t('counted', { name: one.name, n: one.n }) }}, {{ one.eats }}</span
                   >
@@ -390,7 +390,7 @@
             role="group"
             tabindex="-1"
             [class.waits]="locked()"
-            [class.many]="cards().length > 3"
+            [class.crowd]="cards().length > 3"
             [class.five]="cards().length > 4"
             [style.--n]="cards().length"
             [attr.aria-label]="t('cardsLabel')"

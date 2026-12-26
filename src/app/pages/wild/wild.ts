@@ -81,9 +81,9 @@ interface Round {
   readonly play: WildPlay;
   /**
    * Everybody is still here before a kind goes; the child thinks; the day goes by; something went wrong
-   * and is there to be seen; the place lives; all of them do.
+   * and is there to be seen; the place lives; the kind that was gone is back; all of them live.
    */
-  readonly phase: 'opens' | 'play' | 'day' | 'trouble' | 'done' | 'party';
+  readonly phase: 'opens' | 'play' | 'day' | 'trouble' | 'done' | 'back' | 'party';
   /** The day that goes by, and the meal that is on. */
   readonly day: Day | null;
   readonly meal: number;
@@ -107,10 +107,11 @@ const BANNER_TIME = 1500;
 const HURRY_SECONDS = 8;
 /** How long something is said over a question that has to be read again. */
 const SAYS = 3600;
-/** Seconds: everybody is still here; what went wrong; the place lives; the party. */
+/** Seconds: everybody is still here; what went wrong; the place lives; what happens without a kind; the party. */
 const OPENS = 1.7;
 const TROUBLE = 2.6;
 const LIVES = 2.1;
+const WITHOUT = 2.8;
 const PARTY = 5.2;
 
 let numbers = 0;
@@ -234,16 +235,16 @@ export class WildPlace {
   });
   protected readonly frame = computed(() => {
     const { number, step, play, phase, day, meal, late } = this.round();
-    const living = play.task.kind !== 'gone';
+    const good = phase === 'back' || (phase === 'done' && play.task.kind !== 'gone');
     return frameOf(play, {
       number,
       step,
       day,
       meal,
       rain: late && phase !== 'party',
-      before: phase === 'opens',
+      before: phase === 'opens' || phase === 'back',
       mood:
-        phase === 'party' ? 'party' : phase === 'done' && living ? 'good' : phase === 'day' ? 'day' : 'calm', // prettier-ignore
+        phase === 'party' ? 'party' : good ? 'good' : phase === 'day' ? 'day' : 'calm', // prettier-ignore
     });
   });
   protected readonly layout = computed(() =>
@@ -574,9 +575,18 @@ export class WildPlace {
       dry: dry + (inTime ? 1 : 0),
       score: score + PLACE_POINTS + (right ? CLEAN_POINTS : 0) + (inTime ? DRY_POINTS : 0) + extra,
     });
-    this.showBanner(inTime ? 'goodBanner' : 'doneBanner');
     if (inTime) this.sounds.play('dry', 0, 0.7);
-    this.later(LIVES + (play.task.kind === 'gone' ? 0.6 : 0), () => this.next());
+    const lives = () => {
+      this.showBanner(inTime ? 'goodBanner' : 'doneBanner');
+      this.later(LIVES, () => this.next());
+    };
+    if (play.task.kind !== 'gone') return lives();
+    // First what happens without the lost kind, and then it comes back.
+    this.later(WITHOUT, () => {
+      this.sounds.play('more', 5);
+      this.patch({ phase: 'back', step: this.round().step + 1, said: { key: 'backAgain' } });
+      lives();
+    });
   }
   private next() {
     const { at, tasks } = this.round();

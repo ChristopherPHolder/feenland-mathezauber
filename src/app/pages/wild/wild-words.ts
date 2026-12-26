@@ -24,7 +24,8 @@ const w = (name: string, the: string, many: string, them: string): KindWords => 
 const mass = (name: string, the: string, food?: string): KindWords => ({
   name,
   the,
-  many: name,
+  // Without its article: "Ya no hay trébol", "Il n’y a plus d’herbe".
+  many: the.replace(/^(?:\p{L}+ |l’)/u, ''),
   them: the,
   mass: true,
   ...(food ? { food } : {}),

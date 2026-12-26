@@ -343,7 +343,7 @@
     font-size: 20px;
   }
   .won-picture {
-    width: min(100%, 46dvh);
+    width: min(100%, 34dvh);
   }
   .star {
     width: 32px;

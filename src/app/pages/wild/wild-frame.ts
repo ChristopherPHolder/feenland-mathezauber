@@ -48,7 +48,7 @@ export interface Moment {
   readonly day?: Day | null;
   /** The meal that is on; after the last one the young come. */
   readonly meal?: number;
-  /** gone: the lost ones are still here. */
+  /** gone: the lost ones are still here; or, once that is solved, here again. */
   readonly before?: boolean;
 }
 
@@ -166,6 +166,8 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
   const now = day && day.meals[meal] ? timed(day, meal) : [];
   const hungry = day?.meals[meal]?.hungry ?? [];
   const eater = day?.meals[meal]?.eater;
+  /** gone: the child knows what happens now, and here it is to be seen. */
+  const gone = task.kind === 'gone' && play.solved && !moment.before;
   const creatures: Creature[] = [];
   const bubbles: WildFrame['bubbles'][number][] = [];
   for (const [kind, spots] of rows)
@@ -173,7 +175,7 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
       const key = `${number} ${kind} ${n}`;
       const one = { key, kind, at, size: sizeOf(kind), when: 0, to: [] };
       if (task.kind === 'gone' && kind === task.lost) {
-        if (moment.before) creatures.push({ ...one, does: 'waits' });
+        if (moment.before) creatures.push({ ...one, does: play.solved ? 'glad' : 'waits', when: n * 0.15 }); // prettier-ignore
         return;
       }
       const was = past.some(({ food, prey }) => food === kind && prey === n);
@@ -190,7 +192,7 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
         const does = to.length ? 'eats' : empty ? 'hungry' : 'waits';
         return creatures.push({ ...one, does, to, when: mine[0]?.when ?? 0 });
       }
-      const starves = task.kind === 'gone' && task.asks === 'hungry' && play.solved && kind === task.answer; // prettier-ignore
+      const starves = gone && task.asks === 'hungry' && kind === task.answer; // prettier-ignore
       if (starves) bubbles.push(bubble(one, task.lost));
       const glad = mood === 'good' || mood === 'party';
       creatures.push({
@@ -200,7 +202,7 @@ export function frameOf(play: WildPlay, moment: Moment): WildFrame {
       return;
     });
   // Nobody eats them any more: they get more and more.
-  if (task.kind === 'gone' && task.asks === 'more' && play.solved) {
+  if (gone && task.asks === 'more') {
     const spots = rows.get(task.answer)!;
     spots.forEach(([x, y, z], n) => {
       const at: Point = [x + (n % 2 ? 0.3 : -0.3), y, z + 0.34];

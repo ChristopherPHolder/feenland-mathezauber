@@ -51,12 +51,12 @@ export class WildLoaderWorld extends Stage implements StateWorld<null> {
     sun.position.set(-5, 9, 12);
     sun.intensity = 1.9;
     fill.intensity = 0.8;
-    const slab = (color: string, w: number, h: number, y: number) => {
-      const mesh = new Mesh(solid(roundRect(w, h, h / 2), 2.4, 0.1), kit.mat(color));
-      mesh.position.set(0, y, -1.4);
+    const slab = (color: string, w: number, h: number, y: number, deep: number) => {
+      const mesh = new Mesh(solid(roundRect(w, h, h / 2), deep, 0.1), kit.mat(color));
+      mesh.position.set(0, y, -deep / 2 - 0.2);
       return mesh;
     };
-    body.add(slab('#7cc24e', 9.6, 0.7, -0.35), slab('#a97445', 9, 0.9, -0.85));
+    body.add(slab('#7cc24e', 9.6, 0.7, -0.35, 2.4), slab('#a97445', 9, 0.9, -0.85, 2));
     this.clovers = CLOVERS.map((x) => {
       const clover = kindMesh(kit, 'clover');
       clover.position.set(x, 0, 0.3);

@@ -63,11 +63,11 @@ const STAGES: readonly Omit<WildStage, 'stage'>[] = [
   { film: 'settle', tasks: [settle(TWO, 1), settle(TWO, 2), settle(THREE, 1, 2), settle(THREE, 1)] }, // prettier-ignore
   { film: 'chain', tasks: [chain(THREE), chain(THREE), chain(FOUR), chain(FOUR), chain(FOUR)] },
   { film: 'settle', tasks: [settle(THREE, 1), settle(THREE, 2), settle(THREE, 2), settle(THREE, 3)] }, // prettier-ignore
-  { film: 'gone', tasks: [hungry(THREE), hungry(THREE), hungry(FOUR), hungry(FOUR), hungry(FOUR)] },
+  { film: 'gone', tasks: [hungry(THREE), hungry(FOUR), hungry(FOUR), hungry(FOUR), hungry(FOUR)] },
   { film: 'settle', tasks: [settle(FOUR, 1), settle(FOUR, 1), settle(FOUR, 1, 0), settle(FOUR, 1, 0)] }, // prettier-ignore
   { film: 'fix', tasks: [fix(THREE, 1), fix(THREE, 1), fix(FOUR, 1), fix(FOUR, 1), fix(FOUR, 1)] },
   { film: 'eats', tasks: [settle(THREE, 1, 1, 2), settle(THREE, 1, 0, 3), settle(THREE, 2, 1, 2), settle(FOUR, 1, 1, 2)] }, // prettier-ignore
-  { film: 'more', tasks: [more(THREE), more(THREE), more(FOUR), hungry(FOUR), more(FOUR)] },
+  { film: 'more', tasks: [more(THREE), more(FOUR), more(FOUR), hungry(FOUR), more(FOUR)] },
   { film: 'settle', tasks: [settle(SHARED, 1), settle(SHARED, 1), settle(SHARED, 1, 0), settle(SHARED.slice(0, 2), 2)] }, // prettier-ignore
   { film: 'chain', tasks: [stranger(THREE), stranger(FOUR), stranger(FOUR), stranger(FOUR), stranger(FOUR)] }, // prettier-ignore
   { film: 'settle', tasks: [settle(EITHER, 1), settle(EITHER, 1, 0), settle(EITHER, 2), settle(EITHER, 1, 1, 3)] }, // prettier-ignore

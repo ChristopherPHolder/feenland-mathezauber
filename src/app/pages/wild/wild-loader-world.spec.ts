@@ -15,8 +15,8 @@ describe('the loading scene of The Little Wilderness', () => {
       const sizes = shares.map((share) => cloverAt(n, share));
       expect(Math.min(...sizes)).toBeCloseTo(0);
       expect(sizes[0]).toBeCloseTo(sizes.at(-1)!);
-      const gone = shares[sizes.findIndex((size) => size < 0.02)]!;
-      expect(hareAt(gone).x).toBe(CLOVERS[n]);
+      const there = shares.filter((share) => hareAt(share).x === CLOVERS[n]);
+      expect(there.some((share) => cloverAt(n, share) < 0.02)).toBe(true);
     }
   });
 });

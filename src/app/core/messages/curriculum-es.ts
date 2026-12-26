@@ -1485,7 +1485,7 @@ export const curriculumEs: CurriculumMessages = {
   wild8Help: 'Si falta un cazador, de otra cosa habrá cada vez más.',
   wild9: 'Dos quieren lo mismo',
   wild9Help: 'El zorro y la lechuza cazan ratones.',
-  wild10: '¿Quién no es de aquí?',
+  wild10: '¿Quién sobra?',
   wild10Help: '¿Qué hace esa cebra en la charca?',
   wild11: 'El zorro puede elegir',
   wild11Help: 'Come liebres y también ratones.',

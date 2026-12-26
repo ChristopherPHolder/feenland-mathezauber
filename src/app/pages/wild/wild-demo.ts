@@ -172,7 +172,7 @@ const KINDS = Object.keys(SUMMARY);
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
-        <app-wild-scene [frame]="frame()" [layout]="layout()" />
+        <app-wild-scene [frame]="frame()" [layout]="layout()" [zoom]="1.4" />
         @for (one of bubbles(); track one.key) {
           <div class="bubble" [style.left.px]="one.x" [style.top.px]="one.y">
             <app-wild-picture [kind]="one.food" />
@@ -273,7 +273,7 @@ export class WildDemo {
   });
   protected readonly bubbles = computed(() =>
     this.frame().bubbles.map(({ key, food, at }) => {
-      const [x, y] = onScreen(this.layout(), at);
+      const [x, y] = onScreen(this.layout(), [at[0], at[1] + 0.35, at[2]]);
       return { key, food, x, y };
     }),
   );
@@ -299,7 +299,10 @@ export class WildDemo {
   private readonly film = viewChild.required<ElementRef<HTMLElement>>('film');
 
   protected readonly layout = computed(() =>
-    wildLayout(STAGE.width, SCENE_HIGH, { tiers: this.frame().tiers, timed: false }),
+    wildLayout(STAGE.width, SCENE_HIGH, {
+      tiers: this.frame().tiers,
+      timed: this.kind() === 'gone',
+    }),
   );
   protected readonly finger = computed(() => {
     const { finger } = this.step();
