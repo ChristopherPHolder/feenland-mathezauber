@@ -2,7 +2,7 @@ import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
 
 const KEY = 'feenland.duel-scores.v1';
-const LEVEL_ID = /^dragon-duel-[1-8]$/;
+const LEVEL_ID = /^dragon-duel-(?:[1-9]|1\d|20)$/;
 
 /** The best won duel against one sprite. */
 export interface DuelBest {

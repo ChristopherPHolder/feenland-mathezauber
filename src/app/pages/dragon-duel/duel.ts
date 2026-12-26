@@ -17,7 +17,7 @@ export * from './duel-levels';
 export const TOTAL_DUELS = SPRITES.length;
 
 export function duelSprite(id: string | null | undefined): Sprite | undefined {
-  const match = /^dragon-duel-([1-8])$/.exec(id ?? '');
+  const match = /^dragon-duel-([1-9]|1\d|20)$/.exec(id ?? '');
   return match ? SPRITES.find((sprite) => sprite.stage === Number(match[1])) : undefined;
 }
 
@@ -39,8 +39,10 @@ const PACE_SECONDS: Readonly<Record<DuelPace, number | null>> = {
 /** In its storm the boss charges this much faster. */
 const STORM_PACE = 0.75;
 
+/** Sprites to beat, whichever they are, before every one of them comes back for a rematch. */
+export const REMATCH_AFTER = 8;
 /**
- * A rematch, open once all eight sprites are beaten: the sprite comes back with more energy,
+ * A rematch, open once eight sprites are beaten: the sprite comes back with more energy,
  * starts a step higher, charges faster, and every sprite (not only the boss) storms at half
  * energy.
  */

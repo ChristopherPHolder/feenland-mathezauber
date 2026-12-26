@@ -18,7 +18,7 @@ describe('duel scores', () => {
           'dragon-duel-1': { points: 210, hearts: 3, criticals: 5 },
           'dragon-duel-2': { points: -4, hearts: 1, criticals: 0 },
           'dragon-duel-3': { points: 150, hearts: 7, criticals: 0 },
-          'dragon-duel-9': { points: 100, hearts: 0, criticals: 0 },
+          'dragon-duel-21': { points: 100, hearts: 0, criticals: 0 },
           'mine-1': { points: 100, hearts: 0, criticals: 0 },
         },
         rematch: { 'dragon-duel-1': 2, 'dragon-duel-4': 5, 'dragon-duel-5': 0 },

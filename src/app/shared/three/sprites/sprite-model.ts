@@ -5,50 +5,40 @@ import {
   DodecahedronGeometry,
   DoubleSide,
   Group,
-  Material,
   Mesh,
   MeshStandardMaterial,
   Object3D,
   OctahedronGeometry,
-  SphereGeometry,
   TorusGeometry,
 } from 'three';
+import { FAR_SPRITES, type FarSprite, type Habit } from './sprite-bodies';
 import { SPRITE_LOOKS, type SpriteId } from './sprite-looks';
+import { ball, paint } from './sprite-paint';
 
-export function paint(
-  color: string,
-  extra: Partial<ConstructorParameters<typeof MeshStandardMaterial>[0]> = {},
-) {
-  return new MeshStandardMaterial({ color, roughness: 0.55, ...extra });
-}
+export { ball, paint };
 
-export function ball(
-  material: Material,
-  r: number,
-  x: number,
-  y: number,
-  z: number,
-  scale: readonly [number, number, number] = [1, 1, 1],
-) {
-  const mesh = new Mesh(new SphereGeometry(r, 22, 16), material);
-  mesh.position.set(x, y, z);
-  mesh.scale.set(scale[0], scale[1], scale[2]);
-  mesh.castShadow = true;
-  return mesh;
-}
+/** A later sprite's own body and habits; the first eight are built right here. */
+const farSprite = (id: SpriteId): FarSprite | undefined =>
+  (FAR_SPRITES as Partial<Record<SpriteId, FarSprite>>)[id];
 
 const INK = '#2a2148';
 
-/** Sprites stand a little bigger than a hatchling; Grumble, the boss, bigger still. */
+/** Sprites stand a little bigger than a hatchling; the bosses bigger still. */
 export function spriteScale(id: SpriteId): number {
-  return id === 'grumble' ? 1.55 : 1.2;
+  return farSprite(id)?.size ?? (id === 'grumble' ? 1.55 : 1.2);
+}
+
+/** The size of a sprite on its picture in the book, so that nothing is cut off. */
+export function pictureScale(id: SpriteId): number {
+  return id === 'grumble' ? 0.9 : farSprite(id)?.wide ? 0.8 : id === 'gumdrop' ? 0.88 : 1;
 }
 
 /**
- * A round, cheeky sprite. All eight share a face (big eyes, slanted brows, a grin with one
+ * A round, cheeky sprite. They all share a face (big eyes, slanted brows, a grin with one
  * tooth) and little arms, and each gets its own body and crown: a pebble with moss, a water
  * drop, a thorny bush, a whirl of wind, an ember with flame hair, a moth with wings, an icy
- * wisp and Grumble the storm cloud. About 1.2 units tall, facing +z.
+ * wisp and Grumble the storm cloud; the twelve later ones come from `sprite-bodies.ts`. About
+ * 1.2 units tall, facing +z.
  */
 export class SpriteModel {
   readonly root = new Group();
@@ -63,6 +53,7 @@ export class SpriteModel {
   private readonly spin: Object3D[] = [];
   private readonly eyes: Object3D[] = [];
   readonly floats: boolean;
+  private readonly far?: FarSprite;
 
   constructor(readonly id: SpriteId) {
     const look = SPRITE_LOOKS[id];
@@ -79,7 +70,19 @@ export class SpriteModel {
     const trim = paint(look.trim);
     this.root.add(this.body);
     this.body.add(this.idle);
-    this.buildBody(id, belly, trim);
+    this.far = farSprite(id);
+    if (this.far) {
+      if (!look.floats && this.far.feet !== false) this.addFeet();
+      this.far.build({
+        add: (...parts) => this.add(...parts),
+        skin: this.skin,
+        belly,
+        trim,
+        wings: this.wings,
+        spin: this.spin,
+      });
+      if (this.far.arms !== false) this.addArms();
+    } else this.buildBody(id, belly, trim);
     this.buildFace(id);
     this.root.scale.setScalar(spriteScale(id));
   }
@@ -91,10 +94,7 @@ export class SpriteModel {
   private buildBody(id: SpriteId, belly: MeshStandardMaterial, trim: MeshStandardMaterial) {
     const skin = this.skin;
     // Feet for the ones that stand, a soft tuft underneath for the ones that float.
-    const standing = !this.floats;
-    if (standing)
-      for (const side of [-1, 1])
-        this.add(ball(skin, 0.13, side * 0.2, 0.08, 0.06, [1, 0.55, 1.35]));
+    if (!this.floats) this.addFeet();
     switch (id) {
       case 'pebble': {
         const stone = new Mesh(new DodecahedronGeometry(0.48, 1), skin);
@@ -297,9 +297,17 @@ export class SpriteModel {
         break;
       }
     }
-    // Little arms.
+    this.addArms();
+  }
+
+  private addFeet() {
+    for (const side of [-1, 1])
+      this.add(ball(this.skin, 0.13, side * 0.2, 0.08, 0.06, [1, 0.55, 1.35]));
+  }
+
+  private addArms() {
     for (const side of [-1, 1]) {
-      const arm = ball(skin, 0.085, side * 0.45, 0.48, 0.1, [1, 1.45, 1]);
+      const arm = ball(this.skin, 0.085, side * 0.45, 0.48, 0.1, [1, 1.45, 1]);
       arm.rotation.z = side * 0.5;
       this.add(arm);
     }
@@ -308,8 +316,11 @@ export class SpriteModel {
   private buildFace(id: SpriteId) {
     const ink = paint(INK, { roughness: 0.3 });
     const white = paint('#fffefc', { roughness: 0.2 });
-    const y = id === 'moth' ? 0.72 : id === 'puddle' ? 0.62 : 0.68;
-    const front = id === 'moth' ? 0.32 : id === 'grumble' ? 0.4 : 0.38;
+    const [y, front] = this.far?.eyes ?? [
+      id === 'moth' ? 0.72 : id === 'puddle' ? 0.62 : 0.68,
+      id === 'moth' ? 0.32 : id === 'grumble' ? 0.4 : 0.38,
+    ];
+    const cross = this.far?.cross || id === 'grumble';
     for (const side of [-1, 1]) {
       const eye = new Group();
       eye.position.set(side * 0.16, y, front);
@@ -320,8 +331,8 @@ export class SpriteModel {
       this.add(eye);
       const brow = new Mesh(new BoxGeometry(0.17, 0.038, 0.04), ink);
       brow.position.set(side * 0.16, y + 0.16, front + 0.02);
-      // Grumble frowns; the others look cheeky.
-      brow.rotation.z = side * (id === 'grumble' ? 0.4 : -0.3);
+      // The bosses frown; the others look cheeky.
+      brow.rotation.z = side * (cross ? 0.4 : -0.3);
       this.add(brow);
     }
     const grin = ball(ink, 0.09, 0, y - 0.19, front + 0.03, [1.35, 0.45, 0.4]);
@@ -337,6 +348,40 @@ export class SpriteModel {
           [1, 0.6, 0.3],
         ),
       );
+  }
+
+  /** What a later sprite does while it waits. */
+  private habit(habit: Habit, t: number, quick: number) {
+    const pose = this.idle;
+    switch (habit) {
+      case 'hop': {
+        const hop = (t * 0.5 * quick) % 1;
+        pose.position.y = hop < 0.2 ? Math.sin((hop / 0.2) * Math.PI) * 0.14 : 0;
+        pose.rotation.z = Math.sin(t * 1.9) * 0.05;
+        break;
+      }
+      case 'sway':
+        pose.rotation.z = Math.sin(t * 1.6 * quick) * 0.08;
+        pose.position.x = Math.sin(t * 1.6 * quick) * 0.05;
+        break;
+      case 'wobble': {
+        const wobble = Math.sin(t * 5 * quick) * 0.045;
+        pose.scale.set(1 - wobble * 0.6, 1 + wobble, 1 - wobble * 0.6);
+        break;
+      }
+      case 'bob':
+        pose.position.y = Math.sin(t * 2.6 * quick) * 0.06;
+        pose.rotation.z = Math.sin(t * 1.7) * 0.05;
+        break;
+      case 'turn':
+        pose.rotation.y = Math.sin(t * 0.8 * quick) * 0.3;
+        break;
+      case 'tick':
+        // A wind-up toy moves in small steps, never smoothly.
+        pose.rotation.z = Math.round(Math.sin(t * 2.4 * quick) * 2) * 0.045;
+        pose.rotation.y = Math.round(Math.sin(t * 1.1) * 3) * 0.07;
+        break;
+    }
   }
 
   blink(closed: boolean) {
@@ -356,7 +401,8 @@ export class SpriteModel {
     pose.position.set(0, 0, 0);
     pose.rotation.set(0, 0, 0);
     pose.scale.set(1, 1, 1);
-    if (!calm) {
+    if (!calm && this.far) this.habit(this.far.habit, t, quick);
+    else if (!calm) {
       switch (this.id) {
         case 'pebble': {
           pose.rotation.z = Math.sin(t * 2.2 * quick) * 0.08;
@@ -395,7 +441,9 @@ export class SpriteModel {
     this.wings.forEach((part, index) => {
       const side = index % 2 ? 1 : -1;
       if (this.id === 'moth') part.rotation.y = side * (0.3 + Math.sin(t * 7) * 0.45 * idle);
-      else if (this.id === 'cinder') part.scale.y = 1 + Math.sin(t * 9 + index) * 0.14 * idle;
+      else if (this.id === 'buzzy') part.rotation.y = side * Math.sin(t * 32) * 0.5 * idle;
+      else if (this.id === 'cinder' || this.id === 'flicker')
+        part.scale.y = 1 + Math.sin(t * 9 + index) * 0.14 * idle;
       else if (this.id === 'grumble') {
         // The bolt flickers, wildly in a storm.
         part.visible = calm || Math.sin(t * (7 + fierce * 20)) > -0.85;

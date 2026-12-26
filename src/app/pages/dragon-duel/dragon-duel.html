@@ -8,7 +8,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: sprite().stage, total: total }) + ' · ' + spriteName()"
+    [detail]="t('level', { n: place(), total: total }) + ' · ' + spriteName()"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -40,7 +40,7 @@
           <h2 id="intro-title">{{ spriteName() }}</h2>
           <p class="goal-short">{{ t('goalShort') }}</p>
           <div class="foe-card" [class.is-rematch]="rematch()">
-            <strong class="example">{{ sprite().example }}</strong>
+            <strong class="example">{{ signs(sprite().example) }}</strong>
             <span class="weak-chip" [style.--element]="elementColor(sprite().weakTo)">
               <span class="weak-dot" aria-hidden="true"></span>
               {{ t('weakSpot', { element: elementWord(sprite().weakTo) }) }}

@@ -1,5 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import type { SpriteId } from './duel';
+import type { FarSpriteId } from '../../shared/three/sprites/sprite-looks';
+import { FAR_BACKDROPS } from './duel-backdrop-shapes';
 import { DUEL_PLACES } from './duel-places';
 
 /**
@@ -170,6 +172,18 @@ import { DUEL_PLACES } from './duel-places';
           </g>
         }
       }
+      @for (shape of far(); track $index) {
+        @if (shape[2]; as width) {
+          <path
+            class="line"
+            [attr.d]="shape[1]"
+            [attr.stroke]="shape[0]"
+            [attr.stroke-width]="width"
+          />
+        } @else {
+          <path [attr.d]="shape[1]" [attr.fill]="shape[0]" />
+        }
+      }
       <path d="M-200 206q400-14 800 0v120h-800Z" [attr.fill]="place().ground" />
       <ellipse cx="200" cy="232" rx="186" ry="20" [attr.fill]="place().floor" />
     </svg>
@@ -183,6 +197,11 @@ import { DUEL_PLACES } from './duel-places';
       display: block;
       width: 100%;
       height: 100%;
+    }
+    .line {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
     @media (prefers-reduced-motion: no-preference) {
       .sails {
@@ -203,6 +222,11 @@ import { DUEL_PLACES } from './duel-places';
 export class DuelBackdrop {
   readonly sprite = input.required<SpriteId>();
   protected readonly place = computed(() => DUEL_PLACES[this.sprite()]);
+  /** The homes of the later sprites are lists of shapes. */
+  protected readonly far = computed(() => {
+    const id = this.sprite();
+    return id in FAR_BACKDROPS ? FAR_BACKDROPS[id as FarSpriteId] : [];
+  });
   protected readonly sky = computed(() => {
     const [top, middle, low] = this.place().sky;
     return `linear-gradient(${top}, ${middle} 45%, ${low} 75%)`;

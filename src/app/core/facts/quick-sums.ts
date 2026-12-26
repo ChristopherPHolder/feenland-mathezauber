@@ -17,7 +17,16 @@ export type SumKind =
   | 'tables'
   | 'share'
   | 'missing'
-  | 'mixed';
+  | 'fillTen'
+  | 'three'
+  | 'missing100'
+  | 'missingTimes'
+  | 'twoStep'
+  | 'hundreds'
+  | 'timesShare'
+  | 'mixed100'
+  | 'mixed'
+  | 'grand';
 
 /** 0 the gentle start, 1 the core of the topic, 2 the stretch. */
 export type Tier = 0 | 1 | 2;
@@ -269,7 +278,151 @@ function missing(random: Random, tier: Tier): Fact {
   return { text: `? − ${b} = ${left}`, answer: left + b, slips: [left - b, left] };
 }
 
-const SKILLS: Readonly<Record<Exclude<SumKind, 'mixed'>, (random: Random, tier: Tier) => Fact>> = {
+/** Filling up to a ten: 7 + ? = 10, then 14 + ? = 20, then 46 + ? = 50 or 100. */
+function fillTen(random: Random, tier: Tier): Fact {
+  const ones = int(random, 1, 9);
+  if (tier === 0) return gap(random, ones, 10);
+  if (tier === 1) return gap(random, 10 + ones, 20);
+  if (random() < 0.4) {
+    const tens = int(random, 1, 9) * 10;
+    return gap(random, tens, 100);
+  }
+  const tens = int(random, 2, 8) * 10;
+  return gap(random, tens + ones, tens + 10);
+}
+
+/** `a` and a hidden number make `sum`; adding both numbers on screen is the usual slip. */
+function gap(random: Random, a: number, sum: number): Fact {
+  const answer = sum - a;
+  return {
+    text: either(random, `${a} + ? = ${sum}`, `? + ${a} = ${sum}`),
+    answer,
+    slips: [answer + 10, answer + 1, answer - 1].filter((slip) => slip < sum),
+  };
+}
+
+/** Three numbers: 7 + 3 + 5 with a ten inside, then 8 + 6 + 2, then 9 + 7 − 4. */
+function three(random: Random, tier: Tier): Fact {
+  const a = int(random, 2, 8);
+  const more = int(random, 2, 9);
+  if (tier === 0)
+    return { text: `${a} + ${10 - a} + ${more}`, answer: 10 + more, slips: [10, a + more] };
+  // The two friends of ten stand apart: 8 + 6 + 2.
+  if (tier === 1)
+    return { text: `${a} + ${more} + ${10 - a}`, answer: 10 + more, slips: [a + more, 9 + more] };
+  const b = int(random, 11 - a, 9);
+  const c = int(random, 2, 9);
+  return { text: `${a} + ${b} − ${c}`, answer: a + b - c, slips: [a + b, a + b + c] };
+}
+
+/** A hidden number to 100: 40 + ? = 70, then 34 + ? = 60, then ? − 25 = 40. */
+function missing100(random: Random, tier: Tier): Fact {
+  if (tier === 0) {
+    const a = int(random, 1, 6) * 10;
+    const b = int(random, 1, 9 - a / 10) * 10;
+    return { text: `${a} + ? = ${a + b}`, answer: b, slips: [a + a + b, a + b, b + 10] };
+  }
+  const a = int(random, 1, tier === 1 ? 6 : 5) * 10 + int(random, 1, 9);
+  if (tier === 1) {
+    const sum = Math.ceil(a / 10) * 10 + int(random, 0, 2) * 10;
+    return { text: `${a} + ? = ${sum}`, answer: sum - a, slips: [sum - a + 10, sum] };
+  }
+  const b = int(random, 1, 3) * 10 + int(random, 1, 5);
+  if (random() < 0.5)
+    return { text: `? − ${b} = ${a}`, answer: a + b, slips: [Math.abs(a - b), a + b - 10] };
+  return { text: `${a + b} − ? = ${a}`, answer: b, slips: [b + 10, a] };
+}
+
+/** A hidden factor: 5 × ? = 20, then 3 × ? = 24, then ? ÷ 6 = 7 and 56 ÷ ? = 8. */
+function missingTimes(random: Random, tier: Tier): Fact {
+  const a = pick(random, tier === 0 ? [2, 5, 10] : tier === 1 ? [3, 4, 6] : [6, 7, 8, 9]);
+  const b = int(random, tier === 0 ? 2 : 3, 9);
+  const product = a * b;
+  if (tier === 2 && random() < 0.4)
+    return random() < 0.5
+      ? { text: `? ÷ ${a} = ${b}`, answer: product, slips: [product + a, product - a, a + b] }
+      : { text: `${product} ÷ ? = ${b}`, answer: a, slips: [a + 1, a - 1, b] };
+  return {
+    text: either(random, `${a} × ? = ${product}`, `? × ${a} = ${product}`),
+    answer: b,
+    slips: [b + 1, b - 1, product - a],
+  };
+}
+
+/** Two steps, times first: 2 × 5 + 3, then 4 × 6 − 5, then 50 − 6 × 7. */
+function twoStep(random: Random, tier: Tier): Fact {
+  const a = pick(random, tier === 0 ? [2, 5, 10] : tier === 1 ? [3, 4, 5] : [6, 7, 8]);
+  const b = int(random, 2, tier === 0 ? 6 : 9);
+  const c = int(random, 2, 9);
+  const product = a * b;
+  if (tier === 0 || (tier === 1 && random() < 0.5))
+    return { text: `${a} × ${b} + ${c}`, answer: product + c, slips: [a * (b + c), a + b + c] };
+  if (tier === 1 || random() < 0.5) {
+    const less = Math.min(c, product - 1);
+    return {
+      text: `${a} × ${b} − ${less}`,
+      answer: product - less,
+      slips: [product, product + less],
+    };
+  }
+  // The times sum stands at the end and still comes first: taking away first gives nonsense.
+  const start = Math.min(100, (Math.floor(product / 10) + int(random, 1, 3)) * 10);
+  return {
+    text: `${start} − ${a} × ${b}`,
+    answer: start - product,
+    slips: [start - product + 10, product],
+  };
+}
+
+/** Hundreds: 300 + 400, then 450 + 30, then 640 − 200 and 380 + 50. */
+function hundreds(random: Random, tier: Tier): Fact {
+  const a = int(random, 2, 6) * 100;
+  if (tier === 0) {
+    const b = int(random, 1, 10 - a / 100) * 100;
+    if (random() < 0.5)
+      return { text: `${a} + ${b}`, answer: a + b, slips: [a + b + 100, a + b / 10] };
+    const c = int(random, 1, a / 100 - 1) * 100;
+    return { text: `${a} − ${c}`, answer: a - c, slips: [a - c + 100, a - c / 10] };
+  }
+  const tens = int(random, 2, 7) * 10;
+  if (tier === 1) {
+    const b = int(random, 1, 9 - tens / 10) * 10;
+    return {
+      text: `${a + tens} + ${b}`,
+      answer: a + tens + b,
+      slips: [a + tens + b * 10, a + tens + b + 10],
+    };
+  }
+  if (random() < 0.5) {
+    const c = int(random, 1, a / 100) * 100;
+    return {
+      text: `${a + tens} − ${c}`,
+      answer: a + tens - c,
+      slips: [a + tens - c / 10, a + tens - c + 100],
+    };
+  }
+  // Across the hundred: 380 + 50 is 20 to the hundred and 30 more.
+  const b = int(random, 11 - tens / 10, 9) * 10;
+  return {
+    text: `${a + tens} + ${b}`,
+    answer: a + tens + b,
+    slips: [a + tens + b - 100, a + tens + b + 100],
+  };
+}
+
+/** Times and sharing side by side, so the sign has to be read. */
+function timesShare(random: Random, tier: Tier): Fact {
+  return pick(random, [tables, share, times])(random, tier);
+}
+
+/** Everything to 100: sums across a ten, hidden numbers and three numbers in a row. */
+function mixed100(random: Random, tier: Tier): Fact {
+  return pick(random, [plus100, missing100, plus100, three, tens100])(random, tier);
+}
+
+const SKILLS: Readonly<
+  Record<Exclude<SumKind, 'mixed' | 'grand'>, (random: Random, tier: Tier) => Fact>
+> = {
   add10,
   take10,
   plusMinus20,
@@ -280,9 +433,23 @@ const SKILLS: Readonly<Record<Exclude<SumKind, 'mixed'>, (random: Random, tier: 
   tables,
   share,
   missing,
+  fillTen,
+  three,
+  missing100,
+  missingTimes,
+  twoStep,
+  hundreds,
+  timesShare,
+  mixed100,
 };
 
 function fact(skill: SumKind, tier: Tier, random: Random): Fact {
+  // The last boss asks what every later sprite asks.
+  if (skill === 'grand')
+    return pick(random, [plus100, missing100, tables, share, missingTimes, twoStep, hundreds])(
+      random,
+      tier,
+    );
   if (skill !== 'mixed') return SKILLS[skill](random, tier);
   // The boss asks a bit of everything, leaning on the later sprites.
   return pick(random, [plusMinus20, doubles, tens100, times, times, missing, missing])(
@@ -304,26 +471,33 @@ export function sumKey(text: string): string {
 /** The slips first (up to two), then near misses: off by one or two, a ten or five when big. */
 function distractors(random: Random, fact: Fact): number[] {
   const { answer } = fact;
+  // Past a hundred the near misses are tens and hundreds away, not ones.
+  const wide = answer > 100 || (fact.text.match(/\d+/g) ?? []).some((n) => Number(n) > 100);
+  const most = wide ? 1000 : 100;
   const valid = (value: number) =>
-    Number.isInteger(value) && value >= 0 && value <= 100 && value !== answer;
+    Number.isInteger(value) && value >= 0 && value <= most && value !== answer;
   const chosen: number[] = [];
   const slips = [...new Set(fact.slips ?? [])].filter(valid);
   while (chosen.length < 2 && slips.length)
     chosen.push(slips.splice(int(random, 0, slips.length - 1), 1)[0]);
   const big = answer >= 20 || fact.text.includes('×');
-  const offsets = big ? [1, -1, 2, -2, 10, -10] : [1, -1, 2, -2, 3, -3];
+  const offsets = wide
+    ? [10, -10, 100, -100, 20, -20]
+    : big
+      ? [1, -1, 2, -2, 10, -10]
+      : [1, -1, 2, -2, 3, -3];
   const near = offsets
     .map((offset) => answer + offset)
     .filter((v) => valid(v) && !chosen.includes(v));
   const swapped = Number(String(answer).split('').reverse().join(''));
-  if (valid(swapped) && swapped >= 10 && answer % 10 !== 0 && !chosen.includes(swapped))
+  if (!wide && valid(swapped) && swapped >= 10 && answer % 10 !== 0 && !chosen.includes(swapped))
     near.push(swapped);
   while (chosen.length < CHOICES - 1 && near.length)
     chosen.push(near.splice(int(random, 0, near.length - 1), 1)[0]);
-  let filler = answer + 4;
+  let filler = answer + (wide ? 30 : 4);
   while (chosen.length < CHOICES - 1) {
     if (!chosen.includes(filler)) chosen.push(filler);
-    filler++;
+    filler += wide ? 10 : 1;
   }
   return chosen;
 }

@@ -28,17 +28,29 @@ const seeded =
     ((seed = (seed * 48271) % 2147483647) % 1000) / 1000;
 const wrong = (duel: Duel, nth = 0) =>
   duel.question.choices.filter((value) => value !== duel.question.answer)[nth];
-const pebble = SPRITES[0];
+const named = (id: string) => SPRITES.find((sprite) => sprite.id === id)!;
+const pebble = named('pebble');
+const moth = named('moth');
 
 describe('dragon duels', () => {
-  it('lines up eight sprites and finishes with the toughest, a boss', () => {
-    expect(SPRITES.map((sprite) => sprite.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    const boss = SPRITES.at(-1)!;
-    expect(boss.boss).toBe(true);
-    expect(boss.tier).toBe(1);
-    for (const sprite of SPRITES.slice(0, -1)) expect(boss.energy).toBeGreaterThan(sprite.energy);
+  it('lines up twenty sprites, each with sums of its own, and ends with a boss', () => {
+    expect(SPRITES.map((sprite) => sprite.stage).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 20 }, (_, index) => index + 1),
+    );
+    expect(new Set(SPRITES.map((sprite) => sprite.id)).size).toBe(20);
+    expect(new Set(SPRITES.map((sprite) => sprite.skill)).size).toBe(20);
+    const bosses = SPRITES.filter((sprite) => sprite.boss);
+    expect(bosses.map((sprite) => sprite.id)).toEqual(['grumble', 'umbra']);
+    expect(SPRITES.at(-1)).toBe(bosses[1]);
+    for (const boss of bosses) {
+      expect(boss.tier).toBe(1);
+      const before = SPRITES.slice(0, SPRITES.indexOf(boss)).slice(-6);
+      for (const sprite of before)
+        if (!sprite.boss) expect(boss.energy).toBeGreaterThan(sprite.energy);
+    }
     expect(duelSprite('dragon-duel-3')!.id).toBe('bramble');
-    expect(duelSprite('dragon-duel-9')).toBeUndefined();
+    expect(duelSprite('dragon-duel-20')!.id).toBe('umbra');
+    expect(duelSprite('dragon-duel-21')).toBeUndefined();
     expect(duelLevels.map((level) => level.id)).toContain('dragon-duel-8');
     expect(duelLevels.every((level) => level.group)).toBe(true);
   });
@@ -106,7 +118,7 @@ describe('dragon duels', () => {
 
   it('brings a missed sum back once, a couple of sums later', () => {
     const random = seeded(9);
-    let duel = startDuel(SPRITES[5], 'fire', random);
+    let duel = startDuel(moth, 'fire', random);
     const missed = duel.question;
     duel = answer(duel, wrong(duel), 20, 'off', random);
     duel = answer(duel, wrong(duel, 1), 20, 'off', random);
@@ -125,7 +137,7 @@ describe('dragon duels', () => {
   it('asks a tricky sum from another game once, if this sprite asks such sums', () => {
     for (let seed = 1; seed <= 15; seed++) {
       const random = seeded(seed * 7);
-      let duel = startDuel(SPRITES[5], 'fire', random, false, ['5×8', '13−6']);
+      let duel = startDuel(moth, 'fire', random, false, ['5×8', '13−6']);
       const asked = [];
       while (duel.phase === 'fighting') {
         asked.push(factKey(duel.question.text));
@@ -159,9 +171,9 @@ describe('dragon duels', () => {
     });
     expect(duel.criticals).toBe(1);
     // Harder sprites give more time for a critical.
-    let moth = startDuel(SPRITES[5], 'fire', seeded());
-    moth = answer(moth, moth.question.answer, 8, 'normal');
-    expect(moth.lastHit!.critical).toBe(true);
+    let table = startDuel(moth, 'fire', seeded());
+    table = answer(table, table.question.answer, 7, 'normal');
+    expect(table.lastHit!.critical).toBe(true);
   });
 
   it('strikes a wrong choice out and keeps the sum; the sprite giggles', () => {
@@ -255,7 +267,7 @@ describe('dragon duels', () => {
 
   it('stretches the charge for harder sprites and reads saved paces safely', () => {
     expect(chargeSeconds('off', pebble)).toBeNull();
-    expect(chargeSeconds('normal', SPRITES[5])!).toBeGreaterThan(chargeSeconds('normal', pebble)!);
+    expect(chargeSeconds('normal', moth)!).toBeGreaterThan(chargeSeconds('normal', pebble)!);
     expect(chargeSeconds('fast', pebble)!).toBeLessThan(chargeSeconds('relaxed', pebble)!);
     expect(parseDuelPace('fast')).toBe('fast');
     expect(parseDuelPace('off')).toBe('off');
@@ -264,7 +276,7 @@ describe('dragon duels', () => {
   });
 
   it('brings a sprite back tougher for a rematch: more energy, a step up and a storm', () => {
-    const gusty = SPRITES[3];
+    const gusty = named('gusty');
     const plain = startDuel(gusty, 'fire', seeded());
     const rematch = startDuel(gusty, 'fire', seeded(), true);
     expect(plain).toMatchObject({ rematch: false, full: gusty.energy, energy: gusty.energy });

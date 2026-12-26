@@ -19,6 +19,9 @@ const STRONG: Child = { firstTry: [0.97, 0.92, 0.85], think: 2.6 };
 /** The attack flies and the next sum appears. */
 const BETWEEN = 1.1;
 
+/** How far along the book a sprite waits, from 1 to 8: the later ones are a little harder. */
+const depth = (sprite: Sprite) => 1 + (SPRITES.indexOf(sprite) * 7) / (SPRITES.length - 1);
+
 const seeded =
   (seed: number): Random =>
   () =>
@@ -45,8 +48,8 @@ function simulate(
     asked++;
     const tier = duel.question.tier;
     if (tier === 2) top++;
-    const time = (child.think + tier * 1.6 + sprite.stage * 0.3) * (0.55 + random() * 0.9);
-    const right = random() < child.firstTry[tier] - (sprite.stage - 1) * 0.015;
+    const time = (child.think + tier * 1.6 + depth(sprite) * 0.3) * (0.55 + random() * 0.9);
+    const right = random() < child.firstTry[tier] - (depth(sprite) - 1) * 0.015;
     think(time);
     if (duel.phase !== 'fighting') break;
     if (!right) {
@@ -82,6 +85,7 @@ function average(sprite: Sprite, pace: DuelPace, child: Child, weak = false, rem
 describe('duel balance', () => {
   const table = SPRITES.map((sprite) => ({
     sprite: sprite.id,
+    boss: !!sprite.boss,
     typical: average(sprite, 'off', TYPICAL),
     weak: average(sprite, 'off', TYPICAL, true),
     relaxed: average(sprite, 'relaxed', TYPICAL),
@@ -109,7 +113,7 @@ describe('duel balance', () => {
 
   it('lasts two to three minutes for a typical child, the boss three to four', () => {
     for (const row of table) {
-      const [low, high] = row.sprite === 'grumble' ? [3, 4.3] : [1.9, 3.2];
+      const [low, high] = row.boss ? [3, 4.3] : [1.9, 3.2];
       expect(row.typical.minutes, row.sprite).toBeGreaterThan(low);
       expect(row.typical.minutes, row.sprite).toBeLessThan(high);
     }
@@ -127,7 +131,7 @@ describe('duel balance', () => {
 
   it('makes a rematch a real fight a strong child still usually wins at Normal', () => {
     for (const row of table) {
-      const boss = row.sprite === 'grumble';
+      const boss = row.boss;
       expect(row.rematchStrong.won, row.sprite).toBeGreaterThan(boss ? 0.4 : 0.7);
       expect(row.rematchStrong.won, row.sprite).toBeLessThan(boss ? 0.7 : 0.93);
       // Fast is the top challenge, never hopeless away from the boss.

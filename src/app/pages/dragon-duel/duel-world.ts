@@ -623,7 +623,9 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     sprite.body.scale.multiplyScalar(1 + charge * 0.08);
     // A white flash on a hit, a gold glow while charging.
     const flash = hit < 0.14;
-    sprite.skin.emissive.set(flash ? '#fffefc' : '#ffe27a');
+    // Gold on Umbra's night-blue skin would be mud: Umbra glows violet.
+    const glow = frame.sprite === 'umbra' ? '#6a48ff' : '#ffe27a';
+    sprite.skin.emissive.set(flash ? '#fffefc' : glow);
     sprite.skin.emissiveIntensity = flash
       ? 1.1
       : charge * 0.5 + windup * 0.4 * (0.6 + Math.sin(t * 20) * 0.4);

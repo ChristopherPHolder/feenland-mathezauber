@@ -9,8 +9,8 @@ import { TREASURES } from '../../core/dragons/treasures';
 import { treasureTranslations } from './treasure-messages';
 import { EggChip } from '../../shared/egg-chip';
 import { BUBBLE_MS } from '../../shared/egg-chip';
-import { TOTAL_DUELS } from '../dragon-duel/duel';
-import { DUEL_LEVELS, Hatchery } from './hatchery';
+import { SPRITES } from '../dragon-duel/duel';
+import { DUEL_ORDER, Hatchery } from './hatchery';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { hatcheryTranslations } from '../../core/dragons/hatchery-messages';
 import { mixTranslations } from './mix-messages';
@@ -159,7 +159,7 @@ describe('the dragon hatchery', () => {
     const duel = element.querySelector<HTMLAnchorElement>('.panel a[href^="/adventure"]')!;
     expect(duel.textContent).toContain('Take Ember to Dragon Duels');
     expect(duel.getAttribute('href')).toBe('/adventure/dragon-duel-1');
-    expect(DUEL_LEVELS).toBe(TOTAL_DUELS);
+    expect(DUEL_ORDER).toEqual(SPRITES.map((sprite) => sprite.stage));
   });
 
   it('pops a bubble by the egg in a game when it becomes ready', () => {

@@ -23,7 +23,7 @@ function pose(scenery: DuelScenery) {
 describe('the places of the Dragon Duels', () => {
   it('gives every sprite its own sky and ground', () => {
     const looks = ids.map((id) => `${DUEL_PLACES[id].sky.join()} ${DUEL_PLACES[id].ground}`);
-    expect(new Set(looks).size).toBe(8);
+    expect(new Set(looks).size).toBe(SPRITES.length);
   });
 
   it.each(ids)('builds the home of %s with something that moves, and holds it when calm', (id) => {
@@ -45,7 +45,7 @@ describe('the places of the Dragon Duels', () => {
       fixture.detectChanges();
       return (fixture.nativeElement as HTMLElement).innerHTML;
     });
-    expect(new Set(pictures).size).toBe(8);
+    expect(new Set(pictures).size).toBe(SPRITES.length);
   });
 });
 
