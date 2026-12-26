@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 762 selectable levels across fifty-four games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 776 selectable levels across fifty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -72,6 +72,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Wet Paint!            | 3–4 towns of 4–13 streets                                                                            | 3–4 × 20–90 s ≈ 2–5 min (rules checked by `paint-stages.spec.ts`, seconds are an estimate)                                    |
 | The Sunbeam Palace    | 4–6 halls with 1–6 mirrors                                                                           | 4–6 × 15–60 s ≈ 2–4 min (rules checked by `ray-stages.spec.ts`, seconds are an estimate)                                      |
 | The Music Box         | 4–6 machines with 2–9 cogs                                                                           | 4–6 × 15–45 s ≈ 2–4 min (rules checked by `cog-stages.spec.ts`, seconds are an estimate)                                      |
+| The Bathtub Harbour   | 5 rounds with 3–6 things, pieces or animals                                                          | 5 × 15–40 s ≈ 2–3 min (rules checked by `tub-boards.spec.ts`, seconds are an estimate)                                        |
 | Pack My Suitcase      | 4–5 lists, each one or two things longer (up to 12 on endless trips)                                 | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -880,6 +881,35 @@ A game about cogs (issue #887), after building sets and gear puzzles that exist 
 - **Colours have shapes.** The arrows of the two ways round differ in colour and point in different directions, so nobody has to tell green from purple.
 
 With the optional clock the candles beside the machine burn down. Then it plays in the dark, and only the bonus is gone.
+
+### The Bathtub Harbour: 14 levels (`pages/tub/tub-stages.ts`)
+
+| Level | Topic           | What is new                                                        |
+| ----- | --------------- | ------------------------------------------------------------------ |
+| 1     | Float or sink?  | Two or three things that float make a way for the mouse            |
+| 2     | Float or sink?  | The same shape twice, of two materials                             |
+| 3     | Float or sink?  | The crab wants what sinks                                          |
+| 4     | Float or sink?  | A big pumpkin floats, a small grape does not: size does not decide |
+| 5     | Float or sink?  | A bit of everything, for the mouse and for the crab                |
+| 6     | The water rises | One piece lifts the water by as many lines as it has cubes         |
+| 7     | The water rises | Two pieces together                                                |
+| 8     | The water rises | Kilos are written on the pieces, and they make no difference       |
+| 9     | The water rises | Something lies in the glass already, or three pieces are needed    |
+| 10    | On the raft     | The same animal, or another one, on the other side                 |
+| 11    | On the raft     | Up to three animals sit there already                              |
+| 12    | On the raft     | Two animals find their places                                      |
+| 13    | On the raft     | Three or four, in an order in which the raft never tips over       |
+| 14    | On the raft     | A bit of everything                                                |
+
+A game about floating, displacement and balance (issue #891). Balancing animals on something that rocks is known from wooden games such as [Riff Raff](https://www.majorfun.com/riff-raff/); water that rises with what goes in is as old as the fable of the crow and the jug. The bath, everybody in it, the levels and all rules around them are our own.
+
+- **Material before size.** The teaching units of the [University of Münster](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue1_information.pdf) let second-graders find out that neither size nor weight nor shape decides whether a full body floats, but what it is made of. So the same shapes appear in two materials, and big things that float lie beside small ones that sink. Hollow things (ships, bowls) are left out: they are the unit’s next step.
+- **How much water makes way.** [The same units](https://www.uni-muenster.de/imperia/md/content/koviu/CD_2018/schwimmensinken_ue2_information.pdf) go on to the water that is pushed aside: it depends on how big a thing is, not on how heavy. Every cube has edges of ten centimetres and weighs what such a cube of stone, iron or gold weighs, in whole kilos; and a glass two cubes wide shows it line by line.
+- **Balance is weight times distance.** The mouse weighs 1, the hedgehog 2, the cat 3 and the pig 4; the places are 1, 2 and 3 away from the mast (`leanOf`). `raftWays` proves that every round has an order in which nobody gets wet.
+- **The water answers.** Nothing is just marked wrong: things sink, the ledge gets wet, the raft tips over, and everybody climbs out again.
+- **No help shows the answer.** It says something about every thing, line or place, never about one of them (`tub.spec.ts`).
+
+With the optional clock a wind-up shark circles closer. When it is there it only watches, and only the bonus is gone.
 
 ### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
 
