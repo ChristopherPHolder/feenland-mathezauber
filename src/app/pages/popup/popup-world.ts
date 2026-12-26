@@ -442,7 +442,7 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
       root.add(paper);
       const spot = cellSpot(at, view.x, view.y);
       root.position.set(spot.x, spot.y, spot.z);
-      root.scale.setScalar(at.cell);
+      root.scale.set(at.cell * at.broad, at.cell, at.cell);
       if (view.number) {
         const number = new Solid(
           kit.plane,
@@ -454,7 +454,9 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
         );
         number.rotation.x = -Math.PI / 2;
         number.position.set(-0.31, 0.155, -0.29);
-        number.scale.setScalar(0.4);
+        // On top of the letter, and never a hole in it.
+        number.renderOrder = 2;
+        number.scale.set(0.4 / at.broad, 0.4, 1);
         root.add(number);
       }
       front.add(root);
@@ -481,11 +483,16 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
       if (view.letter) {
         const letter = new Solid(
           kit.plane,
-          kit.label(`letter ${view.letter}`, view.letter, { width: 160, height: 160, ink: INK }),
+          kit.label(`letter ${view.letter}`, view.letter, {
+            width: Math.round(160 * at.broad),
+            height: 160,
+            ink: INK,
+          }),
         );
         letter.rotation.x = -Math.PI / 2;
-        letter.position.set(0, 0.15, 0.03);
-        letter.scale.setScalar(1.18);
+        letter.position.set(view.number ? 0.06 : 0, 0.15, 0.03);
+        letter.renderOrder = 1;
+        letter.scale.setScalar(letterSize(at));
         tile.root.add(letter);
         tile.letter = letter;
         // What is printed was there before.
@@ -592,7 +599,7 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
     if (!letter) return;
     const falls = calm ? 1 : clamp01((t - tile.putAt) / 0.26);
     letter.position.y = 0.15 + (1 - smooth(falls)) * 1.3;
-    letter.scale.setScalar(1.18 * (1 + (1 - falls) * 0.5));
+    letter.scale.setScalar(letterSize(at) * (1 + (1 - falls) * 0.5));
   }
   private moveScenery(scenery: Scenery, frame: PopupFrame, at: PopupLayout, dt: number, t: number) {
     const { calm } = this;
@@ -729,6 +736,8 @@ export class PopupWorld extends Stage implements StateWorld<PopupState> {
     this.kit.dispose();
   }
 }
+/** A letter fills its square; the parts of a word stay apart from each other. */
+const letterSize = ({ broad }: PopupLayout) => (broad > 1 ? 0.92 : 1.18);
 const faded = (bits: readonly Bit[]): readonly Bit[] =>
   bits.map((bit) => ({ ...bit, color: pale(bit.color) }));
 const keyOf = ({ frame, timed }: PopupState) => Object.values(needsOf(frame, timed)).join();

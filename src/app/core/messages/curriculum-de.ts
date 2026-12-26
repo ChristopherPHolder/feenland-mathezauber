@@ -1917,6 +1917,18 @@ export const curriculumDe: CurriculumMessages = {
   popup13Help: 'Vier Wörter, und in jedem stimmt ein Buchstabe nicht.',
   popup14: 'Das ganze Buch',
   popup14Help: 'Alles, was du schon kannst.',
+  popup15: 'Lesen und zuordnen',
+  popup15Help: 'Welches Wort gehört zu welchem Bild?',
+  popup16: 'A, E, I, O und U',
+  popup16Help: 'Der Wind hat sie weggeweht.',
+  popup17: 'Geschüttelte Wörter',
+  popup17Help: 'Die Buchstaben haben die Plätze getauscht.',
+  popup18: 'Wörter in Silben',
+  popup18Help: 'Klatsch sie und setz sie zusammen.',
+  popup19: 'Versteckte Wörter',
+  popup19Help: 'Irgendwo zwischen all den Buchstaben.',
+  popup20: 'Mach den Reim fertig',
+  popup20Help: 'Welches Wort fehlt am Ende?',
   // Die Röntgenklinik: ein Licht, das zeigt, was in Tieren und Menschen steckt.
   xrayChapter: 'Die Röntgenklinik',
   xrayChapterHelp:

@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.position === position() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-popup-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -99,7 +99,7 @@
                   <app-popup-land [class.jumps]="openCard() === one.stage" [land]="one.stage" />
                 </button>
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.position }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -124,11 +124,11 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <app-popup-land class="won-picture jumps" [land]="position()" [toys]="done.toys" />
+        <app-popup-land class="won-picture jumps" [land]="number()" [toys]="done.toys" />
         <p class="won-name">
-          {{ newOne() ? t('newOne', { name: landName(position()) }) : landName(position()) }}
+          {{ newOne() ? t('newOne', { name: landName(number()) }) : landName(number()) }}
         </p>
-        <p class="won-tells">{{ tells(position()) }}</p>
+        <p class="won-tells">{{ tells(number()) }}</p>
         <p class="won-fast">{{ t('sayFast') }}</p>
       </div>
       <div class="outcome-copy">
@@ -213,7 +213,7 @@
         }
       </div>
     </ui-play-bar>
-    <div class="play-area stage-area stage-fill">
+    <div class="play-area stage-area stage-fill" [class.bare]="bare()">
       <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
         <div class="board stage-box" [class.timed]="timed()" [style.--beads]="beads().length">
           <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
@@ -342,17 +342,20 @@
               {{ t('seeEnd') }}<ui-icon kind="arrow" />
             </button>
           </div>
-        } @else {
+        } @else if (!bare()) {
           <div
             class="cards"
             role="group"
             [class.keys]="page().kind !== 'place'"
+            [class.parts]="parts()"
             [class.strips]="page().kind === 'place'"
             [class.waits]="locked()"
             [class.opens]="opens()"
             [style.--across]="across().upright"
             [style.--beside]="across().beside"
-            [attr.aria-label]="t(page().kind === 'place' ? 'stripsLabel' : 'keysLabel')"
+            [attr.aria-label]="
+              t(page().kind === 'place' ? 'stripsLabel' : parts() ? 'partsLabel' : 'keysLabel')
+            "
           >
             @if (page().kind === 'place') {
               @for (one of strips(); track one.n) {
@@ -396,7 +399,7 @@
                 <button
                   type="button"
                   class="key back"
-                  [attr.aria-label]="t('erase')"
+                  [attr.aria-label]="t(parts() ? 'erasePart' : 'erase')"
                   (click)="erase()"
                 >
                   <svg viewBox="0 0 32 32" aria-hidden="true">

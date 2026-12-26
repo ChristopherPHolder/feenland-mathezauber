@@ -170,3 +170,31 @@
     font-size: 23px;
   }
 }
+/* Parts of words: broad tiles, with up to five letters. */
+.keys.parts {
+  grid-template-columns: repeat(var(--across), minmax(0, 118px));
+}
+.keys.parts .big {
+  font-size: clamp(17px, 3.4vw, 30px);
+}
+/* Everything happens in the book: only the line above is left of the desk. */
+.play-area.bare {
+  --card-room: calc(var(--says) + 2 * var(--edge));
+  --desk: 270px;
+}
+@media (orientation: landscape) {
+  .keys.parts {
+    grid-template-columns: repeat(var(--beside), minmax(0, 118px));
+  }
+  .keys.parts .big {
+    font-size: clamp(16px, 1.9vw, 27px);
+  }
+  .bare .controls {
+    block-size: auto;
+  }
+}
+@media (max-width: 359px) and (orientation: portrait) {
+  .keys.parts .big {
+    font-size: 15px;
+  }
+}

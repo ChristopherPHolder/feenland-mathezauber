@@ -64,6 +64,7 @@ import {
   startPlay,
   step,
   tapCell,
+  touch,
   WORD_POINTS,
 } from './popup-game';
 import { GUIDE_KEY, GUIDED_WORDS, IDLE_GUIDE } from './popup-guide';
@@ -76,6 +77,7 @@ import { hasRiddle, RIDDLES } from './popup-riddles';
 import { PopupScene } from './popup-scene';
 import { PopupScores } from './popup-scores';
 import { PopupSounds } from './popup-sounds';
+import { VERSES } from './popup-verses';
 import { openBook, type PopupPage, popupStage, popupStages } from './popup-stages';
 import { spell } from '../../shared/toys/toy-words';
 import type { PopupState } from './popup-world';
@@ -116,6 +118,8 @@ const SAYS_RIGHT = 1900;
 /** So many letters there is room for, side by side: in the upright desk and in the one beside the book. */
 const KEYS_ACROSS = 8;
 const KEYS_BESIDE = 5;
+/** Parts of words are broader. */
+const PARTS_ACROSS = { upright: 5, beside: 3 } as const;
 
 let sheets = 0;
 
@@ -164,15 +168,17 @@ export class PopupBook {
   protected readonly stage = computed(
     () => popupStage(this.params()?.get('id')) ?? popupStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `popup-${this.position()}`);
-  protected readonly levelLinks = popupStages.map(({ stage }) => ({
+  /** The number in the level's id. Its words and its landscape go by it. */
+  protected readonly number = computed(() => this.stage().stage);
+  /** Where it stands in the row of levels. */
+  protected readonly position = computed(() => popupStages.indexOf(this.stage()) + 1);
+  protected readonly levelId = computed(() => `popup-${this.number()}`);
+  protected readonly levelLinks = popupStages.map(({ stage }, n) => ({
     stage,
+    position: n + 1,
     route: ['/adventure', `popup-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `popup-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => this.levelLinks[this.position()]?.route ?? null);
 
   protected readonly film = computed(() => this.stage().film);
   /** Its words are those of the language it was opened in: another language is another book. */
@@ -243,7 +249,7 @@ export class PopupBook {
     const { number, play, phase, help, shakes, late, at, pages } = this.round();
     return frameOf(play, {
       page: number,
-      land: this.position(),
+      land: this.number(),
       lit: help?.cells,
       worm: this.timed(),
       shakes,
@@ -274,9 +280,14 @@ export class PopupBook {
   /** A button on every square where something can be done. */
   protected readonly cells = computed(() => {
     const at = this.layout();
-    const { slots } = this.page();
-    return this.frame().cells.flatMap(({ cell, x, y, letter, cursor }) => {
+    const { slots, kind } = this.page();
+    return this.frame().cells.flatMap(({ cell, x, y, letter, cursor, state }) => {
       const play = this.play();
+      if (kind === 'find') {
+        if (state === 'solved') return [];
+        const label = this.t('cellGrid', { w: y + 1, n: x + 1, l: letter });
+        return [{ cell, cursor, label, ...cellButton(at, x, y) }];
+      }
       const word = slots.findIndex((slot, n) => !play.solved[n] && cellsOf(slot).includes(cell));
       if (word < 0) return [];
       const n = cellsOf(slots[word]!).indexOf(cell) + 1;
@@ -288,7 +299,7 @@ export class PopupBook {
   protected readonly pictures = computed(() => {
     const at = this.layout();
     const { slots, clues, kind } = this.page();
-    if (kind === 'place' || slots.length < 2) return [];
+    if ((kind === 'place' && !this.labels()) || slots.length < 2) return [];
     return slots.flatMap(({ toy }, n) => {
       if (this.play().solved[n]) return [];
       const label = this.t(clues[n] === 'picture' ? 'picture' : 'blot', {
@@ -314,9 +325,23 @@ export class PopupBook {
     });
   });
   protected readonly erases = computed(() => this.page().kind === 'write');
+  /** place: with their pictures, so the words have to be read. */
+  private readonly labels = computed(() => {
+    const { kind, clues } = this.page();
+    return kind === 'place' && clues.includes('picture');
+  });
+  /** Parts of words in the desk, instead of letters. */
+  protected readonly parts = computed(() => this.page().slots.some(({ units }) => !!units));
+  /** Everything happens in the book: the desk has nothing in it. */
+  protected readonly bare = computed(() => {
+    const { kind } = this.page();
+    return (kind === 'swap' || kind === 'find') && this.round().phase !== 'party';
+  });
   protected readonly across = computed(() => {
     const many = this.keys().length + (this.erases() ? 1 : 0);
     const columns = (most: number) => Math.ceil(many / Math.ceil(many / most));
+    if (this.parts())
+      return { upright: Math.min(PARTS_ACROSS.upright, columns(PARTS_ACROSS.upright)), beside: PARTS_ACROSS.beside }; // prettier-ignore
     return {
       upright: Math.max(4, columns(KEYS_ACROSS)),
       beside: Math.max(3, columns(KEYS_BESIDE)),
@@ -451,7 +476,7 @@ export class PopupBook {
     this.music.play(POPUP_MUSIC, 1);
     this.sounds.play('start');
     this.search();
-    this.focus('.cards button');
+    this.focusPage();
   }
 
   // ---- On the page -------------------------------------------------------------------------------------
@@ -461,18 +486,32 @@ export class PopupBook {
     const { phase, play } = this.round();
     if (phase !== 'play') return;
     this.armIdle();
-    if (play.page.kind === 'place') return this.lay(cell);
+    const { kind } = play.page;
+    if (kind === 'place') return this.lay(placeAt(play, cell));
+    if (kind === 'swap' || kind === 'find') return this.touched(touch(play, cell));
     const next = tapCell(play, cell);
     if (next === play) return;
     this.sounds.play(next.letters.size < play.letters.size ? 'erase' : 'go');
     this.patch({ play: next, said: null, help: next.active === play.active ? this.help() : null });
   }
   private readonly help = computed(() => this.round().help);
+  /** swap, find: a square was tapped, and perhaps that was the second one. */
+  private touched(out: Outcome) {
+    const { play } = this.round();
+    if (out.play === play) return;
+    const moved = out.play.letters !== play.letters;
+    if (!out.right.length && out.missed === null)
+      this.sounds.play(moved ? 'letter' : 'go', moved ? 3 : 0);
+    // The help stays until something has changed.
+    if (moved || out.missed !== null) this.patch({ help: null });
+    this.took(out);
+  }
   /** A picture: write its word. */
   protected choose(word: number) {
     const { phase, play } = this.round();
     if (phase !== 'play') return;
     this.armIdle();
+    if (play.page.kind === 'place') return this.lay(word);
     this.sounds.play('go');
     this.patch({ play: goTo(play, word), said: null, help: null });
   }
@@ -485,7 +524,7 @@ export class PopupBook {
       this.sounds.play('no');
       // A full word that is not right: first something has to come out. Mending: first a tap.
       if (play.cursor === null)
-        this.say(play.page.kind === 'mend' ? 'askMend' : play.active === null ? 'askWrite' : 'missed'); // prettier-ignore
+        this.say(play.page.kind === 'mend' ? 'askMend' : play.active === null ? 'askWrite' : this.parts() ? 'missedPart' : 'missed'); // prettier-ignore
       return;
     }
     this.sounds.play('letter', play.letters.size);
@@ -508,17 +547,17 @@ export class PopupBook {
     this.sounds.play('take');
     this.patch({ play: pickStrip({ ...play, wrong: new Set() }, strip), said: null, help: null });
   }
-  private lay(cell: Cell) {
+  /** place: the chosen word comes here. */
+  private lay(to: number | null) {
     const { play } = this.round();
-    const to = placeAt(play, cell);
     if (to === null) return;
     if (play.picked === null) {
       this.sounds.play('no');
-      return this.say('askPlace');
+      return this.say(this.labels() ? 'askLabel' : 'askPlace');
     }
     const out = place(play, play.picked, to);
     if (!out.misfit) return this.took(out);
-    const key = ({ long: 'fitLong', short: 'fitShort', clash: 'fitClash', other: 'fitOther' } as const)[out.misfit]; // prettier-ignore
+    const key = ({ long: 'fitLong', short: 'fitShort', clash: 'fitClash', other: 'fitOther', picture: 'fitPicture' } as const)[out.misfit]; // prettier-ignore
     this.missed(out, key);
   }
 
@@ -527,8 +566,12 @@ export class PopupBook {
     const { play, right, missed, near } = out;
     if (right.length) return this.solved(play, right);
     if (missed === null) return this.patch({ play, said: null });
-    const mends = play.page.kind === 'mend';
-    this.missed(out, mends ? (near ? 'near' : 'notHere') : play.cursor ? 'missedAgain' : 'missed');
+    const { kind } = play.page;
+    if (kind === 'swap') return this.missed(out, 'missedSwap');
+    if (kind === 'find') return this.missed(out, 'missedFind');
+    if (kind === 'mend') return this.missed(out, near ? 'near' : 'notHere');
+    if (play.cursor) return this.missed(out, 'missedAgain');
+    this.missed(out, this.parts() ? 'missedPart' : 'missed');
   }
   private missed({ play }: Outcome, key: PopupMessageKey) {
     this.sounds.play('miss');
@@ -577,7 +620,7 @@ export class PopupBook {
     this.later(FLIPS, () => {
       this.patch({ phase: 'play' });
       this.search();
-      this.focus('.cards button');
+      this.focusPage();
     });
   }
 
@@ -590,7 +633,9 @@ export class PopupBook {
     const { play, help } = helpFor(this.play());
     this.patch({ play, help });
     const { kind, slots } = play.page;
-    if (kind !== 'place') return this.say(kind === 'mend' ? 'helpMend' : 'helpLetters');
+    if (kind === 'write') return this.say(this.parts() ? 'helpParts' : 'helpLetters');
+    if (kind !== 'place') return this.say(({ mend: 'helpMend', swap: 'helpSwap', find: 'helpFind' } as const)[kind]); // prettier-ignore
+    if (this.labels()) return this.say(help.cells.size ? 'helpLabel' : 'askLabelWhere');
     return this.say('helpPlace', { n: slots[help.strip ?? 0]!.text.length });
   }
   /** The time is up: the worm eats the bookmark. */
@@ -618,7 +663,7 @@ export class PopupBook {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newOne.set(result.first);
     // The winner's fanfare by stars, then the new best and the new page.
@@ -662,7 +707,12 @@ export class PopupBook {
     }
     if (!/^\p{L}$/u.test(key)) return;
     const letter = spell(key, this.i.locale());
-    if (play.page.piles.some((pile) => pile.letter === letter)) this.type(letter);
+    // A part of a word goes by its first letter.
+    const pile = play.page.piles.find(
+      (one) => one.letter.startsWith(letter) && left(play, one.letter),
+    );
+    const same = play.page.piles.find((one) => one.letter === letter);
+    if (same ?? pile) this.type((same ?? pile)!.letter);
   }
 
   // ---- Status and help text ---------------------------------------------------------------------
@@ -690,12 +740,20 @@ export class PopupBook {
     if (said) return this.t(said.key, said.values);
     if (phase === 'done') return this.t('statusDone');
     const { page, active, cursor, picked } = play;
+    if (page.kind === 'place' && this.labels())
+      return this.t(picked === null ? 'askLabel' : 'askLabelWhere');
     if (page.kind === 'place') return this.t(picked === null ? 'askPlace' : 'askWhere');
+    if (page.kind === 'swap') return this.t(cursor ? 'askSwapWith' : 'askSwap');
+    if (page.kind === 'find') return this.t(cursor ? 'askFindEnd' : 'askFind');
     if (page.kind === 'mend') return this.t(cursor ? 'askLetter' : 'askMend');
     const clue = active === null ? null : page.clues[active];
     if (clue === 'blot') return this.t('askBlot');
     const toy = page.slots[active ?? 0]!.toy;
-    return clue === 'riddle' && hasRiddle(toy) ? RIDDLES[this.i.locale()][toy] : this.t('askWrite');
+    const locale = this.i.locale();
+    if (clue === 'riddle' && hasRiddle(toy)) return RIDDLES[locale][toy];
+    if (clue === 'verse') return VERSES[locale][toy] ?? this.t('askWrite');
+    if (this.parts()) return this.t('askParts');
+    return this.t(page.printed.size ? 'askVowels' : 'askWrite');
   });
   protected readonly nextTap = computed(
     () =>
@@ -705,7 +763,8 @@ export class PopupBook {
   private say(key: PopupMessageKey, values: Said['values'] = {}, ms?: number) {
     clearTimeout(this.sayTimer);
     this.patch({ said: { key, values } });
-    const riddle = this.clue()?.kind === 'riddle';
+    const kind = this.clue()?.kind;
+    const riddle = kind === 'riddle' || kind === 'verse';
     const until = ms ?? (riddle ? SAYS : null);
     if (until) this.sayTimer = setTimeout(() => this.patch({ said: null }), until);
   }
@@ -727,10 +786,15 @@ export class PopupBook {
   /** The page of every level: in colour, or still waiting for its words. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return popupStages.map(({ stage }) => {
-      const mine = found.includes(stage);
-      const values = { n: stage, name: this.landName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+    return popupStages.map(({ stage }, n) => {
+      const mine = found.includes(`popup-${stage}`);
+      const values = { n: n + 1, name: this.landName(stage) };
+      return {
+        stage,
+        position: n + 1,
+        mine,
+        label: this.t(mine ? 'albumMine' : 'albumFree', values),
+      };
     });
   });
   /** The page of the album that is telling something. */
@@ -810,6 +874,9 @@ export class PopupBook {
     clearTimeout(this.idleTimer);
   }
 
+  private focusPage() {
+    this.focus(this.bare() ? '.spot.cell' : '.cards button');
+  }
   private focus(selector: string) {
     requestAnimationFrame(() =>
       this.host.nativeElement

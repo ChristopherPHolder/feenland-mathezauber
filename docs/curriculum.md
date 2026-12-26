@@ -63,7 +63,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Nut Machine       | 4–8 nuts to catch, 4 or 5 ways to build or mend, or 3 or 4 machines for up to 8 nuts                 | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
 | The Butterfly Ball    | 4–6 trios to complete, mend or find, or one or two gardens with 3 to 9 trios                         | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
 | The Picky Monsters    | 4–6 monsters with 6–9 things each, 4–6 with 2–3 test bites, or 3 tables with 2–3 guests              | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
-| The Pop-up Book       | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in                              | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
+| The Pop-up Book       | 4–5 pages of 1–4 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in               | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)        |
 | The X-ray Clinic      | 5–8 patients: 1–3 things to find, one bone or organ, 3–4 cards, or 3–5 places on the way of an apple | 5–8 × 10–30 s ≈ 1.5–4 min (seconds are an estimate)                                                                           |
 | The Little Wilderness | 4–5 places: who has to live here, a change, a food chain or its gap, a lost kind, or the winter      | 4–5 × 15–50 s ≈ 1.5–4 min (rules checked by `wild-stages.spec.ts`, seconds are an estimate)                                   |
 | The Dark Doll's House | 4–6 houses: lay the cables, find what conducts, say which lamps will shine, or find what is wrong    | 4–6 × 15–40 s ≈ 1.5–4 min (rules checked by `volt-game.spec.ts`, seconds are an estimate)                                     |
@@ -878,15 +878,30 @@ A game about the world, on a globe instead of a flat map (issue #834). The order
 
 The optional night takes only its bonus with it. Every level ends with a photo for the child's travel album.
 
-### The Pop-up Book: 14 levels (`pages/popup/popup-stages.ts`)
+### The Pop-up Book: 20 levels (`pages/popup/popup-stages.ts`)
 
-| Topic                   | Levels, easiest first                                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Write the word          | a short word from exactly its letters · 3 letters too many · letters that are easily mixed up (B, D, P) · long words |
-| Words that cross        | 2 words · 3 words · 3 words, and one picture is an ink blot · 4 words with letters too many                          |
-| Find the mistake        | one wrong letter in each of 3 words · in each of 4 words that cross                                                  |
-| Everything in its place | 4 words are there, where do they go? · 5 words                                                                       |
-| Read and write          | a sentence to read instead of a picture · one page of everything                                                     |
+| Level | Topic                   | What is new                                                                             |
+| ----- | ----------------------- | --------------------------------------------------------------------------------------- |
+| 1     | Write the word          | A short word from exactly its letters                                                   |
+| 2     | Write the word          | Three letters too many                                                                  |
+| 3     | Everything in its place | Read and match: three or four words of the same length, and their pictures (`popup-15`) |
+| 4     | Write the word          | Only the vowels are gone (`popup-16`)                                                   |
+| 5     | Words that cross        | Two words                                                                               |
+| 6     | Words that cross        | Three words                                                                             |
+| 7     | Write the word          | Letters that are easily mixed up (B, D, P)                                              |
+| 8     | Find the mistake        | Shaken words: all letters are there, and two at a time change places (`popup-17`)       |
+| 9     | Find the mistake        | One wrong letter in each of three words                                                 |
+| 10    | Words that cross        | Three words, and one picture is an ink blot                                             |
+| 11    | Read and write          | Three words are hidden among other letters, across and down (`popup-19`)                |
+| 12    | Everything in its place | Four words are there: where do they go?                                                 |
+| 13    | Write the word          | Words in parts: a square for every syllable (`popup-18`)                                |
+| 14    | Write the word          | Long words                                                                              |
+| 15    | Words that cross        | Four words with letters too many                                                        |
+| 16    | Read and write          | A little rhyme without its last word (`popup-20`)                                       |
+| 17    | Read and write          | A sentence to read instead of a picture                                                 |
+| 18    | Everything in its place | Five words                                                                              |
+| 19    | Find the mistake        | One wrong letter in each of four words that cross                                       |
+| 20    | Read and write          | One page of nearly everything                                                           |
 
 The first game about letters (issue #852), after picture crosswords, games with one shared pool of letters and Kriss-Kross puzzles. The words, pictures, riddles and levels are our own. Practising spelling on purpose helps more than spelling by the way, and it helps reading too: that is the result of a [review of 53 studies](https://link.springer.com/article/10.1007/s11145-014-9517-0) by Graham and Santangelo (2014). Those studies were about lessons with a teacher; that a game does the same is our hope and not a finding.
 
@@ -895,7 +910,9 @@ The first game about letters (issue #852), after picture crosswords, games with 
 - **Wrong letters look or sound like the right ones.** The letters too many and the misprints come from a table for each language (`popup-words.ts`), because what is easily mixed up is not the same in German and in Spanish. A misprint never makes another word of the game, and it is never where two words cross.
 - **Words are capital letters, as in every crossword.** So there is no ß, and French and Spanish have no accents in the squares (Ñ stays). When a word is right, it is shown as it is written, with its accents and small letters.
 - **No answer is given away.** The first miss says that something is wrong, the second takes the wrong letters out. The lamp shows letters without their order, which costs the star of that word.
-- **There is only one way to fit the words in.** `popup-game.spec.ts` checks it, and that counting the squares alone is not enough.
+- **There is only one way to fit the words in.** `popup-game.spec.ts` checks it, and that counting the squares alone is not enough. Where the pictures are there to match, all words are equally long, so only reading helps.
+- **Every language has its own syllables and rhymes.** `popup-parts.ts` splits words the way children clap them and schools write them, `popup-verses.ts` has little verses whose last word is a thing of the book. A verse never contains its own answer.
+- **Hidden words are hidden fairly.** Every word can be read once and no other thing of the book is there, its first letter is on the page more than once, and nothing rude comes about by chance (`popup-hide.ts`, checked over many seeds).
 
 The optional bookworm crawls along the upper edge of the book and leaves one bite after the other behind it. When the time is up it is there and eats the bookmark. That costs the bonus and not the star. Every level puts a landscape with a tongue twister into the child's book.
 

@@ -17,7 +17,7 @@ import type { Locale } from '../../core/messages';
 import { MotionPreference } from '../../core/motion';
 import { seeded } from '../../core/random';
 import { demoFilm } from '../../shared/demo-film';
-import { type Cell, cellOf, cellsOf, crossings } from './popup-cross';
+import { type Cell, cellOf, cellsOf, crossings, unitsOf } from './popup-cross';
 import { frameOf, needsOf } from './popup-frame';
 import {
   isDone,
@@ -28,11 +28,13 @@ import {
   put,
   startPlay,
   tapCell,
+  touch,
 } from './popup-game';
 import { cellButton, pictureButton, popupLayout } from './popup-layout';
 import { popupText, type PopupMessageKey } from './popup-messages';
 import { hasRiddle, RIDDLES } from './popup-riddles';
 import { PopupScene } from './popup-scene';
+import { VERSES } from './popup-verses';
 import {
   type FilmKind,
   openPage,
@@ -62,7 +64,13 @@ const PAGES: Readonly<Record<FilmKind, PageSpec>> = {
   mend: { kind: 'mend', words: 1, from: 0.1, to: 0.4, extra: 2 },
   blot: { kind: 'write', words: 2, to: 0.2, blots: 1 },
   place: { kind: 'place', words: 3, to: 0.3 },
-  read: { kind: 'write', words: 1, to: 0.3, extra: 1, riddles: true },
+  read: { kind: 'write', words: 1, to: 0.3, extra: 1, reads: 'riddle' },
+  label: { kind: 'place', words: 2, to: 0.35, labels: true },
+  vowels: { kind: 'write', words: 1, from: 0.4, to: 0.7, vowels: true },
+  swap: { kind: 'swap', words: 1, to: 0.25, swaps: 1 },
+  parts: { kind: 'write', words: 1, to: 1, extra: 2, parts: true },
+  find: { kind: 'find', words: 2, to: 0.4 },
+  rhyme: { kind: 'write', words: 1, to: 0.35, extra: 1, reads: 'verse' },
 };
 export const demoPage = (kind: FilmKind, locale: Locale): PopupPage =>
   openPage(PAGES[kind], locale, new Set(), seeded(5));
@@ -76,12 +84,18 @@ export function demoSteps(kind: FilmKind, locale: Locale): readonly DemoStep[] {
   /** Letter for letter, until the word is there. */
   const writes = (caption: PopupMessageKey, n: number) => {
     const slot = page.slots[n]!;
-    for (const [k, letter] of [...slot.text].entries()) {
+    for (const [k, letter] of unitsOf(slot).entries()) {
       if (play.letters.has(cellOf(slot, k))) continue;
       show(caption, k ? 420 : 620, { finger: { on: 'key', letter } });
       play = put(play, letter)!.play;
       show(caption, 240, { finger: { on: 'key', letter } });
     }
+  };
+  /** The finger on a square, and what comes of it. */
+  const taps = (caption: PopupMessageKey, cell: Cell) => {
+    show(caption, 900, { finger: { on: 'cell', cell } });
+    play = touch(play, cell).play;
+    show(caption, 700, { finger: { on: 'cell', cell } });
   };
   const ends = () => show('capJumps', 2400);
   const twice = crossings(page.slots);
@@ -95,6 +109,40 @@ export function demoSteps(kind: FilmKind, locale: Locale): readonly DemoStep[] {
       show('capRead', 3400);
       show('capLook', 1500);
       writes('capTap', 0);
+      ends();
+      break;
+    case 'rhyme':
+      show('capRhyme', 4200);
+      writes('capTap', 0);
+      ends();
+      break;
+    case 'vowels':
+      show('capGone', 2200);
+      writes('capBack', 0);
+      ends();
+      break;
+    case 'parts':
+      show('capParts', 1900);
+      writes('capPart', 0);
+      ends();
+      break;
+    case 'swap': {
+      show('capShaken', 2200);
+      const off = cellsOf(page.slots[0]!).filter(
+        (cell, k) => play.letters.get(cell) !== page.slots[0]!.text[k],
+      );
+      for (const cell of off) taps('capSwap', cell);
+      ends();
+      break;
+    }
+    case 'find':
+      show('capHidden', 2200);
+      page.slots.forEach((slot, n) => {
+        const cells = cellsOf(slot);
+        taps('capFirst', cells[0]!);
+        taps('capLast', cells.at(-1)!);
+        if (n < page.slots.length - 1) show('capLast', 1300);
+      });
       ends();
       break;
     case 'cross': {
@@ -130,20 +178,24 @@ export function demoSteps(kind: FilmKind, locale: Locale): readonly DemoStep[] {
       ends();
       break;
     }
-    case 'place':
-      show('capCount', 1500);
+    case 'label':
+    case 'place': {
+      const [first, then]: [PopupMessageKey, PopupMessageKey] =
+        kind === 'label' ? ['capReadWord', 'capPicture'] : ['capCount', 'capPlace'];
+      show(first, 1500);
       for (const n of page.strips) {
-        show('capCount', 700, { finger: { on: 'strip', n } });
+        show(first, 700, { finger: { on: 'strip', n } });
         play = pickStrip(play, n);
-        show('capCount', 700, { finger: { on: 'strip', n } });
+        show(first, 700, { finger: { on: 'strip', n } });
         // Not where two words cross: this place and no other.
         const cells = cellsOf(page.slots[n]!);
         const cell = cells.find((one) => !twice.has(one)) ?? cells[0]!;
-        show('capPlace', 900, { finger: { on: 'cell', cell } });
+        show(then, 900, { finger: { on: 'cell', cell } });
         play = place(play, n, n).play;
-        show(isDone(play) ? 'capJumps' : 'capPlace', isDone(play) ? 2400 : 900);
+        show(isDone(play) ? 'capJumps' : then, isDone(play) ? 2400 : 900);
       }
       break;
+    }
   }
   return steps;
 }
@@ -163,6 +215,12 @@ const SUMMARY: Readonly<Record<FilmKind, PopupMessageKey>> = {
   blot: 'filmBlot',
   place: 'filmPlace',
   read: 'filmRead',
+  label: 'filmLabel',
+  vowels: 'filmVowels',
+  swap: 'filmSwap',
+  parts: 'filmParts',
+  find: 'filmFind',
+  rhyme: 'filmRhyme',
 };
 
 /**
@@ -177,8 +235,13 @@ const SUMMARY: Readonly<Record<FilmKind, PopupMessageKey>> = {
   template: `
     <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
       <div class="stage" [style.--k]="scale()">
-        <app-popup-scene [frame]="frame()" [width]="stage.width" [height]="sceneHigh" />
-        <div class="desk">
+        <app-popup-scene
+          [frame]="frame()"
+          [width]="stage.width"
+          [height]="sceneHigh()"
+          [style.height.px]="sceneHigh()"
+        />
+        <div class="desk" [class.bare]="bare()">
           @if (sentence(); as sentence) {
             <p class="sentence">{{ sentence }}</p>
           }
@@ -186,6 +249,7 @@ const SUMMARY: Readonly<Record<FilmKind, PopupMessageKey>> = {
             <span
               class="key"
               [class.none]="!one.count"
+              [style.width.px]="wide()"
               [style.left.px]="one.x"
               [style.top.px]="one.y"
               >{{ one.letter }}</span
@@ -236,9 +300,11 @@ export class PopupDemo {
   readonly kind = input.required<FilmKind>();
 
   protected readonly stage = STAGE;
-  protected readonly sceneHigh = SCENE_HIGH;
   protected readonly steps = computed(() => demoSteps(this.kind(), this.i.locale()));
   private readonly page = computed(() => this.steps()[0]!.play.page);
+  /** Everything happens in the book: it gets the whole picture. */
+  protected readonly bare = computed(() => /^(swap|find)$/.test(this.page().kind));
+  protected readonly sceneHigh = computed(() => (this.bare() ? STAGE.height : SCENE_HIGH));
   protected readonly summary = computed(() => SUMMARY[this.kind()]);
   protected readonly captions = computed(() => [
     ...new Set(this.steps().map(({ caption }) => this.t(caption))),
@@ -264,13 +330,19 @@ export class PopupDemo {
   });
   protected readonly sentence = computed(() => {
     const { toy } = this.page().slots[0]!;
-    return this.kind() === 'read' && hasRiddle(toy) ? RIDDLES[this.i.locale()][toy] : null;
+    const locale = this.i.locale();
+    if (this.kind() === 'rhyme') return VERSES[locale][toy] ?? null;
+    return this.kind() === 'read' && hasRiddle(toy) ? RIDDLES[locale][toy] : null;
   });
+  /** Parts of words need broader tiles. */
+  protected readonly wide = computed(() => (this.kind() === 'parts' ? KEY * 2 : KEY));
   /** The letters in the desk, in one row or two: their middles. */
   protected readonly keys = computed(() => {
     const { play } = this.step();
     const { piles } = play.page;
-    const rows = Math.ceil(piles.length / ACROSS);
+    const wide = this.wide();
+    const most = wide > KEY ? 5 : ACROSS;
+    const rows = Math.ceil(piles.length / most);
     const across = Math.ceil(piles.length / rows);
     const top = (this.sentence() ? 46 : 0) + 8;
     const high = STAGE.height - SCENE_HIGH - top - 8;
@@ -280,7 +352,7 @@ export class PopupDemo {
       return {
         letter,
         count: left(play, letter),
-        x: STAGE.width / 2 + ((n % across) - (inRow - 1) / 2) * (KEY + GAP),
+        x: STAGE.width / 2 + ((n % across) - (inRow - 1) / 2) * (wide + GAP),
         y: top + high / 2 + (row - (rows - 1) / 2) * (KEY + GAP),
       };
     });
@@ -302,7 +374,7 @@ export class PopupDemo {
   private readonly film = viewChild.required<ElementRef<HTMLElement>>('film');
 
   private readonly layout = computed(() =>
-    popupLayout(STAGE.width, SCENE_HIGH, needsOf(this.frame(), false)),
+    popupLayout(STAGE.width, this.sceneHigh(), needsOf(this.frame(), false)),
   );
   protected readonly finger = computed(() => {
     const { finger } = this.step();

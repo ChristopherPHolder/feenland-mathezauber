@@ -1,5 +1,6 @@
-import type { Locale } from '../../core/messages';
+import type { Locale, MessageKey } from '../../core/messages';
 import type { Random } from '../../core/random';
+import { stagesFrom } from '../../core/level-cards';
 import { pick, shuffle } from '../../core/random';
 import type { ToyId } from '../../shared/toys/toy-list';
 import {
@@ -11,20 +12,29 @@ import {
   lettersOf,
   list,
   type Room,
+  type Slot,
+  unitsOf,
   waysToFill,
 } from './popup-cross';
-import { TOTAL_STAGES } from './popup-levels';
+import { hide } from './popup-hide';
+import { popupLevels } from './popup-levels';
+import { PARTED, partsOf } from './popup-parts';
 import { hasRiddle } from './popup-riddles';
+import { VERSES } from './popup-verses';
 import { type Word, wordsIn } from '../../shared/toys/toy-words';
 import { alike } from './popup-words';
 
 /**
  * write: the words are missing, letter for letter. mend: they are there, and one letter in each is
- * wrong. place: the words are there, but not at their places.
+ * wrong. place: the words are there, but not at their places. swap: every letter is there, but not
+ * where it belongs. find: the words are hidden among other letters.
  */
-export type PageKind = 'write' | 'mend' | 'place';
-/** What tells which word it is: its picture, a sentence to read, or nothing (an ink blot). */
-export type Clue = 'picture' | 'riddle' | 'blot';
+export type PageKind = 'write' | 'mend' | 'place' | 'swap' | 'find';
+/**
+ * What tells which word it is: its picture, a sentence to read, a rhyme without its end, or nothing
+ * (an ink blot).
+ */
+export type Clue = 'picture' | 'riddle' | 'verse' | 'blot';
 export interface PageSpec {
   readonly kind: PageKind;
   readonly words: number;
@@ -34,11 +44,34 @@ export interface PageSpec {
   /** Letters that are in no word. */
   readonly extra?: number;
   readonly blots?: number;
-  readonly riddles?: boolean;
+  /** No picture, but something to read. */
+  readonly reads?: 'riddle' | 'verse';
+  /** write: everything but the vowels is printed already. */
+  readonly vowels?: boolean;
+  /** write: every square takes a part of the word instead of a letter. */
+  readonly parts?: boolean;
+  /** place: the pictures are to be seen, and all words are equally long: they have to be read. */
+  readonly labels?: boolean;
+  /** swap: how often two letters have changed places. */
+  readonly swaps?: number;
 }
-export type FilmKind = 'write' | 'cross' | 'mend' | 'blot' | 'place' | 'read';
+export type FilmKind =
+  | 'write'
+  | 'cross'
+  | 'mend'
+  | 'blot'
+  | 'place'
+  | 'read'
+  | 'label'
+  | 'vowels'
+  | 'swap'
+  | 'parts'
+  | 'find'
+  | 'rhyme';
 export interface PopupStage {
   readonly stage: number;
+  readonly group: MessageKey;
+  readonly example: string;
   readonly film: FilmKind;
   /** For one word, at the normal pace. */
   readonly seconds: number;
@@ -47,7 +80,8 @@ export interface PopupStage {
 const times = (count: number, page: PageSpec): readonly PageSpec[] =>
   Array.from({ length: count }, () => page);
 
-const STAGES: readonly Omit<PopupStage, 'stage'>[] = [
+/** The rules of every level, by the number in its id. */
+const STAGES: readonly Omit<PopupStage, 'stage' | 'group' | 'example'>[] = [
   { film: 'write', seconds: 25, pages: times(5, { kind: 'write', words: 1, to: 0.2 }) },
   {
     film: 'write',
@@ -81,7 +115,7 @@ const STAGES: readonly Omit<PopupStage, 'stage'>[] = [
   {
     film: 'read',
     seconds: 32,
-    pages: times(4, { kind: 'write', words: 2, to: 0.9, extra: 2, riddles: true }),
+    pages: times(4, { kind: 'write', words: 2, to: 0.9, extra: 2, reads: 'riddle' }),
   },
   { film: 'place', seconds: 14, pages: times(3, { kind: 'place', words: 5, to: 0.8 }) },
   {
@@ -93,20 +127,65 @@ const STAGES: readonly Omit<PopupStage, 'stage'>[] = [
     film: 'read',
     seconds: 26,
     pages: [
-      { kind: 'write', words: 3, to: 0.7, extra: 2, riddles: true },
+      { kind: 'write', words: 3, to: 0.7, extra: 2, reads: 'riddle' },
       { kind: 'mend', words: 4, to: 0.75, extra: 4 },
+      { kind: 'write', words: 2, to: 1, extra: 1, parts: true },
       { kind: 'place', words: 5, to: 0.8 },
       { kind: 'write', words: 4, to: 0.7, blots: 1 },
     ],
   },
+  // 15: read the words, and put each to its picture.
+  {
+    film: 'label',
+    seconds: 13,
+    pages: [
+      ...times(2, { kind: 'place', words: 3, to: 0.5, labels: true }),
+      ...times(2, { kind: 'place', words: 4, to: 0.7, labels: true }),
+    ],
+  },
+  // 16: only the vowels are gone.
+  {
+    film: 'vowels',
+    seconds: 16,
+    pages: [
+      ...times(2, { kind: 'write', words: 2, to: 0.45, vowels: true }),
+      ...times(2, { kind: 'write', words: 3, from: 0.1, to: 0.75, vowels: true }),
+    ],
+  },
+  // 17: shaken words.
+  {
+    film: 'swap',
+    seconds: 20,
+    pages: [
+      ...times(2, { kind: 'swap', words: 2, to: 0.3, swaps: 1 }),
+      { kind: 'swap', words: 3, from: 0.1, to: 0.5, swaps: 1 },
+      ...times(2, { kind: 'swap', words: 2, from: 0.15, to: 0.6, swaps: 2 }),
+    ],
+  },
+  // 18: words in parts.
+  {
+    film: 'parts',
+    seconds: 24,
+    pages: [
+      ...times(2, { kind: 'write', words: 1, to: 1, extra: 3, parts: true }),
+      ...times(3, { kind: 'write', words: 2, to: 1, extra: 2, parts: true }),
+    ],
+  },
+  // 19: hidden words.
+  { film: 'find', seconds: 22, pages: times(4, { kind: 'find', words: 3, to: 0.6 }) },
+  // 20: rhymes without their end.
+  {
+    film: 'rhyme',
+    seconds: 32,
+    pages: times(4, { kind: 'write', words: 2, to: 1, extra: 2, reads: 'verse' }),
+  },
 ];
-export const popupStages: readonly PopupStage[] = STAGES.map((one, n) => ({
-  ...one,
-  stage: n + 1,
-}));
+export const popupStages = stagesFrom<PopupStage>(
+  popupLevels,
+  STAGES.map((one, n) => ({ ...one, stage: n + 1 })),
+);
 export const popupStage = (id: string | null | undefined): PopupStage | undefined =>
   popupStages.find(({ stage }) => id === `popup-${stage}`);
-if (popupStages.length !== TOTAL_STAGES) throw new Error('popup: levels and stages differ');
 
 /** A letter in the desk, and how many there are of it. */
 export interface Pile {
@@ -119,11 +198,22 @@ export interface PopupPage extends Cross {
   readonly clues: readonly Clue[];
   /** mend: the squares with a wrong letter, and that letter. */
   readonly misprints: ReadonlyMap<Cell, string>;
+  /**
+   * What is in the squares when the page is opened, and is no mistake: the letters between the
+   * vowels, the shaken letters, or all that hide a word.
+   */
+  readonly printed: ReadonlyMap<Cell, string>;
   /** The letters in the desk, in the order of the alphabet. */
   readonly piles: readonly Pile[];
   /** place: the words in the desk, as numbers of `slots`. */
   readonly strips: readonly number[];
 }
+
+/** Where words hide: few enough squares for a finger on a phone. */
+export const HIDEOUT: Room = { columns: 7, rows: 4 };
+/** The desk has room for so many parts of words. */
+const MOST_PARTS = 6;
+const isVowel = (letter: string) => /[AEIOUÄÖÜ]/.test(letter);
 
 /** The biggest crossword: more columns than rows, like the page it is on. */
 const ROOM: Room = { columns: 9, rows: 6 };
@@ -173,25 +263,56 @@ function misprint(
   return wrong;
 }
 
+/** The letters of a word after so many pairs of them have changed places; none is swapped back. */
+function shaken(text: string, swaps: number, random: Random): readonly string[] {
+  for (let n = 0; n < 60; n++) {
+    const order = shuffle(
+      random,
+      [...text].map((_, at) => at),
+    ).slice(0, swaps + 1);
+    const letters = [...text];
+    // One letter goes round: that is one swap less than there are squares.
+    order.forEach((at, k) => (letters[at] = text[order[(k + 1) % order.length]!]!));
+    if (order.every((at) => letters[at] !== text[at])) return letters;
+  }
+  return [...text].reverse();
+}
+/** What can be on such a page at all. */
+function poolFor(spec: PageSpec, locale: Locale): readonly (Word & Pick<Slot, 'units'>)[] {
+  if (spec.parts)
+    return PARTED[locale].map((toy) => {
+      const units = partsOf(toy, locale);
+      return { toy, text: units.join(''), units };
+    });
+  const all = wordsIn(locale);
+  if (spec.reads) {
+    const reads = (toy: ToyId) => (spec.reads === 'verse' ? toy in VERSES[locale] : hasRiddle(toy));
+    return share(all, spec).filter(({ toy }) => reads(toy));
+  }
+  return share(all, spec);
+}
+const share = <T>(all: readonly T[], { from = 0, to }: PageSpec): readonly T[] =>
+  all.slice(Math.floor(from * all.length), Math.max(8, Math.round(to * all.length)));
+
 export function openPage(
   spec: PageSpec,
   locale: Locale,
   used: ReadonlySet<ToyId>,
   random: Random,
 ): PopupPage {
-  const all = wordsIn(locale);
-  const part = all.slice(
-    Math.floor((spec.from ?? 0) * all.length),
-    Math.max(8, Math.round(spec.to * all.length)),
-  );
-  const readable = part.filter(({ toy }) => !spec.riddles || hasRiddle(toy));
-  const fresh = readable.filter(({ toy }) => !used.has(toy));
   const { kind } = spec;
+  const all = wordsIn(locale);
+  const pool = poolFor(spec, locale);
+  const fresh = pool.filter(({ toy }) => !used.has(toy));
+  // Another word is no help where only some have what the page needs.
+  const pools = [fresh, pool, ...(spec.reads ? [] : [all])];
+  const found = <T>(make: (from: readonly Word[]) => T | null): T | undefined =>
+    pools.map(make).find((one): one is T & {} => !!one) ?? undefined;
+  const hidden =
+    kind === 'find' ? found((some) => hide(some, spec.words, HIDEOUT, locale, random)) : undefined;
   const cross =
-    [fresh, readable, all]
-      .map((pool) => draw(pool, spec, random))
-      .find((one): one is Cross => !!one) ?? list(readable.slice(0, spec.words));
-  const letters = [...lettersOf(cross.slots).values()];
+    hidden?.cross ?? found((some) => draw(some, spec, random)) ?? list(pool.slice(0, spec.words));
+  const right = lettersOf(cross.slots);
   const misprints =
     kind === 'mend'
       ? (misprint(
@@ -201,30 +322,71 @@ export function openPage(
           random,
         ) ?? new Map<Cell, string>())
       : new Map<Cell, string>();
-  const right = lettersOf(cross.slots);
-  const needed = kind === 'mend' ? [...misprints.keys()].map((cell) => right.get(cell)!) : letters;
+  const printed = new Map(hidden?.letters);
+  if (spec.vowels)
+    for (const [cell, letter] of right) if (!isVowel(letter)) printed.set(cell, letter);
+  if (kind === 'swap')
+    for (const slot of cross.slots) {
+      const letters = shaken(slot.text, spec.swaps ?? 1, random);
+      cellsOf(slot).forEach((cell, n) => printed.set(cell, letters[n]!));
+    }
+  const needed =
+    kind === 'write'
+      ? [...right].flatMap(([cell, letter]) => (printed.has(cell) ? [] : [letter]))
+      : [...misprints.keys()].map((cell) => right.get(cell)!);
   // An ink blot is best where the other words cross it.
   const twice = crossings(cross.slots);
   const helped = (n: number) => cellsOf(cross.slots[n]!).filter((cell) => twice.has(cell)).length;
   const blots = [...cross.slots.keys()]
     .sort((one, other) => helped(other) - helped(one))
     .slice(0, spec.blots ?? 0);
+  const more = () => {
+    if (spec.vowels) return [...'AEIOU'].filter((letter) => !needed.includes(letter));
+    if (!spec.parts) return strangers(needed, spec.extra ?? 0, locale, random);
+    const others = new Set(PARTED[locale].flatMap((toy) => partsOf(toy, locale)));
+    return shuffle(random, [...others].filter((part) => !needed.includes(part))).slice(0, spec.extra); // prettier-ignore
+  };
   return {
     ...cross,
     kind,
     misprints,
+    printed,
     clues: cross.slots.map((_, n): Clue =>
-      kind === 'place' || blots.includes(n) ? 'blot' : spec.riddles ? 'riddle' : 'picture',
+      (kind === 'place' && !spec.labels) || blots.includes(n) ? 'blot' : (spec.reads ?? 'picture'),
     ),
-    piles:
-      kind === 'place'
-        ? []
-        : count([...needed, ...strangers(needed, spec.extra ?? 0, locale, random)], locale),
+    piles: needed.length ? count([...needed, ...more()], locale) : [],
     strips: kind === 'place' ? shuffle(random, [...cross.slots.keys()]) : [],
   };
 }
+/** Words of the same length, as many as possible with the same first letter: only reading helps. */
+function twins(pool: readonly Word[], count: number, random: Random): readonly Word[] | null {
+  const lengths = shuffle(random, [...new Set(pool.map(({ text }) => text.length))]);
+  for (const length of lengths) {
+    const some = shuffle(random, pool.filter(({ text }) => text.length === length)); // prettier-ignore
+    if (some.length < count) continue;
+    const near = (word: Word) =>
+      ([0, -1] as const).filter((at) => word.text.at(at) === some[0]!.text.at(at)).length;
+    const [first, ...others] = some;
+    return [first!, ...others.sort((one, other) => near(other) - near(one)).slice(0, count - 1)];
+  }
+  return null;
+}
 function draw(pool: readonly Word[], spec: PageSpec, random: Random): Cross | null {
   if (pool.length < spec.words) return null;
+  if (spec.labels) {
+    const words = twins(pool, spec.words, random);
+    return words && list(shuffle(random, words));
+  }
+  if (spec.parts) {
+    for (let n = 0; n < 40; n++) {
+      const some = shuffle(random, pool).slice(0, spec.words);
+      const many = some.reduce((sum, word) => sum + unitsOf(word).length, 0);
+      // One word alone is a longer one.
+      if (spec.words > 1 ? many <= MOST_PARTS : many > 2) return list(some);
+    }
+    return null;
+  }
+  if (spec.vowels || spec.kind === 'swap') return list(shuffle(random, pool).slice(0, spec.words));
   // The first misprints stand one below the other; crossing words come later.
   if (spec.words === 1 || (spec.kind === 'mend' && spec.words < 4))
     return list(shuffle(random, pool).slice(0, spec.words));

@@ -87,6 +87,17 @@ function setup(id: string, pace = 'off') {
       const others = page.slots.flatMap((slot, k) => (k === n ? [] : cellsOf(slot)));
       return tap(cells.find((cell) => !others.includes(cell)) ?? cells[0]!);
     }
+    if (page.kind === 'find') {
+      const cells = cellsOf(page.slots[solved.indexOf(false)]!);
+      return tap(cursor ? cells.at(-1)! : cells[0]!);
+    }
+    if (page.kind === 'swap') {
+      const { text, ...slot } = page.slots[solved.indexOf(false)]!;
+      const cells = cellsOf({ text, ...slot });
+      const now = cells.map((one) => play().letters.get(one)!);
+      const to = now.findIndex((letter, k) => letter !== text[k]);
+      return tap(cursor ? cells[now.findIndex((letter, k) => letter === text[to] && letter !== text[k])]! : cells[to]!); // prettier-ignore
+    }
     if (page.kind === 'mend' && !cursor) {
       const right = lettersOf(page.slots);
       return tap([...page.misprints.keys()].find((cell) => play().letters.get(cell) !== right.get(cell))!); // prettier-ignore
@@ -222,6 +233,37 @@ describe('The Pop-up Book', () => {
       expect(book.play().solved).toEqual(slots.map(() => false));
       expect(book.game.round().shakes).toBe(1);
     }
+  });
+
+  it('puts a word to its picture, on the square or on the picture itself', () => {
+    const book = setup('popup-15');
+    book.begin();
+    expect(book.text('.status')).toBe(en.askLabel);
+    book.click('.strip[data-n="0"]');
+    book.click('.spot.picture[data-n="1"]');
+    expect(book.text('.status')).toBe(en.fitPicture);
+    expect(book.play().solved).not.toContain(true);
+    book.click('.spot.picture[data-n="0"]');
+    expect(book.play().solved[0]).toBe(true);
+    // The levels stand in their order, whatever their numbers are.
+    expect(book.root.textContent).toContain('Level 3 of 20');
+  });
+
+  it('needs no desk where all letters are in the book', () => {
+    for (const id of ['popup-17', 'popup-19']) {
+      const book = setup(id);
+      book.begin();
+      expect(book.all('.cards')).toHaveLength(0);
+      expect(book.all('.play-area.bare')).toHaveLength(1);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('writes a part of a word with its first letter on a keyboard', () => {
+    const book = setup('popup-18');
+    book.begin();
+    book.key(book.play().page.piles[0]!.letter[0]!.toLowerCase());
+    expect(book.play().letters.size).toBe(1);
   });
 
   it('shows with the lamp some letters, but never their order', () => {

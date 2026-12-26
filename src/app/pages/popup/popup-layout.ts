@@ -19,6 +19,9 @@ export interface PopupNeeds {
   readonly pictures: number;
   /** The words stand one below the other: the free lines between them are low. */
   readonly list: boolean;
+  readonly broad: boolean;
+  /** The whole front page is full of letters, and all of them can be tapped. */
+  readonly grid: boolean;
   /** The time track lies over the scene, and the worm crawls on the upper edge of the book. */
   readonly timed: boolean;
   readonly worm: boolean;
@@ -35,6 +38,8 @@ export interface PopupLayout {
   readonly back: number;
   /** The size of a square, and where the first one begins. */
   readonly cell: number;
+  /** How broad a square is: more than high, when it takes a part of a word. */
+  readonly broad: number;
   /** From one line to the next, in squares. */
   readonly step: number;
   readonly left: number;
@@ -52,6 +57,9 @@ const FLAT = Math.sin(PITCH);
 const EASEL = Math.cos(PITCH - LEAN);
 const DEFAULT = { width: 366, height: 400 };
 const LARGEST = 1.75;
+/** A square for a part of a word. */
+const BROAD = 1.55;
+const LARGEST_BROAD = 1.7;
 /** The lowest book, in units on the screen, and the highest. */
 const LOW = 7;
 const HIGH = 11.2;
@@ -76,12 +84,20 @@ export function popupLayout(boxWidth: number, boxHeight: number, needs: PopupNee
   const head = needs.worm ? WORM : RIM;
   const scale = Math.min((width - 8) / (BOOK * 1.12), tall / (LOW + head + RIM));
   const high = Math.min(HIGH, tall / scale - head - RIM);
-  const back = (high * 0.45) / EASEL;
-  const front = (high * 0.55) / (FLAT * 1.08);
   const { columns, rows } = needs;
   const step = needs.list ? CLOSE : 1;
   const lines = (rows - 1) * step + 1;
-  const cell = Math.min((BOOK - 0.7) / columns, (front - 0.7) / lines, LARGEST);
+  // A low book full of letters: the squares get some of the room of the pictures.
+  const wants = ((((BOOK - 0.7) / columns) * lines + 0.7) * FLAT * 1.08) / high;
+  const share = needs.grid ? Math.min(0.68, Math.max(0.55, wants)) : 0.55;
+  const back = (high * (1 - share)) / EASEL;
+  const front = (high * share) / (FLAT * 1.08);
+  const broad = needs.broad ? BROAD : 1;
+  const cell = Math.min(
+    (BOOK - 0.7) / (columns * broad),
+    (front - 0.7) / lines,
+    needs.broad ? LARGEST_BROAD : LARGEST,
+  );
   const [behind, before] = inRows(needs.pictures);
   const size = Math.min(back * (behind ? 0.52 : 0.72), (BOOK - 0.6) / Math.max(before, 2.4));
   const row = (count: number, y: number, shift: number) =>
@@ -99,8 +115,9 @@ export function popupLayout(boxWidth: number, boxHeight: number, needs: PopupNee
     front,
     back,
     cell,
+    broad,
     step,
-    left: (-columns * cell) / 2,
+    left: (-columns * cell * broad) / 2,
     top: Math.max(0.35, (front - lines * cell) / 2),
     places: behind
       ? // Behind stand the first ones, a little to the side of those before them.
@@ -145,8 +162,12 @@ export const bitten = (share: number): number =>
 export const RIM_TOP = 0.26;
 export const MARK_AT = BOOK / 2 - 0.62;
 /** The middle of a square on the front page. */
-export const cellSpot = ({ left, top, cell, step }: PopupLayout, x: number, y: number): Point => ({
-  x: left + (x + 0.5) * cell,
+export const cellSpot = (
+  { left, top, cell, broad, step }: PopupLayout,
+  x: number,
+  y: number,
+): Point => ({
+  x: left + (x + 0.5) * cell * broad,
   y: 0,
   z: top + (y * step + 0.5) * cell,
 });
@@ -157,10 +178,10 @@ export interface Button extends Spot {
 }
 /** A button over a square: its middle and its size in pixels. */
 export function cellButton(at: PopupLayout, x: number, y: number): Button {
-  const { cell } = at;
+  const { cell, broad } = at;
   const middle = cellSpot(at, x, y);
   const [far, near] = [-0.5, 0.5].map((n) => project(at, { ...middle, z: middle.z + n * cell }));
-  const left = project(at, { ...middle, x: middle.x - cell / 2 });
+  const left = project(at, { ...middle, x: middle.x - (cell * broad) / 2 });
   const { x: px } = project(at, middle);
   return { x: px, y: (far!.y + near!.y) / 2, w: (px - left.x) * 2, h: near!.y - far!.y };
 }

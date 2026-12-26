@@ -1905,6 +1905,18 @@ export const curriculumEs: CurriculumMessages = {
   popup13Help: 'Cuatro palabras, y en cada una hay una letra mal.',
   popup14: 'El libro entero',
   popup14Help: 'Todo lo que ya sabes hacer.',
+  popup15: 'Leer y emparejar',
+  popup15Help: '¿Qué palabra va con qué dibujo?',
+  popup16: 'A, E, I, O y U',
+  popup16Help: 'Se las ha llevado el viento.',
+  popup17: 'Palabras revueltas',
+  popup17Help: 'Las letras han cambiado de sitio.',
+  popup18: 'Palabras por sílabas',
+  popup18Help: 'Da palmadas y júntalas.',
+  popup19: 'Palabras escondidas',
+  popup19Help: 'En algún lugar entre tantas letras.',
+  popup20: 'Termina la rima',
+  popup20Help: '¿Qué palabra falta al final?',
   // La clínica de rayos X: una luz que enseña lo que hay dentro de animales y personas.
   xrayChapter: 'La clínica de rayos X',
   xrayChapterHelp:

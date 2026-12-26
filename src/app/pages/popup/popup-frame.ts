@@ -1,5 +1,5 @@
 import type { ToyId } from '../../shared/toys/toy-list';
-import { type Cell, cellsOf, type Slot } from './popup-cross';
+import { type Cell, cellAt, cellsOf, type Slot, unitsOf } from './popup-cross';
 import { fixedCells, type PopupPlay } from './popup-game';
 import type { PopupNeeds } from './popup-layout';
 import type { SquareLook } from './popup-looks';
@@ -49,6 +49,10 @@ export interface PopupFrame {
   readonly columns: number;
   readonly rows: number;
   readonly list: boolean;
+  /** Parts of words stand in the squares: they are broad. */
+  readonly broad: boolean;
+  /** Words are hidden here: every square of the page has a letter. */
+  readonly grid: boolean;
   /** Is there a worm at all? It stays where it is while a page is turned. */
   readonly worm: boolean;
   readonly cells: readonly CellView[];
@@ -62,9 +66,9 @@ export interface PopupFrame {
   readonly mood: 'play' | 'glad' | 'party';
 }
 export const needsOf = (
-  { columns, rows, pictures, list, worm }: PopupFrame,
+  { columns, rows, pictures, list, broad, grid, worm }: PopupFrame,
   timed: boolean,
-): PopupNeeds => ({ columns, rows, pictures: pictures.length, list, worm, timed });
+): PopupNeeds => ({ columns, rows, pictures: pictures.length, list, broad, grid, worm, timed });
 
 /** The colours of a square. */
 export function lookOf({ state, cursor, active, lit }: CellView): SquareLook {
@@ -86,8 +90,9 @@ export function cellsIn(
     Cell,
     { cell: Cell; x: number; y: number; number: number; n: number; words: number[] }
   >();
-  slots.forEach(({ x, y, down, text }, word) => {
-    for (let n = 0; n < text.length; n++) {
+  slots.forEach((slot, word) => {
+    const { x, y, down } = slot;
+    for (let n = 0; n < unitsOf(slot).length; n++) {
       const [cx, cy] = down ? [x, y + n] : [x + n, y];
       const cell: Cell = `${cx},${cy}`;
       const one = cells.get(cell) ?? { cell, x: cx, y: cy, number: 0, n, words: [] };
@@ -98,6 +103,15 @@ export function cellsIn(
   });
   return [...cells.values()];
 }
+
+/** Every square of a page where words are hidden. Only those that were found turn. */
+const gridOf = ({ page: { slots, columns, rows }, solved }: PopupPlay) =>
+  Array.from({ length: columns * rows }, (_, at) => {
+    const [x, y] = [at % columns, Math.floor(at / columns)];
+    const cell = cellAt(x, y);
+    const word = slots.findIndex((slot, n) => solved[n] && cellsOf(slot).includes(cell));
+    return { cell, x, y, number: 0, n: word < 0 ? 0 : cellsOf(slots[word]!).indexOf(cell) };
+  });
 
 /** One moment of a page. `lit` are the squares of the help. */
 export function frameOf(
@@ -110,9 +124,12 @@ export function frameOf(
   const { page, letters, solved, wrong, active, cursor } = play;
   const { slots, columns, rows, kind, clues } = page;
   const fixed = fixedCells(play);
-  const own = new Set(active === null || kind === 'place' ? [] : cellsOf(slots[active]!));
+  // Where a word is hidden is not told.
+  const quiet = active === null || kind === 'place' || kind === 'find';
+  const own = new Set(quiet ? [] : cellsOf(slots[active]!));
   const { lit, ...rest } = more;
-  const numbered = slots.length > 1 && kind !== 'place';
+  const labels = kind === 'place' && clues.includes('picture');
+  const numbered = slots.length > 1 && kind !== 'find' && (kind !== 'place' || labels);
   return {
     worm: false,
     shakes: 0,
@@ -122,31 +139,35 @@ export function frameOf(
     ...rest,
     columns,
     rows,
-    list: slots.every(({ x, down }) => !x && !down),
-    cells: cellsIn(slots, numbered).map(({ cell, x, y, number, n }) => {
-      const letter = letters.get(cell) ?? '';
-      const state: CellState = wrong.has(cell)
-        ? 'wrong'
-        : fixed.has(cell)
-          ? 'solved'
-          : !letter
-            ? 'empty'
-            : kind === 'mend'
-              ? 'printed'
-              : 'put';
-      return {
-        cell,
-        x,
-        y,
-        number,
-        n,
-        letter,
-        state,
-        active: own.has(cell),
-        cursor: cursor === cell,
-        lit: !!lit?.has(cell),
-      };
-    }),
+    list: kind !== 'find' && slots.every(({ x, down }) => !x && !down),
+    grid: kind === 'find',
+    broad: slots.some(({ units }) => !!units),
+    cells: (kind === 'find' ? gridOf(play) : cellsIn(slots, numbered)).map(
+      ({ cell, x, y, number, n }) => {
+        const letter = letters.get(cell) ?? '';
+        const state: CellState = wrong.has(cell)
+          ? 'wrong'
+          : fixed.has(cell)
+            ? 'solved'
+            : !letter
+              ? 'empty'
+              : kind === 'mend' || page.printed.has(cell)
+                ? 'printed'
+                : 'put';
+        return {
+          cell,
+          x,
+          y,
+          number,
+          n,
+          letter,
+          state,
+          active: own.has(cell),
+          cursor: cursor === cell,
+          lit: !!lit?.has(cell),
+        };
+      },
+    ),
     pictures: slots.map(({ toy }, n) => ({
       toy,
       number: numbered ? n + 1 : 0,

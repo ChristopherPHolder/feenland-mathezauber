@@ -227,7 +227,151 @@ const stars = (count: number, seed: number, color = '#fff4c8') =>
     ),
   );
 
-/** In the order of the levels. */
+const barn = (x: number, y: number, size: number) =>
+  move(
+    [
+      box('#c9493b', 0, -0.45, 1.4, 0.9, { ...thin, r: 0.02 }),
+      shape(
+        '#7d3a30',
+        [
+          [-0.86, -0.84],
+          [-0.5, -1.36],
+          [0, -1.6],
+          [0.5, -1.36],
+          [0.86, -0.84],
+        ],
+        over,
+      ),
+      box('#fff4dc', 0, -0.32, 0.56, 0.64, { ...over, r: 0.02 }),
+      line('#c9493b', [-0.24, -0.04], [0.24, -0.6], 0.06, { z: 0.08, deep: 0.03 }),
+      line('#c9493b', [0.24, -0.04], [-0.24, -0.6], 0.06, { z: 0.08, deep: 0.03 }),
+      box('#ffe9a0', 0, -1.12, 0.26, 0.26, { z: 0.08, deep: 0.03, r: 0.03 }),
+    ],
+    x,
+    y,
+    size,
+  );
+/** A fence along the whole page. */
+const fence = (posts: number, color: string) => [
+  ...[0.62, 0.88].map((up) => line(color, [-5, -up], [5, -up], 0.09, thin)),
+  ...Array.from({ length: posts }, (_, n) =>
+    box(color, -4.5 + (n * 9) / (posts - 1), -0.72, 0.16, 0.76, { ...over, r: 0.05 }),
+  ),
+];
+const wheel = (x: number, y: number, size: number) =>
+  move(
+    [
+      line('#8a5a7a', [0, 0], [-0.62, 1.7], 0.12, thin),
+      line('#8a5a7a', [0, 0], [0.62, 1.7], 0.12, thin),
+      ...Array.from({ length: 8 }, (_, n) => {
+        const a = (n / 8) * Math.PI * 2;
+        const b = ((n + 1) / 8) * Math.PI * 2;
+        const [end, next] = [a, b].map((c): Corner => [Math.cos(c), Math.sin(c)]);
+        return [
+          line('#e7609c', [0, 0], end!, 0.06, over),
+          line('#e7609c', end!, next!, 0.1, over),
+          ball(['#ffc21a', '#4b8fd0', '#59b56a', '#e2574c'][n % 4]!, end![0], end![1] + 0.1, 0.32, 0.32, { z: 0.08, deep: 0.04 }), // prettier-ignore
+        ];
+      }).flat(),
+      ball('#ffffff', 0, 0, 0.26, 0.26, { z: 0.08, deep: 0.04 }),
+    ],
+    x,
+    y,
+    size,
+  );
+const tent = (x: number, y: number, size: number, color: string) =>
+  move(
+    [
+      ...[-0.6, -0.36, -0.12, 0.12, 0.36, 0.6].map((dx, n) =>
+        box(n % 2 ? '#fff6ea' : color, dx, -0.36, 0.25, 0.72, thin),
+      ),
+      shape(
+        color,
+        [
+          [-0.86, -0.7],
+          [0, -1.42],
+          [0.86, -0.7],
+        ],
+        over,
+      ),
+      shape(
+        '#fff6ea',
+        [
+          [-0.3, -0.7],
+          [0, -1.42],
+          [0.3, -0.7],
+        ],
+        { z: 0.08, deep: 0.03 },
+      ),
+      shape(
+        '#ffc21a',
+        [
+          [0, -1.42],
+          [0, -1.72],
+          [0.34, -1.57],
+        ],
+        over,
+      ),
+    ],
+    x,
+    y,
+    size,
+  );
+const boat = (x: number, y: number, size: number, sail: string) =>
+  move(
+    [
+      line('#7a4e2e', [0, 0], [0, -1.5], 0.07, thin),
+      shape(
+        sail,
+        [
+          [0.06, -1.46],
+          [0.06, -0.4],
+          [0.72, -0.4],
+        ],
+        over,
+      ),
+      shape(
+        '#ff8f6b',
+        [
+          [-0.06, -1.3],
+          [-0.06, -0.4],
+          [-0.5, -0.4],
+        ],
+        over,
+      ),
+      shape(
+        '#c9493b',
+        [
+          [-0.8, -0.26],
+          [0.84, -0.26],
+          [0.56, 0.16],
+          [-0.56, 0.16],
+        ],
+        over,
+      ),
+    ],
+    x,
+    y,
+    size,
+  );
+/** A dinosaur that eats leaves. */
+const longNeck = (x: number, y: number, size: number) =>
+  move(
+    [
+      line('#4f9f8a', [0.7, -0.62], [1.5, -0.3], 0.2, thin),
+      ...[-0.42, 0.42].map((dx) => box('#3f8672', dx, -0.2, 0.26, 0.48, { ...thin, r: 0.1 })),
+      ball('#4f9f8a', 0, -0.66, 1.6, 0.82, over),
+      line('#4f9f8a', [-0.6, -0.76], [-1.06, -1.72], 0.28, over),
+      ball('#4f9f8a', -1.24, -1.8, 0.62, 0.36, { z: 0.07, deep: 0.05 }),
+      ball('#2b2140', -1.32, -1.86, 0.08, 0.08, { z: 0.13, deep: 0.02 }),
+      ...[-0.3, 0.05, 0.4].map((dx) => ball('#8fd0b8', dx, -0.76, 0.2, 0.16, { z: 0.09, deep: 0.03 })), // prettier-ignore
+    ],
+    x,
+    y,
+    size,
+  );
+
+/** By the number in the id of their level. */
 export const LANDS: readonly Land[] = [
   // A meadow in the morning.
   {
@@ -623,6 +767,184 @@ export const LANDS: readonly Land[] = [
         ...[-3, -0.8, 1.5, 3.4].map((x, n) =>
           ball('#7a6cc4', x, -0.18, 0.5 + (n % 2) * 0.2, 0.16, over),
         ),
+      ],
+    ],
+  },
+  // 15: a farm.
+  {
+    sky: '#bfe8f7',
+    layers: [
+      [
+        ...cloud(2.6, -3.6, 0.9),
+        ...sun(-3.7, -3.4),
+        hills('#a9d67c', [1.5, 1.9, 1.5, 1.8, 1.4]),
+        ...[-1.2, -0.4, 0.4, 1.2].map((x) => line('#8fc163', [x * 1.4, -1.6], [x * 2.6, -1.1], 0.07, over)), // prettier-ignore
+      ],
+      [
+        hills('#7fbe58', [0.9, 1.05, 0.9, 1.1, 0.95]),
+        ...barn(-3.4, -0.85, 1.35),
+        ...tower(4, -0.9, 0.62, 1.5, '#d9dfe6', '#b8c2cd'),
+        ball('#9fb0c0', 4, -2.4, 0.62, 0.56, over),
+      ],
+      [
+        hills('#5fa843', [0.42, 0.5, 0.4, 0.5, 0.42]),
+        ...fence(10, '#fff4dc'),
+        ...flowers(6, ['#ffd14a', '#ffffff', '#ff8fb0'], () => 0.3, 15),
+      ],
+    ],
+  },
+  // 16: an autumn wind.
+  {
+    sky: '#dfe9f2',
+    layers: [
+      [
+        ...cloud(-2.8, -3.6, 1.1, '#f5f7fb'),
+        ...cloud(2.4, -3.3, 0.9, '#f5f7fb'),
+        hills('#e2b25c', [1.7, 2.1, 1.6, 2, 1.5]),
+      ],
+      [
+        hills('#d08a3e', [1, 1.2, 0.9, 1.15, 1]),
+        ...tree(-4.1, -0.95, 1.5, '#e8873a', '#c9642a'),
+        ...tree(-2.7, -1, 1.1, '#f2b632', '#d9942a'),
+        ...tree(3.1, -1, 1.2, '#d9543a', '#b53d2c'),
+        ...tree(4.3, -0.95, 1.5, '#f2b632', '#d9942a'),
+      ],
+      [
+        hills('#a9672f', [0.4, 0.5, 0.36, 0.5, 0.42]),
+        // Leaves on the wind, and some that lie there already.
+        ...Array.from({ length: 16 }, (_, n) => {
+          const flies = n < 9;
+          const x = -4.6 + ((n * 0.618) % 1) * 9.2;
+          const y = flies ? -1.3 - at(n, 16) * 2.2 : -0.28 - at(n, 3) * 0.14;
+          const color = ['#e8873a', '#f2b632', '#d9543a'][n % 3]!;
+          return shape(color, [[x - 0.17, y], [x, y - 0.12], [x + 0.19, y - 0.04], [x + 0.02, y + 0.12]], over); // prettier-ignore
+        }),
+      ],
+    ],
+  },
+  // 17: a fair.
+  {
+    sky: '#ffd9c2',
+    layers: [
+      [
+        ...cloud(-0.4, -3.8, 0.8, '#fff2ea'),
+        hills('#f3b58e', [1.2, 1.4, 1.2, 1.4, 1.2]),
+        ...wheel(3, -2.5, 1.35),
+      ],
+      [
+        hills('#e08e6b', [0.9, 0.8, 0.95, 0.8, 0.9]),
+        ...tent(-3.4, -0.75, 1.5, '#e2574c'),
+        ...tent(-1.2, -0.75, 1, '#4b8fd0'),
+      ],
+      [
+        hills('#c96f55', [0.36, 0.44, 0.34, 0.44, 0.36]),
+        // A string of flags from one side to the other.
+        ...Array.from({ length: 13 }, (_, n) => {
+          const x = -4.8 + n * 0.8;
+          const y = -3.95 + Math.sin((n / 12) * Math.PI) * 0.5;
+          const color = ['#ffc21a', '#4b8fd0', '#59b56a', '#e7609c'][n % 4]!;
+          return shape(
+            color,
+            [
+              [x - 0.26, y],
+              [x + 0.26, y],
+              [x, y + 0.42],
+            ],
+            over,
+          );
+        }),
+      ],
+    ],
+  },
+  // 18: a harbour.
+  {
+    sky: '#bfe3f5',
+    layers: [
+      [
+        ...cloud(1.2, -3.7, 1),
+        hills('#9cc9b0', [1.5, 1.2, 1.1, 1.3, 1.7]),
+        box('#ffffff', -3.9, -2.1, 0.5, 1.7, { ...over, r: 0.04 }),
+        box('#e2574c', -3.9, -1.8, 0.52, 0.34, { z: 0.08, deep: 0.03 }),
+        box('#e2574c', -3.9, -2.5, 0.52, 0.34, { z: 0.08, deep: 0.03 }),
+        box('#ffe27a', -3.9, -3.12, 0.4, 0.36, { ...over, r: 0.05 }),
+        shape(
+          '#e2574c',
+          [
+            [-4.24, -3.28],
+            [-3.9, -3.62],
+            [-3.56, -3.28],
+          ],
+          over,
+        ),
+      ],
+      [
+        water('#5fb2dd', 1, 6, 18),
+        ...boat(-1.5, -0.95, 1.1, '#ffc21a'),
+        ...boat(3.2, -0.95, 1.4, '#ffffff'),
+      ],
+      [
+        water('#3d8fc4', 0.5, 7, 5),
+        ...[-4.5, -3.7, -2.9].map((x) => box('#8a5a34', x, -0.45, 0.16, 0.9, over)),
+        box('#a9713f', -3.9, -0.85, 2.2, 0.16, { ...over, r: 0.03 }),
+      ],
+    ],
+  },
+  // 19: a volcano, a long time ago.
+  {
+    sky: '#ffe0b0',
+    layers: [
+      [
+        ...cloud(0.5, -3.75, 1.2, '#e9d9d2'),
+        shape(
+          '#9a6a5c',
+          [
+            [-2.4, 0],
+            [-0.3, -2.9],
+            [0.2, -2.7],
+            [0.7, -2.95],
+            [3, 0],
+          ],
+          thin,
+        ),
+        shape('#f0653a', [[-0.3, -2.9], [0.2, -2.7], [0.7, -2.95], [0.95, -2.62], [0.6, -2.2], [0.36, -2.5], [0.14, -1.7], [-0.12, -2.46], [-0.56, -2.4]], over), // prettier-ignore
+        hills('#c9b45c', [1.2, 0.8, 0.7, 0.9, 1.3]),
+      ],
+      [
+        hills('#8fae4a', [0.95, 0.8, 0.9, 0.8, 1]),
+        ...palm(-3.9, -0.8, 1.35),
+        ...longNeck(3.1, -0.7, 1.1),
+      ],
+      [
+        hills('#5f8f3a', [0.42, 0.34, 0.44, 0.34, 0.42]),
+        ...[-4.4, -2.2, 0.4, 2.2, 4.5].flatMap((x, n) => weed(x, -0.3, 0.55 + (n % 2) * 0.16, '#3f7a34')), // prettier-ignore
+      ],
+    ],
+  },
+  // 20: after the rain.
+  {
+    sky: '#cfeafb',
+    layers: [
+      [
+        ...['#e2574c', '#f2963a', '#ffd23e', '#59b56a', '#4b8fd0', '#8b5cd6'].map((color, n) => {
+          const r = 3.5 - n * 0.24;
+          const arc = Array.from({ length: 19 }, (_, k) => (k / 18) * Math.PI);
+          const edge = (radius: number) =>
+            arc.map((a): Corner => [Math.cos(a) * radius, -0.5 - Math.sin(a) * radius]);
+          return shape(color, [...edge(r), ...edge(r - 0.25).reverse()], { z: n * 0.004, deep: 0.03 }); // prettier-ignore
+        }),
+        hills('#a8dca0', [1.3, 1, 0.8, 1, 1.3]),
+      ],
+      [
+        hills('#79c26d', [0.9, 0.75, 0.85, 0.75, 0.9]),
+        ...cloud(-3.6, -3.1, 1.15),
+        ...cloud(3.7, -3.2, 1.15),
+        ...tree(4.2, -0.8, 1.1),
+      ],
+      [
+        hills('#4fa354', [0.4, 0.46, 0.36, 0.46, 0.4]),
+        ball('#9fd6ee', -1.6, -0.2, 1.7, 0.24, over),
+        ball('#9fd6ee', 2.4, -0.18, 1.2, 0.2, over),
+        ...flowers(7, ['#e7609c', '#ffffff', '#8b5cd6'], () => 0.32, 20),
       ],
     ],
   },

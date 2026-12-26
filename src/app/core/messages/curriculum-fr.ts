@@ -1950,6 +1950,18 @@ export const curriculumFr: CurriculumMessages = {
   popup13Help: 'Quatre mots, avec une lettre fausse dans chacun.',
   popup14: 'Le livre entier',
   popup14Help: 'Tout ce que tu sais déjà faire.',
+  popup15: 'Lire et associer',
+  popup15Help: 'Quel mot va avec quelle image ?',
+  popup16: 'A, E, I, O et U',
+  popup16Help: 'Le vent les a emportées.',
+  popup17: 'Mots secoués',
+  popup17Help: 'Les lettres ont changé de place.',
+  popup18: 'Des mots en syllabes',
+  popup18Help: 'Tape-les dans tes mains et assemble-les.',
+  popup19: 'Mots cachés',
+  popup19Help: 'Quelque part parmi toutes ces lettres.',
+  popup20: 'Finis la rime',
+  popup20Help: 'Quel mot manque à la fin ?',
   // La clinique des rayons X : une lumière qui montre ce qu’il y a dans les animaux et les gens.
   xrayChapter: 'La clinique des rayons X',
   xrayChapterHelp:

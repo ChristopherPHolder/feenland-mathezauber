@@ -1888,6 +1888,18 @@ export const curriculumEn = {
   popup13Help: 'Four words, and a wrong letter in each.',
   popup14: 'The whole book',
   popup14Help: 'Everything you can do by now.',
+  popup15: 'Read and match',
+  popup15Help: 'Which word belongs to which picture?',
+  popup16: 'A, E, I, O and U',
+  popup16Help: 'The wind has blown them away.',
+  popup17: 'Shaken words',
+  popup17Help: 'The letters have changed places.',
+  popup18: 'Words in parts',
+  popup18Help: 'Clap them, and put them together.',
+  popup19: 'Hidden words',
+  popup19Help: 'Somewhere among all those letters.',
+  popup20: 'Finish the rhyme',
+  popup20Help: 'Which word is missing at the end?',
   // The X-ray Clinic: a light that shows what is inside animals and people.
   xrayChapter: 'The X-ray Clinic',
   xrayChapterHelp:

@@ -6,15 +6,39 @@ import { MotionPreference } from '../../core/motion';
 import { TOY_NAMES } from '../../shared/toys/toy-names';
 import { cellsOf } from './popup-cross';
 import { demoPage, demoSteps, PopupDemo } from './popup-demo';
-import { isDone, pickStrip, place, type PopupPlay, put, startPlay, tapCell } from './popup-game';
+import {
+  isDone,
+  pickStrip,
+  place,
+  type PopupPlay,
+  put,
+  startPlay,
+  tapCell,
+  touch,
+} from './popup-game';
 import { popupTranslations } from './popup-messages';
 import { type FilmKind, popupStages } from './popup-stages';
 
-const KINDS: readonly FilmKind[] = ['write', 'cross', 'mend', 'blot', 'place', 'read'];
+const KINDS: readonly FilmKind[] = [
+  'write',
+  'cross',
+  'mend',
+  'blot',
+  'place',
+  'read',
+  'label',
+  'vowels',
+  'swap',
+  'parts',
+  'find',
+  'rhyme',
+];
 const LOCALES = Object.keys(TOY_NAMES) as Locale[];
 const en = popupTranslations.en;
 const movesFrom = (play: PopupPlay): PopupPlay[] => {
   const cells = play.page.slots.flatMap(cellsOf);
+  if (play.page.kind === 'swap' || play.page.kind === 'find')
+    return cells.map((cell) => touch(play, cell).play);
   return [
     ...play.page.piles.flatMap(({ letter }) => put(play, letter)?.play ?? []),
     ...cells.map((cell) => tapCell(play, cell)),
