@@ -45,4 +45,4 @@ Para dividir con resto hacen falta las tablas. Quien tiene que calcular 3 × 5 c
 
 ## A jugar: El ferri de los pingüinos
 
-En [El ferri de los pingüinos](play:/adventure/ferry-1) se despiden los ferris llenos y se dice quién tiene que esperar. Por la noche nadie se queda en el hielo, y de pronto la misma cuenta tiene otra respuesta. Catorce niveles llegan hasta dividir entre 6, 7, 8 y 9 y hasta flotas con ferris de dos tamaños.
+En [El ferri de los pingüinos](play:/adventure/ferry-1) se despiden los ferris llenos y se dice quién tiene que esperar. Por la noche nadie se queda en el hielo, y de pronto la misma cuenta tiene otra respuesta. Veinte niveles llegan hasta dividir entre 6, 7, 8 y 9 y hasta flotas con ferris de dos tamaños.

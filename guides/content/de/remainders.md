@@ -45,4 +45,4 @@ Teilen mit Rest braucht das Einmaleins. Muss ein Kind 3 · 5 jedes Mal ausrechne
 
 ## Spiel: Die Pinguin-Fähre
 
-In der [Pinguin-Fähre](play:/adventure/ferry-1) schickt dein Kind die vollen Fähren los und sagt, wer warten muss. Nachts bleibt niemand auf dem Eis, und auf einmal hat dieselbe Rechnung eine andere Antwort. Vierzehn Level reichen bis zum Teilen durch 6 bis 9 und zu Flotten mit zwei Fährgrößen.
+In der [Pinguin-Fähre](play:/adventure/ferry-1) schickt dein Kind die vollen Fähren los und sagt, wer warten muss. Nachts bleibt niemand auf dem Eis, und auf einmal hat dieselbe Rechnung eine andere Antwort. Zwanzig Level reichen bis zum Teilen durch 6 bis 9 und zu Flotten mit zwei Fährgrößen.

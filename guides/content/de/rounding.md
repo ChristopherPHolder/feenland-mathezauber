@@ -41,4 +41,4 @@ Runden lohnt sich, wenn ungefähr genügt. „Reichen 20 € für 4,90 €, 7,20
 
 ## Spiel: Die Tiefseetaucher
 
-Bei den [Tiefseetauchern](play:/adventure/dive-1) sinkt ein U-Boot an einem Seil hinab, mit Stationen bei jedem Hunderter oder Tausender. Dein Kind liest die Tiefe ab, steuert zur richtigen Stelle und findet die nächste Station. Sechzehn Level gehen bis 10000. Anfangs zeigt das Seil den Weg zwischen zwei Stationen, später geht es im Kopf.
+Bei den [Tiefseetauchern](play:/adventure/dive-1) sinkt ein U-Boot an einem Seil hinab, mit Stationen bei jedem Hunderter oder Tausender. Dein Kind liest die Tiefe ab, steuert zur richtigen Stelle und findet die nächste Station. Zwanzig Level gehen bis 10000. Anfangs zeigt das Seil den Weg zwischen zwei Stationen, später geht es im Kopf.
