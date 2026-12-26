@@ -1,9 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 import type { Bit } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
+import { cloudFront, lightLeft, lightSpots } from './ball-cloud-way';
 import type { BallFrame } from './ball-frame';
 import { ballLayout, DANCING, MOON, SITTING, type Spot } from './ball-layout';
-import { HEDGE, LAMP, LIGHT, MOONLIGHT, SKY } from './ball-looks';
+import { GLOW_WORM, HEDGE, LAMP, LIGHT, MOONLIGHT, SKY } from './ball-looks';
 import {
   bodyBits,
   cloudBits,
@@ -36,20 +37,32 @@ import { keyOf, type Wing } from './ball-wings';
       </defs>
       <rect [attr.width]="at.width" [attr.height]="at.height" fill="url(#ball-sky)" />
       <g [attr.transform]="world()">
-        @for (star of stars(); track $index) {
-          <circle [attr.cx]="star.x" [attr.cy]="star.y" [attr.r]="star.r" fill="#dfe0ff" />
-        }
-        <circle [attr.r]="moonSize * 1.14" [attr.fill]="moonGlow" opacity=".35" />
+        <g [attr.opacity]="1 - (f.near ?? 0) * 0.8">
+          @for (star of stars(); track $index) {
+            <circle [attr.cx]="star.x" [attr.cy]="star.y" [attr.r]="star.r" fill="#dfe0ff" />
+          }
+        </g>
+        <circle
+          [attr.r]="moonSize * 1.14"
+          [attr.fill]="moonGlow"
+          [attr.opacity]="0.35 * (1 - (f.near ?? 0))"
+        />
         <g [attr.transform]="'scale(' + moonSize + ')'"><g [appBits]="moon" /></g>
-        @if (f.near !== null) {
-          <g class="cloud" [style.transform]="cloud()"><g [appBits]="clouds" /></g>
-        }
+        <g class="cloud" [class.away]="f.near === null" [style.transform]="cloud()">
+          <g [appBits]="clouds" />
+        </g>
         @for (x of hedges(); track x) {
           <g [attr.transform]="'translate(' + x + ' ' + at.hedge + ')'"><g [appBits]="hedge" /></g>
         }
         <rect x="-30" [attr.y]="at.hedge + 0.1" width="60" height="30" [attr.fill]="hedgeColor" />
         @for (x of hedges(); track x) {
           <g [attr.transform]="'translate(' + x + ' ' + at.hedge + ')'"><g [appBits]="leaves" /></g>
+        }
+        @for (light of lights(); track $index) {
+          <g [attr.opacity]="light.left" [attr.fill]="worm">
+            <circle [attr.cx]="light.x" [attr.cy]="light.y" r=".1" opacity=".3" />
+            <circle [attr.cx]="light.x" [attr.cy]="light.y" r=".04" />
+          </g>
         }
         @for (one of at.floor; track $index) {
           @if ($index >= taken()) {
@@ -115,7 +128,10 @@ import { keyOf, type Wing } from './ball-wings';
       transition: transform 0.5s ease-in-out;
     }
     .cloud {
-      transition: transform 1s linear;
+      transition: transform 0.26s linear;
+    }
+    .cloud.away {
+      transition: transform 0.8s ease-in;
     }
     .glows {
       opacity: 0.85;
@@ -175,7 +191,8 @@ import { keyOf, type Wing } from './ball-wings';
       animation: none;
     }
     :host-context(.calm-motion) .flies,
-    :host-context(.calm-motion) .cloud {
+    :host-context(.calm-motion) .cloud,
+    :host-context(.calm-motion) .cloud.away {
       transition: none;
     }
   `,
@@ -191,6 +208,7 @@ export class BallScene {
   protected readonly moonSize = MOON;
   protected readonly moon = moonBits;
   protected readonly clouds = cloudBits;
+  protected readonly worm = GLOW_WORM;
   protected readonly hedge = hedgeBits;
   protected readonly leaves = leavesBits;
   protected readonly flower = flowerBits;
@@ -250,10 +268,15 @@ export class BallScene {
       glow: lit.has(n) ? LIGHT.help : cursor === n ? LIGHT.cursor : null,
     }));
   });
-  protected readonly cloud = computed(() => {
-    const near = this.frame().near ?? 0;
-    return `translate(${-6 + near * 5}px, -0.9px)`;
-  });
+  protected readonly cloud = computed(
+    () => `translateX(${cloudFront(this.frame().near, this.layout()).toFixed(3)}px)`,
+  );
+  protected readonly lights = computed(() =>
+    lightSpots(this.layout()).map((spot, n) => ({
+      ...spot,
+      left: lightLeft(n, this.frame().near),
+    })),
+  );
 
   protected readonly butterflies = computed(() => {
     const { pair, field, picked, dance, game } = this.frame();

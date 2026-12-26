@@ -1302,7 +1302,7 @@ A game of looking after the card game Set (issue #842): three belong together wh
 - **"Nobody" is an answer.** In level 13 the child has to look systematically before saying that nobody fits. There the lantern tells what the third would need, and never whether it is there.
 - **Nox can be beaten.** An owl moth sees a trio in every second turn, later in most of them; the child begins, and an odd number of trios means there is always a winner.
 
-The optional cloud makes everybody change places when the time is up. That costs the bonus and not the star. Every level adds a real butterfly to the book.
+The optional cloud moves over the moon from the first second and covers the same piece of it every second, so half a moon is half of the time. The stars fade and the glow-worms along the hedge go out one by one. When the moon is gone the time is up: everybody changes places, and the wind blows the cloud away. That costs the bonus and not the star. Every level adds a real butterfly to the book.
 
 ### The Picky Monsters: 14 levels (`pages/picky/picky-stages.ts`)
 

@@ -1,6 +1,18 @@
 import { seeded } from '../../core/random';
 import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
-import { BODY, DOT, FLOWER, HAT, HEDGE, INK, LAMP, MOONLIGHT, NOX, WING } from './ball-looks';
+import {
+  BODY,
+  CLOUD,
+  DOT,
+  FLOWER,
+  HAT,
+  HEDGE,
+  INK,
+  LAMP,
+  MOONLIGHT,
+  NOX,
+  WING,
+} from './ball-looks';
 import type { Value, Wing } from './ball-wings';
 
 // Everything at the ball as simple shapes, one unit a cell, for the 3D world and the flat scene.
@@ -198,11 +210,41 @@ export const spotBits: readonly Bit[] = Array.from({ length: 12 }, (_, n) => {
   const a = (n * Math.PI) / 6;
   return ball('#c9a94f', Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.07, 0.07, { deep: 0.02 });
 });
+/** So big that the whole moon fits behind it. Its front is at 0, the rest lies to the left. */
 export const cloudBits: readonly Bit[] = [
-  ball('#7f84c4', -1.1, 0.1, 1.5, 0.9, { deep: 0.1 }),
-  ball('#8d92d0', 0, -0.2, 2, 1.3, { z: 0.02, deep: 0.1 }),
-  ball('#7f84c4', 1.15, 0.08, 1.6, 1, { deep: 0.1 }),
-  box('#8d92d0', 0, 0.4, 3.1, 0.55, { r: 0.27, z: 0.03, deep: 0.1 }),
+  ...(
+    [
+      [CLOUD.rim, 0.12, 0],
+      [CLOUD.body, 0, 0.02],
+    ] as const
+  ).flatMap(([color, more, z]) => [
+    box(color, -2.3, 0, 3.1 + more, 3 + more, { r: 1, z, deep: 0.02 }),
+    ...(
+      [
+        [-0.62, -1.05, 1.5],
+        [-0.5, 0, 1.6],
+        [-0.62, 1.05, 1.5],
+        [-1.5, -1.45, 1.5],
+        [-1.5, 1.45, 1.5],
+        [-2.6, -1.6, 1.6],
+        [-2.6, 1.6, 1.6],
+        [-3.8, -1, 1.7],
+        [-4, 0.3, 1.8],
+        [-3.7, 1.2, 1.6],
+      ] as const
+    ).map(([x, y, size]) => ball(color, x, y, size + more, size + more, { z, deep: 0.02 })),
+  ]),
+  // Lighter where the moon shines on it.
+  ...(
+    [
+      [-0.72, -1.12, 1.05],
+      [-0.58, 0.02, 1.15],
+      [-1.75, -0.5, 1.4],
+      [-1.6, 1.15, 1.1],
+      [-3, -0.9, 1.3],
+      [-3.1, 0.7, 1.5],
+    ] as const
+  ).map(([x, y, size]) => ball(CLOUD.puff, x, y, size, size * 0.86, { z: 0.04, deep: 0.02 })),
 ];
 /** A paper lantern on the string: for me, for Nox, or not lit yet. */
 export const lampBits = (color: string): readonly Bit[] => [

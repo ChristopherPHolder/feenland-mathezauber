@@ -25,7 +25,7 @@ export interface BallFrame {
   /** The place under a mouse or in the focus. */
   readonly cursor: number | null;
   readonly help: Help | null;
-  /** How often a cloud has come over the moon, and how near the next one is (0 to 1). */
+  /** How often a cloud has come over the moon, and how much of it the next one covers (0 to 1). */
   readonly clouds: number;
   readonly near: number | null;
   readonly mood: 'play' | 'glad' | 'sad' | 'party';
