@@ -3,7 +3,7 @@ import type { Tower } from './glass-shapes';
 import { TowerSketch } from './tower-sketch';
 
 /**
- * The workshop drawn flat, for devices without 3D and for the tests: a plaster wall where the
+ * The workshop drawn flat, for devices without 3D and for the tests: a plum wall where the
  * window being glazed hangs (the board sits in front of it), a wooden floor that catches the
  * coloured sunlight once a window is fired, the kiln glowing with its heat, Iris by the bench,
  * and for towers the crystal tower on its turntable.
@@ -50,14 +50,16 @@ import { TowerSketch } from './tower-sketch';
       height: 100%;
       overflow: hidden;
       border-radius: inherit;
-      background: #efe2cf;
+      background: #4a3a78;
     }
     .wall {
       position: absolute;
       inset: 0 0 26%;
       background:
-        radial-gradient(ellipse at 50% 45%, #fff8e6, transparent 60%),
-        linear-gradient(#e9dcf1, #efe2cf);
+        linear-gradient(115deg, transparent 12%, #ffd98a2e 14% 24%, transparent 26%),
+        linear-gradient(115deg, transparent 66%, #8fd0ff2e 68% 78%, transparent 80%),
+        radial-gradient(ellipse at 50% 45%, #8a75c8, transparent 62%),
+        linear-gradient(#4a3a78, #65529f);
     }
     :host([data-mode='tower']) .wall {
       bottom: 34%;
@@ -65,7 +67,7 @@ import { TowerSketch } from './tower-sketch';
     .floor {
       position: absolute;
       inset: 74% 0 0;
-      background: repeating-linear-gradient(#b98a5b 0 22px, #a97a4c 22px 24px);
+      background: repeating-linear-gradient(#a8713f 0 22px, #73482a 22px 24px);
     }
     :host([data-mode='tower']) .floor {
       top: 66%;

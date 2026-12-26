@@ -23,7 +23,7 @@
   max-width: 54px;
   height: 36px;
   border-radius: var(--radius-chip);
-  background: #ffffffb3;
+  background: #f4effb;
   border: 2px solid #d3c6ea;
 }
 /* The pills shrink before the play bar would wrap, e.g. beside a timer on a phone. */
@@ -90,7 +90,7 @@
   min-height: 0;
   border-radius: var(--radius-panel);
   overflow: hidden;
-  background: #efe2cf;
+  background: #4a3a78;
   box-shadow: var(--shadow-panel);
   container-type: size;
 }

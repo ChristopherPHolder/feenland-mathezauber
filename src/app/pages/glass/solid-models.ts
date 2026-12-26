@@ -26,6 +26,7 @@ import {
   Vector3,
 } from 'three';
 import { disposeTree } from '../../shared/three/stage';
+import { paintPane } from './glass-room';
 import type { PictureThing, SolidPicture } from './solid-picture';
 import { FLATS, isSolid, printPoints, SOLIDS, type ThingId } from './solid-shapes';
 import { SOLID_FOV } from './solid-view';
@@ -363,13 +364,49 @@ function backdrop(): Mesh {
   return mesh;
 }
 
+/** One leaning window of the sun's light, blown up from a few pixels so that its colours run. */
+function paintSun(c: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  c.save();
+  c.globalAlpha = 0.42;
+  c.imageSmoothingQuality = 'high';
+  c.transform(1, 0, -0.34, 1, x, y);
+  c.drawImage(paintPane(), 0, 0, size * 0.14, size * 0.36);
+  c.restore();
+}
+
 function paintDusk(c: CanvasRenderingContext2D, size: number) {
+  // The same plum stones as the workshop's wall, in the shade.
+  const course = size / 16;
+  for (let r = 0; r < 16; r++)
+    for (let n = -1; n < 8; n++) {
+      c.fillStyle = ['#443681', '#40327a', '#483a87'][(r * 2 + n + 3) % 3];
+      c.beginPath();
+      c.roundRect(
+        n * course * 2 + (r % 2) * course + 1.5,
+        r * course + 1.5,
+        course * 2 - 3,
+        course - 3,
+        5,
+      );
+      c.fill();
+    }
+  c.globalCompositeOperation = 'destination-over';
+  c.fillStyle = '#352a66';
+  c.fillRect(0, 0, size, size);
+  c.globalCompositeOperation = 'source-over';
   const wall = c.createLinearGradient(0, 0, 0, size);
-  wall.addColorStop(0, '#231d49');
-  wall.addColorStop(0.55, '#3b3271');
-  wall.addColorStop(1, '#54467f');
+  wall.addColorStop(0, '#1d1740b0');
+  wall.addColorStop(0.55, '#1d174000');
   c.fillStyle = wall;
   c.fillRect(0, 0, size, size);
+  // Sun through stained glass falls across it, left and right of the bench.
+  c.globalCompositeOperation = 'lighter';
+  for (const [x, y] of [
+    [0.2, 0.36],
+    [0.7, 0.3],
+  ])
+    paintSun(c, x * size, y * size, size);
+  c.globalCompositeOperation = 'source-over';
   const mid = size / 2;
   // Coloured lights far behind, out of focus: the workshop's lamps and panes in the dark.
   const panes = ['#ff8fa3', '#ffd08a', '#8fd0ff', '#9be3a8', '#c9adff'];
