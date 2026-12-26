@@ -32,7 +32,7 @@ import {
   makeScenery,
   makeTray,
 } from './theatre-house';
-import type { Place, PuppetKind } from './theatre-plays';
+import type { Place } from './theatre-plays';
 import { buttonPaint, Puppet } from './theatre-puppets';
 import type { BoardSpot, ClothSpot, Tableau, ThingSpot, TraySpot } from './theatre-script';
 import { makeBasket, makeDish, makeThing } from './theatre-things';

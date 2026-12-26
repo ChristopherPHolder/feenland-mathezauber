@@ -13,6 +13,10 @@ is, and `scripts/avatar-kit/README.md` for where its model comes from.
 - **`ThreeStage`** (`shared/three/three-stage.ts`) is the component that hosts a world and
   falls back to a flat picture without WebGL. It covers itself with the app's loader until the
   world has drawn ([loading](loading.md)).
+- **Time in the scene**: `time-gone.ts` turns the share a countdown has left into how much has gone
+  (`goneOf`), follows it calmly and goes back fast (`followGone`), and gives things that go one
+  after the other their turn (`turnOf`). `LightPool` draws a dark that closes in round lights,
+  `BurningCandle` a candle that burns down, `Snores` the "Zz" over whoever is asleep.
 
 ## A world behind the whole page
 
