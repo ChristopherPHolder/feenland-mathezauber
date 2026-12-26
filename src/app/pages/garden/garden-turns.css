@@ -117,6 +117,17 @@
   height: var(--status-room, 2.9em);
 }
 
+/* Beside the garden the card can be narrow: the pattern and the count share a line, and the rule gets
+   its own, so that no word breaks. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .ask-card.is-family {
+    flex-wrap: wrap;
+  }
+  .ask-card.is-family .ask-copy {
+    flex: 1 0 100%;
+    order: 1;
+  }
+}
 /* Wide screens: with no pad the controls need less of the width. */
 @media (orientation: landscape) and (min-width: 640px) {
   .is-tap-only .play-area {

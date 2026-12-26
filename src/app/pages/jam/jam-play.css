@@ -155,44 +155,30 @@
   min-height: 58px;
   font-size: 22px;
 }
-/* Wide and tall: the leaf fills the room over one low desk, whose height is fixed
-   so a hint never squeezes the leaf. */
+/* Wide and tall: the leaf has the whole height, and the desk stands beside it. */
 @media (orientation: landscape) and (min-height: 521px) {
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 32px);
   }
   .play-area {
     flex: 1 1 auto;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 31vw, 380px);
+    grid-template-rows: minmax(0, 1fr);
   }
   .board-wrap {
     display: grid;
   }
   .board {
     block-size: auto;
-    min-height: 240px;
+    min-height: 220px;
   }
   .controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
-    align-content: center;
-    align-items: center;
-    column-gap: 20px;
-    row-gap: 6px;
-    block-size: 118px;
-    box-sizing: border-box;
-  }
-  .tools {
-    grid-column: 2;
-    grid-row: 1 / span 3;
+    gap: 14px;
   }
   .status {
     font-size: 20px;
   }
   .hint {
-    grid-column: 1;
-    grid-row: 3;
-    padding: 6px 12px;
     font-size: 17px;
     line-height: 1.3;
   }

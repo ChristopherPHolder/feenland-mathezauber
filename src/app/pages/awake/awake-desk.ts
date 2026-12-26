@@ -94,6 +94,16 @@ export interface Card {
         max-width: calc(var(--half) * (var(--size) + var(--gap)));
       }
     }
+    /* On a tablet on its side the desk is high: four rows are possible too. */
+    @media (min-height: 521px) and (orientation: landscape) {
+      ul {
+        --four: min(
+          (100cqw + var(--gap)) / round(up, var(--n) / 4, 1) - var(--gap),
+          (100cqh - 13px - 3 * var(--gap)) / 4
+        );
+        --size: calc(min(104px, max(var(--one), var(--two), var(--three), var(--four))) - 0.5px);
+      }
+    }
     @media (max-height: 520px) and (orientation: landscape) {
       ul.many {
         max-width: calc(var(--third) * (var(--size) + var(--gap)));
@@ -379,19 +389,25 @@ export class AwakeCards {
         gap: 4px;
       }
     }
-    /* Under a wide house everything stands in one row. */
-    @media (min-height: 521px) and (orientation: landscape) {
-      :host {
-        grid-template: 'number range go' 1fr / 380px minmax(0, 1fr) auto;
-        gap: 18px;
-      }
-    }
     /* Beside the house there is little width: the button goes under the number. */
-    @media (max-height: 520px) and (orientation: landscape) {
-      :host {
+    @media (orientation: landscape) {
+      :host(.cards) {
         grid-template: 'number' auto 'range' auto 'go' auto / minmax(0, 1fr);
         align-content: center;
       }
+    }
+    @media (min-height: 521px) and (orientation: landscape) {
+      :host(.cards) {
+        row-gap: 18px;
+      }
+      :host(.cards) .step {
+        width: 44px;
+      }
+      :host(.cards) output {
+        font-size: 34px;
+      }
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
       output {
         font-size: 25px;
       }
@@ -561,6 +577,12 @@ export class AwakeDial {
       svg {
         width: 21px;
         height: 21px;
+      }
+    }
+    @media (min-height: 521px) and (max-width: 1000px) and (orientation: landscape) {
+      button {
+        gap: 5px;
+        font-size: 15px;
       }
     }
     @media (max-height: 520px) and (orientation: landscape) {

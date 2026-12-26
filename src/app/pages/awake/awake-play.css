@@ -275,14 +275,15 @@
   min-height: 58px;
   font-size: 22px;
 }
-/* Wide and tall: the house fills the room over one low desk. */
+/* Wide and tall: the house has the whole height, and the desk stands beside it. */
 @media (orientation: landscape) and (min-height: 521px) {
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 32px);
   }
   .play-area {
     flex: 1 1 auto;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 31vw, 380px);
+    grid-template-rows: minmax(0, 1fr);
   }
   .board-wrap {
     display: grid;
@@ -291,30 +292,11 @@
     block-size: auto;
     min-height: 220px;
   }
-  /* What was said and the buttons on top, the questions over the whole width below. */
-  .controls {
-    display: grid;
-    grid-template: 'says tools' 50px 'cards cards' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 330px);
-    gap: 10px 14px;
-    block-size: 158px;
-    box-sizing: border-box;
-    padding: 10px 14px 12px;
-  }
   .says {
-    grid-area: says;
-    min-height: 0;
+    min-height: 72px;
   }
   .cards {
-    grid-area: cards;
-    block-size: auto;
-  }
-  .tools {
-    grid-area: tools;
-  }
-  .after {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(420px, 100%);
+    block-size: clamp(170px, 42dvh, 330px);
   }
 }
 /* A phone on its side: the house on the left, the desk beside it, everything compact. */
