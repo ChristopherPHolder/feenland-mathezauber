@@ -185,6 +185,23 @@ export const curriculumDe: CurriculumMessages = {
   gondola11Help: 'Plus 19 und 29, minus 9 und 19, bis 100.',
   gondola12: 'Bergmeister',
   gondola12Help: 'Alle Gondeltricks gemischt, nur Zahlen. Drei Sterne zum Meistern.',
+  gondola13: 'Im Kopf',
+  gondola13Help: 'Über den Zehner bis 20, im Kopf. Die Kabinen helfen, wenn du sie brauchst.',
+  gondola14: 'Rauf und runter',
+  gondola14Help:
+    'Plus und Minus über den Zehner, gemischt. Schau auf das Zeichen, wie bei 8 + 6 und 14 − 6.',
+  gondola15: 'Die kleine Tour',
+  gondola15Help: 'Mit jedem Ergebnis geht es weiter, rauf und runter bis 20.',
+  gondola16: 'Zehner und Brücke bergab',
+  gondola16Help: 'Zweistellig minus zweistellig über den Zehner, wie 63 − 25.',
+  gondola17: 'Über die Hundert',
+  gondola17Help: 'Plus über die 100, wie 94 + 8 und 67 + 38.',
+  gondola18: 'Zurück unter die Hundert',
+  gondola18Help: 'Von knapp über 100 wieder darunter, wie 103 − 6.',
+  gondola19: 'Wer ist eingestiegen?',
+  gondola19Help: 'Finde die fehlende Zahl: 28 + □ = 35 und 43 − □ = 36.',
+  gondola20: 'Die große Tour',
+  gondola20Help: 'Eine lange Tour bis 100: Mit jedem Ergebnis geht es weiter.',
   // Clock tower
   clockChapter: 'Der Uhrenturm',
   clockChapterHelp:

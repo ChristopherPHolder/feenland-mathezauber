@@ -184,6 +184,24 @@ export const curriculumEs: CurriculumMessages = {
   gondola11Help: 'Más 19 y 29, menos 9 y 19, hasta 100.',
   gondola12: 'Maestra de la montaña',
   gondola12Help: 'Todos los trucos mezclados, solo números. Tres estrellas para dominarlo.',
+  gondola13: 'De cabeza',
+  gondola13Help:
+    'Sumas que pasan de diez hasta 20, de cabeza. Las cabinas ayudan si las necesitas.',
+  gondola14: 'Arriba y abajo',
+  gondola14Help:
+    'Sumas y restas mezcladas pasando por diez. Mira el signo, como en 8 + 6 y 14 − 6.',
+  gondola15: 'El viaje pequeño',
+  gondola15Help: 'Con cada resultado empieza la cuenta siguiente, arriba y abajo hasta 20.',
+  gondola16: 'Decenas y puente hacia abajo',
+  gondola16Help: 'Dos cifras menos dos cifras pasando la decena, como 63 − 25.',
+  gondola17: 'Más allá del cien',
+  gondola17Help: 'Sumas que pasan de 100, como 94 + 8 y 67 + 38.',
+  gondola18: 'De vuelta bajo el cien',
+  gondola18Help: 'De un poco más de 100 a menos de 100, como 103 − 6.',
+  gondola19: '¿Cuántos subieron?',
+  gondola19Help: 'Encuentra el número que falta: 28 + □ = 35 y 43 − □ = 36.',
+  gondola20: 'El gran viaje',
+  gondola20Help: 'Un viaje largo hasta 100: con cada resultado empieza la cuenta siguiente.',
   // Clock tower
   clockChapter: 'La torre del reloj',
   clockChapterHelp:

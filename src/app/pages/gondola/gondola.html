@@ -295,19 +295,37 @@
             }}
           </p>
           <p class="sum">
-            {{ sum() }} =
+            @if (fromMemory()) {
+              <span class="carried" role="img" [attr.aria-label]="t('lastAnswer')">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 5v5a5 5 0 0 0 5 5h8m-4.5-4.5L18 15l-4.5 4.5" />
+                </svg>
+              </span>
+            }
+            {{ sumStart() }}
             <span
               class="unknown"
               [class.solved]="round().phase === 'solved'"
               [class.typing]="!!round().typed"
-              >{{ round().phase === 'solved' ? shape().answer : round().typed || '?' }}</span
+              >{{ round().phase === 'solved' ? asked() : round().typed || '?' }}</span
             >
+            @if (missing()) {
+              = {{ result() }}
+            }
           </p>
           <p class="step">
             {{
               round().phase === 'split' || round().phase === 'moving'
-                ? t(item().kind === 'add' ? 'stepFill' : 'stepDown')
-                : t(heading() ? 'stepHead' : 'stepAnswer')
+                ? t(fromMemory() ? 'stepTour' : item().kind === 'add' ? 'stepFill' : 'stepDown')
+                : t(
+                    heading()
+                      ? 'stepHead'
+                      : !missing()
+                        ? 'stepAnswer'
+                        : item().kind === 'add'
+                          ? 'stepMissingAdd'
+                          : 'stepMissingSub'
+                  )
             }}
           </p>
         </div>
@@ -325,7 +343,7 @@
           <div class="split-zone" [class.is-guided]="guideSplit()">
             @if (numbersOnly()) {
               <div class="cherry-row">
-                <app-gondola-cherry [whole]="shape().group" />
+                <app-gondola-cherry [whole]="shape().group" [secret]="missing()" />
                 <p>{{ t('splitNumbers') }}</p>
               </div>
             } @else {
@@ -380,7 +398,7 @@
               swappable() ||
               takeTenOffer() ||
               expressOffer() ||
-              stage().representation === 'numbers'
+              (stage().representation === 'numbers' && !missing())
             ) {
               <div class="tricks">
                 @if (swappable()) {
@@ -406,7 +424,7 @@
                     {{ expressText() }}
                   </button>
                 }
-                @if (stage().representation === 'numbers' && !round().showBunnies) {
+                @if (stage().representation === 'numbers' && !missing() && !round().showBunnies) {
                   <button type="button" class="trick show" (click)="revealBunnies()">
                     {{ t('showBunnies') }}
                   </button>
@@ -427,12 +445,16 @@
                 class="record"
                 [whole]="shape().group"
                 [first]="cherryFirst()"
+                [secret]="missing() && round().phase === 'answer'"
+                [hint]="round().answerSlips > 0"
                 [label]="
-                  t('cherryLabel', {
-                    n: shape().group,
-                    first: cherryFirst() ?? 0,
-                    rest: shape().group - (cherryFirst() ?? 0),
-                  })
+                  missing() && round().phase === 'answer'
+                    ? ''
+                    : t('cherryLabel', {
+                        n: shape().group,
+                        first: cherryFirst() ?? 0,
+                        rest: shape().group - (cherryFirst() ?? 0),
+                      })
                 "
               />
             }

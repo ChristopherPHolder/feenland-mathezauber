@@ -21,7 +21,7 @@ import { SIDES, SIGNS, squareSteps } from '../../pages/express/express-squares';
 import { glassStage } from '../../pages/glass/glass-levels';
 import { createCommission } from '../../pages/glass/glass-tasks';
 import { isSolidTask } from '../../pages/glass/solid-tasks';
-import { gondolaStage } from '../../pages/gondola/gondola-levels';
+import { gondolaStage } from '../../pages/gondola/gondola-stages';
 import {
   CHANGE,
   createRound as gardenRound,

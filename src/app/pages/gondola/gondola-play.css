@@ -179,6 +179,21 @@ ui-number-pad.is-guided {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+/* On a tour: the last answer goes on, and the child remembers it. */
+.carried svg {
+  width: 1.15em;
+  height: 1.15em;
+  padding: 0.12em;
+  vertical-align: -0.25em;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+  border: 3px solid var(--sun);
+  fill: none;
+  stroke: var(--amber-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .unknown {
   display: inline-block;
   min-width: 1.4ch;

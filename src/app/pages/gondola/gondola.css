@@ -80,11 +80,16 @@
   letter-spacing: 0;
   color: var(--sky-deep);
 }
-/* Twelve houses on one row; on a phone they shrink to fit instead of wrapping. */
+/* Twenty houses on one row, or on a phone on two even ones. */
 .village-row {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 30px));
+  grid-template-columns: repeat(20, minmax(0, 30px));
   gap: 6px;
+}
+@media (max-width: 640px) {
+  .village-row {
+    grid-template-columns: repeat(10, minmax(0, 30px));
+  }
 }
 .house-slot {
   aspect-ratio: 24 / 30;

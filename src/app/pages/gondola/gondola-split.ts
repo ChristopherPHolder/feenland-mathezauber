@@ -101,11 +101,11 @@ export class GondolaSplit {
   template: `<svg viewBox="0 0 120 92" aria-hidden="true">
       <path class="stem" d="M60 34 30 62M60 34l30 28" />
       <circle class="whole" cx="60" cy="22" r="20" />
-      <text x="60" y="23">{{ whole() }}</text>
+      <text x="60" y="23">{{ secret() ? '?' : whole() }}</text>
       <circle class="leaf" [class.is-set]="first() !== null" cx="30" cy="70" r="19" />
       <text x="30" y="71">{{ first() ?? '?' }}</text>
-      <circle class="leaf" [class.is-set]="first() !== null" cx="90" cy="70" r="19" />
-      <text x="90" y="71">{{ first() === null ? '?' : whole() - first()! }}</text>
+      <circle class="leaf" [class.is-set]="rest() !== null" cx="90" cy="70" r="19" />
+      <text x="90" y="71">{{ rest() ?? '?' }}</text>
     </svg>
     <span class="sr-only">{{ label() }}</span>`,
   styles: `
@@ -162,4 +162,12 @@ export class GondolaCherry {
   /** The first part, or null before the split. */
   readonly first = input<number | null>(null);
   readonly label = input('');
+  /** The number on top is what the child looks for, and the second part too until `hint` is on. */
+  readonly secret = input(false);
+  readonly hint = input(false);
+
+  protected readonly rest = computed(() => {
+    const first = this.first();
+    return first === null || (this.secret() && !this.hint()) ? null : this.whole() - first;
+  });
 }

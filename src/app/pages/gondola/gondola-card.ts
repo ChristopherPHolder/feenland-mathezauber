@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { RuleCard } from './gondola-levels';
+import { RuleCard } from './gondola-stages';
 
 interface Seat {
   readonly x: number;
