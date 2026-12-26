@@ -7,7 +7,16 @@ import { dig, type DigPlay, flag, isDone, startPlay } from './dig-game';
 import { digTranslations } from './dig-messages';
 import { type DigFilm, digStages } from './dig-stages';
 
-const KINDS: readonly DigFilm[] = ['one', 'sure', 'two', 'lost'];
+const KINDS: readonly DigFilm[] = [
+  'one',
+  'sure',
+  'two',
+  'tones',
+  'lost',
+  'found',
+  'round',
+  'mirror',
+];
 const en = digTranslations.en;
 const movesFrom = (play: DigPlay): DigPlay[] =>
   play.squares.flatMap((_, n) => [dig(play, n), flag(play, n)]);

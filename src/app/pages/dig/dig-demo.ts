@@ -18,9 +18,9 @@ import { demoFilm } from '../../shared/demo-film';
 import type { DigFrame, Tool } from './dig-frame';
 import { adviceFor, dig, type DigPlay, flag, isDone, isRead, startPlay } from './dig-game';
 import { digLayout, squareSpot } from './dig-layout';
-import type { Line } from './dig-lines';
+import type { Clues, Line } from './dig-lines';
 import { digText, type DigMessageKey } from './dig-messages';
-import { cluesOf, type Glaze, type Picture } from './dig-pictures';
+import { cluesOf, type Glaze, type Picture, toneCluesOf } from './dig-pictures';
 import { DigScene } from './dig-scene';
 import type { DigFilm, DigTask } from './dig-stages';
 import { ToolPicture } from './dig-tools';
@@ -39,7 +39,17 @@ export interface DemoStep {
   readonly finger?: number | Tool;
 }
 
-const small = (ground: Glaze, drawn: string, worn: readonly number[] = []): DigTask => {
+interface Small {
+  /** The rows and the columns without their numbers. */
+  readonly rows?: readonly number[];
+  readonly columns?: readonly number[];
+  readonly found?: readonly number[];
+  readonly tones?: boolean;
+  /** The rows whose number is a round one. */
+  readonly round?: readonly number[];
+  readonly mirror?: boolean;
+}
+const small = (ground: Glaze, drawn: string, more: Small = {}): DigTask => {
   const rows = drawn.split('/');
   const picture: Picture = {
     id: 'boat',
@@ -48,18 +58,34 @@ const small = (ground: Glaze, drawn: string, worn: readonly number[] = []): DigT
     height: rows.length,
     squares: [...rows.join('')].map((letter) => (letter === '.' ? null : (letter as Glaze))),
   };
-  const { rows: beside, columns } = cluesOf(picture);
-  return {
-    picture,
-    clues: { rows: beside.map((clue, n) => (worn.includes(n) ? null : clue)), columns },
+  const clues = more.tones ? toneCluesOf(picture) : cluesOf(picture);
+  const { round, found = [], mirror } = more;
+  const read: Clues = {
+    ...clues,
+    rows: clues.rows.map((clue, n) =>
+      more.rows?.includes(n) ? null : round?.includes(n) ? [clue!.reduce((a, b) => a + b)] : clue,
+    ),
+    columns: clues.columns.map((clue, n) => (more.columns?.includes(n) ? null : clue)),
+    ...(round && {
+      round: {
+        rows: clues.rows.map((_, n) => round.includes(n)),
+        columns: clues.columns.map(() => false),
+      },
+    }),
+    ...(mirror && { mirror }),
   };
+  return { picture, clues: read, found };
 };
 /** The small walls of the films. Each film plays the game itself on one of them. */
 const TASKS: Readonly<Record<DigFilm, DigTask>> = {
   one: small('c', '.r./rrr/yyy'),
   sure: small('c', '...yo/yyyy./.ooo.'),
   two: small('v', 'y.y.y/yyyyy/yryry'),
-  lost: small('c', '.rr./rrrr/.yy.', [1]),
+  tones: small('c', 'kyyyy/kyyyy/k....', { tones: true }),
+  lost: small('c', '.rr./rrrr/.yy.', { rows: [1] }),
+  found: small('c', 'rrr../rrrrr/..rrr', { columns: [0, 1], found: [0] }),
+  round: small('v', 'y.y.y/yyyyy/..y..', { round: [0] }),
+  mirror: small('c', '.r.r./rrrrr/.rrr.', { columns: [3, 4], mirror: true }),
 };
 
 export function demoSteps(kind: DigFilm): readonly DemoStep[] {
@@ -131,6 +157,37 @@ export function demoSteps(kind: DigFilm): readonly DemoStep[] {
       brush('capOther', [at(2, 0), at(2, 1), at(2, 2)], column(2));
       rest('capRest');
       break;
+    case 'tones':
+      show('capTones', 2100, { line: row(0) });
+      brush(
+        'capTouch',
+        [0, 1, 2, 3, 4].map((x) => at(x, 0)),
+        row(0),
+      );
+      show('capTouch', 1100);
+      rest('capRest');
+      break;
+    case 'found':
+      show('capFree', 2000, { line: row(0) });
+      brush('capBegins', [at(1, 0), at(2, 0)], row(0));
+      show('capBegins', 900);
+      rest('capRest');
+      break;
+    case 'round':
+      show('capRound', 2100, { line: row(0) });
+      show('capAnywhere', 1000, { line: row(0), maybe: [at(0, 0), at(1, 0), at(2, 0)] });
+      show('capAnywhere', 1000, { line: row(0), maybe: [at(0, 0), at(3, 0), at(4, 0)] });
+      show('capAnywhere', 1000, { line: row(0), maybe: [at(1, 0), at(2, 0), at(4, 0)] });
+      show('capOther', 900, { line: column(2) });
+      brush('capOther', [at(2, 0), at(2, 1), at(2, 2)], column(2));
+      rest('capRest');
+      break;
+    case 'mirror':
+      show('capHalves', 2400);
+      brush('capTwin', [at(1, 0), at(1, 1), at(1, 2)], column(1));
+      show('capTwin', 900);
+      rest('capRest');
+      break;
   }
   show('capShines', 2600);
   return steps;
@@ -171,7 +228,11 @@ const SUMMARY: Readonly<Record<DigFilm, DigMessageKey>> = {
   one: 'summaryOne',
   sure: 'summarySure',
   two: 'summaryTwo',
+  tones: 'summaryTones',
   lost: 'summaryLost',
+  found: 'summaryFound',
+  round: 'summaryRound',
+  mirror: 'summaryMirror',
 };
 
 /**

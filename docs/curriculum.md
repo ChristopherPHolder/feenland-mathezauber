@@ -783,19 +783,23 @@ A packing puzzle after games like Katamino, Ubongo and the pentominoes of the ma
 - **The lamp teaches where to look.** First it lights the square with the fewest choices, which is how good players begin, or makes the part wobble that is in the way. Only the second press says which part goes there, and then that robot brings no star.
 - **The hiccup throws out one part, not the work.** When the alarm clock rings the part that went in last is out again and the bonus is gone. It does not count as a mistake.
 
-### The Meerkat Dig: 14 levels (`pages/dig/dig-stages.ts`)
+### The Meerkat Dig: 20 levels (`pages/dig/dig-stages.ts`)
 
-| Topic                | Levels, easiest first                                                                          |
-| -------------------- | ---------------------------------------------------------------------------------------------- |
-| Count and dig        | one number a line on 4 × 4 · on 5 × 5 · on 5 × 5                                               |
-| What is certain?     | 6 × 6, where a long group covers the middle wherever it begins · the same with harder pictures |
-| Two and three groups | two numbers in a line on 5 × 5 · up to three on 5 × 5 · up to three on 6 × 6                   |
-| Big walls            | 7 × 7 · 7 × 7 · 8 × 8                                                                          |
-| Worn-away numbers    | up to two numbers are missing · three · four, on up to 8 × 8                                   |
+| Topic                      | Levels, easiest first                                                                                                                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Count and dig              | one number a line on 4 × 4 · on 5 × 5 · on 5 × 5                                                                                                                                         |
+| What is certain?           | 6 × 6, where a long group covers the middle wherever it begins · the same with harder pictures                                                                                           |
+| Two and three groups       | two numbers in a line on 5 × 5 · up to three on 5 × 5 · up to three on 6 × 6                                                                                                             |
+| Two colours                | the numbers have the colours of their stones, and two colours may touch: 5 × 5 · up to 8 × 6 with up to five groups in a line                                                            |
+| Big walls                  | 7 × 7 · 7 × 7 · 8 × 8                                                                                                                                                                    |
+| Worn-away numbers          | up to two numbers are missing · three · up to five, but a few stones lie free from the start · four, on up to 8 × 8                                                                      |
+| Riddles of the old masters | round numbers count all the stones of a line, wherever they lie · a mirror wall whose right half has lost its numbers · round numbers, missing numbers and free stones together on 8 × 8 |
 
 A picture puzzle after nonograms (issue #826), with a story, pictures and level rules of our own. Publishers of worksheets offer 5 × 5 nonograms for children aged five to seven ([Twinkl](https://www.twinkl.com/resource/novas-nonogram-the-puzzle-pack-volume-12-level-1-difficulty-t-pz-1631103587), [Education.com](https://www.education.com/worksheet/article/nonogram-puzzle-1-reveal-the-picture)), which is where the size of the first walls comes from. We found no classroom study that says nonograms help with anything else, so the game promises practice at reasoning ("this must be a stone, because …") and nothing more.
 
 - **Never a guess.** `dig-lines.ts` reads a wall one line at a time, the way a careful child does, and `dig-stages.spec.ts` holds every picture to it: from the numbers alone, each step is certain in some line. Numbers only wear away as long as that stays true.
+- **The special walls keep that promise too.** `readLine` knows two colours, round numbers and mirror walls, and the map uses it as well. A stone lies free only where a child would be stuck without it, and a number becomes round only while the wall can still be read.
+- **On a mirror wall one stroke does both halves.** A stone, a flag or a beetle on one side is there on the other side as well, and it counts as one slip.
 - **A slip is a beetle, not a cross.** Digging where nothing lies uncovers a beetle, which also tells the child something. One a wall is forgiven, the second costs the wall's star.
 - **A done number clears its line.** The rest of its sand trickles down by itself, so the child thinks and does not tidy up.
 - **The map teaches where to look.** First it lights the easiest line in which something is certain, or the flag that stands on a stone. Only when it is asked again does it say which square, and then that wall brings no star.

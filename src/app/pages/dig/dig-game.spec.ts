@@ -14,11 +14,12 @@ import {
   storm,
 } from './dig-game';
 import { cluesOf, pictureOf } from './dig-pictures';
-import { type DigTask, digStages, openRound } from './dig-stages';
+import { type DigTask, digStage, digStages, openRound } from './dig-stages';
 
 const taskOf = (id: Parameters<typeof pictureOf>[0]): DigTask => ({
   picture: pictureOf(id),
   clues: cluesOf(pictureOf(id)),
+  found: [],
 });
 /** Does what the map says until the wall is free. */
 function mapSolves(start: DigPlay): DigPlay {
@@ -73,6 +74,41 @@ describe('brushing the wall free', () => {
   });
 });
 
+describe('the special walls', () => {
+  const wall = (stage: number) => openRound(digStage(`dig-${stage}`)!, seeded(4)).at(-1)!;
+
+  it('begins with the stones that lie free, and no storm covers them', () => {
+    const start = startPlay(wall(18));
+    const { found } = start.task;
+    expect(found.length).toBeGreaterThan(0);
+    for (const n of found) expect(start.squares[n]).toBe('stone');
+    expect(start.order).toEqual([]);
+    expect(storm(start)).toBe(start);
+    const next = adviceFor(start, true);
+    if (next?.kind !== 'square') throw new Error('No advice');
+    expect(storm(dig(start, next.square)).squares[next.square]).toBe('sand');
+    expect(found.every((n) => storm(start).squares[n] === 'stone')).toBe(true);
+  });
+
+  it('does on the other half of a mirror wall what happens on this one', () => {
+    const start = startPlay(wall(19));
+    const { squares } = start.task.picture;
+    const { width } = start.task.picture;
+    const other = (n: number) => n - (n % width) + width - 1 - (n % width);
+    const stone = squares.findIndex((glaze) => glaze);
+    const bare = squares.findIndex((glaze) => !glaze);
+    const found = dig(start, stone);
+    expect([found.squares[stone], found.squares[other(stone)]]).toEqual(['stone', 'stone']);
+    expect(storm(found).squares[other(stone)]).toBe('sand');
+    // Two squares, but only one slip.
+    const slip = dig(start, bare);
+    expect([slip.squares[bare], slip.squares[other(bare)]]).toEqual(['bare', 'bare']);
+    expect(slip.slips).toBe(1);
+    expect(flag(start, bare).squares[other(bare)]).toBe('flag');
+    expect(flag(flag(start, bare), other(bare)).squares).toEqual(start.squares);
+  });
+});
+
 describe('the old map', () => {
   it('shows the easiest line first, and a square only when asked again', () => {
     const start = startPlay(taskOf('mushroom'));
@@ -87,7 +123,7 @@ describe('the old map', () => {
 
   it.each(digStages.map(({ stage }) => stage))('level %i: leads to the end', (stage) => {
     for (let seed = 1; seed <= 6; seed++)
-      for (const task of openRound(digStages[stage - 1]!, seeded(seed * 5 + stage))) {
+      for (const task of openRound(digStage(`dig-${stage}`)!, seeded(seed * 5 + stage))) {
         const done = mapSolves(startPlay(task));
         expect(done.slips).toBe(0);
         // It also finds the way on after a storm.

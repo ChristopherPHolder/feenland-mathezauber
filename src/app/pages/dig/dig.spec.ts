@@ -381,4 +381,31 @@ describe('The Meerkat Dig', () => {
     dig.click('.album button');
     expect(dig.text('.tells')).toContain(en.tells3);
   });
+
+  it('counts the levels as they stand in the strip, whatever number their id has', () => {
+    const dig = setup('dig-15');
+    const links = dig.all('a.ui-level');
+    expect(links).toHaveLength(20);
+    const here = links.find((link) => link.getAttribute('aria-current') === 'page');
+    expect(here?.textContent?.trim()).toBe('9');
+    expect(here?.getAttribute('aria-label')).toContain('Level 9 of 20');
+  });
+
+  it('says the colours and the round numbers aloud as well', () => {
+    const colors = setup('dig-15');
+    colors.begin();
+    const label = (of: typeof colors, n: number) =>
+      of.page.querySelector(`.square[data-n="${n}"]`)?.getAttribute('aria-label') ?? '';
+    expect(label(colors, 0)).toMatch(/The row says \d in \w+/);
+    const stone = colors.under(true);
+    colors.square(stone);
+    expect(label(colors, stone)).toMatch(/a stone in \w+/);
+  });
+
+  it('says one number for a whole line where it is a round one', () => {
+    const dig = setup('dig-17');
+    dig.begin();
+    const labels = dig.all('.square').map((one) => one.getAttribute('aria-label') ?? '');
+    expect(labels.some((one) => /says \d stones in all/.test(one))).toBe(true);
+  });
 });

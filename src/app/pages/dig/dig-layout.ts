@@ -1,4 +1,5 @@
 import type { Clues } from './dig-lines';
+import type { Glaze } from './dig-pictures';
 
 /**
  * Where the wall is on the screen, in pixels. The 3D world, the flat scene, the numbers and the
@@ -107,24 +108,42 @@ export interface NumberSpot {
   readonly n: number;
   /** The number, or null where the wind has worn it away. */
   readonly value: number | null;
+  /** The colour of its stones, on a wall in two colours. */
+  readonly glaze: Glaze | null;
+  /** All the stones of the line together, wherever they lie. */
+  readonly round: boolean;
   readonly x: number;
   readonly y: number;
 }
 /** The middle of every number: the rows' end at the wall, the columns' stand on it. */
 export function numberSpots(
   { left, top, cell }: DigLayout,
-  { rows, columns }: Clues,
+  { rows, columns, tones, round }: Clues,
 ): readonly NumberSpot[] {
-  const spots = (way: 'row' | 'column', clues: Clues['rows']) =>
-    clues.flatMap((clue, n) =>
+  const spots = (way: 'row' | 'column', clues: Clues['rows']) => {
+    const side = way === 'row' ? 'rows' : 'columns';
+    return clues.flatMap((clue, n) =>
       (clue ?? [null]).map((value, k, { length }) => {
         const back = length - 1 - k;
+        // A round number needs a little more room to the edge.
+        const single = value !== null && round?.[side][n] === true;
+        const room = single ? 0.06 : 0;
         const [x, y] =
           way === 'row'
-            ? [-0.42 - back * NUMBER.wide, n + 0.5]
-            : [n + 0.5, -0.44 - back * NUMBER.high];
-        return { way, n, value, x: left + x * cell, y: top + y * cell };
+            ? [-0.42 - room - back * NUMBER.wide, n + 0.5]
+            : [n + 0.5, -0.44 - room - back * NUMBER.high];
+        const tone = tones?.[side][n]?.[k];
+        return {
+          way,
+          n,
+          value,
+          glaze: tones && tone ? tones.glazes[tone - 1]! : null,
+          round: single,
+          x: left + x * cell,
+          y: top + y * cell,
+        };
       }),
     );
+  };
   return [...spots('row', rows), ...spots('column', columns)];
 }

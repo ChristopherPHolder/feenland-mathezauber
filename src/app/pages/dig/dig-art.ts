@@ -4,8 +4,8 @@ import { type Kat, katOf } from './dig-kat';
 import type { DigLayout } from './dig-layout';
 import { numberSpots } from './dig-layout';
 import type { Clues, Line } from './dig-lines';
-import { INK, PLAQUE, WALL } from './dig-looks';
-import { GLAZES, type PictureId, pictureOf } from './dig-pictures';
+import { INK, PLAQUE, ROUND, WALL } from './dig-looks';
+import { GLAZES, type Glaze, type PictureId, pictureOf } from './dig-pictures';
 
 export type KatMood = 'watch' | 'cheer' | 'duck';
 
@@ -114,6 +114,12 @@ export class DigKat {
   }
 }
 
+/** On these glazes a number is white. */
+const DARK: ReadonlySet<Glaze> = new Set(['d', 'k', 'r', 'v']);
+
+/** The edge of a light number on its light plaque. */
+const EDGE = '#94714a';
+
 /** The numbers of the wall on their plaques, over the 3D world and in the flat scene alike. */
 @Component({
   selector: 'app-dig-numbers',
@@ -131,13 +137,31 @@ export class DigKat {
           [attr.fill]="one.look ? colors.look : one.read ? colors.read : colors.plain"
         />
       }
+      @if (mirror(); as d) {
+        <path class="mirror under" [attr.d]="d" [attr.stroke-width]="at().cell * 0.13" />
+        <path class="mirror" [attr.d]="d" [attr.stroke-width]="at().cell * 0.07" />
+      }
       @for (one of numbers(); track $index) {
+        @if (one.chip; as chip) {
+          <rect
+            class="chip"
+            [class.read]="one.read"
+            [attr.x]="one.x - chip.w / 2"
+            [attr.y]="one.y - chip.h / 2"
+            [attr.width]="chip.w"
+            [attr.height]="chip.h"
+            [attr.rx]="chip.r"
+            [attr.fill]="chip.fill"
+            [attr.stroke]="chip.line"
+            [attr.stroke-width]="at().cell * 0.035"
+          />
+        }
         <text
           [class.read]="one.read"
           [attr.x]="one.x"
           [attr.y]="one.y"
           [attr.font-size]="one.size"
-          [attr.fill]="one.read ? faded : ink"
+          [attr.fill]="one.ink"
         >
           {{ one.value ?? '?' }}
         </text>
@@ -162,6 +186,20 @@ export class DigKat {
       font-weight: 700;
       text-anchor: middle;
       dominant-baseline: central;
+    }
+    .chip.read {
+      opacity: 0.62;
+    }
+    .mirror {
+      fill: none;
+      stroke: #fff;
+      stroke-linecap: round;
+      stroke-dasharray: 9 12;
+    }
+    .mirror.under {
+      stroke: #3a2a20;
+      stroke-dasharray: none;
+      opacity: 0.55;
     }
     .tick {
       fill: none;
@@ -224,13 +262,39 @@ export class DigNumbers {
     };
     return [...rows.map((_, n) => one('row', n)), ...columns.map((_, n) => one('column', n))];
   });
-  protected readonly numbers = computed(() =>
-    numberSpots(this.at(), this.clues()).map((spot) => ({
-      ...spot,
-      read: this.isRead(spot.way, spot.n),
-      size: this.at().cell * 0.52,
-    })),
-  );
+  protected readonly numbers = computed(() => {
+    const { cell } = this.at();
+    return numberSpots(this.at(), this.clues()).map((spot) => {
+      const read = this.isRead(spot.way, spot.n);
+      const { glaze, round } = spot;
+      const chip = round
+        ? { w: cell * 0.7, h: cell * 0.7, r: cell * 0.35, fill: ROUND, line: 'none' }
+        : glaze && {
+            w: cell * 0.41,
+            h: cell * 0.5,
+            r: cell * 0.11,
+            fill: GLAZES[glaze],
+            line: DARK.has(glaze) ? 'none' : EDGE,
+          };
+      const dark = round || (glaze !== null && DARK.has(glaze));
+      return {
+        ...spot,
+        read,
+        chip,
+        ink: dark ? '#fff' : read && !chip ? this.faded : this.ink,
+        size: cell * (chip && !round ? 0.44 : 0.52),
+      };
+    });
+  });
+  /** Down the middle of a wall whose halves are the same. */
+  protected readonly mirror = computed(() => {
+    const { left, top, cell, above } = this.at();
+    const { rows, columns, mirror } = this.clues();
+    if (!mirror) return null;
+    // Through the middle column it runs over the squares only, and leaves its number alone.
+    const over = columns.length % 2 ? 0 : above;
+    return `M${left + (columns.length / 2) * cell} ${top - over * cell}v${(over + rows.length) * cell}`;
+  });
   /** A tick beside a number that is done, so it is not only a matter of colour. */
   protected readonly ticks = computed(() => {
     const { cell } = this.at();

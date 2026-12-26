@@ -73,7 +73,7 @@ import { globeLevels } from './pages/globe/globe-levels';
 import { GlobeScores } from './pages/globe/globe-scores';
 import { robotsLevels } from './pages/robots/robots-cards';
 import { RobotsScores } from './pages/robots/robots-scores';
-import { digLevels } from './pages/dig/dig-levels';
+import { digLevels } from './pages/dig/dig-cards';
 import { DigScores } from './pages/dig/dig-scores';
 import { nutsLevels } from './pages/nuts/nuts-levels';
 import { NutsScores } from './pages/nuts/nuts-scores';

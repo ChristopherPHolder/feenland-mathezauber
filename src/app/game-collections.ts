@@ -39,7 +39,7 @@ import { TOTAL_STAGES as TRAVEL_PHOTOS } from './pages/globe/globe-levels';
 import { GlobeScores } from './pages/globe/globe-scores';
 import { TOTAL_STAGES as ROBOTS } from './pages/robots/robots-cards';
 import { RobotsScores } from './pages/robots/robots-scores';
-import { TOTAL_STAGES as MOSAICS } from './pages/dig/dig-levels';
+import { TOTAL_STAGES as MOSAICS } from './pages/dig/dig-cards';
 import { DigScores } from './pages/dig/dig-scores';
 import { TOTAL_STAGES as NUTS } from './pages/nuts/nuts-levels';
 import { NutsScores } from './pages/nuts/nuts-scores';

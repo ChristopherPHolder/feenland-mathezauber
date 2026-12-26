@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { certainIn, clueOf, type Known, solveByLines, waysOf } from './dig-lines';
+import { certainIn, clueOf, type Known, solveByLines, toneClueOf, waysOf } from './dig-lines';
 
 const line = (text: string): readonly Known[] =>
   [...text].map((one) => (one === '#' ? 'stone' : one === '.' ? 'none' : 'sand'));
@@ -45,6 +45,30 @@ describe('the numbers beside the wall', () => {
     [null, '?#???', '?#???'],
   ] as const)('%j on %s means %s', (clue, before, after) => {
     expect(says(clue as readonly number[] | null, before)).toBe(after);
+  });
+
+  it('needs no gap between two colours', () => {
+    expect(toneClueOf([1, 2, 2, 0, 2])).toEqual({ clue: [1, 2, 1], tones: [1, 2, 2] });
+    expect(waysOf([2, 3], line('?????'), { tones: [1, 2] })).toEqual([[1, 1, 2, 2, 2]]);
+    expect(waysOf([2, 2], line('?????'), { tones: [1, 1] })).toHaveLength(1);
+    expect(waysOf([1, 1], line('???'), { tones: [1, 2] })).toHaveLength(3);
+    // A stone whose colour is known fits only its own number.
+    expect(waysOf([1, 1], ['sand', 'second', 'sand'], { tones: [1, 2] })).toEqual([[1, 2, 0]]);
+    expect(certainIn([2, 3], line('?????'), { tones: [1, 2] }).map(({ tone }) => tone)).toEqual([
+      1, 1, 2, 2, 2,
+    ]);
+  });
+
+  it('lets the stones of a round number lie anywhere', () => {
+    expect(waysOf([2], line('????'), { round: true })).toHaveLength(6);
+    expect(waysOf([2], line('#??#'), { round: true })).toHaveLength(1);
+    expect(certainIn([4], line('?????'), { round: true })).toEqual([]);
+    expect(certainIn([4], line('?.???'), { round: true })).toHaveLength(4);
+  });
+
+  it('reads a row of a mirror wall from both ends', () => {
+    expect(waysOf([1, 1], line('?????'), { mirror: true })).toHaveLength(2);
+    expect(waysOf([3], line('?????'), { mirror: true })).toHaveLength(1);
   });
 
   it('solves a wall by reading, and says so when it cannot', () => {
