@@ -610,7 +610,7 @@ The freight wagons are counted by the sums that take away: none in level 9, one 
 
 After a miss the passenger whose clue is not kept speaks up again. The lamp says which clue to look at next, or what "between" means. Neither names a carriage, and nobody is marked as right while the riddle is unsolved.
 
-A riddle that needed more than one try brings another of its kind back before the last stop (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The station clock gives a riddle time by its clues and looks, and when it runs out only the bonus of 15 points is gone. Every journey builds a piece of the child's railway line (two with three stars), 24 pieces from the first station to the terminus.
+A riddle that needed more than one try brings another of its kind back before the last stop (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The station clock gives a riddle time by its clues and looks. While its hand goes round, evening comes, the lamps on the platform light up and more and more steam rises from the engine. When the time runs out the train waits all the same, and only the bonus of 15 points is gone. Every journey builds a piece of the child's railway line (two with three stars), 24 pieces from the first station to the terminus.
 
 ### The Lantern Lake: 20 levels (`pages/lake/lake-stages.ts`)
 
