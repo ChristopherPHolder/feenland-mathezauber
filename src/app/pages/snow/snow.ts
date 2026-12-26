@@ -313,9 +313,13 @@ export class SnowDogs {
       last,
       storms,
       near:
-        this.timed() && !late && phase !== 'done' && phase !== 'party'
-          ? 1 - this.timeShare()
-          : null,
+        !this.timed() || phase === 'done' || phase === 'party'
+          ? null
+          : late
+            ? 1
+            : this.clock.total() > 0
+              ? 1 - this.timeShare()
+              : 0,
       mood: phase === 'done' || phase === 'party' ? phase : 'play',
     };
   });

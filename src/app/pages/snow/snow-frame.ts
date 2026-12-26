@@ -46,7 +46,10 @@ export interface SnowFrame {
   /** The dog that runs just now, and what the last one found. */
   readonly trip: Trip | null;
   readonly last: (Trip & { readonly outcome: Outcome }) | null;
-  /** How often it has snowed everything in, and how near the next time is (0 to 1). */
+  /**
+   * How often it has snowed everything in, and how near the storm is: 0 to 1 while a child searches
+   * against the clock (1 once it was here), and null without one.
+   */
   readonly storms: number;
   readonly near: number | null;
   readonly mood: 'play' | 'done' | 'party';

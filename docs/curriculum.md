@@ -1262,7 +1262,7 @@ A search game on a grid, after Battleships and treasure hunts (issue #838). Find
 - **The whistle never names the square.** For a call it lights up squares in line with it, but no letter and no number, for a nose or a barking the squares it leaves, from a flag or a post the way up to the square before, and for a search the squares worth trying. The first one in a task is free, the second costs the clean star.
 - **The fox can be beaten.** It thinks before one run in four when it first joins in, before six in ten in the next match and before two in three when both can read the numbers, and an odd number of parts means there is always a winner.
 
-The optional snowstorm fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
+With the optional snowstorm the snow gets deeper while the time runs out: it climbs up the huts and the striped poles, and only the field stays clear. When the storm comes it fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
 
 ### The Nut Machine: 20 levels (`pages/nuts/nuts-stages.ts`)
 
