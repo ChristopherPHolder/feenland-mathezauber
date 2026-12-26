@@ -597,6 +597,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'museum-1',
+    'museumChapter',
+    ['Das Zeitmuseum', 'The Time Museum', 'Le musée du temps', 'El museo del tiempo'],
+    [
+      'das Verständnis für Zeit und Geschichte: was früher war und was später, was zu welcher Epoche gehört und wie man Jahreszahlen ordnet',
+      'a sense of time and history: what came before what, which things belong to which age, and how to order years',
+      'le sens du temps et de l’histoire : ce qui vient avant et après, ce qui appartient à quelle époque et comment ranger des années',
+      'la noción del tiempo y de la historia: qué fue antes y qué después, qué pertenece a cada época y cómo ordenar los años',
+    ],
+  ),
+  game(
     'picky-1',
     'pickyChapter',
     [

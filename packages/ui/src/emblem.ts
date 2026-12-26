@@ -745,6 +745,22 @@ import { Component, input } from '@angular/core';
         <path d="M34 8l-9 12h6l-2 8 9-12h-6z" fill="#ffd23e" />
       </svg>
     }
+    @case ('time-museum') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 4L4 20v6h56v-6z" fill="#e0b14a" />
+        <path d="M8 26h48v28H8z" fill="#2f6673" />
+        <path d="M10 26h7v28h-7zM22 26h6v28h-6zM36 26h6v28h-6zM47 26h7v28h-7z" fill="#fff3d6" />
+        <path d="M4 54h56v7H4z" fill="#fbe3ac" />
+        <circle cx="32" cy="16" r="6.500" fill="#fffaf0" />
+        <path
+          d="M32 12.500V16l3 2"
+          fill="none"
+          stroke="#24525e"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    }
     @case ('popup-book') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M6 8h52v32H6z" fill="#8e2f4b" />

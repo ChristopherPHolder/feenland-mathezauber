@@ -50,6 +50,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'xray-clinic': 'xrayPlay',
   'wild-places': 'wildPlay',
   'dark-dollhouse': 'voltPlay',
+  'time-museum': 'museumPlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };

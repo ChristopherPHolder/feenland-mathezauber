@@ -79,9 +79,8 @@ describe('skillMap', () => {
   });
 
   it('has nothing left to suggest in an area where everything was tried', () => {
-    const recent = ['popup-1', 'planets-1', 'globe-1', 'wild-1', 'xray-1', 'volt-1'].map((id) =>
-      sum(id, 9, 1, 3),
-    );
+    const levels = ['popup-1', 'planets-1', 'globe-1', 'wild-1', 'xray-1', 'volt-1', 'museum-1'];
+    const recent = levels.map((id) => sum(id, 9, 1, 3));
     const world = map(8, { recent }).find(({ id }) => id === 'world')!;
     expect(world.tried).toBe(world.skills.length);
     expect(world.next).toBeNull();

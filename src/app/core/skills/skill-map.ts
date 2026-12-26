@@ -38,7 +38,7 @@ export const SKILL_AREAS = {
   ],
   shapes: ['shapes', 'fitting', 'patterns', 'coordinates', 'data', 'chance', 'combinations'],
   thinking: ['routes', 'logic', 'deduction', 'features', 'rules', 'machines', 'memory'],
-  world: ['spelling', 'planets', 'geography', 'nature', 'body', 'electricity'],
+  world: ['spelling', 'planets', 'geography', 'nature', 'body', 'electricity', 'history'],
 } as const satisfies Readonly<Record<string, readonly SkillId[]>>;
 export type SkillAreaId = keyof typeof SKILL_AREAS;
 

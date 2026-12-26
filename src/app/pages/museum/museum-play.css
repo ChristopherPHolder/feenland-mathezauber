@@ -1,0 +1,418 @@
+/* A round in play. Upright screens stack the hall over the desk. The row of things is wide, so on a
+   tablet held sideways the desk is a strip under it; only on a phone it stands beside it. The desk
+   always keeps its height, so the hall never jumps. */
+
+/* HUD: a window for every answer of the round, with the night or the day in it, points and the help, in one row */
+.hud {
+  --play-bar-accent: #24525e;
+}
+.beads {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.beads span {
+  /* All of them beside the points and the help, on the narrowest phone too. */
+  width: min(38px, calc((100vw - 156px) / var(--n) - 4px));
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: #ffffffb3;
+}
+.beads .now {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #ffd23e;
+}
+.beads svg {
+  display: block;
+}
+.beads .arch {
+  fill: #e0b14a;
+}
+.beads .pane {
+  fill: #1b2358;
+}
+.beads .light {
+  fill: #fff6cf;
+  scale: 0.6;
+  transform-origin: 16px 14px;
+}
+.beads .done .pane {
+  fill: #8fd3f4;
+}
+.beads .done .light {
+  fill: #ffc21a;
+  scale: 1.1;
+}
+.game {
+  --least: 220px;
+}
+.play-area {
+  /* What the header, the HUD and the edges of the page take. */
+  --above: 164px;
+  /* The line of text; with the edges, the height of the desk. */
+  --says: 78px;
+  --edge: 12px;
+  --card-room: calc(var(--says) + 2 * var(--edge) + 10px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+/* And the big button under it. */
+.play-area.tall {
+  --cards: 62px;
+  --card-room: calc(var(--says) + var(--cards) + 2 * var(--edge) + 20px);
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  /* The reward card in cream and gold. */
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  /* What the header, the HUD and the desk leave. */
+  block-size: clamp(
+    var(--least),
+    calc(100dvh - var(--safe-y) - var(--above) - var(--card-room)),
+    135vw
+  );
+  border-radius: var(--radius-panel);
+  background: #2f6673;
+  container-type: size;
+  box-shadow: var(--shadow-panel);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* The surface for fingers and mice, over the hall. */
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Only for whoever plays with the keys: a finger always means the surface under them. */
+.spot {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.spot:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.shows {
+  position: absolute;
+  z-index: 2;
+  width: 46px;
+  height: 61px;
+  margin: -4px 0 0 -18px;
+  fill: #ffe3c2;
+  stroke: #6b4420;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* Under the time track. */
+.board.timed .banner {
+  top: 58px;
+}
+.board ui-reward-burst {
+  inset: 0 0 auto;
+  block-size: 142px;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 22px;
+  border-radius: var(--radius-pill);
+  background: #1f7a3d;
+  color: var(--paper);
+  font-size: clamp(18px, 2.8vw, 26px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+  pointer-events: none;
+}
+.banner.sleepy {
+  background: #24525e;
+}
+.board .banner.gold {
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+
+.controls {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+/* Always as high as three lines of text. */
+.says {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--says);
+}
+.status {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ask {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  padding: 0 14px 0 9px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff1d3;
+  box-shadow: inset 0 0 0 2px #b98a4e;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ask span::before {
+  content: attr(data-text);
+}
+.ask svg {
+  width: 34px;
+  height: 34px;
+  stroke: #6a4a26;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-linecap: round;
+}
+.ask .bulb {
+  fill: #ffe27a;
+}
+.ask[aria-disabled='true'] {
+  cursor: default;
+}
+.ask.on {
+  background: #c4ecff;
+  box-shadow: inset 0 0 0 2px #1f7fb0;
+}
+.ask:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+.go {
+  flex: none;
+  min-height: 54px;
+  font-size: 20px;
+}
+/* A tablet held sideways: the hall over the whole width, the desk under it. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    --says: 60px;
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+  }
+  /* The line and the button beside each other. */
+  .tall .controls {
+    flex-direction: row;
+    align-items: center;
+  }
+  .tall .says {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+/* A phone held sideways: the hall on the left, the desk beside it, everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-reward-burst {
+    padding-top: 6px;
+    transform: scale(0.72);
+    transform-origin: 50% 0;
+  }
+  .banner {
+    width: max-content;
+    top: 2px;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 16px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 2.35fr) minmax(176px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+  }
+  .controls {
+    block-size: 100%;
+    gap: 8px;
+    padding: 10px;
+  }
+  .says {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 6px;
+    height: auto;
+    min-height: 0;
+  }
+  .status {
+    flex: 0 1 auto;
+    font-size: 18px;
+    line-height: 1.2;
+  }
+  .status.long {
+    font-size: 16px;
+  }
+  .status.longer {
+    font-size: 15px;
+  }
+  .ask,
+  .go {
+    min-height: 46px;
+    height: 46px;
+  }
+  .beads span {
+    width: min(38px, calc((100vw - 336px) / var(--n) - 4px));
+  }
+  /* The time track runs between the windows of the round and the help. */
+  .board ui-time-track {
+    top: -48px;
+    left: calc(min(42px, (100vw - 336px) / var(--beads)) * var(--beads) + 6px);
+    right: -20px;
+  }
+  .board.timed .banner {
+    top: 8px;
+  }
+}
+/* On a phone the help is a picture button: the words have the room. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .play-area {
+    --above: 132px;
+    --says: 74px;
+    --edge: 9px;
+  }
+  .play-area.tall {
+    --cards: 54px;
+  }
+  .ask {
+    height: 46px;
+    min-width: 46px;
+    padding: 0 6px;
+  }
+  .ask span {
+    display: none;
+  }
+  .says {
+    gap: 8px;
+  }
+  .status {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .status.long {
+    font-size: 15.5px;
+  }
+  .status.longer {
+    font-size: 14px;
+    line-height: 1.18;
+  }
+  .go {
+    padding-inline: 14px;
+    font-size: 18px;
+  }
+}
+/* A tablet held upright has the room for a big desk. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .play-area {
+    --says: 92px;
+  }
+  .status {
+    font-size: 23px;
+  }
+}
+/* The smallest phones: every pixel for the hall. */
+@media (max-width: 359px) and (orientation: portrait) {
+  .play-area {
+    --says: 66px;
+    --edge: 6px;
+  }
+  .status,
+  .status.long {
+    font-size: 14px;
+  }
+  .status.longer {
+    font-size: 12.5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .status,
+  .status.long,
+  .status.longer {
+    font-size: 13.5px;
+    line-height: 1.15;
+  }
+  .controls {
+    gap: 5px;
+    padding: 7px;
+  }
+}

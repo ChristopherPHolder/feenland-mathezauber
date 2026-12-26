@@ -1,0 +1,136 @@
+/* What lies over the hall. Fingers go through it. */
+:host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+}
+.sign {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  font-weight: 700;
+  line-height: 1.08;
+  text-align: center;
+  translate: -50% 0;
+}
+/* A brass plate on the plinth; a paper tag on the trolley. */
+.sign.glad {
+  border-radius: 7px;
+  background: #ffe27a;
+}
+.sign.tag {
+  z-index: 1;
+  border-radius: 9px;
+  background: #fffaf0;
+  box-shadow:
+    inset 0 0 0 2px #b98a4e,
+    0 3px 8px #0004;
+}
+.end {
+  position: absolute;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px 2px 4px;
+  border-radius: var(--radius-pill);
+  background: #fff8e8e6;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.end.last {
+  left: auto;
+  right: 6px;
+  padding: 2px 4px 2px 8px;
+}
+.end svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ropes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gap circle {
+  fill: #fff3cf;
+  stroke: #a8660a;
+  stroke-width: 3;
+}
+.gap .arrow {
+  stroke: #7a4a00;
+  stroke-width: 4;
+}
+.gap.over circle {
+  fill: #ffd23e;
+  stroke-width: 5;
+}
+.gap.struck circle {
+  fill: #e4dfe8;
+  stroke: #8d8598;
+}
+.gap .cross {
+  stroke: #6b6377;
+  stroke-width: 4;
+}
+.rope {
+  stroke: #1f7a3d;
+  stroke-width: 6;
+}
+.rope.wrong {
+  stroke: #c22f2f;
+}
+.knot circle {
+  fill: #1f7a3d;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.knot.wrong circle {
+  fill: #c22f2f;
+}
+.knot path {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+.ring {
+  stroke: #ffd23e;
+  stroke-width: 5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gap:not(.struck) {
+    animation: gap-calls 1.8s ease-in-out infinite;
+  }
+  .sign.glad {
+    animation: sign-in 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+  }
+}
+@keyframes gap-calls {
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes sign-in {
+  from {
+    scale: 0.3;
+  }
+}
+:host-context(.calm-motion) .gap,
+:host-context(.calm-motion) .sign.glad {
+  animation: none;
+}
+/* The film is drawn small: its letters are bigger. */
+:host(.in-film) .end {
+  font-size: 20px;
+}
