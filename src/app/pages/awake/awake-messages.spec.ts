@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { questionId } from './awake-house';
+import { questionId, type Question } from './awake-house';
 import { TOTAL_STAGES } from './awake-levels';
 import { awakeTranslations, questionText, residentText } from './awake-messages';
-import { awakeStages, openSearch, questionsOf } from './awake-stages';
+import { awakeStage, awakeStages, openSearch, questionsOf } from './awake-stages';
 
 describe('the words of Who Is Still Awake?', () => {
   it('has the same slots in every language', () => {
@@ -27,9 +27,16 @@ describe('the words of Who Is Still Awake?', () => {
   it('asks every question in words, and says who sleeps after it', () => {
     const questions = [
       ...awakeStages.flatMap(({ searches }) => searches.flatMap(questionsOf)),
-      { kind: 'over', n: 5 } as const,
-      { kind: 'guess', id: 2 } as const,
-    ];
+      { kind: 'over', n: 5 },
+      { kind: 'guess', id: 2 },
+      {
+        kind: 'either',
+        of: [
+          { kind: 'animal', is: 'bear' },
+          { kind: 'thing', is: 'mug' },
+        ],
+      },
+    ] satisfies readonly Question[];
     for (const locale of Object.keys(awakeTranslations) as (keyof typeof awakeTranslations)[])
       for (const question of questions) {
         const [ask, yes, no] = (['q', 'yes', 'no'] as const).map((part) =>
@@ -50,6 +57,12 @@ describe('the words of Who Is Still Awake?', () => {
       residentText('en', one, { features: ['animal', 'hat'], plates: false }),
     );
     expect(new Set(names).size).toBe(residents.length);
+    // Twins are named by their place.
+    const twins = openSearch(awakeStage('awake-15')!.searches[1]!, seeded(4));
+    const places = twins.residents.map((one) =>
+      residentText('fr', one, { features: [], plates: false, cols: twins.cols }),
+    );
+    expect(new Set(places).size).toBe(12);
     expect(residentText('de', residents[0]!, { features: [], plates: true })).toContain(
       String(residents[0]!.n),
     );

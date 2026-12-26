@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.stage === number() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.place, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.place }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-awake-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -87,7 +87,7 @@
               @if (one.mine) {
                 <app-awake-book [story]="one.stage" />
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.place }}</span>
               }
               <span class="sr-only">{{ one.label }}</span>
             </li>
@@ -106,9 +106,9 @@
     >
       <div class="won-card">
         <h2>{{ t(done.title) }}</h2>
-        <app-awake-book class="won-picture" [story]="position()" />
+        <app-awake-book class="won-picture" [story]="number()" />
         <p class="won-name">
-          {{ newStory() ? t('newStory', { name: storyName(position()) }) : storyName(position()) }}
+          {{ newStory() ? t('newStory', { name: storyName(number()) }) : storyName(number()) }}
         </p>
       </div>
       <div class="outcome-copy">
@@ -244,11 +244,29 @@
                 "
               >
                 @for (one of asks(); track $index) {
-                  <span [class.done]="one.done" [class.yes]="one.yes" [class.over]="one.over"
+                  <span
+                    [class.done]="one.done"
+                    [class.yes]="one.yes"
+                    [class.over]="one.over"
+                    [class.picked]="one.picked"
                     >?</span
                   >
                 }
               </p>
+              @if (upsideDown() !== null) {
+                <p
+                  class="fib"
+                  role="img"
+                  [class.odd]="upsideDown()"
+                  [attr.aria-label]="t(upsideDown() ? 'fibNow' : 'fibNot')"
+                >
+                  <svg viewBox="-16 -16 32 32">
+                    <circle r="13" />
+                    <path d="M-5-3v.5M5-3v.5M-5 4q5 5 10 0" />
+                  </svg>
+                  {{ t(upsideDown() ? 'fibPill' : 'truePill') }}
+                </p>
+              }
               @if (frame().magpie; as left) {
                 <p
                   class="magpie"
@@ -305,8 +323,16 @@
         <div class="says">
           @if (replyText(); as reply) {
             <span class="reply" [class.yes]="reply.yes" aria-hidden="true">
-              <app-awake-ask [question]="reply.question" />
+              @for (one of reply.cards; track $index) {
+                <app-awake-ask [question]="one" />
+              }
               <b>{{ t(reply.yes ? 'yes' : 'no') }}</b>
+            </span>
+          } @else if (half(); as one) {
+            <span class="reply half" aria-hidden="true">
+              <app-awake-ask [question]="one" />
+              <b>{{ t('or') }}</b>
+              <i>?</i>
             </span>
           }
           <p class="status" role="status" aria-live="polite" aria-atomic="true">
@@ -327,6 +353,7 @@
             <app-awake-dial
               class="cards"
               [to]="task().to"
+              [by]="task().by"
               [(value)]="dial"
               [calls]="cardCalls()"
               [disabled]="locked() || play().open"
@@ -338,7 +365,7 @@
               [cards]="cards()"
               [calls]="cardCalls()"
               [disabled]="locked() || play().open"
-              (chosen)="choose($event)"
+              (chosen)="take($event)"
             />
           }
           <app-awake-tools
@@ -348,6 +375,8 @@
             [canKnow]="!play().open"
             [disabled]="locked()"
             [guide]="nextTap()"
+            [letter]="letterFull()"
+            (send)="sendIt()"
             (help)="shine()"
             (know)="know()"
           />

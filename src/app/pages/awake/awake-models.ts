@@ -29,10 +29,12 @@ import {
   GOLD,
   INK,
   lookOf,
+  ODD_MOON,
   PYJAMA_LOOKS,
   ROOF,
   ROOF_LIGHT,
   STORIES,
+  TRUE_MOON,
 } from './awake-looks';
 
 // ---- Pictures drawn on a canvas -------------------------------------------------------------------------
@@ -466,6 +468,19 @@ export const makeMoon = (kit: Kit): Mesh =>
       [0.42, 0.4, 0.1],
     ] as const)
       h.round('#efdc9c', [x, y, 0.2], [r, r, 0.1]);
+    return h.root;
+  });
+/** The moon of an upside-down night has a face, so everybody sees which way up it is. */
+export const makeFaceMoon = (kit: Kit, odd: boolean): Mesh =>
+  kit.bake(`face moon ${odd}`, () => {
+    const h = new Heap(kit);
+    h.round(odd ? ODD_MOON : TRUE_MOON, [0, 0, 0], [1, 1, 0.4]);
+    for (const side of [-1, 1]) {
+      h.speck(INK, [side * 0.36, 0.2, 0.36], [0.12, 0.17, 0.06]);
+      h.speck('#ffffff', [side * 0.36 + 0.04, 0.27, 0.42], 0.045);
+      h.ball(odd ? '#e0508c' : '#ffc27a', [side * 0.6, -0.12, 0.28], [0.15, 0.11, 0.06]);
+    }
+    for (let n = -4; n <= 4; n++) h.speck(INK, [n * 0.085, -0.42 + n * n * 0.014, 0.35], 0.055);
     return h.root;
   });
 export const makeSun = (kit: Kit): Mesh =>

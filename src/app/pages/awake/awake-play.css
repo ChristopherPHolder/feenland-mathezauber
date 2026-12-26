@@ -147,6 +147,30 @@
   background: #ffd977;
   color: #3a2a00;
 }
+.asked .picked {
+  border-color: #fff;
+  background: #fff;
+  color: #6a4fc0;
+}
+/* Upside-down nights: what a yes means now. */
+.fib svg {
+  width: 24px;
+  height: 24px;
+  fill: #fff3c0;
+  stroke: #241a3a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.fib path {
+  fill: none;
+}
+.foot .odd {
+  background: #a3245f;
+}
+.odd svg {
+  rotate: 180deg;
+  fill: #ffb0d4;
+}
 .asked .over {
   border-color: #ffb3a5;
   background: #ffb3a5;
@@ -249,6 +273,12 @@
 }
 .reply.yes {
   background: #1f7a3d;
+}
+.reply.half {
+  background: #6a4fc0;
+}
+.reply i {
+  font-style: normal;
 }
 .reply app-awake-ask {
   width: 38px;

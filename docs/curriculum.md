@@ -741,15 +741,16 @@ A sorting game after tile games like Rummikub (issue #815), with a story, pictur
 
 The optional cloud brings rain when time is up. Only the bonus goes with it, and the socks hang as they hung.
 
-### Who Is Still Awake?: 14 levels (`pages/awake/awake-stages.ts`)
+### Who Is Still Awake?: 20 levels (`pages/awake/awake-stages.ts`)
 
-| Topic             | Levels, easiest first                                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Look closely      | 6–8 windows, animals and hats · 8–12, glasses and what somebody holds · 12, pyjamas too, up to five features at once |
-| Ask cleverly      | 12–15 windows · 16 · 16–20, no question to spare                                                                     |
-| House numbers     | even, bigger than, table of five, up to 20 · tens and ones up to 50 · tables of 3, 4, 5 and 10 up to 40              |
-| Bigger or smaller | 10 and 20 windows in order · 20 and 50 · 50 and 100, the child sets the number itself                                |
-| The race          | against a sleepy, then a careful magpie · against a careful, then a clever one (needs all three stars)               |
+| Topic             | Levels, easiest first                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Look closely      | 6–8 windows, animals and hats · 8–12, glasses and what somebody holds · twins, only the place of the window counts · 12, pyjamas too, up to five features at once  |
+| Ask cleverly      | 12–15 windows · 16 · 16–20, no question to spare · two cards make one question, this or that                                                                       |
+| House numbers     | even, bigger than, table of five, up to 20 · tens and ones up to 50 · what the two digits have to do with each other, 10 to 99 · tables of 3, 4, 5 and 10 up to 40 |
+| Bigger or smaller | 10 and 20 windows in order · 20 and 50 · 50 and 100, the child sets the number itself · mixed numbers with gaps, up to 50, 100 and 990                             |
+| Strange nights    | yes means no, always or with every other answer · all questions in one letter of 4, 5 and 6 cards                                                                  |
+| The race          | against a sleepy, then a careful magpie · against a careful, then a clever one (needs all three stars)                                                             |
 
 A questioning game after games like Guess Who (issue #818), with a story, pictures and houses of our own and for one child alone. It trains two things no other game here has: to work out what a yes or a no says about everybody else, and to choose the question that helps most whatever the answer. With house numbers the same thinking meets even and odd, tens and ones and the times tables, and in a street of numbers it becomes the search by halves: seven questions find one of a hundred.
 
@@ -757,6 +758,7 @@ A questioning game after games like Guess Who (issue #818), with a story, pictur
 - **The goal is what a clever head needs with bad luck.** `cleverNeeds` always halves as well as possible; the first levels allow one or two questions more. Within the goal a search counts for the stars, and two lights tried too early are forgiven.
 - **The child puts the lights out itself.** The game never does it by itself, because that is the thinking. A light that has to stay on stays on, and the child looks at the answer again.
 - **The lamp counts, it does not choose.** It shows on every card how many windows say yes and how many no; while an answer is open it says in words whom it sends to sleep.
+- **Six levels bring a way to ask of their own** (issue #908). In a house of twins (`awake-15`) the cards show the place: top, ground floor, left half, the ends of a row. With two cards for one question (`awake-16`) a pair always saves a question, or the house is not taken. `awake-17` asks whether the tens digit is the bigger one and whether both digits make more than 9. In the mixed street (`awake-20`) most numbers are small, so half of the biggest number is a poor question and the child looks for the middle of the numbers themselves. On the upside-down night (`awake-18`) the moon stands on its head while yes means no, and a line under the house says so. For the letter (`awake-19`) all questions are chosen before the first answer comes; 30 to 75 of a hundred choices tell every window apart, and whoever chose others writes a second letter. There the lamp counts how many windows can still be mixed up.
 - **The race is fair.** A simulated child that asks one of the better third of the questions beats the sleepy magpie more than three times in four and the clever one about as often as not or better (`awake-game.spec.ts`). Losing the race costs its bonus only.
 
 The optional sunrise only takes its bonus with it.

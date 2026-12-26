@@ -3,11 +3,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { type DemoKind, demoOf, demoSteps, AwakeDemo } from './awake-demo';
-import { ask, isFound, putOut, startOf } from './awake-game';
+import { ask, freshReplies, isFound, putOut, sendLetter, startOf } from './awake-game';
 import { awakeTranslations } from './awake-messages';
-import { awakeStages } from './awake-stages';
+import { awakeStages, placeOf } from './awake-stages';
 
-const KINDS: readonly DemoKind[] = ['look', 'half', 'number', 'dial'];
+const KINDS: readonly DemoKind[] = [
+  'look',
+  'half',
+  'number',
+  'dial',
+  'place',
+  'pair',
+  'inside',
+  'fib',
+  'letter',
+  'spread',
+];
 const en = awakeTranslations.en;
 
 describe('the film of Who Is Still Awake?', () => {
@@ -24,7 +35,14 @@ describe('the film of Who Is Still Awake?', () => {
       // Between two pictures there is one question, or one tap on a window.
       const moves = [
         ...(play.asked.length > before.asked.length
-          ? [ask(before, play.asked.at(-1)!.question)]
+          ? play.search.letter
+            ? [
+                sendLetter(
+                  before,
+                  freshReplies(play).map(({ question }) => question),
+                ),
+              ]
+            : [ask(before, play.asked.at(-1)!.question)]
           : before.lit.map((id) => putOut(before, id))),
       ];
       expect(moves, `${kind} ${n}`).toContainEqual(play);
@@ -40,10 +58,10 @@ describe('the film of Who Is Still Awake?', () => {
 
   it('shows on every level how that level is played', () => {
     const kinds = awakeStages.map(demoOf);
-    expect(kinds[0]).toBe('look');
-    expect(kinds[3]).toBe('half');
-    expect(kinds[6]).toBe('number');
-    expect(kinds[9]).toBe('dial');
+    const at = (stage: number) => kinds[placeOf(stage) - 1];
+    expect([1, 4, 7, 10].map(at)).toEqual(['look', 'half', 'number', 'dial']);
+    // What only one level has, it shows itself.
+    expect([15, 16, 17, 18, 19, 20].map(at)).toEqual(KINDS.slice(4));
     expect(new Set(kinds)).toEqual(new Set(KINDS));
   });
 

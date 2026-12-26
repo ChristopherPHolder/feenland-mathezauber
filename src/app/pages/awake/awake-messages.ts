@@ -31,6 +31,13 @@ const en = {
   tip12: 'A hundred windows, and seven questions are enough. Always take the middle!',
   tip13: 'The magpie is looking for somebody, too. Do not rush: a clever question is quicker.',
   tip14: 'This time the magpie asks cleverly. Can you do it even better?',
+  tip15: 'Everybody looks the same here. Ask where the window is!',
+  tip16: 'Tap two cards: a bear or a fox? Together they should fit about half of the windows.',
+  tip17: '73 has a 7 for the tens and a 3 for the ones. 7 is bigger than 3!',
+  tip18: 'When the moon is upside down, yes means no. Turn the answer round first!',
+  tip19:
+    'Choose cards that ask for very different things, so that every answer tells you something new.',
+  tip20: 'Look for the middle of the numbers you see. It is not half of the biggest one!',
   start: 'Good evening!',
   paceTitle: 'Do you want the sunrise?',
   paceHelp:
@@ -62,6 +69,12 @@ const en = {
   story12: 'The Mouse Who Saved the Snow',
   story13: 'The Umbrella That Wanted to See the Sea',
   story14: 'The Dragon Who Had to Yawn',
+  story15: 'The Key Without a Door',
+  story16: 'The Fish Who Learned to Fly',
+  story17: 'The Mushroom Palace',
+  story18: 'The Rain That Fell Upwards',
+  story19: 'The Letter from the Stars',
+  story20: 'The Rocket Made of Cheese',
   boardLabel: 'The house at night',
   points: 'Points',
   timer: 'Sunrise',
@@ -73,6 +86,25 @@ const en = {
   askFirst: 'Somebody cannot sleep. Who is it? Pick a question!',
   askNext: 'What do you want to ask next?',
   askDial: 'Set the number and ask!',
+  askPair: 'Tap two cards. Flora asks: this or that?',
+  askSecond: 'Or …? Tap a second card, or the same one again.',
+  or: 'or',
+  askLetter: 'Choose {n} cards for the letter.',
+  letterFull: 'The letter is full. Send it!',
+  letterBack: 'Here are all the answers! Put out everyone who does not fit all of them.',
+  letterMore: 'Some lights are still on. Write another letter!',
+  lampLetter: 'With these cards you could still mix up {n} windows.',
+  lampLetterGood: 'These cards tell all the windows apart.',
+  send: 'Send',
+  sendLong: 'Send the letter',
+  askFib: 'Careful, the moon is upside down: yes means no!',
+  askTurns: 'Look at the moon before every answer: is it upside down?',
+  fibNow: 'The moon is upside down: yes means no',
+  fibNot: 'The moon is upright: yes means yes',
+  fibPill: 'Yes = No',
+  truePill: 'Yes = Yes',
+  askMixed: 'Set a number with about half of the windows below it!',
+  windowPlace: 'row {row} from the bottom, window {n}',
   lightsOut: '{who}: lights out!',
   whoSleeps: 'So who is asleep? Put their lights out!',
   halfSleeps: 'So which part is asleep? Tap a window there!',
@@ -176,6 +208,27 @@ const en = {
   'q.ones': 'Does your number end in {n}?',
   'yes.ones': 'All numbers that end in {n}',
   'no.ones': 'All numbers that do not end in {n}',
+  'q.place-top': 'Do you live on the top floor?',
+  'yes.place-top': 'Everyone on the top floor',
+  'no.place-top': 'Everyone below the top floor',
+  'q.place-ground': 'Do you live on the ground floor?',
+  'yes.place-ground': 'Everyone on the ground floor',
+  'no.place-ground': 'Everyone above the ground floor',
+  'q.place-left': 'Do you live in the left half?',
+  'yes.place-left': 'Everyone in the left half',
+  'no.place-left': 'Everyone in the right half',
+  'q.place-edge': 'Is your window at the end of a row?',
+  'yes.place-edge': 'Everyone at the end of a row',
+  'no.place-edge': 'Everyone in the middle of a row',
+  'q.inside-tens': 'Is your tens digit bigger than your ones digit?',
+  'yes.inside-tens': 'All numbers with a bigger tens digit',
+  'no.inside-tens': 'All numbers without a bigger tens digit',
+  'q.inside-sum': 'Do your two digits make more than 9 together?',
+  'yes.inside-sum': 'All numbers whose digits make more than 9',
+  'no.inside-sum': 'All numbers whose digits make 9 or less',
+  'q.either': 'Is one of these true? {a} {b}',
+  'yes.either': 'Everyone who fits one of the two',
+  'no.either': 'Everyone who fits neither of the two',
   'q.guess': 'Is it you?',
   rewardStars1: 'You found them all!',
   rewardStars2: 'Well asked!',
@@ -224,6 +277,35 @@ const en = {
     'Here the numbers on the windows count. Ask whether the number is even or bigger than another one, and put out the lights that do not fit.',
   summaryDial:
     'Set a number and ask whether the right one is bigger. Then tap the part of the house that is asleep.',
+  capTwins: 'They all look the same!',
+  capLeft: 'In the left half?',
+  capLeftOut: 'No! Left half: lights out!',
+  capPairOne: 'Only two are bears: too few',
+  capPairTwo: 'A bear or a fox? That is half!',
+  capNeither: 'Yes! Neither bear nor fox? Light out!',
+  capTens: 'Is the tens digit bigger?',
+  capTensOut: 'Yes! 38: 3 is smaller than 8. Light out!',
+  capMoon: 'The moon is upside down: yes means no!',
+  capFibSays: '“Yes!” means: no glasses',
+  capLetter: 'All the questions go into one letter',
+  capSend: 'Send it!',
+  capBack: 'All the answers at once',
+  capFits: 'Who does not fit all of them? Light out!',
+  capRange: 'Over 20? Only one of them is!',
+  capSpread: 'Look for the middle of the numbers',
+  capSpreadOut: 'No! Bigger than 6: lights out!',
+  summaryPlace:
+    'Everybody looks the same, so ask for the place of the window: which floor, which half, at the end or in the middle.',
+  summaryPair:
+    'Tap two cards for one question: this or that? It is a good one when it fits about half of the windows.',
+  summaryInside:
+    'Look at both digits of the numbers. Ask whether the tens digit is the bigger one, and put out the lights that do not fit.',
+  summaryFib:
+    'The moon is upside down, so yes means no. Turn the answer round, and then put out the lights.',
+  summaryLetter:
+    'Choose all the questions first and send them in one letter. Then put out everyone who does not fit all the answers.',
+  summarySpread:
+    'The numbers are not in order, and most of them are small. Set a number that has about half of the windows below it.',
 };
 export type AwakeMessageKey = keyof typeof en;
 type Messages = Readonly<Record<AwakeMessageKey, string>>;
@@ -252,6 +334,14 @@ const de: Messages = {
   tip12: 'Hundert Fenster, und sieben Fragen reichen. Nimm immer die Mitte!',
   tip13: 'Die Elster sucht auch jemanden. Keine Hektik: Eine kluge Frage ist schneller.',
   tip14: 'Diesmal fragt die Elster schlau. Kannst du es noch besser?',
+  tip15: 'Hier sehen alle gleich aus. Frag, wo das Fenster ist!',
+  tip16:
+    'Tippe auf zwei Karten: Bär oder Fuchs? Zusammen sollen sie auf ungefähr die Hälfte der Fenster passen.',
+  tip17: '73 hat eine 7 bei den Zehnern und eine 3 bei den Einern. 7 ist größer als 3!',
+  tip18: 'Steht der Mond auf dem Kopf, heißt Ja Nein. Dreh die Antwort zuerst um!',
+  tip19:
+    'Such Karten aus, die nach ganz verschiedenen Dingen fragen. Dann verrät dir jede Antwort etwas Neues.',
+  tip20: 'Such die Mitte der Zahlen, die du siehst. Das ist nicht die Hälfte der größten Zahl!',
   start: 'Los geht’s!',
   paceTitle: 'Möchtest du den Sonnenaufgang?',
   paceHelp:
@@ -283,6 +373,12 @@ const de: Messages = {
   story12: 'Die Maus, die den Schnee rettete',
   story13: 'Der Schirm, der ans Meer wollte',
   story14: 'Der Drache, der gähnen musste',
+  story15: 'Der Schlüssel ohne Tür',
+  story16: 'Der Fisch, der fliegen lernte',
+  story17: 'Der Palast im Pilz',
+  story18: 'Der Regen, der nach oben fiel',
+  story19: 'Der Brief von den Sternen',
+  story20: 'Die Rakete aus Käse',
   boardLabel: 'Das Haus bei Nacht',
   points: 'Punkte',
   timer: 'Sonnenaufgang',
@@ -294,6 +390,25 @@ const de: Messages = {
   askFirst: 'Jemand kann nicht schlafen. Wer? Such eine Frage aus!',
   askNext: 'Was möchtest du als Nächstes fragen?',
   askDial: 'Stell die Zahl ein und frag!',
+  askPair: 'Tippe auf zwei Karten. Flora fragt: dies oder das?',
+  askSecond: 'Oder …? Tippe auf eine zweite Karte oder noch mal auf dieselbe.',
+  or: 'oder',
+  askLetter: 'Such {n} Karten für den Brief aus.',
+  letterFull: 'Der Brief ist voll. Schick ihn ab!',
+  letterBack: 'Alle Antworten sind da! Mach das Licht bei allen aus, die nicht zu jeder passen.',
+  letterMore: 'Es sind noch Lichter an. Schreib noch einen Brief!',
+  lampLetter: 'Mit diesen Karten kannst du {n} Fenster noch verwechseln.',
+  lampLetterGood: 'Mit diesen Karten antwortet jedes Fenster anders.',
+  send: 'Abschicken',
+  sendLong: 'Den Brief abschicken',
+  askFib: 'Vorsicht, der Mond steht auf dem Kopf: Ja heißt Nein!',
+  askTurns: 'Schau vor jeder Antwort zum Mond: Steht er auf dem Kopf?',
+  fibNow: 'Der Mond steht auf dem Kopf: Ja heißt Nein',
+  fibNot: 'Der Mond steht richtig: Ja heißt Ja',
+  fibPill: 'Ja = Nein',
+  truePill: 'Ja = Ja',
+  askMixed: 'Stell eine Zahl ein, unter der ungefähr die Hälfte der Fenster liegt!',
+  windowPlace: 'Reihe {row} von unten, Fenster {n}',
   lightsOut: '{who}: Licht aus!',
   whoSleeps: 'Wer schläft also schon? Mach dort das Licht aus!',
   halfSleeps: 'Welcher Teil schläft also schon? Tippe dort auf ein Fenster!',
@@ -397,6 +512,27 @@ const de: Messages = {
   'q.ones': 'Endet deine Zahl auf {n}?',
   'yes.ones': 'Alle Zahlen, die auf {n} enden',
   'no.ones': 'Alle Zahlen, die nicht auf {n} enden',
+  'q.place-top': 'Wohnst du ganz oben?',
+  'yes.place-top': 'Alle ganz oben',
+  'no.place-top': 'Alle, die nicht ganz oben wohnen',
+  'q.place-ground': 'Wohnst du ganz unten?',
+  'yes.place-ground': 'Alle ganz unten',
+  'no.place-ground': 'Alle, die nicht ganz unten wohnen',
+  'q.place-left': 'Wohnst du in der linken Hälfte?',
+  'yes.place-left': 'Alle in der linken Hälfte',
+  'no.place-left': 'Alle in der rechten Hälfte',
+  'q.place-edge': 'Ist dein Fenster am Rand?',
+  'yes.place-edge': 'Alle am Rand',
+  'no.place-edge': 'Alle in der Mitte',
+  'q.inside-tens': 'Ist dein Zehner größer als dein Einer?',
+  'yes.inside-tens': 'Alle Zahlen mit größerem Zehner',
+  'no.inside-tens': 'Alle Zahlen, bei denen der Zehner nicht größer ist',
+  'q.inside-sum': 'Sind deine zwei Ziffern zusammen mehr als 9?',
+  'yes.inside-sum': 'Alle Zahlen, deren Ziffern zusammen mehr als 9 sind',
+  'no.inside-sum': 'Alle Zahlen, deren Ziffern zusammen höchstens 9 sind',
+  'q.either': 'Stimmt eins von beiden? {a} {b}',
+  'yes.either': 'Alle, auf die eins von beiden passt',
+  'no.either': 'Alle, auf die keins von beiden passt',
   'q.guess': 'Bist du es?',
   rewardStars1: 'Alle gefunden!',
   rewardStars2: 'Gut gefragt!',
@@ -445,6 +581,35 @@ const de: Messages = {
     'Hier zählen die Zahlen an den Fenstern. Frag, ob die Zahl gerade ist oder größer als eine andere, und mach die Lichter aus, die nicht passen.',
   summaryDial:
     'Stell eine Zahl ein und frag, ob die gesuchte größer ist. Tippe dann auf den Teil des Hauses, der schläft.',
+  capTwins: 'Hier sehen alle gleich aus!',
+  capLeft: 'In der linken Hälfte?',
+  capLeftOut: 'Nein! Linke Hälfte: Licht aus!',
+  capPairOne: 'Nur zwei sind Bären: zu wenige',
+  capPairTwo: 'Bär oder Fuchs? Das ist die Hälfte!',
+  capNeither: 'Ja! Weder Bär noch Fuchs? Licht aus!',
+  capTens: 'Ist der Zehner größer?',
+  capTensOut: 'Ja! 38: 3 ist kleiner als 8. Licht aus!',
+  capMoon: 'Der Mond steht kopf: Ja heißt Nein!',
+  capFibSays: '„Ja!“ heißt: keine Brille',
+  capLetter: 'Alle Fragen kommen in einen Brief',
+  capSend: 'Abschicken!',
+  capBack: 'Alle Antworten auf einmal',
+  capFits: 'Wer passt nicht zu allen? Licht aus!',
+  capRange: 'Über 20? Das ist nur eine!',
+  capSpread: 'Such die Mitte der Zahlen',
+  capSpreadOut: 'Nein! Größer als 6: Licht aus!',
+  summaryPlace:
+    'Alle sehen gleich aus. Frag also, wo das Fenster ist: oben oder unten, in welcher Hälfte, am Rand oder in der Mitte.',
+  summaryPair:
+    'Tippe auf zwei Karten für eine Frage: dies oder das? Gut ist sie, wenn sie auf ungefähr die Hälfte der Fenster passt.',
+  summaryInside:
+    'Schau dir beide Ziffern der Zahlen an. Frag, ob der Zehner größer ist, und mach die Lichter aus, die nicht passen.',
+  summaryFib:
+    'Der Mond steht auf dem Kopf, also heißt Ja Nein. Dreh die Antwort um und mach dann die Lichter aus.',
+  summaryLetter:
+    'Such zuerst alle Fragen aus und schick sie in einem Brief ab. Mach dann das Licht bei allen aus, die nicht zu allen Antworten passen.',
+  summarySpread:
+    'Die Zahlen stehen durcheinander, und die meisten sind klein. Stell eine Zahl ein, unter der ungefähr die Hälfte der Fenster liegt.',
 };
 
 const es: Messages = {
@@ -471,6 +636,14 @@ const es: Messages = {
   tip12: 'Cien ventanas, y bastan siete preguntas. ¡Elige siempre la mitad!',
   tip13: 'La urraca también busca a alguien. Sin prisas: una buena pregunta es más rápida.',
   tip14: 'Esta vez la urraca pregunta con astucia. ¿Puedes hacerlo aún mejor?',
+  tip15: 'Aquí todos son iguales. ¡Pregunta dónde está la ventana!',
+  tip16:
+    'Toca dos tarjetas: ¿oso o zorro? Juntas deben valer para más o menos la mitad de las ventanas.',
+  tip17: '73 tiene un 7 en las decenas y un 3 en las unidades. ¡7 es mayor que 3!',
+  tip18: 'Si la luna está al revés, sí quiere decir no. ¡Primero dale la vuelta a la respuesta!',
+  tip19:
+    'Elige tarjetas que pregunten por cosas muy distintas. Así cada respuesta te cuenta algo nuevo.',
+  tip20: 'Busca la mitad de los números que ves. ¡No es la mitad del mayor!',
   start: '¡Vamos!',
   paceTitle: '¿Quieres que salga el sol?',
   paceHelp:
@@ -502,6 +675,12 @@ const es: Messages = {
   story12: 'El ratón que salvó la nieve',
   story13: 'El paraguas que quería ver el mar',
   story14: 'El dragón que bostezaba',
+  story15: 'La llave sin puerta',
+  story16: 'El pez que aprendió a volar',
+  story17: 'El palacio de la seta',
+  story18: 'La lluvia que caía hacia arriba',
+  story19: 'La carta de las estrellas',
+  story20: 'El cohete de queso',
   boardLabel: 'La casa de noche',
   points: 'Puntos',
   timer: 'Salida del sol',
@@ -513,6 +692,25 @@ const es: Messages = {
   askFirst: 'Alguien no puede dormir. ¿Quién? ¡Elige una pregunta!',
   askNext: '¿Qué quieres preguntar ahora?',
   askDial: '¡Pon el número y pregunta!',
+  askPair: 'Toca dos tarjetas. Flora pregunta: ¿esto o aquello?',
+  askSecond: '¿O…? Toca otra tarjeta, o la misma otra vez.',
+  or: 'o',
+  askLetter: 'Elige {n} tarjetas para la carta.',
+  letterFull: 'La carta está completa. ¡Envíala!',
+  letterBack: '¡Aquí están todas las respuestas! Apaga la luz de quienes no cumplen todas.',
+  letterMore: 'Aún quedan luces. ¡Escribe otra carta!',
+  lampLetter: 'Con estas tarjetas aún puedes confundir {n} ventanas.',
+  lampLetterGood: 'Con estas tarjetas, cada ventana responde distinto.',
+  send: 'Enviar',
+  sendLong: 'Enviar la carta',
+  askFib: 'Cuidado, la luna está al revés: ¡sí quiere decir no!',
+  askTurns: 'Mira la luna antes de cada respuesta: ¿está al revés?',
+  fibNow: 'La luna está al revés: sí quiere decir no',
+  fibNot: 'La luna está derecha: sí quiere decir sí',
+  fibPill: 'Sí = No',
+  truePill: 'Sí = Sí',
+  askMixed: '¡Pon un número que tenga por debajo más o menos la mitad de las ventanas!',
+  windowPlace: 'fila {row} desde abajo, ventana {n}',
   lightsOut: '{who}: ¡luz apagada!',
   whoSleeps: 'Entonces, ¿quién duerme ya? ¡Apaga su luz!',
   halfSleeps: 'Entonces, ¿qué parte duerme ya? ¡Toca allí una ventana!',
@@ -616,6 +814,27 @@ const es: Messages = {
   'q.ones': '¿Tu número acaba en {n}?',
   'yes.ones': 'Todos los que acaban en {n}',
   'no.ones': 'Todos los que no acaban en {n}',
+  'q.place-top': '¿Vives en el piso de arriba del todo?',
+  'yes.place-top': 'Todos los de arriba del todo',
+  'no.place-top': 'Todos los que no viven arriba del todo',
+  'q.place-ground': '¿Vives en la planta baja?',
+  'yes.place-ground': 'Todos los de la planta baja',
+  'no.place-ground': 'Todos los que no viven en la planta baja',
+  'q.place-left': '¿Vives en la mitad izquierda?',
+  'yes.place-left': 'Todos los de la mitad izquierda',
+  'no.place-left': 'Todos los de la mitad derecha',
+  'q.place-edge': '¿Tu ventana está en un extremo?',
+  'yes.place-edge': 'Todos los de los extremos',
+  'no.place-edge': 'Todos los del centro',
+  'q.inside-tens': '¿Tu cifra de las decenas es mayor que la de las unidades?',
+  'yes.inside-tens': 'Todos los que tienen mayor la cifra de las decenas',
+  'no.inside-tens': 'Todos los que no tienen mayor la cifra de las decenas',
+  'q.inside-sum': '¿Tus dos cifras suman más de 9?',
+  'yes.inside-sum': 'Todos los números cuyas cifras suman más de 9',
+  'no.inside-sum': 'Todos los números cuyas cifras suman 9 o menos',
+  'q.either': '¿Es verdad una de las dos cosas? {a} {b}',
+  'yes.either': 'Todos los que cumplen una de las dos',
+  'no.either': 'Todos los que no cumplen ninguna de las dos',
   'q.guess': '¿Eres tú?',
   rewardStars1: '¡Los encontraste a todos!',
   rewardStars2: '¡Buenas preguntas!',
@@ -664,6 +883,35 @@ const es: Messages = {
     'Aquí cuentan los números de las ventanas. Pregunta si el número es par o mayor que otro y apaga las luces que no encajan.',
   summaryDial:
     'Pon un número y pregunta si el que buscas es mayor. Luego toca la parte de la casa que duerme.',
+  capTwins: '¡Aquí todos son iguales!',
+  capLeft: '¿En la mitad izquierda?',
+  capLeftOut: '¡No! Mitad izquierda: ¡luces apagadas!',
+  capPairOne: 'Solo dos son osos: muy pocos',
+  capPairTwo: '¿Oso o zorro? ¡Eso es la mitad!',
+  capNeither: '¡Sí! ¿Ni oso ni zorro? ¡Luz apagada!',
+  capTens: '¿La cifra de las decenas es mayor?',
+  capTensOut: '¡Sí! 38: 3 es menor que 8. ¡Luz apagada!',
+  capMoon: 'La luna está al revés: ¡sí quiere decir no!',
+  capFibSays: '«¡Sí!» quiere decir: sin gafas',
+  capLetter: 'Todas las preguntas van en una carta',
+  capSend: '¡Envíala!',
+  capBack: 'Todas las respuestas a la vez',
+  capFits: '¿Quién no cumple todas? ¡Luz apagada!',
+  capRange: '¿Mayor que 20? ¡Solo hay uno!',
+  capSpread: 'Busca la mitad de los números',
+  capSpreadOut: '¡No! Mayores que 6: ¡luces apagadas!',
+  summaryPlace:
+    'Todos son iguales, así que pregunta dónde está la ventana: en qué piso, en qué mitad, en un extremo o en el centro.',
+  summaryPair:
+    'Toca dos tarjetas para una sola pregunta: ¿esto o aquello? Es buena si vale para más o menos la mitad de las ventanas.',
+  summaryInside:
+    'Mira las dos cifras de los números. Pregunta si la de las decenas es mayor y apaga las luces que no encajan.',
+  summaryFib:
+    'La luna está al revés, así que sí quiere decir no. Dale la vuelta a la respuesta y luego apaga las luces.',
+  summaryLetter:
+    'Elige primero todas las preguntas y envíalas en una carta. Luego apaga la luz de quienes no cumplen todas las respuestas.',
+  summarySpread:
+    'Los números están mezclados y la mayoría son pequeños. Pon un número que tenga por debajo más o menos la mitad de las ventanas.',
 };
 
 const fr: Messages = {
@@ -690,6 +938,14 @@ const fr: Messages = {
   tip12: 'Cent fenêtres, et sept questions suffisent. Prends toujours le milieu !',
   tip13: 'La pie cherche aussi quelqu’un. Pas de panique : une bonne question va plus vite.',
   tip14: 'Cette fois, la pie pose de bonnes questions. Peux-tu faire encore mieux ?',
+  tip15: 'Ici, ils se ressemblent tous. Demande où est la fenêtre !',
+  tip16:
+    'Touche deux cartes : ours ou renard ? Ensemble, elles doivent convenir à la moitié des fenêtres environ.',
+  tip17: '73 a un 7 aux dizaines et un 3 aux unités. 7 est plus grand que 3 !',
+  tip18: 'Quand la lune est à l’envers, oui veut dire non. Retourne d’abord la réponse !',
+  tip19:
+    'Choisis des cartes qui parlent de choses très différentes. Chaque réponse t’apprend alors du nouveau.',
+  tip20: 'Cherche le milieu des nombres que tu vois. Ce n’est pas la moitié du plus grand !',
   start: 'C’est parti !',
   paceTitle: 'Tu veux le lever du soleil ?',
   paceHelp:
@@ -721,6 +977,12 @@ const fr: Messages = {
   story12: 'La souris qui sauva la neige',
   story13: 'Le parapluie qui voulait voir la mer',
   story14: 'Le dragon qui bâillait',
+  story15: 'La clé sans porte',
+  story16: 'Le poisson qui apprit à voler',
+  story17: 'Le palais champignon',
+  story18: 'La pluie qui tombait vers le haut',
+  story19: 'La lettre des étoiles',
+  story20: 'La fusée en fromage',
   boardLabel: 'La maison la nuit',
   points: 'Points',
   timer: 'Lever du soleil',
@@ -732,6 +994,25 @@ const fr: Messages = {
   askFirst: 'Quelqu’un n’arrive pas à dormir. Qui ? Choisis une question !',
   askNext: 'Que veux-tu demander maintenant ?',
   askDial: 'Règle le nombre et demande !',
+  askPair: 'Touche deux cartes. Flora demande : ceci ou cela ?',
+  askSecond: 'Ou… ? Touche une deuxième carte, ou encore la même.',
+  or: 'ou',
+  askLetter: 'Choisis {n} cartes pour la lettre.',
+  letterFull: 'La lettre est pleine. Envoie-la !',
+  letterBack: 'Voilà toutes les réponses ! Éteins la lumière de ceux qui ne vont pas avec toutes.',
+  letterMore: 'Il reste des lumières. Écris encore une lettre !',
+  lampLetter: 'Avec ces cartes, tu peux encore confondre {n} fenêtres.',
+  lampLetterGood: 'Avec ces cartes, chaque fenêtre répond autrement.',
+  send: 'Envoyer',
+  sendLong: 'Envoyer la lettre',
+  askFib: 'Attention, la lune est à l’envers : oui veut dire non !',
+  askTurns: 'Regarde la lune avant chaque réponse : est-elle à l’envers ?',
+  fibNow: 'La lune est à l’envers : oui veut dire non',
+  fibNot: 'La lune est à l’endroit : oui veut dire oui',
+  fibPill: 'Oui = Non',
+  truePill: 'Oui = Oui',
+  askMixed: 'Règle un nombre qui a environ la moitié des fenêtres en dessous !',
+  windowPlace: 'rangée {row} en partant du bas, fenêtre {n}',
   lightsOut: '{who} : on éteint !',
   whoSleeps: 'Alors, qui dort déjà ? Éteins leur lumière !',
   halfSleeps: 'Alors, quelle partie dort déjà ? Touche une fenêtre là-bas !',
@@ -835,6 +1116,27 @@ const fr: Messages = {
   'q.ones': 'Ton nombre finit-il par {n} ?',
   'yes.ones': 'Tous ceux qui finissent par {n}',
   'no.ones': 'Tous ceux qui ne finissent pas par {n}',
+  'q.place-top': 'Habites-tu tout en haut ?',
+  'yes.place-top': 'Tous ceux qui sont tout en haut',
+  'no.place-top': 'Tous ceux qui ne sont pas tout en haut',
+  'q.place-ground': 'Habites-tu tout en bas ?',
+  'yes.place-ground': 'Tous ceux qui sont tout en bas',
+  'no.place-ground': 'Tous ceux qui ne sont pas tout en bas',
+  'q.place-left': 'Habites-tu dans la moitié gauche ?',
+  'yes.place-left': 'Toute la moitié gauche',
+  'no.place-left': 'Toute la moitié droite',
+  'q.place-edge': 'Ta fenêtre est-elle au bord ?',
+  'yes.place-edge': 'Tous ceux qui sont au bord',
+  'no.place-edge': 'Tous ceux qui sont au milieu',
+  'q.inside-tens': 'Ton chiffre des dizaines est-il plus grand que celui des unités ?',
+  'yes.inside-tens': 'Tous ceux dont le chiffre des dizaines est plus grand',
+  'no.inside-tens': 'Tous ceux dont le chiffre des dizaines n’est pas plus grand',
+  'q.inside-sum': 'Tes deux chiffres font-ils plus de 9 ensemble ?',
+  'yes.inside-sum': 'Tous ceux dont les chiffres font plus de 9',
+  'no.inside-sum': 'Tous ceux dont les chiffres font 9 ou moins',
+  'q.either': 'L’une des deux choses est-elle vraie ? {a} {b}',
+  'yes.either': 'Tous ceux à qui l’une des deux convient',
+  'no.either': 'Tous ceux à qui aucune des deux ne convient',
   'q.guess': 'C’est toi ?',
   rewardStars1: 'Tu les as tous trouvés !',
   rewardStars2: 'Bien demandé !',
@@ -883,6 +1185,35 @@ const fr: Messages = {
     'Ici, ce sont les nombres des fenêtres qui comptent. Demande si le nombre est pair ou plus grand qu’un autre, et éteins les lumières qui ne conviennent pas.',
   summaryDial:
     'Règle un nombre et demande si le bon est plus grand. Touche ensuite la partie de la maison qui dort.',
+  capTwins: 'Ils se ressemblent tous !',
+  capLeft: 'Dans la moitié gauche ?',
+  capLeftOut: 'Non ! Moitié gauche : on éteint !',
+  capPairOne: 'Seulement deux ours : pas assez',
+  capPairTwo: 'Ours ou renard ? C’est la moitié !',
+  capNeither: 'Oui ! Ni ours ni renard ? On éteint !',
+  capTens: 'Le chiffre des dizaines est-il plus grand ?',
+  capTensOut: 'Oui ! 38 : 3 est plus petit que 8. On éteint !',
+  capMoon: 'La lune est à l’envers : oui veut dire non !',
+  capFibSays: '« Oui ! » veut dire : sans lunettes',
+  capLetter: 'Toutes les questions vont dans une lettre',
+  capSend: 'Envoie-la !',
+  capBack: 'Toutes les réponses d’un coup',
+  capFits: 'Qui ne va pas avec toutes ? On éteint !',
+  capRange: 'Plus grand que 20 ? Il n’y en a qu’un !',
+  capSpread: 'Cherche le milieu des nombres',
+  capSpreadOut: 'Non ! Plus grands que 6 : on éteint !',
+  summaryPlace:
+    'Ils se ressemblent tous, alors demande où est la fenêtre : à quel étage, dans quelle moitié, au bord ou au milieu.',
+  summaryPair:
+    'Touche deux cartes pour une seule question : ceci ou cela ? Elle est bonne si elle convient à la moitié des fenêtres environ.',
+  summaryInside:
+    'Regarde les deux chiffres des nombres. Demande si celui des dizaines est plus grand, et éteins les lumières qui ne conviennent pas.',
+  summaryFib:
+    'La lune est à l’envers, alors oui veut dire non. Retourne la réponse, puis éteins les lumières.',
+  summaryLetter:
+    'Choisis d’abord toutes les questions et envoie-les dans une seule lettre. Éteins ensuite ceux qui ne vont pas avec toutes les réponses.',
+  summarySpread:
+    'Les nombres sont mélangés, et la plupart sont petits. Règle un nombre qui a environ la moitié des fenêtres en dessous.',
 };
 
 export const awakeTranslations: Readonly<Record<Locale, Messages>> = {
@@ -905,14 +1236,27 @@ export function awakeText(
 export function questionText(locale: Locale, question: Question, part: 'q' | 'yes' | 'no'): string {
   const { kind } = question;
   if (kind === 'guess') return awakeText(locale, 'q.guess');
+  if (question.kind === 'either') {
+    const [a, b] = question.of.map((one) => questionText(locale, one, 'q'));
+    return awakeText(locale, `${part}.either`, { a: a!, b: b! });
+  }
   const name = ('is' in question ? `${kind}-${question.is}` : kind) as 'even';
   return awakeText(locale, `${part}.${name}`, 'n' in question ? { n: question.n } : {});
 }
 /** What somebody looks like, in a few words: only what differs in this house. */
 export function residentText(
   locale: Locale,
-  { animal, hat, glasses, pyjamas, thing, n }: Resident,
-  { features, plates }: { readonly features: readonly Feature[]; readonly plates: boolean },
+  { id, animal, hat, glasses, pyjamas, thing, n }: Resident,
+  {
+    features,
+    plates,
+    cols,
+  }: {
+    readonly features: readonly Feature[];
+    readonly plates: boolean;
+    /** The windows in a row, where the place counts. */
+    readonly cols?: number;
+  },
 ): string {
   const word = (key: string) => awakeText(locale, `w.${key}` as AwakeMessageKey);
   const words = features.flatMap((feature) =>
@@ -928,6 +1272,10 @@ export function residentText(
             : []
           : [word(feature === 'pyjamas' ? `pyjamas-${pyjamas}` : `thing-${thing}`)],
   );
+  if (cols) {
+    const place = { row: Math.floor(id / cols) + 1, n: (id % cols) + 1 };
+    words.unshift(awakeText(locale, 'windowPlace', place));
+  }
   if (plates) words.unshift(awakeText(locale, 'windowNumber', { n }));
   return words.join(', ') || '–';
 }

@@ -33,6 +33,8 @@ export interface AwakeFrame {
   readonly dawn: number | null;
   /** The magpie looks for somebody, too: how many lights are left on its list. */
   readonly magpie: number | null;
+  /** On an upside-down night: does yes mean no now? Null on every other night. */
+  readonly upsideDown: boolean | null;
   /** The story of this level. */
   readonly story: number;
   readonly mood: 'play' | 'found' | 'party';

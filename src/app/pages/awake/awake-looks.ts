@@ -18,6 +18,9 @@ export const ROOF_LIGHT = '#86527a';
 export const GOLD = '#ffc93c';
 export const CAP = '#e5486d';
 export const CAP_DARK = '#b02a50';
+/** The face of the moon when yes means no, and when it does not. */
+export const ODD_MOON = '#ff8fc0';
+export const TRUE_MOON = '#fff3c0';
 export const BAT = '#7a5fb0';
 export const BAT_DARK = '#54408a';
 export const BAT_LIGHT = '#c9b4ee';
@@ -213,6 +216,71 @@ export const STORIES: readonly Story[] = [
       { d: oval(-4, 11, 8, 9), fill: '#4a1a30' },
       { d: oval(-4, 16, 5, 3.5), fill: '#ff8fa3' },
       { d: 'M-13-3q4 4 8 0l-1-2h-6zM-3-3q4 4 8 0l-1-2h-6z', fill: INK },
+    ],
+  },
+  // The key without a door.
+  {
+    cover: '#3f5fa8',
+    patches: [
+      {
+        d: disc(-12, -8, 13) + 'M-6-2l24 24 7-7-5-5 4-4-5-5-4 4-13-13z',
+        fill: '#ffc93c',
+      },
+      { d: disc(-12, -8, 6), fill: '#3f5fa8' },
+      { d: starPath(16, -18, 6) + starPath(-20, 18, 5), fill: '#ffe680' },
+    ],
+  },
+  // The fish who learned to fly.
+  {
+    cover: '#6fb7dd',
+    patches: [
+      { d: disc(-18, 18, 8) + disc(-6, 20, 10) + disc(8, 19, 8), fill: '#ffffff' },
+      { d: 'M-22-2q14-18 32-2l12-9v22l-12-9q-18 14-32-2z', fill: '#ff8a5c' },
+      { d: 'M-6-6q-6-20 10-20 2 12-2 20zM-6 4q0 12 10 12 0-8-3-13z', fill: '#ffe066' },
+      { d: disc(-14, -3, 2.5), fill: INK },
+    ],
+  },
+  // The mushroom palace.
+  {
+    cover: '#4a8a5a',
+    patches: [
+      { d: 'M-10 0h20l4 24h-28z', fill: CREAM },
+      { d: 'M-26 2q2-28 26-28t26 28z', fill: '#e5486d' },
+      { d: disc(-13, -8, 4) + disc(2, -16, 5) + disc(15, -6, 4), fill: '#ffffff' },
+      { d: 'M-4 24v-9q0-4 4-4t4 4v9z', fill: '#6b4224' },
+    ],
+  },
+  // The rain that fell upwards.
+  {
+    cover: '#c25a86',
+    patches: [
+      { d: disc(-12, 12, 10) + disc(3, 8, 12) + disc(16, 14, 9), fill: '#ffffff' },
+      { d: 'M-22 14h47q0 9-8 9h-31q-8 0-8-9z', fill: '#ffffff' },
+      {
+        d: 'M-14-6q-5-6 0-14 5 8 0 14zM2-10q-5-6 0-14 5 8 0 14zM16-4q-5-6 0-14 5 8 0 14z',
+        fill: '#bfe6ff',
+      },
+    ],
+  },
+  // The letter from the stars.
+  {
+    cover: '#27306e',
+    patches: [
+      { d: 'M-24-8h48v30h-48z', fill: CREAM },
+      { d: 'M-24-8h48l-24 18z', fill: '#e0cfa8' },
+      { d: disc(0, 9, 6), fill: '#e5486d' },
+      { d: starPath(-16, -20, 7) + starPath(4, -20, 5) + starPath(20, -18, 7), fill: '#ffe680' },
+    ],
+  },
+  // The rocket made of cheese.
+  {
+    cover: '#4c3f8f',
+    patches: [
+      { d: 'M-10 10l-11 12 12-2zM10 10l11 12-12-2z', fill: '#e5486d' },
+      { d: 'M-6 19h12l-6 11z', fill: '#ff8a3c' },
+      { d: 'M0-28q14 14 10 48h-20q-4-34 10-48z', fill: '#ffd24a' },
+      { d: disc(-3, 10, 3) + disc(5, 4, 2.5) + disc(3, 14, 2), fill: '#d99a1e' },
+      { d: disc(0, -8, 5), fill: '#8fd6ff' },
     ],
   },
 ];

@@ -37,6 +37,7 @@ import {
   dawnSky,
   makeBook,
   makeBush,
+  makeFaceMoon,
   makeFlora,
   makeHouse,
   makeLand,
@@ -86,6 +87,9 @@ export class AwakeWorld extends Stage implements StateWorld<AwakeState> {
   private readonly home = new Group();
   private readonly bushes: Mesh[] = [];
   private readonly moon = makeMoon(this.kit);
+  /** Upright and upside down: yes means yes, or no. */
+  private readonly faceMoons = [false, true].map((odd) => makeFaceMoon(this.kit, odd));
+  private flip = 0;
   private readonly sun3d = makeSun(this.kit);
   private readonly flora = makeFlora(this.kit);
   private readonly magpie = makeMagpie(this.kit);
@@ -137,6 +141,7 @@ export class AwakeWorld extends Stage implements StateWorld<AwakeState> {
     this.dawnPlane.renderOrder = -2;
     this.dawnPlane.position.z = -34;
     scene.add(this.hemisphere, this.dawnPlane, this.moon, this.sun3d, land, this.home);
+    scene.add(...this.faceMoons);
     scene.add(this.flora.root, this.magpie, this.stamps.root, this.fx);
   }
 
@@ -222,6 +227,7 @@ export class AwakeWorld extends Stage implements StateWorld<AwakeState> {
     for (const resident of frame.residents) this.window(frame, resident.id, t);
     this.bat(frame, dt, t);
     this.bird(frame, down, t);
+    this.oddMoon(frame, down, dt, t);
     stamps.end();
     this.fx.update(dt);
   }
@@ -302,7 +308,7 @@ export class AwakeWorld extends Stage implements StateWorld<AwakeState> {
       const digits = [...String(who.n)].map(Number);
       const tall = at.tiny
         ? Math.min(high * 0.86, 0.92 / (digits.length > 2 ? 1.62 : 1.2))
-        : opening.plate * 1.06;
+        : opening.plate * 1.06 * Math.min(1, 2.35 / digits.length);
       if (at.tiny) tint.set(shut < 0.5 ? INK : '#aab0e0');
       else tint.set(shut < 0.5 ? INK : '#6a6f9a');
       const apart = tall * 0.53;
@@ -422,6 +428,22 @@ export class AwakeWorld extends Stage implements StateWorld<AwakeState> {
     const story = t - this.foundAt;
     if (story < 0.9 || story > READS || Math.floor(t * 9) === Math.floor((t - dt) * 9)) return;
     this.sparkle(fly.x, fly.y - 0.1, '#ffe680', 1);
+  }
+
+  /** Before the chimney hangs a moon that stands on its head whenever yes means no. */
+  private oddMoon({ upsideDown }: AwakeFrame, down: number, dt: number, t: number) {
+    const odd = upsideDown !== null;
+    this.moon.visible = !odd;
+    const target = upsideDown ? 1 : 0;
+    this.flip = this.calm ? target : approach(this.flip, target, 7, dt);
+    const { x, y } = chimneyAt(this.at);
+    this.faceMoons.forEach((moon, n) => {
+      moon.visible = odd && this.flip > 0.5 === !!n;
+      moon.position.set(x, y + 0.04 + down, 0.55);
+      moon.rotation.z = this.flip * Math.PI + (this.calm ? 0 : Math.sin(t * 1.3) * 0.06);
+      moon.scale.setScalar(0.36);
+    });
+    this.hemisphere.color.set('#dfe4ff').lerp(this.tone.set('#ff9fd8'), odd ? this.flip : 0);
   }
 
   private bird({ magpie }: AwakeFrame, down: number, t: number) {

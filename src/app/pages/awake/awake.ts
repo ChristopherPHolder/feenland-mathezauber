@@ -57,13 +57,17 @@ import {
   putOut,
   RACE_POINTS,
   replyTo,
+  freshReplies,
+  isStreet,
+  isUpsideDown,
+  sendLetter,
   splitOf,
   starsFor,
   startOf,
   SUN_POINTS,
 } from './awake-game';
 import { GUIDE_KEY, GUIDED_SEARCHES, IDLE_GUIDE } from './awake-guide';
-import { type Question, questionId } from './awake-house';
+import { alike, cardsOf, type Question, questionId, type Single } from './awake-house';
 import { layoutFor, windowBox } from './awake-layout';
 import { TOTAL_STAGES } from './awake-levels';
 import { type AwakeMessageKey, awakeText, questionText, residentText } from './awake-messages';
@@ -71,7 +75,7 @@ import { AWAKE_MUSIC } from './awake-music';
 import { AwakeScene } from './awake-scene';
 import { AwakeScores } from './awake-scores';
 import { AwakeSounds } from './awake-sounds';
-import { awakeStage, awakeStages, questionsOf, type Search } from './awake-stages';
+import { awakeStage, awakeStages, placeOf, questionsOf, type Search } from './awake-stages';
 import type { AwakeState } from './awake-world';
 
 interface Round {
@@ -156,15 +160,19 @@ export class WhoIsAwake {
   protected readonly stage = computed(
     () => awakeStage(this.params()?.get('id')) ?? awakeStages[0]!,
   );
-  protected readonly position = computed(() => this.stage().stage);
-  protected readonly levelId = computed(() => `awake-${this.position()}`);
-  protected readonly levelLinks = awakeStages.map(({ stage }) => ({
+  /** The number in its id, and its place in the game. */
+  protected readonly number = computed(() => this.stage().stage);
+  protected readonly position = computed(() => placeOf(this.number()));
+  protected readonly levelId = computed(() => `awake-${this.number()}`);
+  protected readonly levelLinks = awakeStages.map(({ stage }, n) => ({
     stage,
+    place: n + 1,
     route: ['/adventure', `awake-${stage}`],
   }));
-  protected readonly nextLink = computed(() =>
-    this.position() < TOTAL_STAGES ? ['/adventure', `awake-${this.position() + 1}`] : null,
-  );
+  protected readonly nextLink = computed(() => {
+    const next = awakeStages[this.position()];
+    return next ? ['/adventure', `awake-${next.stage}`] : null;
+  });
 
   protected readonly film = computed(() => demoOf(this.stage()));
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -191,6 +199,8 @@ export class WhoIsAwake {
   /** "I know who!": the next window tapped is the answer. */
   protected readonly armed = signal(false);
   protected readonly dial = signal(1);
+  /** The first of two cards, or those that go into the letter. */
+  private readonly picks = signal<readonly Single[]>([]);
 
   protected readonly task = computed(() => this.round().tasks[this.round().at]!);
   protected readonly play = computed(() => this.round().play);
@@ -222,8 +232,10 @@ export class WhoIsAwake {
   /** One place for every question a clever head needs; more of them come in red. */
   protected readonly asks = computed(() => {
     const { asked, search } = this.play();
-    return Array.from({ length: Math.max(search.goal, asked.length) }, (_, n) => ({
+    const { length: picked } = search.letter ? this.picks() : [];
+    return Array.from({ length: Math.max(search.goal, asked.length + picked) }, (_, n) => ({
       done: n < asked.length,
+      picked: n >= asked.length && n < asked.length + picked,
       yes: asked[n]?.yes === true,
       over: n >= search.goal,
     }));
@@ -233,14 +245,47 @@ export class WhoIsAwake {
 
   protected readonly cards = computed<readonly Card[]>(() => {
     const { play, lamp, phase } = this.round();
-    const now = play.open ? questionId(lastReply(play)!.question) : null;
-    return play.search.questions.map((question) => ({
+    const { pairs, letter, questions } = play.search;
+    const now = play.open
+      ? freshReplies(play).flatMap(({ question }) => cardsOf(question).map(questionId))
+      : [];
+    const picks = this.picks().map(questionId);
+    return questions.map((question) => ({
       question,
-      reply: replyTo(play, question)?.yes ?? null,
-      now: questionId(question) === now,
-      split: lamp && !play.open && phase === 'play' ? splitOf(play, question) : null,
+      reply: replyTo(play, question)?.says ?? null,
+      now: now.includes(questionId(question)),
+      picked: pairs || letter ? picks.includes(questionId(question)) : null,
+      // With one card taken, the others say what they would do together with it.
+      split: lamp && !play.open && phase === 'play' ? splitOf(play, this.together(question)) : null,
     }));
   });
+  /** What a tap on this card would ask: it alone, or it together with the one that is taken. */
+  private together(question: Single): Question {
+    const [first] = this.play().search.pairs ? this.picks() : [];
+    return !first || questionId(first) === questionId(question)
+      ? question
+      : { kind: 'either', of: [first, question] };
+  }
+  /** So many cards still go into a letter; fewer when no more are left. */
+  private readonly letterSize = computed(() => {
+    const { letter, questions } = this.task();
+    const left = questions.filter((question) => !replyTo(this.play(), question)).length;
+    return Math.min(letter, left);
+  });
+  /** Null where nobody writes letters. */
+  protected readonly letterFull = computed(() =>
+    this.task().letter
+      ? !this.play().open && !!this.letterSize() && this.picks().length >= this.letterSize()
+      : null,
+  );
+  /** The card that waits for a second one. */
+  protected readonly half = computed(() =>
+    this.task().pairs && !this.locked() ? (this.picks()[0] ?? null) : null,
+  );
+  /** Does yes mean no now? Null on every other night. */
+  protected readonly upsideDown = computed(() =>
+    this.task().fibs ? isUpsideDown(this.play()) : null,
+  );
   /** Levels with a few cards leave the house more room. */
   protected readonly fewCards = computed(() =>
     this.stage().searches.every((rules) => rules.dial || questionsOf(rules).length <= 7),
@@ -251,6 +296,7 @@ export class WhoIsAwake {
       !this.locked() &&
       !this.play().open &&
       !this.armed() &&
+      !this.letterFull() &&
       (this.nudged() || (this.learning() && !this.play().asked.length)),
   );
 
@@ -263,8 +309,9 @@ export class WhoIsAwake {
   protected readonly size = signal({ width: 0, height: 0 });
   protected readonly showsTrack = computed(() => this.timed() && this.round().phase !== 'party');
   private readonly shape = computed(() => {
-    const { floors, cols, numbers } = this.task();
-    return { floors, cols, fixed: numbers === 'inOrder', plates: numbers !== 'none' };
+    const { floors, cols, numbers, placed } = this.task();
+    const fixed = numbers === 'inOrder' || placed;
+    return { floors, cols, fixed, plates: numbers !== 'none' };
   });
   private readonly layout = computed(() => {
     const { width, height } = this.size();
@@ -289,7 +336,8 @@ export class WhoIsAwake {
       found: phase === 'play' ? null : search.awake,
       dawn: this.timed() ? (late ? 1 : 1 - this.nightShare()) : null,
       magpie: search.magpie ? magpie.length : null,
-      story: this.position(),
+      upsideDown: this.upsideDown(),
+      story: this.number(),
       mood: phase,
     };
   });
@@ -318,8 +366,12 @@ export class WhoIsAwake {
       });
   });
   private whoText(id: number) {
-    const { residents, features } = this.task();
-    return residentText(this.i.locale(), residents[id]!, { features, plates: this.plates() });
+    const { residents, features, placed, cols } = this.task();
+    return residentText(this.i.locale(), residents[id]!, {
+      features,
+      plates: this.plates(),
+      ...(placed && { cols }),
+    });
   }
 
   protected readonly reward = computed(() => {
@@ -393,7 +445,7 @@ export class WhoIsAwake {
     return this.t(`story${stage}` as AwakeMessageKey);
   }
   private seconds(pace: AwakePace, { search }: Play) {
-    return nightSeconds(pace, search.goal, search.residents.length, search.dial);
+    return nightSeconds(pace, search.goal, search.residents.length, isStreet(search));
   }
   protected readonly paceOptions = computed(() => {
     // What the round on the card would get; every round of a level is much the same.
@@ -433,12 +485,42 @@ export class WhoIsAwake {
 
   // ---- Moves ----------------------------------------------------------------------------------------------
 
-  /** A card, or the number on the dial. */
+  /** A card: a question of its own, half of one, or one more for the letter. */
+  protected take(question: Single) {
+    const { play } = this.round();
+    if (this.locked() || play.open) return;
+    const { pairs, letter } = play.search;
+    if (!pairs && !letter) return this.choose(question);
+    const picks = this.picks();
+    if (pairs && picks.length) return this.choose(this.together(question));
+    const without = picks.filter((one) => questionId(one) !== questionId(question));
+    const full = without.length === picks.length && !!letter && picks.length >= this.letterSize();
+    this.sounds.play('knock');
+    this.armed.set(false);
+    this.nudged.set(false);
+    this.armIdle();
+    if (full) return;
+    this.picks.set(without.length < picks.length ? without : [...picks, question]);
+    this.patch({ said: null });
+  }
+  /** The letter goes off, and all the answers come at once. */
+  protected sendIt() {
+    if (this.locked() || !this.letterFull()) return;
+    const next = sendLetter(this.play(), this.picks());
+    this.picks.set([]);
+    this.armed.set(false);
+    this.armIdle();
+    this.patch({ play: next, lamp: false, slip: null, origin: null, said: null });
+    this.sounds.play('yes');
+    if (next.open) this.focus('.window');
+  }
+  /** A question, or the number on the dial. */
   protected choose(question: Question, guess: number | null = null) {
     const { play } = this.round();
     if (this.locked() || play.open) return;
     const next = ask(play, question);
-    const { yes, idle } = lastReply(next)!;
+    const { yes, says, idle } = lastReply(next)!;
+    this.picks.set([]);
     this.armed.set(false);
     this.nudged.set(false);
     this.armIdle();
@@ -450,8 +532,8 @@ export class WhoIsAwake {
       said: guess !== null && !yes ? 'guessWrong' : null,
     });
     if (isFound(next)) return this.found();
-    this.sounds.play(yes ? 'yes' : 'no');
-    this.showBanner(yes ? 'yes' : 'no');
+    this.sounds.play(says ? 'yes' : 'no');
+    this.showBanner(says ? 'yes' : 'no');
     if (idle || !next.open) this.magpieLooks();
     else this.focus('.window');
   }
@@ -473,7 +555,7 @@ export class WhoIsAwake {
       return;
     }
     this.patch({ play: next, slip: null, said: null, origin: id });
-    this.sounds.play(play.search.dial ? 'wave' : 'out', next.lit.length);
+    this.sounds.play(isStreet(play.search) ? 'wave' : 'out', next.lit.length);
     if (isFound(next)) return this.found();
     if (!next.open) this.magpieLooks();
   }
@@ -570,7 +652,7 @@ export class WhoIsAwake {
     if (round.phase !== 'party' || round.complete) return;
     this.patch({ complete: true });
     this.levelCompletion.record();
-    const result = this.scores.finish(this.position(), round.score);
+    const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newStory.set(result.first);
     // The winner's fanfare by stars, then the new best and the new story.
@@ -615,27 +697,48 @@ export class WhoIsAwake {
     const reply = this.reply();
     if (open && reply) {
       if (said === 'slip' && !lamp) return this.t('slip');
+      if (search.letter) return this.t('letterBack');
       // Those who answer the other way are asleep.
       const who = questionText(this.i.locale(), reply.question, reply.yes ? 'no' : 'yes');
       if (this.stage().helps || lamp) return this.t('lightsOut', { who });
-      return this.t(search.dial ? 'halfSleeps' : 'whoSleeps');
+      return this.t(isStreet(search) ? 'halfSleeps' : 'whoSleeps');
     }
+    if (search.letter && said !== 'guessWrong') return this.letterText();
     if (lamp && search.dial) {
       const [yes, no] = splitOf(play, { kind: 'over', n: this.dial() });
       return this.t('lampDial', { yes, no });
     }
     if (lamp) return this.t('lampCards');
+    if (this.half()) return this.t('askSecond');
     if (said === 'guessWrong') return this.t('guessWrong');
     if (reply?.idle) return this.t('idleAsk');
-    if (!asked.length) return this.t(search.dial ? 'askDial' : 'askFirst');
-    return this.t('askNext');
+    return this.t(asked.length ? 'askNext' : this.firstAsk(search));
   });
+  /** What is new in this house, before the first question. */
+  private firstAsk({ dial, pairs, fibs, numbers }: Search): AwakeMessageKey {
+    if (dial) return numbers === 'mixed' ? 'askMixed' : 'askDial';
+    if (fibs) return fibs === 'always' ? 'askFib' : 'askTurns';
+    return pairs ? 'askPair' : 'askFirst';
+  }
+  private letterText() {
+    const { play, lamp } = this.round();
+    if (lamp && this.picks().length) {
+      const lit = play.search.residents.filter(({ id }) => play.lit.includes(id));
+      const n = alike(lit, this.picks());
+      return this.t(n ? 'lampLetter' : 'lampLetterGood', { n });
+    }
+    if (lamp) return this.t('lampCards');
+    if (this.letterFull()) return this.t('letterFull');
+    if (play.asked.length && !this.picks().length) return this.t('letterMore');
+    return this.t('askLetter', { n: this.letterSize() });
+  }
   protected readonly replyText = computed(() => {
     const reply = this.reply();
-    if (!reply || this.locked() || this.armed() || !this.play().open) return null;
+    const { open, search } = this.play();
+    if (!reply || this.locked() || this.armed() || !open || search.letter) return null;
     return {
-      yes: reply.yes,
-      question: reply.question,
+      yes: reply.says,
+      cards: cardsOf(reply.question),
       ask: questionText(this.i.locale(), reply.question, 'q'),
     };
   });
@@ -659,19 +762,22 @@ export class WhoIsAwake {
   /** The story of every level, or the number of a level still to play. */
   protected readonly album = computed(() => {
     const found = this.scores.found();
-    return awakeStages.map(({ stage }) => {
+    return awakeStages.map(({ stage }, n) => {
       const mine = found.includes(stage);
-      const values = { n: stage, name: this.storyName(stage) };
-      return { stage, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
+      const values = { n: n + 1, name: this.storyName(stage) };
+      return { stage, place: n + 1, mine, label: this.t(mine ? 'albumMine' : 'albumFree', values) };
     });
   });
 
   // ---- Helpers ------------------------------------------------------------------------------------
 
   private beginSearch() {
-    const { to, dial } = this.task();
-    // Far from the middle: where to ask is the child's to find out.
-    if (dial) this.dial.set(Math.max(1, Math.round(to / 10)));
+    const { to, by, dial, numbers } = this.task();
+    // Far from the middle: where to ask is the child's to find out. In a mixed house most numbers
+    // are small, so there it starts at the big end.
+    const share = numbers === 'mixed' ? 0.8 : 0.1;
+    if (dial) this.dial.set(Math.max(1, Math.round((to * share) / by)) * by);
+    this.picks.set([]);
     this.armed.set(false);
     this.nudged.set(false);
     this.night.start(this.timed() ? this.seconds(this.pace(), this.play()) : 0);
