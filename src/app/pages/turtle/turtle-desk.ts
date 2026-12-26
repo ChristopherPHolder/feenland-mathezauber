@@ -28,11 +28,17 @@ const STEADY = 9;
           <span>{{ ask.parts.join(' + ') }}</span>
         } @else {
           <span class="factor" [class.hidden]="!factors()"
-            >{{ factors() ? ask.region.fields.length : '?' }} <small>{{ t('factorFields') }}</small>
+            >{{ factors() ? ask.region.fields.length : '?' }}
+            <small>{{
+              t(factors() && ask.region.fields.length === 1 ? 'factorField' : 'factorFields')
+            }}</small>
           </span>
           <span>{{ times() }}</span>
           <span class="factor" [class.hidden]="!factors()"
-            >{{ factors() ? ask.region.houses : '?' }} <small>{{ t('factorHouses') }}</small>
+            >{{ factors() ? ask.region.houses : '?' }}
+            <small>{{
+              t(factors() && ask.region.houses === 1 ? 'factorHouse' : 'factorHouses')
+            }}</small>
           </span>
         }
         <span>=</span>

@@ -257,15 +257,15 @@
   border-radius: var(--radius-tile);
 }
 
-/* Wide and tall: the sea fills the room over one low desk, whose height is fixed
-   so a hint never squeezes the sea. */
+/* Wide and tall: the sea has the whole height, and the desk stands beside it. */
 @media (orientation: landscape) and (min-height: 521px) {
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 32px);
   }
   .play-area {
     flex: 1 1 auto;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 31vw, 380px);
+    grid-template-rows: minmax(0, 1fr);
   }
   .board-wrap {
     display: grid;
@@ -275,26 +275,12 @@
     min-height: 240px;
   }
   .controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
-    align-content: center;
-    align-items: center;
-    column-gap: 20px;
-    row-gap: 6px;
-    block-size: 200px;
-    box-sizing: border-box;
-  }
-  .tools {
-    grid-column: 2;
-    grid-row: 1 / span 3;
+    gap: clamp(8px, 2dvh, 14px);
   }
   .status {
     font-size: 20px;
   }
   .hint {
-    grid-column: 1;
-    grid-row: 3;
-    padding: 6px 12px;
     font-size: 17px;
     line-height: 1.3;
   }
@@ -386,10 +372,9 @@
     display: inline;
   }
 }
-/* On a phone a hint takes the place of the question, which the line over the pad says in numbers:
-   so the sea keeps its room and the buttons stay in sight. */
-@media (max-width: 520px) and (orientation: portrait),
-  (max-height: 520px) and (orientation: landscape) {
+/* On a phone, and in the desk beside the sea, a hint takes the place of the question, which the line
+   over the pad says in numbers: so the sea keeps its room and the buttons stay in sight. */
+@media (max-width: 520px) and (orientation: portrait), (orientation: landscape) {
   .controls:has(.hint) .says {
     position: absolute;
     width: 1px;
@@ -399,6 +384,11 @@
   }
   .controls .hint {
     order: -1;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait),
+  (max-height: 520px) and (orientation: landscape) {
+  .controls .hint {
     padding: 4px 10px;
     font-size: 15px;
     line-height: 1.3;
