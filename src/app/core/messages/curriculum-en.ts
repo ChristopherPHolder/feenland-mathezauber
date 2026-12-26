@@ -320,6 +320,7 @@ export const curriculumEn = {
   starHundred: 'Bridges to 100',
   starSums: 'Sums in the sky',
   starBig: 'Big bridges',
+  starStrange: 'Special bridges',
   starCatcher1: 'Numbers to 10',
   starCatcher1Help: 'Every post has its number: catch the star there, like 7 on a bridge to 10.',
   starCatcher2: 'Find the middle',
@@ -347,6 +348,24 @@ export const curriculumEn = {
   starCatcher11Help: '500 is the middle of the big bridge, like 230 on a bridge to 1000.',
   starCatcher12: 'Mystery bridge',
   starCatcher12Help: 'The far end is hidden: count steps from 0, like 40 when one step is 10.',
+  starCatcher13: 'A piece of the bridge',
+  starCatcher13Help:
+    'The bridge does not start at 0: read both ends, like 53 on a piece from 40 to 60.',
+  starCatcher14: 'The jumping frog',
+  starCatcher14Help: 'Start where the frog sits and jump, like + 5 from 8 on a bridge to 20.',
+  starCatcher15: 'Tables in the sky',
+  starCatcher15Help: 'Work out the table, then place the answer, like 6 × 7 on a bridge to 100.',
+  starCatcher16: 'What do the posts count?',
+  starCatcher16Help: 'Work out how much one jump is worth, like 4 equal jumps to 100.',
+  starCatcher17: 'The telescope',
+  starCatcher17Help: 'Find a number roughly, then again up close, like 347 from 300 to 400.',
+  starCatcher18: 'Below zero',
+  starCatcher18Help:
+    'Numbers with a minus live to the left of 0, like −4 on a bridge from −10 to 10.',
+  starCatcher19: 'Parts of one',
+  starCatcher19Help: 'Place fractions on the bridge from 0 to 1, like 3/4.',
+  starCatcher20: 'A new bridge every time',
+  starCatcher20Help: 'Every star brings another kind of bridge: read its ends first.',
   // Fairy picnic
   picnicChapter: 'The Fairy Picnic',
   picnicChapterHelp:

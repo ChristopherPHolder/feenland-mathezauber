@@ -320,6 +320,7 @@ export const curriculumFr: CurriculumMessages = {
   starHundred: 'Ponts jusqu’à 100',
   starSums: 'Calculs dans le ciel',
   starBig: 'Grands ponts',
+  starStrange: 'Ponts spéciaux',
   starCatcher1: 'Nombres jusqu’à 10',
   starCatcher1Help:
     'Chaque poteau a son nombre : attrape l’étoile là, comme 7 sur un pont jusqu’à 10.',
@@ -351,6 +352,25 @@ export const curriculumFr: CurriculumMessages = {
   starCatcher11Help: '500 est le milieu du grand pont, comme 230 sur un pont jusqu’à 1000.',
   starCatcher12: 'Pont mystère',
   starCatcher12Help: 'Le bout est caché : compte les pas depuis 0, comme 40 quand un pas vaut 10.',
+  starCatcher13: 'Un morceau du pont',
+  starCatcher13Help:
+    'Le pont ne commence pas à 0 : lis les deux bouts, comme 53 sur un morceau de 40 à 60.',
+  starCatcher14: 'La grenouille qui saute',
+  starCatcher14Help: 'Pars de la grenouille et saute, comme + 5 depuis 8 sur un pont jusqu’à 20.',
+  starCatcher15: 'Les tables dans le ciel',
+  starCatcher15Help:
+    'Calcule la multiplication, puis place le résultat, comme 6 × 7 sur un pont jusqu’à 100.',
+  starCatcher16: 'Que comptent les poteaux ?',
+  starCatcher16Help: 'Trouve combien vaut un saut, comme pour 4 sauts égaux jusqu’à 100.',
+  starCatcher17: 'Le télescope',
+  starCatcher17Help: 'Trouve un nombre à peu près, puis de tout près, comme 347 entre 300 et 400.',
+  starCatcher18: 'Sous zéro',
+  starCatcher18Help:
+    'Les nombres avec un moins habitent à gauche de 0, comme −4 sur un pont de −10 à 10.',
+  starCatcher19: 'Les parts de un',
+  starCatcher19Help: 'Place des fractions sur le pont de 0 à 1, comme 3/4.',
+  starCatcher20: 'Un nouveau pont à chaque fois',
+  starCatcher20Help: 'Chaque étoile apporte un autre pont : lis d’abord ses bouts.',
   // Pique-nique des fées
   picnicChapter: 'Le pique-nique des fées',
   picnicChapterHelp:

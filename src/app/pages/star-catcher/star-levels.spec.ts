@@ -39,19 +39,24 @@ function seeded(seed: number) {
 }
 
 const stage = (n: number) => starStage(`star-catcher-${n}`)!;
+/** The bridges that start at 0; the special ones have a spec of their own. */
+const usual = starStages.filter(
+  (s) => !['section', 'jumps', 'steps', 'zoom', 'frost', 'fractions', 'mix'].includes(s.trick),
+);
 const placed = (items: StarItem[]) =>
   items.filter((item): item is Extract<StarItem, { kind: 'place' }> => item.kind === 'place');
 
 describe('star catcher levels', () => {
-  it('has twelve levels with stable ids in four topics', () => {
-    expect(starLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 12 }, (_, index) => `star-catcher-${index + 1}`),
-    );
+  it('has twenty levels with stable ids in five topics, the new ones where they belong', () => {
+    expect(starLevels.map((level) => Number(level.id.split('-').at(-1)))).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 13, 14, 8, 9, 10, 15, 11, 16, 12, 17, 18, 19, 20,
+    ]);
     expect(new Set(starStages.map((s) => s.group))).toEqual(
-      new Set(['starSmall', 'starHundred', 'starSums', 'starBig']),
+      new Set(['starSmall', 'starHundred', 'starSums', 'starBig', 'starStrange']),
     );
-    expect(new Set(starStages.map((s) => s.constellation)).size).toBe(12);
-    expect(starStage('star-catcher-13')).toBeUndefined();
+    expect(new Set(starStages.map((s) => s.constellation)).size).toBe(20);
+    expect(CONSTELLATIONS).toHaveLength(20);
+    expect(starStage('star-catcher-21')).toBeUndefined();
     expect(starStage('potion-1')).toBeUndefined();
   });
 
@@ -95,7 +100,7 @@ describe('star catcher rounds', () => {
   });
 
   it('keeps every star on its bridge and away from the very ends after level 2', () => {
-    for (const s of starStages)
+    for (const s of usual)
       for (let seed = 1; seed <= 15; seed++)
         for (const item of placed(createRound(s, seeded(seed * 31 + s.stage)))) {
           expect(item.target).toBeGreaterThan(0);
@@ -162,11 +167,11 @@ describe('star catcher rounds', () => {
   });
 
   it('builds sums and differences whose answer stays on the bridge', () => {
-    for (const n of [8, 9, 10])
+    for (const n of [8, 9, 10, 15])
       for (let seed = 1; seed <= 20; seed++)
         for (const item of placed(createRound(stage(n), seeded(seed)))) {
           if (item.between) continue;
-          expect(item.label).toMatch(/^\d+ [+−] \d+$/);
+          expect(item.label).toMatch(n === 15 ? /^\d+ × \d+$/ : /^\d+ [+−] \d+$/);
           expect(sumValue(item.label)).toBe(item.target);
           expect(item.target).toBeGreaterThan(0);
           expect(item.target).toBeLessThan(item.line.max);
@@ -178,7 +183,7 @@ describe('star catcher rounds', () => {
   });
 
   it('mixes in other star types from level 5 on, about one in five', () => {
-    for (const s of starStages) {
+    for (const s of usual) {
       const items = createRound(s, seeded(s.stage + 3));
       const other = items.filter((item) => item.kind !== 'place' || item.between);
       if (s.stage < 5) expect(other).toHaveLength(0);
@@ -393,7 +398,7 @@ describe('star records', () => {
 
 describe('stars that come back', () => {
   it('picks a close neighbour in the level’s own range and steps, never the same number', () => {
-    for (const level of starStages) {
+    for (const level of usual) {
       for (let seed = 1; seed < 40; seed++) {
         const random = seeded(seed);
         const items = placed(createRound(level, random)).filter((item) => !item.between);

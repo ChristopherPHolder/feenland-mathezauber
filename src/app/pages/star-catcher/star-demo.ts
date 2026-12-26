@@ -3,6 +3,9 @@ import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { starText, StarMessageKey } from './star-messages';
+import { StarNumber } from './star-number';
+import type { StarLine } from './star-line';
+import type { StarStage } from './star-stages';
 
 /**
  * The film's steps: rest, a star falls with its number, the finger slides Nova along the
@@ -19,32 +22,95 @@ const CAPTIONS: Record<DemoStep, StarMessageKey> = {
   5: 'demoCaught',
 };
 
+const JUMP_CAPTIONS = { 0: 'demoJump', 1: 'demoJump', 2: 'demoLand' } as const;
+
+interface FilmBridge {
+  readonly posts: readonly { readonly at: number; readonly label: string }[];
+  /** What the star carries and where it belongs, from 0 to 1. */
+  readonly label: string;
+  readonly goal: number;
+  readonly look?: StarLine['look'];
+  readonly frog?: { readonly at: number; readonly label: string };
+}
+
+const posts = (...labels: string[]) =>
+  labels.map((label, index) => ({ at: index / (labels.length - 1), label }));
+
+/** The level's kind of bridge with a made-up number, four fifths along on the usual ones. */
+function filmBridge(stage: StarStage, format: (n: number) => string): FilmBridge {
+  switch (stage.trick) {
+    case 'section':
+      return { posts: posts('20', '', '40'), label: '36', goal: 0.8, look: 'piece' };
+    case 'jumps':
+      return {
+        posts: posts('0', '10', '20'),
+        label: '+ 4',
+        goal: 0.75,
+        look: 'frog',
+        frog: { at: 0.55, label: '11' },
+      };
+    case 'steps':
+      return { posts: posts('0', '', '', '', '40'), label: '30', goal: 0.75, look: 'steps' };
+    case 'zoom':
+      return { posts: posts('200', '250', '300'), label: '280', goal: 0.8, look: 'zoom' };
+    case 'frost':
+      return { posts: posts('−10', '0', '10'), label: '−5', goal: 0.25, look: 'frost' };
+    case 'fractions':
+      return { posts: posts('0', '', '', '1'), label: '2/3', goal: 2 / 3, look: 'parts' };
+  }
+  const max = stage.max || 100;
+  return {
+    posts: posts('0', format(max / 2), format(max)),
+    label: format((max * 4) / 5),
+    goal: 0.8,
+  };
+}
+
 /**
  * A tiny "how to catch" film in the game's own pieces: a star with a number falls toward a
  * little bridge, a finger slides Nova to where the number lives and taps Catch!, the star drops
- * into her net and flies up to light a point of the picture. The bridge is the level's own
- * (0 to 10, 20, 100 or 1000) and the number is made up, so it shows how to play without
+ * into her net and flies up to light a point of the picture. The bridge is of the level's
+ * own kind and the number is made up, so it shows how to play without
  * answering any real star. It plays once by itself and waits on the last picture; the button
  * plays it again or pauses it.
  */
 @Component({
   selector: 'app-star-demo',
-  imports: [FilmCaption],
+  imports: [FilmCaption, StarNumber],
   template: `
-    <div class="film" [attr.data-step]="step()" aria-hidden="true">
+    <div
+      class="film"
+      [attr.data-step]="step()"
+      [attr.data-look]="film().look"
+      [style.--goal.%]="10 + film().goal * 80"
+      aria-hidden="true"
+    >
       <span class="picture-dot one"></span>
       <span class="picture-dot two"></span>
       <span class="picture-dot three"></span>
       <span class="picture-line"></span>
       <div class="bridge">
-        <span class="post start"><span>0</span></span>
-        <span class="post middle"
-          ><span>{{ format(max() / 2) }}</span></span
-        >
-        <span class="post end"
-          ><span>{{ format(max()) }}</span></span
-        >
+        @for (post of film().posts; track $index) {
+          <span class="post" [style.left.%]="post.at * 100">
+            @if (post.label || film().look === 'steps') {
+              <span>{{ post.label }}</span>
+            }
+          </span>
+        }
+        @if (film().frog; as frog) {
+          <svg class="frog" viewBox="0 0 60 50" [style.left.%]="frog.at * 100">
+            <path d="M6 44q-6-14 8-18 4-16 16-16t16 16q14 4 8 18z" />
+            <circle cx="20" cy="11" r="8" />
+            <circle cx="40" cy="11" r="8" />
+            <circle class="eye" cx="20" cy="10" r="3.500" />
+            <circle class="eye" cx="40" cy="10" r="3.500" />
+            <text x="30" y="41">{{ frog.label }}</text>
+          </svg>
+        }
       </div>
+      @if (film().look === 'zoom') {
+        <span class="lens"></span>
+      }
       <div class="nova">
         <svg viewBox="0 0 80 120">
           <ellipse class="wing" cx="24" cy="50" rx="17" ry="24" transform="rotate(-24 24 50)" />
@@ -64,7 +130,7 @@ const CAPTIONS: Record<DemoStep, StarMessageKey> = {
             d="m20 2 5.3 11.6 12.7 1.4-9.4 8.6 2.6 12.4L20 29.7 8.8 36l2.6-12.4L2 15l12.7-1.4z"
           />
         </svg>
-        <span class="label">{{ format(number()) }}</span>
+        <span class="label"><app-star-number [text]="film().label" /></span>
       </div>
       <span class="gain">+20</span>
       <span class="catch">{{ t('catch') }}</span>
@@ -105,31 +171,33 @@ const CAPTIONS: Record<DemoStep, StarMessageKey> = {
 })
 export class StarDemo {
   private readonly i = inject(LocaleService);
-  /** The far end of the level's bridge, so the film shows the bridge the child will see. */
-  readonly max = input(10);
+  /** The level, so the film shows the bridge the child will see. */
+  readonly stage = input.required<StarStage>();
 
-  private readonly film = demoFilm(() => STEP_MS);
-  protected readonly step = this.film.step as Signal<DemoStep>;
-  protected readonly playing = this.film.playing;
+  private readonly play = demoFilm(() => STEP_MS);
+  protected readonly step = this.play.step as Signal<DemoStep>;
+  protected readonly playing = this.play.playing;
+  protected readonly film = computed(() => filmBridge(this.stage(), (n) => this.i.format(n)));
+  /** The frog's star says how far to jump, not where to go. */
+  private readonly lines = computed(() =>
+    this.film().frog ? { ...CAPTIONS, ...JUMP_CAPTIONS } : CAPTIONS,
+  );
   /** Every caption, so the box can hold the tallest one and the page never moves. */
-  protected readonly captions = computed(() => Object.values(CAPTIONS).map((key) => this.t(key)));
-  protected readonly caption = computed(() => CAPTIONS[this.step()]);
+  protected readonly captions = computed(() =>
+    Object.values(this.lines()).map((key) => this.t(key)),
+  );
+  protected readonly caption = computed(() => this.lines()[this.step()]);
   /** Which numbered step the caption is on: slide, catch, then the picture. */
   protected readonly stepNumber = computed(() => {
     const step = this.step();
     return step <= 2 ? 1 : step === 3 ? 2 : 3;
   });
-  /** A made-up number four fifths of the way along: 8, 16, 80 or 800. */
-  protected readonly number = computed(() => (this.max() * 4) / 5);
 
   protected t(key: StarMessageKey) {
     return starText(this.i.locale(), key);
   }
-  protected format(value: number) {
-    return this.i.format(value);
-  }
 
   protected toggle() {
-    this.film.toggle();
+    this.play.toggle();
   }
 }

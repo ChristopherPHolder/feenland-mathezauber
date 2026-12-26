@@ -14,6 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
+import { fractionWords } from '../../core/fraction-words';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -26,7 +27,8 @@ import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { whenSceneShows } from '../../shared/three/scene-loading';
 import { StarBridge } from './star-bridge';
-import { type ConstellationId, CONSTELLATIONS } from './star-constellations';
+import { readFraction, StarNumber } from './star-number';
+import type { ConstellationId } from './star-constellations';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
 import {
   catchPoints,
@@ -52,6 +54,8 @@ import {
   tryCatch,
   whereabouts,
   withEncore,
+  ALL_CONSTELLATIONS,
+  numberText,
 } from './star-levels';
 import { pictureName, starText, StarMessageKey } from './star-messages';
 import { StarDemo } from './star-demo';
@@ -140,6 +144,7 @@ const LAST_DUST = 0.9;
     ThreeStage,
     StarBridge,
     StarDemo,
+    StarNumber,
     StarPicture,
     StarReward,
     PaceChooser,
@@ -203,8 +208,6 @@ export class StarCatcher {
   private readonly idle = signal(false);
   /** The "how to play" film is open in its dialog: the star holds still. */
   protected readonly howToOpen = signal(false);
-  /** The bridge the intro film shows: the level's own, or 0 to 100 for the mystery bridge. */
-  protected readonly demoMax = computed(() => this.stage().max || 100);
   /** What hops next: Nova's handle, then Catch!, or the answer buttons. Never one answer. */
   protected readonly guide = computed<'handle' | 'catch' | 'options' | null>(() => {
     if (!(this.learning() || this.idle()) || !this.falling() || this.howToOpen()) return null;
@@ -219,6 +222,8 @@ export class StarCatcher {
     return round.items[Math.min(round.index, round.items.length - 1)];
   });
   protected readonly line = computed(() => this.item().line);
+  /** The rules of this star: the level's, or on the last level those of its own bridge. */
+  protected readonly rule = computed(() => this.item().as ?? this.stage());
   protected readonly falling = computed(
     () => this.started() && !this.finished() && this.round().phase === 'falling',
   );
@@ -242,7 +247,7 @@ export class StarCatcher {
   );
   /** Seconds until the star reaches the bridge. */
   protected readonly secondsLeft = computed(() =>
-    Math.ceil((1 - this.round().fall) * fallSeconds(this.pace(), this.stage().sums)),
+    Math.ceil((1 - this.round().fall) * fallSeconds(this.pace(), this.rule().sums)),
   );
   protected readonly stars = computed(() =>
     roundStars(this.round().firstTries, this.round().items.length),
@@ -256,7 +261,7 @@ export class StarCatcher {
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly collection = computed(() => this.scores.constellations());
-  protected readonly allConstellations = CONSTELLATIONS.map((item) => item.id);
+  protected readonly allConstellations = ALL_CONSTELLATIONS;
   protected readonly progressDots = computed(() =>
     Array.from({ length: this.round().items.length }, (_, index) => index),
   );
@@ -266,7 +271,7 @@ export class StarCatcher {
     const line = this.line();
     const ticks: FrameTick[] = line.ticks.map((tick) => ({
       at: share(line, tick.value),
-      label: tick.labelled ? this.i.format(tick.value) : null,
+      label: tick.labelled ? this.say(tick.value) : line.look === 'steps' ? '' : null,
       hint: false,
     }));
     if (line.mystery) ticks.push({ at: 1, label: '?', hint: false });
@@ -286,21 +291,53 @@ export class StarCatcher {
       const values = { a: item.between[0], b: item.between[1] };
       return plain(this.t('askMiddle', values), this.t('askMiddleHelp', values));
     }
-    const sums = this.stage().sums;
-    const [before, after = ''] = this.t(sums ? 'askSum' : 'askPlace').split('{n}');
-    const mystery = item.line.mystery
-      ? this.t('mysteryEnd', { n: this.i.format(item.line.unit) })
-      : '';
-    return { before, big: item.label, after, help: sums ? this.t('askSumHelp') : mystery };
+    const sums = this.rule().sums;
+    const jump = item.from !== undefined;
+    const ask = jump ? 'askJump' : sums ? 'askSum' : 'askPlace';
+    const [before, after = ''] = this.t(ask, jump ? { a: item.from! } : {}).split('{n}');
+    return { before, big: item.label, after, help: this.askHelp() };
   });
+
+  /** The line under the question: what is special about this bridge, never what to answer. */
+  private askHelp() {
+    const { line } = this.item();
+    const ends = { a: this.say(line.min), b: this.say(line.max) };
+    if (line.mystery) return this.t('mysteryEnd', { n: this.i.format(line.unit) });
+    switch (line.look) {
+      case 'frog':
+        return this.t('askJumpHelp');
+      case 'piece':
+        return this.t('askPieceHelp', ends);
+      case 'zoom':
+        return this.t('askZoomHelp', ends);
+      case 'steps':
+        return this.t('askStepsHelp');
+      case 'parts':
+        return this.t('askPartsHelp');
+    }
+    return this.rule().sums ? this.t('askSumHelp') : '';
+  }
+
+  /** A number of this star's bridge as the child reads it: 1 000, −4 or 3/4. */
+  protected say(value: number) {
+    return numberText(this.line(), value, (n) => this.i.format(n));
+  }
+
+  /** The same for the live text: a fraction in words, because "3 slash 4" says nothing. */
+  private sayAloud(value: number) {
+    const fraction = readFraction(this.say(value));
+    return fraction ? fractionWords(this.i.locale(), fraction) : this.say(value);
+  }
 
   protected readonly landedOptions = computed(() => {
     const item = this.item();
     return item.kind === 'landed' ? item.options : [];
   });
-  protected readonly pairValues = computed(() => {
+  /** What the two stars of a pair carry. */
+  protected readonly pairTexts = computed(() => {
     const item = this.item();
-    return item.kind === 'compare' ? item.pair : [];
+    if (item.kind !== 'compare') return null;
+    return item.labels ?? ([this.say(item.pair[0]), this.say(item.pair[1])] as const);
   });
   /** Over Nova, but kept clear of the board's edges so the bubble never squeezes. */
   protected readonly cueLeft = computed(() => {
@@ -319,7 +356,7 @@ export class StarCatcher {
   /** Where Nova is, for screen readers: about a numbered post, or only a coarse zone. */
   protected readonly valueText = computed(() => {
     const where = whereabouts(this.line(), this.round().net);
-    if (where.kind === 'about') return this.t('about', { n: this.i.format(where.value) });
+    if (where.kind === 'about') return this.t('about', { n: this.say(where.value) });
     const keys = {
       start: 'zoneStart',
       nearStart: 'zoneNearStart',
@@ -337,13 +374,23 @@ export class StarCatcher {
     const round = this.round();
     const item = this.item();
     if (round.misses < 2 || round.phase === 'caught' || round.phase === 'complete') return null;
-    if (item.kind === 'landed') return { text: this.t('hintLanded'), extras: [] as string[] };
-    if (item.kind === 'compare') return { text: this.t('hintCompare'), extras: [] as string[] };
     const line = item.line;
-    const mid = this.i.format(middleOf(line));
+    const ends = { a: this.say(line.min), b: this.say(line.max) };
+    if (item.kind === 'landed') {
+      const key =
+        line.look === 'steps' ? 'hintSteps' : line.look === 'piece' ? 'hintPiece' : 'hintLanded';
+      return { text: this.t(key, ends), extras: [] as string[] };
+    }
+    if (item.kind === 'compare') return { text: this.t(compareHint(item)), extras: [] as string[] };
+    const mid = this.say(middleOf(line));
     const text = item.between
       ? this.t('hintMiddleStar', { a: item.between[0], b: item.between[1] })
-      : this.t(landmarkHint(this.stage(), line, round.misses), { n: item.label, mid });
+      : this.t(landmarkHint(this.rule(), line, round.misses), {
+          n: item.label,
+          mid,
+          ...ends,
+          ...(item.from !== undefined && { a: item.from }),
+        });
     const extras: string[] = [];
     if (line.hintTicks.length) extras.push(this.t('hintTicks'));
     if (round.misses >= 3) extras.push(this.t('hintWider'));
@@ -359,7 +406,10 @@ export class StarCatcher {
       kind: item.kind,
       ticks: this.ticks(),
       label: item.kind === 'place' ? item.label : '',
-      pair: item.kind === 'compare' ? [String(item.pair[0]), String(item.pair[1])] : null,
+      pair: this.pairTexts(),
+      look: item.line.look,
+      frog: this.frog(answered),
+      parts: answered ? this.parts() : null,
       landed:
         item.kind === 'landed'
           ? [share(item.line, item.target)]
@@ -390,6 +440,21 @@ export class StarCatcher {
       completes: round.completes,
     };
   });
+  /** The frog sits where its jump begins; a caught star takes it to where the jump lands. */
+  private frog(answered: boolean): StarFrame['frog'] {
+    const item = this.item();
+    if (item.kind !== 'place' || item.from === undefined) return null;
+    const value = answered ? item.target : item.from;
+    return { at: share(item.line, value), label: this.say(value) };
+  }
+  /** What a fraction means on the bridge, to look at once the star is caught. */
+  private parts(): StarFrame['parts'] {
+    const item = this.item();
+    if (item.line.look !== 'parts' || item.kind === 'compare') return null;
+    const text = item.kind === 'place' ? item.label : this.say(item.target);
+    const fraction = readFraction(text);
+    return fraction && { cut: fraction.d, lit: fraction.n };
+  }
   protected readonly loadWorld = earlyWorld<StarFrame>(() =>
     import('./star-world').then((m) => m.StarWorld),
   );
@@ -541,7 +606,7 @@ export class StarCatcher {
     const round = this.round();
     if (!this.falling() || item.kind !== 'place') return;
     const result = tryCatch(
-      this.stage(),
+      this.rule(),
       item.line,
       item.target,
       round.net,
@@ -579,7 +644,8 @@ export class StarCatcher {
       return;
     }
     this.missed(null, index);
-    this.status.set({ key: 'missedCompare' });
+    // Of two negative numbers or two fractions the bigger-looking one is often the smaller.
+    this.status.set({ key: compareHint(item) === 'hintCompare' ? 'missedCompare' : 'missedPair' });
   }
 
   private caught(
@@ -629,7 +695,7 @@ export class StarCatcher {
     if (encore) extras.push('encoreNext');
     this.status.set(
       news
-        ? { key: news.key, values: { n: this.i.format(news.n), p: gain }, extras }
+        ? { key: news.key, values: { n: this.sayAloud(news.n), p: gain }, extras }
         : { key: result.golden ? 'caughtGolden' : 'caught', values: { n: gain }, extras },
     );
     if (result.golden) this.sounds.play('golden');
@@ -739,7 +805,7 @@ export class StarCatcher {
   }
 
   private fall(fresh: boolean) {
-    const seconds = fallSeconds(this.pace(), this.stage().sums);
+    const seconds = fallSeconds(this.pace(), this.rule().sums);
     if (fresh) this.fallen = 0;
     if (!seconds) return;
     if (!fresh) this.fallen = this.round().fall * seconds * 1000;
@@ -877,6 +943,13 @@ export class StarCatcher {
       moved: false,
     };
   }
+}
+
+/** How to tell two stars apart, by what they carry. */
+function compareHint(item: StarItem): StarMessageKey {
+  if (item.line.look === 'frost') return 'hintCompareFrost';
+  if (item.line.look === 'parts') return 'hintCompareParts';
+  return item.kind === 'compare' && item.labels ? 'hintCompareTimes' : 'hintCompare';
 }
 
 function cueKey(cue: Cue): StarMessageKey {

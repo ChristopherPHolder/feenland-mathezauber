@@ -317,6 +317,7 @@ export const curriculumDe: CurriculumMessages = {
   starHundred: 'Brücken bis 100',
   starSums: 'Rechnen am Himmel',
   starBig: 'Große Brücken',
+  starStrange: 'Besondere Brücken',
   starCatcher1: 'Zahlen bis 10',
   starCatcher1Help:
     'Jeder Pfosten hat seine Zahl: Fang den Stern dort, wie 7 auf einer Brücke bis 10.',
@@ -347,6 +348,25 @@ export const curriculumDe: CurriculumMessages = {
   starCatcher11Help: '500 ist die Mitte der großen Brücke, wie 230 auf einer Brücke bis 1000.',
   starCatcher12: 'Geheimnisbrücke',
   starCatcher12Help: 'Das Ende ist versteckt: Zähl Schritte ab 0, wie 40, wenn ein Schritt 10 ist.',
+  starCatcher13: 'Ein Stück der Brücke',
+  starCatcher13Help:
+    'Die Brücke fängt nicht bei 0 an: Lies beide Enden, wie 53 auf einem Stück von 40 bis 60.',
+  starCatcher14: 'Der Sprungfrosch',
+  starCatcher14Help:
+    'Fang beim Frosch an und spring, wie + 5 von der 8 aus auf einer Brücke bis 20.',
+  starCatcher15: 'Einmaleins am Himmel',
+  starCatcher15Help:
+    'Rechne die Malaufgabe aus und setz das Ergebnis, wie 6 × 7 auf einer Brücke bis 100.',
+  starCatcher16: 'Was zählen die Pfosten?',
+  starCatcher16Help: 'Finde heraus, wie viel ein Sprung ist, wie bei 4 gleichen Sprüngen bis 100.',
+  starCatcher17: 'Das Fernrohr',
+  starCatcher17Help: 'Such eine Zahl erst ungefähr, dann ganz nah, wie 347 zwischen 300 und 400.',
+  starCatcher18: 'Unter Null',
+  starCatcher18Help: 'Zahlen mit Minus wohnen links von 0, wie −4 auf einer Brücke von −10 bis 10.',
+  starCatcher19: 'Teile vom Ganzen',
+  starCatcher19Help: 'Setz Brüche auf die Brücke von 0 bis 1, wie 3/4.',
+  starCatcher20: 'Jedes Mal eine neue Brücke',
+  starCatcher20Help: 'Jeder Stern bringt eine andere Brücke mit: Lies zuerst ihre Enden.',
   // Feenpicknick
   picnicChapter: 'Das Feenpicknick',
   picnicChapterHelp:

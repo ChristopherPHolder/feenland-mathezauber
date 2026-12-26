@@ -134,11 +134,16 @@
 }
 
 /* The night-sky collection: one little patch of sky per level, finished ones shining. Two
-   rows of six leave room for the longest name ("Schmetterling"). */
+   rows of ten, or four of five where ten leave no room for the longest name ("Schmetterling"). */
 .collection ul {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 6px;
+}
+@media (max-width: 980px) {
+  .collection ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 .collection li {
   display: flex;

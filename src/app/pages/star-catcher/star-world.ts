@@ -36,6 +36,7 @@ import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import type { ConstellationId } from './star-constellations';
 import { dazedStar, SEATED, StarCrash } from './star-crash';
+import { StarProps } from './star-props';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
 import {
   buildNova,
@@ -167,6 +168,8 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
   private readonly glass: Mesh;
   /** The end of a fall: the heat, the thud and the dizzy star. */
   private readonly crash: StarCrash;
+  /** Fog, ice and the frog: what a special bridge has. */
+  private readonly props: StarProps;
   private readonly face = dazedStar();
   private readonly spots: Vector3[] = [];
   private readonly line: Mesh;
@@ -336,6 +339,8 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       this.abutments.push(tower);
     }
     this.bridge.add(this.walkway, this.glass, this.line, ...this.abutments, this.posts);
+    this.props = new StarProps(this.pictureTex.soft, this.stone);
+    this.bridge.add(this.props.root);
     this.scene.add(this.bridge);
 
     // Nova, with a soft glow on the walkway under her lantern and a comet tail for a streak.
@@ -397,6 +402,8 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     if (first) {
       this.novaX = this.lastNovaX = this.starX = this.atX(frame.net);
     }
+    this.props.setFrame(frame, first);
+    for (const tower of this.abutments) tower.visible = !this.props.goesOn;
     this.syncTicks(frame.ticks);
     this.syncSkies(frame);
     if (frame.item !== this.item) this.startItem(frame);
@@ -463,6 +470,13 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       tower.position.y = this.postH * 0.6 - tall / 2;
     }
     this.nova.group.scale.setScalar(this.novaScale);
+    this.props.layout({
+      length: LENGTH,
+      thick: this.thick,
+      postH: this.postH,
+      nova: this.novaScale * NOVA_HEIGHT,
+      alignX: (x, y, z) => this.alignX(x, y, z),
+    });
     this.ticksKey = '';
     if (this.frame) this.syncTicks(this.frame.ticks);
 
@@ -558,7 +572,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     this.postLabels = [];
     for (const tick of ticks) {
       const x = this.atX(tick.at);
-      const end = tick.at === 0 || tick.at === 1;
+      const end = (tick.at === 0 || tick.at === 1) && !this.props.goesOn;
       const labelled = tick.label !== null;
       if (tick.hint) {
         const ghost = new Mesh(this.postGeometry, this.ghostMaterial);
@@ -599,6 +613,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
           width: 200,
           height: 120,
           radius: 0.4,
+          stacked: true,
         });
         this.postLabels.push(label);
         const sprite = new Sprite(
@@ -691,6 +706,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       width: 320,
       height: 144,
       radius: 0.45,
+      stacked: true,
     });
     const tag = new Sprite(
       new SpriteMaterial({ map: label.texture, depthTest: false, transparent: true }),
@@ -1085,6 +1101,8 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     // The bridge shakes a little when a star bounces off, and jumps when one thuds onto it.
     this.bridge.position.x = calm ? 0 : shake(t, this.shakeAt, 0.5, 0.06);
     this.bridge.position.y = calm ? 0 : shake(t, this.crash.hitAt, 0.7, 0.09);
+
+    this.props.update(t, calm);
 
     // Nova glides to the net's spot.
     const target = this.atX(frame.net);
@@ -1573,6 +1591,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     for (const sky of this.collection) sky.dispose();
     this.night.dispose();
     this.crash.dispose();
+    this.props.dispose();
     this.face.dispose();
     this.sparks.dispose();
     for (const label of this.postLabels) label.texture.dispose();

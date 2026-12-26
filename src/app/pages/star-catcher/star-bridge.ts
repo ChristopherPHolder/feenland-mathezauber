@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { boardX, BRIDGE, StarFrame } from './star-frame';
+import { StarNumber } from './star-number';
 import { StarPicture } from './star-picture';
 
 /** Where the falling star's top edge is, as a share of the board: high up, then above Nova. */
@@ -19,9 +20,9 @@ const HOVER = 0.35;
  */
 @Component({
   selector: 'app-star-bridge',
-  imports: [NgTemplateOutlet, StarPicture],
+  imports: [NgTemplateOutlet, StarNumber, StarPicture],
   templateUrl: './star-bridge.html',
-  styleUrl: './star-bridge.css',
+  styleUrls: ['./star-bridge.css', './star-bridge-looks.css'],
   host: {
     'aria-hidden': 'true',
     '[style.--bridge-left.%]': 'bridge.left * 100',
@@ -30,6 +31,7 @@ const HOVER = 0.35;
     '[class.is-comet]': 'frame().comet',
     '[class.is-finale]': 'frame().finale',
     '[class.is-dark]': 'down()',
+    '[attr.data-look]': 'frame().look',
   },
 })
 export class StarBridge {
@@ -49,6 +51,11 @@ export class StarBridge {
     [8, 52],
     [92, 56],
   ] as const;
+  /** Snow falls on the half below zero only. */
+  protected readonly flakes = Array.from({ length: 14 }, (_, index) => [
+    (index * 37) % 49,
+    (index * 23) % 70,
+  ]);
   protected readonly netX = computed(() => boardX(this.frame().net) * 100);
   /** The falling star hangs above Nova's lantern, high up at first and lower as it falls. */
   protected readonly starTop = computed(() => {
@@ -75,5 +82,10 @@ export class StarBridge {
   protected readonly queue = computed(() =>
     Array.from({ length: this.frame().queued }, (_, index) => index),
   );
+  protected readonly partsLit = computed(() => {
+    const parts = this.frame().parts;
+    return parts ? Array.from({ length: parts.cut }, (_, index) => index < parts.lit) : [];
+  });
+  protected readonly frogX = computed(() => boardX(this.frame().frog?.at ?? 0) * 100);
   protected readonly landedX = computed(() => boardX(this.frame().landed[0] ?? 0.5) * 100);
 }

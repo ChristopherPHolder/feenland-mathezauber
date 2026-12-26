@@ -1,6 +1,6 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-import { CONSTELLATIONS, ConstellationId } from './star-constellations';
+import type { ConstellationId } from './star-constellations';
 
 // The levels as the menu knows them. This file is part of the start download, so nothing that
 // makes puzzles belongs here.
@@ -18,7 +18,15 @@ export type StarTrick =
   | 'tensSums'
   | 'estimate'
   | 'thousand'
-  | 'mystery';
+  | 'mystery'
+  | 'section'
+  | 'jumps'
+  | 'times'
+  | 'steps'
+  | 'zoom'
+  | 'frost'
+  | 'fractions'
+  | 'mix';
 
 export interface StarStage {
   readonly stage: number;
@@ -27,7 +35,7 @@ export interface StarStage {
   readonly trick: StarTrick;
   /** The worked example on the level card. */
   readonly example: string;
-  /** The bridge's far end; a mystery bridge picks its own per star. */
+
   readonly max: number;
   /** Gap between posts; 0 for posts only where there are labels. */
   readonly tickStep: number;
@@ -48,207 +56,117 @@ export interface StarStage {
   readonly constellation: ConstellationId;
 }
 
-export const starStages: readonly StarStage[] = [
-  {
-    stage: 1,
-    group: 'starSmall',
-    trick: 'count',
-    example: '0 ··· 7 ··· 10',
-    max: 10,
-    tickStep: 1,
-    labels: 'all',
-    hintStep: 0,
-    window: 0.1,
-    golden: 0.03,
-    sums: false,
-    mixed: false,
-    middle: false,
-    constellation: 'heart',
-  },
-  {
-    stage: 2,
-    group: 'starSmall',
-    trick: 'middle',
-    example: '0 ··· 5 ··· 10',
-    max: 10,
-    tickStep: 1,
-    labels: [0, 5, 10],
-    hintStep: 0,
-    window: 0.1,
-    golden: 0.03,
-    sums: false,
-    mixed: false,
-    middle: false,
-    constellation: 'castle',
-  },
-  {
-    stage: 3,
-    group: 'starSmall',
-    trick: 'teens',
-    example: '0 ··· 10 ·· 14 ··· 20',
-    max: 20,
-    tickStep: 5,
-    labels: [0, 10, 20],
-    hintStep: 0,
-    window: 0.08,
-    golden: 0.03,
-    sums: false,
-    mixed: false,
-    middle: false,
-    constellation: 'fish',
-  },
-  {
-    stage: 4,
-    group: 'starHundred',
-    trick: 'tens',
-    example: '0 ··· 50 · 70 ··· 100',
-    max: 100,
-    tickStep: 10,
-    labels: [0, 50, 100],
-    hintStep: 0,
-    window: 0.08,
-    golden: 0.02,
-    sums: false,
-    mixed: false,
-    middle: false,
-    constellation: 'crown',
-  },
-  {
-    stage: 5,
-    group: 'starHundred',
-    trick: 'squash',
-    example: '0 · 10 · 20 · 30 ··· 100',
-    max: 100,
-    tickStep: 10,
-    labels: 'all',
-    hintStep: 0,
-    window: 0.08,
-    golden: 0.02,
-    sums: false,
-    mixed: true,
-    middle: false,
-    constellation: 'cat',
-  },
-  {
-    stage: 6,
-    group: 'starHundred',
-    trick: 'nearTen',
-    example: '59 · 60 · 61',
-    max: 100,
-    tickStep: 10,
-    labels: [0, 50, 100],
-    hintStep: 0,
-    window: 0.07,
-    golden: 0.02,
-    sums: false,
-    mixed: true,
-    middle: true,
-    constellation: 'rocket',
-  },
-  {
-    stage: 7,
-    group: 'starHundred',
-    trick: 'head',
-    example: '0 ········ 100',
-    max: 100,
-    tickStep: 0,
-    labels: [0, 100],
-    hintStep: 10,
-    window: 0.07,
-    golden: 0.02,
-    sums: false,
-    mixed: true,
-    middle: true,
-    constellation: 'unicorn',
-  },
-  {
-    stage: 8,
-    group: 'starSums',
-    trick: 'sums20',
-    example: '8 + 5 → 13',
-    max: 20,
-    tickStep: 0,
-    labels: [0, 10, 20],
-    hintStep: 5,
-    window: 0.08,
-    golden: 0.03,
-    sums: true,
-    mixed: true,
-    middle: false,
-    constellation: 'butterfly',
-  },
-  {
-    stage: 9,
-    group: 'starSums',
-    trick: 'tensSums',
-    example: '30 + 40 → 70',
-    max: 100,
-    tickStep: 0,
-    labels: [0, 50, 100],
-    hintStep: 10,
-    window: 0.07,
-    golden: 0.02,
-    sums: true,
-    mixed: true,
-    middle: false,
-    constellation: 'dragon',
-  },
-  {
-    stage: 10,
-    group: 'starSums',
-    trick: 'estimate',
-    example: '38 + 25 → about 60',
-    max: 100,
-    tickStep: 0,
-    labels: [0, 50, 100],
-    hintStep: 10,
-    window: 0.08,
-    golden: 0.02,
-    sums: true,
-    mixed: true,
-    middle: false,
-    constellation: 'boat',
-  },
-  {
-    stage: 11,
-    group: 'starBig',
-    trick: 'thousand',
-    example: '0 ··· 500 ··· 1000',
-    max: 1000,
-    tickStep: 100,
-    labels: [0, 500, 1000],
-    hintStep: 0,
-    window: 0.08,
-    golden: 0.02,
-    sums: false,
-    mixed: true,
-    middle: false,
-    constellation: 'moon',
-  },
-  {
-    stage: 12,
-    group: 'starBig',
-    trick: 'mystery',
-    example: '0 · 10 ··· ?',
-    max: 0,
-    tickStep: 0,
-    labels: [0],
-    hintStep: 0,
-    window: 0.08,
-    golden: 0.02,
-    sums: false,
-    mixed: true,
-    middle: false,
-    constellation: 'tree',
-  },
+type Row = readonly [
+  stage: number,
+  trick: StarTrick,
+  constellation: ConstellationId,
+  example: string,
+  max: number,
+  tickStep: number,
+  labels: 'all' | readonly number[],
+  hintStep: number,
+  window: number,
+  golden: number,
+  /** `s` for sums, `x` for the other item types mixed in, `m` for middle stars among them. */
+  flags?: string,
 ];
+
+const TO_100 = [0, 50, 100];
+
+/** In the order they are played. */
+const GROUPS: readonly (readonly [MessageKey, readonly Row[]])[] = [
+  [
+    'starSmall',
+    [
+      [1, 'count', 'heart', '0 ··· 7 ··· 10', 10, 1, 'all', 0, 0.1, 0.03],
+      [2, 'middle', 'castle', '0 ··· 5 ··· 10', 10, 1, [0, 5, 10], 0, 0.1, 0.03],
+      [3, 'teens', 'fish', '0 ··· 10 ·· 14 ··· 20', 20, 5, [0, 10, 20], 0, 0.08, 0.03],
+    ],
+  ],
+  [
+    'starHundred',
+    [
+      [4, 'tens', 'crown', '0 ··· 50 · 70 ··· 100', 100, 10, TO_100, 0, 0.08, 0.02],
+      [5, 'squash', 'cat', '0 · 10 · 20 · 30 ··· 100', 100, 10, 'all', 0, 0.08, 0.02, 'x'],
+      [6, 'nearTen', 'rocket', '59 · 60 · 61', 100, 10, TO_100, 0, 0.07, 0.02, 'xm'],
+      [7, 'head', 'unicorn', '0 ········ 100', 100, 0, [0, 100], 10, 0.07, 0.02, 'xm'],
+      [13, 'section', 'whale', '40 ··· 53 ··· 60', 0, 0, [], 0, 0.07, 0.02, 'x'],
+    ],
+  ],
+  [
+    'starSums',
+    [
+      [14, 'jumps', 'frog', '8 + 5', 20, 5, [0, 10, 20], 0, 0.06, 0.02, 's'],
+      [8, 'sums20', 'butterfly', '8 + 5 → 13', 20, 0, [0, 10, 20], 5, 0.08, 0.03, 'sx'],
+      [9, 'tensSums', 'dragon', '30 + 40 → 70', 100, 0, TO_100, 10, 0.07, 0.02, 'sx'],
+      [10, 'estimate', 'boat', '38 + 25 → about 60', 100, 0, TO_100, 10, 0.08, 0.02, 'sx'],
+      [15, 'times', 'snail', '6 × 7 → 42', 100, 0, TO_100, 10, 0.07, 0.02, 'sx'],
+    ],
+  ],
+  [
+    'starBig',
+    [
+      [11, 'thousand', 'moon', '0 ··· 500 ··· 1000', 1000, 100, [0, 500, 1000], 0, 0.08, 0.02, 'x'],
+      [16, 'steps', 'house', '0 · · · · 100', 0, 0, [], 0, 0.07, 0.02, 'x'],
+      [12, 'mystery', 'tree', '0 · 10 ··· ?', 0, 0, [0], 0, 0.08, 0.02, 'x'],
+      [17, 'zoom', 'telescope', '0 ·· 347 ···· 1000', 1000, 100, [0, 500, 1000], 0, 0.08, 0.02],
+    ],
+  ],
+  [
+    'starStrange',
+    [
+      [18, 'frost', 'snowman', '−10 ·· −4 · 0 ··· 10', 10, 1, [-10, 0, 10], 0, 0.045, 0.02, 'x'],
+      [19, 'fractions', 'key', '0 ··· 3/4 · 1', 0, 0, [], 0, 0.06, 0.02, 'x'],
+      [20, 'mix', 'owl', '? ··· ? ··· ?', 0, 0, [], 0, 0.08, 0.02],
+    ],
+  ],
+];
+
+export const starStages: readonly StarStage[] = GROUPS.flatMap(([group, rows]) =>
+  rows.map(
+    ([
+      stage,
+      trick,
+      constellation,
+      example,
+      max,
+      tickStep,
+      labels,
+      hintStep,
+      window,
+      golden,
+      flags = '',
+    ]) => ({
+      stage,
+      group,
+      trick,
+      example,
+      max,
+      tickStep,
+      labels,
+      hintStep,
+      window,
+      golden,
+      sums: flags.includes('s'),
+      mixed: flags.includes('x'),
+      middle: flags.includes('m'),
+      constellation,
+    }),
+  ),
+);
+
+/** The skill report files these under what they practise; the other bridges under order. */
+const SKILLS: Partial<Record<StarTrick, string>> = {
+  times: 'times-tables',
+  fractions: 'fractions',
+};
 
 export const starLevels: readonly Level[] = starStages.map((stage) => ({
   id: `star-catcher-${stage.stage}`,
   example: stage.example,
   title: `starCatcher${stage.stage}` as MessageKey,
   description: `starCatcher${stage.stage}Help` as MessageKey,
-  skills: ['number-line', stage.trick],
+  skills: [SKILLS[stage.trick] ?? 'number-line', stage.trick],
   format: 'star-catcher',
   group: stage.group,
 }));
@@ -271,4 +189,7 @@ export function parseStarPace(value: unknown): StarPace {
   return STAR_PACES.find((pace) => pace.id === value)?.id ?? 'off';
 }
 
-export const ALL_CONSTELLATIONS = CONSTELLATIONS.map((item) => item.id);
+/** The pictures of the night sky, one per level, in the order of the levels. */
+export const ALL_CONSTELLATIONS: readonly ConstellationId[] = starStages.map(
+  (stage) => stage.constellation,
+);

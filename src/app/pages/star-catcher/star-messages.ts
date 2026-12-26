@@ -147,6 +147,49 @@ const en = {
   boat: 'boat',
   moon: 'moon',
   tree: 'tree',
+  section:
+    'The bridge does not start at 0 here! Read both ends first. The post in the middle is halfway between them.',
+  jumps:
+    'Each jump starts where the frog sits. Jump to the ten first, then the rest: from 8, + 5 is 2 to the 10 and 3 more.',
+  times: 'Work out the table first, then find its place. 6 × 7 is 5 × 7 and one more 7.',
+  steps:
+    'Nobody wrote the numbers on the posts! Count the jumps to the end: 4 jumps to 100 are 25 each.',
+  zoom: 'First find the number roughly on the long bridge. Then the telescope shows its piece up close: catch it there again.',
+  frost:
+    'Below 0 it freezes! Numbers with a minus count to the left: −3 is three steps left of 0, −8 is further still.',
+  fractions:
+    'The bridge from 0 to 1 in parts: for 3/4, cut it into 4 equal parts and walk 3 of them.',
+  mix: 'Every star has a different bridge. Look at both ends before you move!',
+  hintPiece: 'This piece starts at {a}, not at 0. Which number belongs to the post in the middle?',
+  hintSteps: 'How many jumps are there from 0 to {b}? So how much is one jump worth?',
+  hintZoom: 'You only see the piece from {a} to {b}. Count on from {a}, post by post.',
+  hintFrost:
+    'Start at 0. With a minus, count the steps to the left. Without one, count to the right.',
+  hintFrog: 'Start at the frog on {a}. If the 10 is on the way, jump there first, then the rest.',
+  hintParts:
+    'The bottom number says how many equal parts the bridge has. The top number says how many you walk.',
+  hintHalf: 'Is {n} more or less than one half?',
+  hintTimes: 'Use a table you know well, like × 5 or × 10, and go on from there.',
+  hintCompareFrost: 'Below 0 it is the other way round: the one closer to 0 lives further along.',
+  hintCompareParts: 'The more parts you cut, the smaller each one is. Which star is closer to 1?',
+  hintCompareTimes: 'Work out both tables first. Which answer is bigger?',
+  missedPair: 'Not that one. Think about where each star lives on the bridge.',
+  askJump: 'From {a}: where does {n} land?',
+  askJumpHelp: '+ jumps to the right, − jumps to the left.',
+  askPieceHelp: 'This piece goes from {a} to {b}.',
+  askStepsHelp: 'What does one jump between posts count?',
+  askZoomHelp: 'The same number up close: {a} to {b}.',
+  askPartsHelp: 'This bridge goes from 0 to 1.',
+  whale: 'whale',
+  frog: 'frog',
+  snail: 'snail',
+  house: 'house',
+  telescope: 'telescope',
+  snowman: 'snowman',
+  key: 'key',
+  owl: 'owl',
+  demoJump: 'The star says how far the frog jumps.',
+  demoLand: 'Slide Nova to where the jump lands.',
 };
 
 type Messages = Record<keyof typeof en, string>;
@@ -308,6 +351,54 @@ const de: Messages = {
   boat: 'das Boot',
   moon: 'den Mond',
   tree: 'den Baum',
+  section:
+    'Hier fängt die Brücke nicht bei 0 an! Lies zuerst beide Enden. Der Pfosten in der Mitte ist genau dazwischen.',
+  jumps:
+    'Jeder Sprung beginnt dort, wo der Frosch sitzt. Spring zuerst zum Zehner, dann den Rest: Von 8 sind + 5 erst 2 bis zur 10 und dann noch 3.',
+  times: 'Rechne zuerst die Malaufgabe aus, dann such den Platz. 6 × 7 ist 5 × 7 und noch eine 7.',
+  steps:
+    'Niemand hat Zahlen auf die Pfosten geschrieben! Zähl die Sprünge bis zum Ende: 4 Sprünge bis 100 sind je 25.',
+  zoom: 'Such die Zahl zuerst ungefähr auf der langen Brücke. Dann zeigt das Fernrohr ihr Stück ganz nah: Fang sie dort noch einmal.',
+  frost:
+    'Unter 0 friert es! Zahlen mit Minus zählen nach links: −3 ist drei Schritte links von 0, −8 noch weiter.',
+  fractions:
+    'Die Brücke von 0 bis 1 in Teilen: Für 3/4 teilst du sie in 4 gleiche Teile und gehst 3 davon.',
+  mix: 'Jeder Stern hat eine andere Brücke. Schau dir beide Enden an, bevor du losgehst!',
+  hintPiece:
+    'Dieses Stück fängt bei {a} an, nicht bei 0. Welche Zahl gehört zum Pfosten in der Mitte?',
+  hintSteps: 'Wie viele Sprünge sind es von 0 bis {b}? Wie viel ist dann ein Sprung?',
+  hintZoom:
+    'Du siehst nur das Stück von {a} bis {b}. Zähl von {a} aus weiter, Pfosten für Pfosten.',
+  hintFrost: 'Fang bei 0 an. Mit Minus zählst du die Schritte nach links, ohne Minus nach rechts.',
+  hintFrog:
+    'Fang beim Frosch auf {a} an. Liegt die 10 auf dem Weg, spring zuerst dorthin, dann den Rest.',
+  hintParts:
+    'Die untere Zahl sagt, wie viele gleiche Teile die Brücke hat. Die obere Zahl sagt, wie viele du gehst.',
+  hintHalf: 'Ist {n} mehr oder weniger als ein Halb?',
+  hintTimes:
+    'Nimm eine Malaufgabe, die du gut kannst, zum Beispiel mal 5 oder mal 10, und rechne von dort weiter.',
+  hintCompareFrost:
+    'Unter 0 ist es umgekehrt: Die Zahl, die näher an der 0 ist, wohnt weiter hinten.',
+  hintCompareParts:
+    'Je mehr Teile du schneidest, desto kleiner ist jeder. Welcher Stern ist näher an der 1?',
+  hintCompareTimes: 'Rechne zuerst beide Aufgaben aus. Welches Ergebnis ist größer?',
+  missedPair: 'Der nicht. Überleg, wo jeder Stern auf der Brücke wohnt.',
+  askJump: 'Von {a} aus: Wo landet {n}?',
+  askJumpHelp: '+ springt nach rechts, − springt nach links.',
+  askPieceHelp: 'Dieses Stück geht von {a} bis {b}.',
+  askStepsHelp: 'Wie viel zählt ein Sprung von Pfosten zu Pfosten?',
+  askZoomHelp: 'Dieselbe Zahl ganz nah: {a} bis {b}.',
+  askPartsHelp: 'Diese Brücke geht von 0 bis 1.',
+  whale: 'den Wal',
+  frog: 'den Frosch',
+  snail: 'die Schnecke',
+  house: 'das Haus',
+  telescope: 'das Fernrohr',
+  snowman: 'den Schneemann',
+  key: 'den Schlüssel',
+  owl: 'die Eule',
+  demoJump: 'Der Stern sagt, wie weit der Frosch springt.',
+  demoLand: 'Schieb Nova dorthin, wo der Sprung landet.',
 };
 
 const es: Messages = {
@@ -464,6 +555,51 @@ const es: Messages = {
   boat: 'un barco',
   moon: 'una luna',
   tree: 'un árbol',
+  section:
+    '¡Aquí el puente no empieza en 0! Lee primero los dos extremos. El poste del medio está justo entre ellos.',
+  jumps:
+    'Cada salto empieza donde está la rana. Salta primero hasta la decena y luego el resto: desde 8, + 5 son 2 hasta el 10 y 3 más.',
+  times: 'Primero resuelve la multiplicación y luego busca su sitio. 6 × 7 es 5 × 7 y otro 7.',
+  steps:
+    '¡Nadie ha escrito los números en los postes! Cuenta los saltos hasta el final: 4 saltos hasta 100 son 25 cada uno.',
+  zoom: 'Primero busca el número más o menos en el puente largo. Luego el telescopio muestra su trozo de cerca: atrápalo allí otra vez.',
+  frost:
+    '¡Por debajo de 0 hiela! Los números con un menos cuentan hacia la izquierda: −3 está a tres pasos a la izquierda de 0, y −8 aún más lejos.',
+  fractions: 'El puente de 0 a 1 en partes: para 3/4, córtalo en 4 partes iguales y avanza 3.',
+  mix: 'Cada estrella tiene un puente distinto. ¡Mira los dos extremos antes de moverte!',
+  hintPiece: 'Este trozo empieza en {a}, no en 0. ¿Qué número le toca al poste del medio?',
+  hintSteps: '¿Cuántos saltos hay de 0 a {b}? Entonces, ¿cuánto vale un salto?',
+  hintZoom: 'Solo ves el trozo de {a} a {b}. Sigue contando desde {a}, poste a poste.',
+  hintFrost:
+    'Empieza en 0. Con un menos, cuenta los pasos hacia la izquierda. Sin menos, hacia la derecha.',
+  hintFrog:
+    'Empieza en la rana, en {a}. Si el 10 está de camino, salta primero hasta él y luego el resto.',
+  hintParts:
+    'El número de abajo dice cuántas partes iguales tiene el puente. El de arriba dice cuántas avanzas.',
+  hintHalf: '¿{n} es más o menos que un medio?',
+  hintTimes: 'Usa una tabla que te sepas bien, como la del 5 o la del 10, y sigue desde ahí.',
+  hintCompareFrost:
+    'Por debajo de 0 es al revés: el que está más cerca de 0 vive más lejos en el puente.',
+  hintCompareParts:
+    'Cuantas más partes cortas, más pequeña es cada una. ¿Qué estrella está más cerca de 1?',
+  hintCompareTimes: 'Resuelve primero las dos multiplicaciones. ¿Qué resultado es mayor?',
+  missedPair: 'Esa no. Piensa dónde vive cada estrella en el puente.',
+  askJump: 'Desde {a}: ¿dónde cae {n}?',
+  askJumpHelp: '+ salta a la derecha, − salta a la izquierda.',
+  askPieceHelp: 'Este trozo va de {a} a {b}.',
+  askStepsHelp: '¿Cuánto vale un salto de poste a poste?',
+  askZoomHelp: 'El mismo número de cerca: de {a} a {b}.',
+  askPartsHelp: 'Este puente va de 0 a 1.',
+  whale: 'una ballena',
+  frog: 'una rana',
+  snail: 'un caracol',
+  house: 'una casa',
+  telescope: 'un telescopio',
+  snowman: 'un muñeco de nieve',
+  key: 'una llave',
+  owl: 'un búho',
+  demoJump: 'La estrella dice cuánto salta la rana.',
+  demoLand: 'Mueve a Nova hasta donde acaba el salto.',
 };
 
 const fr: Messages = {
@@ -621,6 +757,52 @@ const fr: Messages = {
   boat: 'un bateau',
   moon: 'une lune',
   tree: 'un arbre',
+  section:
+    'Ici, le pont ne commence pas à 0 ! Lis d’abord les deux bouts. Le poteau du milieu est juste entre les deux.',
+  jumps:
+    'Chaque saut part de la grenouille. Saute d’abord jusqu’à la dizaine, puis le reste : depuis 8, + 5, c’est 2 jusqu’à 10 et encore 3.',
+  times:
+    'Calcule d’abord la multiplication, puis trouve sa place. 6 × 7, c’est 5 × 7 et encore un 7.',
+  steps:
+    'Personne n’a écrit les nombres sur les poteaux ! Compte les sauts jusqu’au bout : 4 sauts jusqu’à 100, c’est 25 chacun.',
+  zoom: 'Trouve d’abord le nombre à peu près sur le long pont. Puis le télescope montre son morceau de tout près : attrape-le là encore une fois.',
+  frost:
+    'Sous 0, il gèle ! Les nombres avec un moins comptent vers la gauche : −3 est à trois pas à gauche de 0, et −8 encore plus loin.',
+  fractions: 'Le pont de 0 à 1 en parts : pour 3/4, coupe-le en 4 parts égales et avance de 3.',
+  mix: 'Chaque étoile a un autre pont. Regarde les deux bouts avant de bouger !',
+  hintPiece: 'Ce morceau commence à {a}, pas à 0. Quel nombre va au poteau du milieu ?',
+  hintSteps: 'Combien de sauts y a-t-il de 0 à {b} ? Alors, combien vaut un saut ?',
+  hintZoom: 'Tu vois seulement le morceau de {a} à {b}. Compte à partir de {a}, poteau par poteau.',
+  hintFrost: 'Pars de 0. Avec un moins, compte les pas vers la gauche. Sans moins, vers la droite.',
+  hintFrog:
+    'Pars de la grenouille sur {a}. Si 10 est sur le chemin, saute d’abord jusque-là, puis le reste.',
+  hintParts:
+    'Le nombre du bas dit combien de parts égales a le pont. Celui du haut dit de combien tu avances.',
+  hintHalf: '{n}, c’est plus ou moins qu’un demi ?',
+  hintTimes:
+    'Prends une table que tu connais bien, comme celle de 5 ou de 10, et continue à partir de là.',
+  hintCompareFrost:
+    'Sous 0, c’est l’inverse : celui qui est plus près de 0 habite plus loin sur le pont.',
+  hintCompareParts:
+    'Plus tu coupes de parts, plus chacune est petite. Quelle étoile est plus près de 1 ?',
+  hintCompareTimes: 'Calcule d’abord les deux multiplications. Quel résultat est plus grand ?',
+  missedPair: 'Pas celle-là. Cherche où chaque étoile habite sur le pont.',
+  askJump: 'Depuis {a} : où tombe {n} ?',
+  askJumpHelp: '+ saute à droite, − saute à gauche.',
+  askPieceHelp: 'Ce morceau va de {a} à {b}.',
+  askStepsHelp: 'Combien vaut un saut d’un poteau à l’autre ?',
+  askZoomHelp: 'Le même nombre de tout près : de {a} à {b}.',
+  askPartsHelp: 'Ce pont va de 0 à 1.',
+  whale: 'une baleine',
+  frog: 'une grenouille',
+  snail: 'un escargot',
+  house: 'une maison',
+  telescope: 'un télescope',
+  snowman: 'un bonhomme de neige',
+  key: 'une clé',
+  owl: 'un hibou',
+  demoJump: 'L’étoile dit de combien saute la grenouille.',
+  demoLand: 'Fais glisser Nova là où le saut se termine.',
 };
 
 export const starTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };

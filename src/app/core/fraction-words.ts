@@ -1,0 +1,131 @@
+import type { Locale } from './messages';
+
+const NUMBERS: Record<Locale, readonly string[]> = {
+  en: [
+    'zero',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+    'eleven',
+    'twelve',
+  ],
+  de: [
+    'null',
+    'ein',
+    'zwei',
+    'drei',
+    'vier',
+    'fünf',
+    'sechs',
+    'sieben',
+    'acht',
+    'neun',
+    'zehn',
+    'elf',
+    'zwölf',
+  ],
+  es: [
+    'cero',
+    'un',
+    'dos',
+    'tres',
+    'cuatro',
+    'cinco',
+    'seis',
+    'siete',
+    'ocho',
+    'nueve',
+    'diez',
+    'once',
+    'doce',
+  ],
+  fr: [
+    'zéro',
+    'un',
+    'deux',
+    'trois',
+    'quatre',
+    'cinq',
+    'six',
+    'sept',
+    'huit',
+    'neuf',
+    'dix',
+    'onze',
+    'douze',
+  ],
+};
+
+/** Each denominator's word, one and many. */
+const PARTS: Record<Locale, Record<number, readonly [string, string]>> = {
+  en: {
+    2: ['half', 'halves'],
+    3: ['third', 'thirds'],
+    4: ['quarter', 'quarters'],
+    5: ['fifth', 'fifths'],
+    6: ['sixth', 'sixths'],
+    7: ['seventh', 'sevenths'],
+    8: ['eighth', 'eighths'],
+    9: ['ninth', 'ninths'],
+    10: ['tenth', 'tenths'],
+    12: ['twelfth', 'twelfths'],
+    16: ['sixteenth', 'sixteenths'],
+  },
+  de: {
+    2: ['Halb', 'Halbe'],
+    3: ['Drittel', 'Drittel'],
+    4: ['Viertel', 'Viertel'],
+    5: ['Fünftel', 'Fünftel'],
+    6: ['Sechstel', 'Sechstel'],
+    7: ['Siebtel', 'Siebtel'],
+    8: ['Achtel', 'Achtel'],
+    9: ['Neuntel', 'Neuntel'],
+    10: ['Zehntel', 'Zehntel'],
+    12: ['Zwölftel', 'Zwölftel'],
+    16: ['Sechzehntel', 'Sechzehntel'],
+  },
+  es: {
+    2: ['medio', 'medios'],
+    3: ['tercio', 'tercios'],
+    4: ['cuarto', 'cuartos'],
+    5: ['quinto', 'quintos'],
+    6: ['sexto', 'sextos'],
+    7: ['séptimo', 'séptimos'],
+    8: ['octavo', 'octavos'],
+    9: ['noveno', 'novenos'],
+    10: ['décimo', 'décimos'],
+    12: ['doceavo', 'doceavos'],
+    16: ['dieciseisavo', 'dieciseisavos'],
+  },
+  fr: {
+    2: ['demi', 'demis'],
+    3: ['tiers', 'tiers'],
+    4: ['quart', 'quarts'],
+    5: ['cinquième', 'cinquièmes'],
+    6: ['sixième', 'sixièmes'],
+    7: ['septième', 'septièmes'],
+    8: ['huitième', 'huitièmes'],
+    9: ['neuvième', 'neuvièmes'],
+    10: ['dixième', 'dixièmes'],
+    12: ['douzième', 'douzièmes'],
+    16: ['seizième', 'seizièmes'],
+  },
+};
+
+/** "one third", "drei Viertel", "dos tercios", "trois quarts": a fraction as it is said aloud. */
+export function fractionWords(
+  locale: Locale,
+  f: { readonly n: number; readonly d: number },
+): string {
+  const parts = PARTS[locale][f.d];
+  const count = NUMBERS[locale][f.n];
+  if (!parts || count === undefined) return `${f.n}/${f.d}`;
+  return `${count} ${f.n === 1 ? parts[0] : parts[1]}`;
+}

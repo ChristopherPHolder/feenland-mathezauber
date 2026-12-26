@@ -76,7 +76,7 @@ function answer(fixture: ComponentFixture<StarCatcher>) {
     moveTo(fixture, share(item.line, item.target));
     catchButton(fixture).click();
   } else if (item.kind === 'landed') {
-    options.find((button) => button.textContent!.trim() === String(item.target))!.click();
+    options[item.options.indexOf(item.target)].click();
   } else {
     options[item.pair[0] > item.pair[1] ? 0 : 1].click();
   }
@@ -100,9 +100,9 @@ describe('the star catcher', () => {
     const rounds = recordedRounds();
     const fixture = setup('star-catcher-6');
     expect(element(fixture).textContent).toContain(en.nearTen);
-    expect(element(fixture).textContent).toContain('Level 6 of 12');
-    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(12);
-    expect(element(fixture).querySelectorAll('.collection li').length).toBe(12);
+    expect(element(fixture).textContent).toContain('Level 6 of 20');
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(20);
+    expect(element(fixture).querySelectorAll('.collection li').length).toBe(20);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
     start(fixture);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('tens');
@@ -528,6 +528,70 @@ describe('the star catcher', () => {
       (label) => label.textContent!.trim(),
     );
     expect(labels).toEqual(['0', String(line.unit), '?']);
+  });
+
+  it('lets the frog jump on from where the last star landed', () => {
+    const fixture = setup('star-catcher-14');
+    start(fixture);
+    const frog = () =>
+      Number(element(fixture).querySelector('app-star-bridge .frog span')!.textContent);
+    const item = () => internals(fixture).item() as Extract<StarItem, { kind: 'place' }>;
+    expect(frog()).toBe(item().from);
+    const target = item().target;
+    expect(element(fixture).querySelector('.ask')!.textContent).toContain(`From ${item().from}`);
+    answer(fixture);
+    expect(item().from).toBe(target);
+    expect(frog()).toBe(target);
+  });
+
+  it('shows the telescope for the close-up only', () => {
+    const fixture = setup('star-catcher-17');
+    start(fixture);
+    expect(element(fixture).querySelector('.lens')).toBeNull();
+    answer(fixture);
+    expect(element(fixture).querySelector('.lens')).not.toBeNull();
+    expect(element(fixture).querySelector('.ask-help')!.textContent).toMatch(/\d00 to \d+/);
+  });
+
+  it('lights the parts of a caught fraction and says it in words', () => {
+    const fixture = setup('star-catcher-19');
+    start(fixture);
+    const { label, line, target } = internals(fixture).item() as Extract<
+      StarItem,
+      { kind: 'place' }
+    >;
+    const [top, bottom] = label.split('/').map(Number);
+    expect(element(fixture).querySelector('.ask .words')!.textContent).toMatch(/half|quarter/);
+    expect(element(fixture).querySelector('app-star-bridge .parts')).toBeNull();
+    moveTo(fixture, share(line, target));
+    catchButton(fixture).click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelectorAll('.parts i')).toHaveLength(bottom);
+    expect(element(fixture).querySelectorAll('.parts .is-lit')).toHaveLength(top);
+  });
+
+  it('leaves the boards blank where the steps have to be worked out', () => {
+    const fixture = setup('star-catcher-16');
+    start(fixture);
+    const labels = [...element(fixture).querySelectorAll('app-star-bridge .post-label')].map(
+      (label) => label.textContent!.trim(),
+    );
+    expect(labels[0]).toBe('0');
+    expect(Number(labels.at(-1))).toBeGreaterThan(0);
+    expect(labels.slice(1, -1).join('')).toBe('');
+    expect(labels.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('plays a whole round of ever new bridges, each by its own rules', () => {
+    const fixture = setup('star-catcher-20');
+    start(fixture);
+    for (let star = 0; star < 13; star++) {
+      expect(internals(fixture).item().as).toBeDefined();
+      answer(fixture);
+    }
+    element(fixture).querySelector<HTMLButtonElement>('.controls .finish')!.click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.outcome')).not.toBeNull();
   });
 
   it('shows the winnings over the finish card', () => {

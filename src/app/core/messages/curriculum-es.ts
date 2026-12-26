@@ -315,6 +315,7 @@ export const curriculumEs: CurriculumMessages = {
   starHundred: 'Puentes hasta 100',
   starSums: 'Cuentas en el cielo',
   starBig: 'Puentes grandes',
+  starStrange: 'Puentes especiales',
   starCatcher1: 'Números hasta 10',
   starCatcher1Help:
     'Cada poste tiene su número: atrapa la estrella ahí, como el 7 en un puente hasta 10.',
@@ -346,6 +347,26 @@ export const curriculumEs: CurriculumMessages = {
   starCatcher12: 'Puente misterioso',
   starCatcher12Help:
     'El final está escondido: cuenta pasos desde el 0, como el 40 cuando un paso es 10.',
+  starCatcher13: 'Un trozo del puente',
+  starCatcher13Help:
+    'El puente no empieza en 0: lee los dos extremos, como el 53 en un trozo de 40 a 60.',
+  starCatcher14: 'La rana saltarina',
+  starCatcher14Help:
+    'Empieza donde está la rana y salta, como + 5 desde el 8 en un puente hasta 20.',
+  starCatcher15: 'Tablas en el cielo',
+  starCatcher15Help:
+    'Resuelve la multiplicación y coloca el resultado, como 6 × 7 en un puente hasta 100.',
+  starCatcher16: '¿Qué cuentan los postes?',
+  starCatcher16Help: 'Averigua cuánto vale un salto, como en 4 saltos iguales hasta 100.',
+  starCatcher17: 'El telescopio',
+  starCatcher17Help: 'Busca un número más o menos y luego de cerca, como el 347 entre 300 y 400.',
+  starCatcher18: 'Bajo cero',
+  starCatcher18Help:
+    'Los números con un menos viven a la izquierda de 0, como −4 en un puente de −10 a 10.',
+  starCatcher19: 'Partes de uno',
+  starCatcher19Help: 'Coloca fracciones en el puente de 0 a 1, como 3/4.',
+  starCatcher20: 'Cada vez un puente nuevo',
+  starCatcher20Help: 'Cada estrella trae otro tipo de puente: lee primero sus extremos.',
   // Picnic de las hadas
   picnicChapter: 'El picnic de las hadas',
   picnicChapterHelp:
