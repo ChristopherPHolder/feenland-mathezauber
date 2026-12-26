@@ -15,13 +15,18 @@ const SCREENS = [
   [660, 540],
   [780, 640],
 ] as const;
-const GRIDS = snowStages.map(({ grid }) => grid);
+const FIELDS = snowStages.map(({ grid, counts }) => ({ grid, edge: counts }));
 
 describe('snow-layout', () => {
   it.each(SCREENS)('keeps every field, its letters and its path on a screen of %i x %i', (w, h) => {
-    for (const grid of GRIDS)
+    for (const { grid, edge } of FIELDS)
       for (const timed of [false, true]) {
-        const at = snowLayout(w, h, grid, { timed });
+        const at = snowLayout(w, h, grid, { timed, edge });
+        // The numbers at the edge have their own room beside and over the field.
+        if (edge) {
+          expect(at.left + (grid.columns + BESIDE) * at.cell).toBeLessThanOrEqual(w);
+          expect(project(at, 0, grid.rows + BESIDE).y).toBeGreaterThanOrEqual(at.horizon - 0.5);
+        }
         expect(at.left - BESIDE * at.cell).toBeGreaterThanOrEqual(0);
         expect(at.left + grid.columns * at.cell).toBeLessThanOrEqual(w);
         expect(at.horizon).toBeGreaterThan(at.bar + 28);

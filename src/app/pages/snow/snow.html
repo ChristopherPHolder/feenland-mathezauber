@@ -6,7 +6,7 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(number()))"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -19,11 +19,11 @@
           <a
             class="ui-level"
             [routerLink]="link.route"
-            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-current]="link.stage === number() ? 'page' : null"
             [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
             "
-            >{{ link.stage }}</a
+            >{{ link.position }}</a
           >
         }
       </ui-level-row>
@@ -32,11 +32,11 @@
           <app-snow-demo [kind]="film()" />
         </div>
         <div class="intro-copy">
-          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <h2 id="intro-title">{{ i.t(levelKey(number())) }}</h2>
           <p class="sr-only">{{ t('story') }}</p>
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
-            <p>{{ t(tipKey(position())) }}</p>
+            <p>{{ t(tipKey(number())) }}</p>
           </div>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
@@ -94,7 +94,7 @@
                   <app-dog-face [dog]="one.dog" />
                 </button>
               } @else {
-                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="waiting" aria-hidden="true">{{ one.position }}</span>
                 <span class="sr-only">{{ one.label }}</span>
               }
             </li>
@@ -122,7 +122,7 @@
         <p class="won-name">
           {{ newDog() ? t('newDog', { name: dogName(stage().dog) }) : dogName(stage().dog) }}
         </p>
-        <p class="won-tells">{{ tells(position()) }}</p>
+        <p class="won-tells">{{ tells(number()) }}</p>
       </div>
       <div class="outcome-copy">
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
@@ -278,6 +278,14 @@
                   <b aria-hidden="true">{{ top.biscuits }}</b>
                   <span class="sr-only">{{ t('biscuits', { n: top.biscuits }) }}</span>
                 </span>
+              }
+              @if (steps().length) {
+                <span class="chip steps">
+                  <app-snow-steps [steps]="steps()" />
+                </span>
+              }
+              @if (counted()) {
+                <span class="sr-only">{{ counted() }}</span>
               }
               @if (called(); as called) {
                 <span class="chip called" [attr.data-by]="called.by" aria-hidden="true">{{

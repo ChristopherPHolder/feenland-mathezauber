@@ -59,7 +59,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Sleepy Robots     | 2–3 robots, each 2–7 parts to turn, flip and fit                                                     | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                 |
 | The Meerkat Dig       | 2–3 walls of 16 to 64 squares, read from their numbers                                               | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                     |
 | Around the World      | 5–6 photos with a flight each, or 3 tours of three stops                                             | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                  |
-| Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches or 6 fences                               | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
+| Snow Dogs             | 6 calls, 3 small finds, 2 fields of long things, 2 matches, 6 fences or 6 twins                      | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)            |
 | The Nut Machine       | 4–8 nuts to catch, 4 ways to build, or 3 machines for 4 to 8 nuts                                    | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                      |
 | The Butterfly Ball    | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios                               | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)          |
 | The Picky Monsters    | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs                                 | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                       |
@@ -1208,22 +1208,22 @@ A game about the order of time (issue #874), after card games in which invention
 
 With the optional clock the moon sinks until the sun comes up. Then the bonus is gone and not the star. Every level adds a bone to the skeleton in the entrance hall, with something true to tell.
 
-### Snow Dogs: 14 levels (`pages/snow/snow-stages.ts`)
+### Snow Dogs: 20 levels (`pages/snow/snow-stages.ts`)
 
-| Topic                     | Levels, easiest first                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Letter and number         | go where the radio calls, 4 × 4 · call the square with the flag, 5 × 5 · both in turn, 8 × 8                       |
-| Follow your nose          | the dog points on from every hole, 5 × 5 with 4 biscuits · 8 × 8 with 5                                            |
-| What lies under the snow? | a sledge, then skis and a shovel, 5 × 5 · up to three things, 6 × 6 · the ladder, 7 × 7 · up to five things, 8 × 8 |
-| Against Fips the fox      | turn by turn on one field, 6 × 6 · the fox thinks before it runs, 8 × 8                                            |
-| Two numbers               | go and call on the lines, from 0 to 5 · follow the nose from line to line, 0 to 7 · the missing post of a fence    |
+| Topic                     | Levels, easiest first                                                                                                                                                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Letter and number         | go where the radio calls, 4 × 4 · call the square with the flag, 5 × 5 · both in turn, 8 × 8 · so many squares along and up from a flag, 7 × 7                                                                                          |
+| Follow your nose          | the dog points on from every hole, 5 × 5 with 4 biscuits · 8 × 8 with 5 · it barks once for every step that is left, 6 × 6 with 4                                                                                                       |
+| What lies under the snow? | a sledge, then skis and a shovel, 5 × 5 · up to three things, 6 × 6 · between fourteen trees, 7 × 7 · the ladder, 7 × 7 · up to five things, 8 × 8 · numbers at the edge say how many squares of a row are taken, 6 × 6 with 4 biscuits |
+| Against Fips the fox      | turn by turn on one field, 6 × 6 · the fox thinks before it runs, 8 × 8 · both read the numbers at the edge, 7 × 7                                                                                                                      |
+| Two numbers               | go and call on the lines, from 0 to 5 · follow the nose from line to line, 0 to 7 · the missing post of a fence · the twin of a post on the other side of a frozen stream                                                               |
 
 A search game on a grid, after Battleships and treasure hunts (issue #838). Finding and naming squares such as C4 is common in German primary schools with town maps, chessboards and "sink the ships" ([worksheets on plans and grid squares](https://www.school-scout.de/vorschau/80882/plaene-lesen-und-wege-beschreiben-wo-ist.pdf), [a grid game for primary maths](https://www.friedrich-verlag.de/friedrich-plus/grundschule/mathematik/geometrie/vierer-komplett-6786)). Pairs of numbers on the lines come after it, because they are read the same way: along first, then up.
 
 - **The mix-up can be seen.** Whoever swaps letter and number sees the dog run to the wrong square, and the game says which square that is.
-- **Every call tells something.** A nose rules out all but an area, a long thing goes on beside its first part, and no two things touch, not even at a corner. `snow-game.spec.ts` checks that whoever always goes to the middle of what the nose leaves keeps a biscuit, and plays the search levels as a child of eight: the tin mostly lasts, and not always.
-- **The whistle never names the square.** For a call it lights up squares in line with it, but no letter and no number, for a nose the area it leaves, and for a search the squares worth trying. The first one in a task is free, the second costs the clean star.
-- **The fox can be beaten.** It thinks before one run in four in level 10 and before six in ten in level 11, and an odd number of parts means there is always a winner.
+- **Every call tells something.** A nose rules out all but an area, a long thing goes on beside its first part, and no two things touch, not even at a corner. `snow-game.spec.ts` checks that whoever always goes to the middle of what the nose leaves keeps a biscuit, and plays the search levels as a child of eight: the tin mostly lasts, and not always. Barking leaves a slanted ring of squares, and two rings cross in very few; the trees leave between four and nine places for the ladder; and with the numbers at the edge somebody who reads them all needs hardly an empty hole.
+- **The whistle never names the square.** For a call it lights up squares in line with it, but no letter and no number, for a nose or a barking the squares it leaves, from a flag or a post the way up to the square before, and for a search the squares worth trying. The first one in a task is free, the second costs the clean star.
+- **The fox can be beaten.** It thinks before one run in four when it first joins in, before six in ten in the next match and before two in three when both can read the numbers, and an odd number of parts means there is always a winner.
 
 The optional snowstorm fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
 

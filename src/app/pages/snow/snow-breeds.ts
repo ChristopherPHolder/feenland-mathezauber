@@ -75,6 +75,36 @@ export const BREEDS = {
   }),
   akita: breed('#e08a48', '#c76c2c', '#fff6ea', 'up', 'plain', { tail: 'curl', size: 1.04 }),
   bernard: breed('#c5713a', '#6e3a20', '#ffffff', 'flop', 'mask', { size: 1.18 }),
+  corgi: breed('#e39a4c', '#b9722c', '#ffffff', 'up', 'mask', {
+    size: 0.86,
+    legs: 0.5,
+    long: 1.25,
+  }),
+  spitz: breed('#d9682a', '#a8481a', '#f6b77c', 'up', 'ears', {
+    fur: 'fluffy',
+    tail: 'curl',
+    size: 0.9,
+  }),
+  lagotto: breed('#fff0d8', '#a06a3c', '#fffaf0', 'flop', 'ears', {
+    fur: 'curly',
+    size: 0.9,
+    tail: 'thin',
+  }),
+  dane: breed('#7f8a99', '#59636f', '#a4aebb', 'half', 'plain', {
+    size: 1.2,
+    legs: 1.3,
+    tail: 'thin',
+  }),
+  greenland: breed('#f4f1ea', '#2f333d', '#ffffff', 'up', 'saddle', {
+    fur: 'fluffy',
+    tail: 'curl',
+    size: 1.08,
+  }),
+  greyhound: breed('#c9b7a6', '#8f7a68', '#f3e8dc', 'long', 'plain', {
+    legs: 1.3,
+    long: 1.15,
+    tail: 'thin',
+  }),
 } as const satisfies Readonly<Record<string, Breed>>;
 export type DogId = keyof typeof BREEDS;
 export const DOG_IDS = Object.keys(BREEDS) as readonly DogId[];

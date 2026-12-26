@@ -107,7 +107,7 @@ import { hotelLevels } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';
 import { museumLevels } from './pages/museum/museum-levels';
 import { MuseumScores } from './pages/museum/museum-scores';
-import { snowLevels } from './pages/snow/snow-levels';
+import { snowLevels } from './pages/snow/snow-cards';
 import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';

@@ -1634,6 +1634,18 @@ export const curriculumEs: CurriculumMessages = {
   snow13Help: 'Sigue el hocico de línea en línea.',
   snow14: 'El poste que falta',
   snow14Help: '¿Dónde va la cuarta esquina?',
+  snow15: 'Desde la bandera',
+  snow15Help: 'Dos a la derecha, tres hacia arriba: ¿dónde es?',
+  snow16: 'El perro ladra',
+  snow16Help: 'Un ladrido por cada paso que falta.',
+  snow17: 'En el bosquecillo',
+  snow17Help: '¿Dónde cabe todavía la escalera?',
+  snow18: 'Números en el borde',
+  snow18Help: 'Dicen cuánto hay en cada fila.',
+  snow19: 'El arroyo helado',
+  snow19Help: 'Cada poste tiene un gemelo al otro lado.',
+  snow20: 'Fips también lee',
+  snow20Help: 'Números en el borde, para los dos.',
 
   // The Nut Machine: where does a nut come out, and how is the machine built?
   nutsChapter: 'La máquina de nueces',

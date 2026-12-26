@@ -7,7 +7,7 @@ import { recordedRounds } from '../../testing/recorded-rounds';
 import { SnowDogs } from './snow';
 import { cellsIn, columnName, rowName, swapped, xOf, yOf } from './snow-field';
 import type { SnowFrame } from './snow-frame';
-import { holeAt, noseArea, partsOf, type SnowPlay, thingAt } from './snow-game';
+import { countsOf, holeAt, noseArea, partsOf, type SnowPlay, thingAt } from './snow-game';
 import { snowText, snowTranslations } from './snow-messages';
 import { snowStages, type SnowTask } from './snow-stages';
 
@@ -90,6 +90,7 @@ function setup(id: string, pace = 'off') {
         !holeAt(game.round().play, n) &&
         n !== task().goal &&
         !task().poles.includes(n) &&
+        !task().trees.includes(n) &&
         thingAt(task(), n) === null &&
         fits(n),
     )!;
@@ -153,6 +154,11 @@ describe('Snow Dogs', () => {
       }
       expect(snow.game.round()).toMatchObject({
         phase: 'party',
+        // Fence posts and twins count as well as what lies under the snow.
+        found: tasks.reduce(
+          (sum, { goal, things }) => sum + (goal === null ? things.length : 1),
+          0,
+        ),
         clean: tasks.map(() => true),
         score: points,
       });
@@ -393,6 +399,65 @@ describe('Snow Dogs', () => {
     snow.begin();
     await snow.wait(21_000);
     expect(snow.game.nextTap()).toBe(true);
+  });
+
+  it('keeps the way from the flag in sight, and says where a wrong count ends', async () => {
+    const snow = setup('snow-15');
+    snow.begin();
+    const { from, goal, grid } = snow.task();
+    expect(snow.game.frame().flag).toBe(from);
+    expect(snow.text('.status')).toMatch(/^From the flag \d to the right, then \d up\./);
+    expect(snow.all('.steps b').map((one) => Number(one.textContent))).toEqual([
+      xOf(grid, goal!) - xOf(grid, from!),
+      yOf(grid, goal!) - yOf(grid, from!),
+    ]);
+    snow.call(snow.empty((n) => n !== from));
+    await snow.wait(1250);
+    expect(snow.text('.status')).toMatch(/^This is [A-G]\d\. Count once more/);
+    expect(snow.all('.steps b')).toHaveLength(2);
+    await snow.solve();
+    expect(snow.game.round().clean).toEqual([false]);
+  });
+
+  it('hears how many steps it is', async () => {
+    const snow = setup('snow-16');
+    snow.begin();
+    const n = snow.empty();
+    snow.call(n);
+    await snow.wait(1250);
+    const { far } = snow.game.round().play.holes[0]!;
+    expect(snow.text('.status')).toContain(far === 1 ? 'One bark' : `${far} barks`);
+    expect(snow.all(`.square[data-n="${n}"]`)[0]!.getAttribute('aria-label')).toContain(
+      `${far} steps away`,
+    );
+  });
+
+  it('does not send the dog where a tree stands', () => {
+    const snow = setup('snow-17');
+    snow.begin();
+    snow.call(snow.task().trees[0]!);
+    expect(snow.game.round().phase).toBe('play');
+    expect(snow.text('.status')).toBe(en.treeThere);
+  });
+
+  it('reads out the numbers at the edge', () => {
+    const snow = setup('snow-18');
+    snow.begin();
+    const { columns, rows } = countsOf(snow.task());
+    expect(snow.page.textContent).toContain(
+      snowText('en', 'countsSay', { columns: columns.join(', '), rows: rows.join(', ') }),
+    );
+  });
+
+  it('leads from level to level in the order of the row, not of the ids', () => {
+    const snow = setup('snow-3');
+    expect(snow.text('[aria-current="page"]')).toBe('3');
+    const strip = [...snow.page.querySelectorAll('a[href^="/adventure/snow-"]')];
+    expect(strip.map((one) => one.getAttribute('href')).slice(2, 5)).toEqual([
+      '/adventure/snow-3',
+      '/adventure/snow-15',
+      '/adventure/snow-4',
+    ]);
   });
 
   it('waits with the end while the film is open', async () => {

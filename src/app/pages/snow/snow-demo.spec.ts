@@ -8,7 +8,21 @@ import { isDone, send, type SnowPlay, startPlay } from './snow-game';
 import { snowTranslations } from './snow-messages';
 import { type SnowFilm, snowStages } from './snow-stages';
 
-const KINDS: readonly SnowFilm[] = ['go', 'call', 'nose', 'search', 'match', 'points', 'corner'];
+const KINDS = Object.keys({
+  go: 0,
+  call: 0,
+  steps: 0,
+  nose: 0,
+  bark: 0,
+  search: 0,
+  woods: 0,
+  counts: 0,
+  match: 0,
+  race: 0,
+  points: 0,
+  corner: 0,
+  mirror: 0,
+} satisfies Record<SnowFilm, 0>) as SnowFilm[];
 const en = snowTranslations.en;
 const movesFrom = (play: SnowPlay): SnowPlay[] =>
   cellsIn(play.task.grid).flatMap((n) => [send(play, n).play, send(play, n, 'fox').play]);

@@ -1676,6 +1676,18 @@ export const curriculumFr: CurriculumMessages = {
   snow13Help: 'Suis le museau de ligne en ligne.',
   snow14: 'Le poteau qui manque',
   snow14Help: 'Où va le quatrième coin ?',
+  snow15: 'Depuis le drapeau',
+  snow15Help: 'Deux vers la droite, trois vers le haut : où est-ce ?',
+  snow16: 'Le chien aboie',
+  snow16Help: 'Un aboiement pour chaque pas qui manque.',
+  snow17: 'Dans le petit bois',
+  snow17Help: 'Où y a-t-il encore de la place pour l’échelle ?',
+  snow18: 'Des nombres au bord',
+  snow18Help: 'Ils disent combien il y en a dans chaque rangée.',
+  snow19: 'Le ruisseau gelé',
+  snow19Help: 'Chaque poteau a un jumeau de l’autre côté.',
+  snow20: 'Fips lit aussi',
+  snow20Help: 'Des nombres au bord, pour vous deux.',
 
   // The Nut Machine: where does a nut come out, and how is the machine built?
   nutsChapter: 'La machine à noix',

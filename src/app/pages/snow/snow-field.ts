@@ -98,11 +98,16 @@ export function waysToLie(grid: Grid, long: number): readonly (readonly number[]
   ]);
 }
 
-/** Hides these things so that no two of them touch, not even at a corner. */
-export function hide(grid: Grid, ids: readonly ThingId[], random: Random): readonly Thing[] {
+/** Hides these things so that no two of them touch, not even at a corner, and none under a tree. */
+export function hide(
+  grid: Grid,
+  ids: readonly ThingId[],
+  random: Random,
+  trees: readonly number[] = [],
+): readonly Thing[] {
   const longest = [...ids].sort((a, b) => longOf(b) - longOf(a));
   for (let attempt = 0; attempt < 200; attempt++) {
-    const taken = new Set<number>();
+    const taken = new Set<number>(trees);
     const things: Thing[] = [];
     for (const id of longest) {
       const long = longOf(id);
@@ -116,6 +121,10 @@ export function hide(grid: Grid, ids: readonly ThingId[], random: Random): reado
   }
   throw new Error('No room on the field');
 }
+
+/** So many steps from square to square, along and up. */
+export const stepsTo = (grid: Grid, from: number, to: number): number =>
+  Math.abs(xOf(grid, to) - xOf(grid, from)) + Math.abs(yOf(grid, to) - yOf(grid, from));
 
 /** The other way round: 4C for C4. Null when that is no square, or the same one. */
 export function swapped(grid: Grid, n: number): number | null {

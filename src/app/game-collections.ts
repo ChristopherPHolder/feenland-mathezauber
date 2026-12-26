@@ -73,7 +73,7 @@ import { TOTAL_STAGES as HOTEL_GUESTS } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';
 import { TOTAL_STAGES as MUSEUM_BONES } from './pages/museum/museum-levels';
 import { MuseumScores } from './pages/museum/museum-scores';
-import { TOTAL_STAGES as SNOW_DOGS } from './pages/snow/snow-levels';
+import { TOTAL_STAGES as SNOW_DOGS } from './pages/snow/snow-cards';
 import { SnowScores } from './pages/snow/snow-scores';
 import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
 import { GOOD_IDS } from './pages/market/market-goods';

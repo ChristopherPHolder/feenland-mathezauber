@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
 import { DOG_IDS } from './snow-breeds';
 import { LONG_THINGS, SMALL_THINGS } from './snow-field';
-import { TOTAL_STAGES } from './snow-levels';
+import { TOTAL_STAGES } from './snow-cards';
 import { type SnowMessageKey, snowTranslations } from './snow-messages';
 
 const LOCALES = Object.keys(snowTranslations) as Locale[];

@@ -1644,6 +1644,18 @@ export const curriculumDe: CurriculumMessages = {
   snow13Help: 'Folge der Nase von Linie zu Linie.',
   snow14: 'Der fehlende Pfosten',
   snow14Help: 'Wo gehört die vierte Ecke hin?',
+  snow15: 'Von der Fahne aus',
+  snow15Help: 'Zwei nach rechts, drei nach oben: Wo ist das?',
+  snow16: 'Der Hund bellt',
+  snow16Help: 'Einmal für jeden Schritt, der noch fehlt.',
+  snow17: 'Im Wäldchen',
+  snow17Help: 'Wo ist noch Platz für die Leiter?',
+  snow18: 'Zahlen am Rand',
+  snow18Help: 'Sie sagen, wie viel in jeder Reihe liegt.',
+  snow19: 'Der zugefrorene Bach',
+  snow19Help: 'Jeder Pfosten hat drüben einen Zwilling.',
+  snow20: 'Fips liest mit',
+  snow20Help: 'Zahlen am Rand, für euch beide.',
 
   // The Nut Machine: where does a nut come out, and how is the machine built?
   nutsChapter: 'Die Nussmaschine',

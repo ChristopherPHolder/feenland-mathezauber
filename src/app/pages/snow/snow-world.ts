@@ -18,7 +18,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { BREEDS, type DogId, FOX } from './snow-breeds';
 import { type Grid, sizeOf, type ThingId, xOf, yOf } from './snow-field';
-import { PARTY, type SnowFrame, type Trip } from './snow-frame';
+import { PARTY, ropesOf, type SnowFrame, type Trip } from './snow-frame';
 import type { Team } from './snow-game';
 import { PITCH, project, type SnowLayout, snowLayout, UPRIGHT } from './snow-layout';
 import { LIGHT, SKY, SNOW, TEAM } from './snow-looks';
@@ -32,6 +32,7 @@ import {
   makeFlag,
   makeGlowShape,
   makeHole,
+  makeIce,
   makePeg,
   makePine,
   makePost,
@@ -89,9 +90,12 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
   private readonly flag = makeFlag(this.kit);
   private readonly peg = makePeg(this.kit);
   private readonly post = makePost(this.kit);
-  private readonly posts = [0, 1, 2, 3].map(() => makePost(this.kit));
+  private readonly posts = [0, 1, 2, 3, 4].map(() => makePost(this.kit));
   private readonly ropes = [0, 1, 2, 3].map(() => makeRope(this.kit));
   private readonly arrows = Array.from({ length: 12 }, () => makeArrow(this.kit));
+  /** The trees that stand on the field itself. */
+  private readonly wood = Array.from({ length: 14 }, () => makePine(this.kit));
+  private readonly ice = makeIce(this.kit);
   private readonly pines = Array.from({ length: 10 }, () => makePine(this.kit));
   private readonly sledge = makeSledge(this.kit);
   private readonly models = new Map<string, DogModel>();
@@ -150,6 +154,7 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
     this.air.add(this.flakes);
     this.board.add(this.ground, this.path, this.glows, this.flag, this.peg, this.post, this.sledge);
     this.board.add(...this.posts, ...this.ropes, ...this.arrows, ...this.pines, this.spray);
+    this.board.add(...this.wood, this.ice);
     scene.add(new HemisphereLight('#f4f9ff', '#c9dcf8', 2.3));
     scene.add(this.board, this.behind, this.air);
   }
@@ -175,7 +180,7 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
     const { width, height, kit, board } = this;
     const { grid } = frame;
     const { columns, rows, points } = grid;
-    const at = (this.at = snowLayout(width, height, grid, { timed }));
+    const at = (this.at = snowLayout(width, height, grid, { timed, edge: !!frame.edge }));
     const middle = project(at, columns / 2, rows / 2);
     aimFarCamera(
       this.camera,
@@ -418,30 +423,49 @@ export class SnowWorld extends Stage implements StateWorld<SnowState> {
       if (mesh.visible) place(mesh, poles[n]!);
     });
     this.post.visible = post !== null;
-    const all = post === null ? poles : [...poles, post];
     if (post !== null) {
       const since = t - this.dugAt[post]! - 0.35;
       place(this.post, post);
       this.post.scale.setScalar(calm ? 1 : Math.max(0.001, easeOutBack(clamp01(since / 0.4))));
     }
     // Ropes hang between two posts that stand in one line.
-    let k = 0;
-    for (const a of all)
-      for (const b of all) {
-        const across = yOf(grid, a) === yOf(grid, b) && xOf(grid, a) < xOf(grid, b);
-        const up = xOf(grid, a) === xOf(grid, b) && yOf(grid, a) < yOf(grid, b);
-        if (!across && !up) continue;
-        const rope = this.ropes[k++];
-        if (!rope) continue;
-        const long = across ? xOf(grid, b) - xOf(grid, a) : yOf(grid, b) - yOf(grid, a);
-        const fresh = a === post || b === post;
-        const share = fresh && !calm ? smooth(clamp01((t - this.dugAt[post!]! - 0.7) / 0.5)) : 1;
-        place(rope, a);
-        rope.rotation.y = up ? Math.PI / 2 : 0;
-        rope.scale.set(Math.max(0.001, long * share), 1, 1);
-        rope.visible = true;
-      }
-    for (; k < this.ropes.length; k++) this.ropes[k]!.visible = false;
+    const ropes = ropesOf(frame);
+    this.ropes.forEach((rope, k) => {
+      const pair = ropes[k];
+      rope.visible = !!pair;
+      if (!pair) return;
+      const [a, b] = pair;
+      const across = yOf(grid, a) === yOf(grid, b);
+      const up = !across;
+      const long = across ? xOf(grid, b) - xOf(grid, a) : yOf(grid, b) - yOf(grid, a);
+      const fresh = a === post || b === post;
+      const share = fresh && !calm ? smooth(clamp01((t - this.dugAt[post!]! - 0.7) / 0.5)) : 1;
+      place(rope, a);
+      rope.rotation.y = up ? Math.PI / 2 : 0;
+      rope.scale.set(Math.max(0.001, long * share), 1, 1);
+    });
+    this.ice.visible = !!frame.axis;
+    if (frame.axis) {
+      const { way, at } = frame.axis;
+      const long = way === 'column' ? grid.rows : grid.columns;
+      const middle = long / 2 + 0.1;
+      const on = at + 0.5;
+      this.ice.position.set(way === 'column' ? on : middle, 0, way === 'column' ? -middle : -on);
+      this.ice.rotation.y = way === 'column' ? Math.PI / 2 : 0;
+      this.ice.scale.set(long, 1, 1);
+    }
+    // A tree leans aside when a dog runs through under it.
+    const dog = this.runners.me.pose(t);
+    this.wood.forEach((tree, k) => {
+      const n = frame.trees[k];
+      tree.visible = n !== undefined;
+      if (n === undefined) return;
+      place(tree, n, CRUST * 0.6);
+      const off = dog.x - tree.position.x;
+      const near = clamp01(1 - Math.hypot(off, dog.y + tree.position.z) / 0.9);
+      tree.scale.setScalar(0.46);
+      tree.rotation.set(0, n, calm ? 0 : smooth(near) * (off > 0 ? 0.7 : -0.7));
+    });
     // Which way the dog's nose pointed, in every hole.
     const noses = holes.filter(({ nose }) => nose);
     this.arrows.forEach((arrow, n) => {

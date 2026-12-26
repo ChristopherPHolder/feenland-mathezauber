@@ -1617,6 +1617,18 @@ export const curriculumEn = {
   snow13Help: 'Follow the nose from line to line.',
   snow14: 'The missing post',
   snow14Help: 'Where does the fourth corner go?',
+  snow15: 'From the flag onwards',
+  snow15Help: 'Two to the right, three up: where is that?',
+  snow16: 'The dog barks',
+  snow16Help: 'One bark for every step that is left.',
+  snow17: 'In the little wood',
+  snow17Help: 'Where is there still room for the ladder?',
+  snow18: 'Numbers at the edge',
+  snow18Help: 'They say how much lies in every row.',
+  snow19: 'The frozen stream',
+  snow19Help: 'Every post has a twin on the other side.',
+  snow20: 'Fips reads along',
+  snow20Help: 'Numbers at the edge, for both of you.',
 
   // The Nut Machine: where does a nut come out, and how is the machine built?
   nutsChapter: 'The Nut Machine',
