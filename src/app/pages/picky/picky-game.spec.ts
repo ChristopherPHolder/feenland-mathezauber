@@ -171,8 +171,8 @@ describe('saying what it is', () => {
 });
 
 describe('the little cook', () => {
-  it('never names the answer, and crosses out only wrong ones', () => {
-    for (const { stage } of pickyStages)
+  for (const { stage } of pickyStages)
+    it(`never names the answer on level ${stage}, and crosses out only wrong ones`, () => {
       for (let seed = 1; seed < 20; seed++)
         for (const start of [open(stage, seed), clear(feedAll(open(stage, seed)))]) {
           if (isSolved(start)) continue;
@@ -196,7 +196,7 @@ describe('the little cook', () => {
             play = next;
           }
         }
-  });
+    });
   it('shows a bite that tells something', () => {
     const play = open(7);
     const { help } = helpFor(play, false);

@@ -530,10 +530,12 @@ function lastTask(part: Part, names: Names, random: Random): Omit<PickyTask, 'na
     ...[tempting[0]!, ...neither.slice(0, 2)].map((id): Served => ({ id, who: 0 })),
   ];
   const good = only[0]!;
-  const others = [...tempting.slice(1, 3), ...neither.slice(2)].slice(0, part.things - 1);
-  if (others.length < part.things - 1) return null;
   const ideas = ideasFor(served, names);
-  if (ideas.some((rule) => others.some((id) => likes(rule, id, names) !== false))) return null;
+  // Only what goes with none of them comes to the table: two that look right, and some others.
+  const wrong = (id: ThingId) => ideas.every((rule) => likes(rule, id, names) === false);
+  const close = tempting.slice(1).filter(wrong).slice(0, 2);
+  const others = [...close, ...neither.slice(2).filter(wrong)].slice(0, part.things - 1);
+  if (close.length < 2 || others.length < part.things - 1) return null;
   return {
     kind: 'last',
     rules: [[right]],

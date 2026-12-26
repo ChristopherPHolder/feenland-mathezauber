@@ -104,10 +104,13 @@ describe('what is new on the later tables', () => {
       expect(good).toHaveLength(1);
       const ideas = ideasFor(task.shown, task.names);
       expect(ideas.map(ruleKey)).toContain(ruleKey(task.rules[0]!));
-      for (const rule of ideas)
-        for (const id of task.things)
-          if (id !== good[0])
-            expect(likes(rule, id, task.names), `${ruleKey(rule)} ${id}`).toBe(false);
+      const others = task.things.filter((id) => id !== good[0]);
+      const doubtful = ideas.flatMap((rule) =>
+        others.flatMap((id) =>
+          likes(rule, id, task.names) === false ? [] : [`${ruleKey(rule)} ${id}`],
+        ),
+      );
+      expect(doubtful).toEqual([]);
       // Not at first sight: what it ate has something else in common, too.
       const seems = ideasFor(
         task.shown.filter(({ who }) => who),

@@ -131,8 +131,22 @@ export const lettersIn = (name: string): number | null => {
   return /^\p{L}+$/u.test(word) && !/[œæ]/i.test(word) ? word.length : null;
 };
 
+function fact(id: ThingId, taste: PlainTaste): boolean | null {
+  const { yes, maybe = [] }: Facts = FACTS[id];
+  if (yes.includes(taste)) return true;
+  // Some people eat some animals.
+  if (taste === 'food' && yes.includes('animal')) return null;
+  return maybe.includes(taste) ? null : false;
+}
+/** Every fact, looked up thousands of times until a table is a good one. */
+const KNOWN: ReadonlyMap<Taste, ReadonlyMap<ThingId, boolean | null>> = new Map(
+  TASTES.map((taste) => [taste, new Map(THINGS.map((id) => [id, fact(id, taste)]))]),
+);
+
 /** Whether this is true of a thing. Null: nobody could say for sure. */
 export function isIt(id: ThingId, taste: Taste, names: Names): boolean | null {
+  const plain = KNOWN.get(taste)?.get(id);
+  if (plain !== undefined) return plain;
   if (taste.startsWith('letter:')) return firstLetter(names[id]) === taste.slice(7);
   if (taste.startsWith('long:')) {
     const count = lettersIn(names[id]);
@@ -143,19 +157,18 @@ export function isIt(id: ThingId, taste: Taste, names: Names): boolean | null {
     return is === null ? null : !is;
   }
   const halves = halvesOf(taste).map((half) => isIt(id, half, names));
-  if (halves.length) return halves.includes(true) ? true : halves.includes(null) ? null : false;
-  const { yes, maybe = [] }: Facts = FACTS[id];
-  const plain = taste as PlainTaste;
-  if (yes.includes(plain)) return true;
-  // Some people eat some animals.
-  if (plain === 'food' && yes.includes('animal')) return null;
-  return maybe.includes(plain) ? null : false;
+  return halves.includes(true) ? true : halves.includes(null) ? null : false;
 }
 
 /** What a monster likes: a thing has to be all of it. */
 export type Rule = readonly Taste[];
 export const ruleKey = (rule: Rule): string => [...rule].sort().join('+');
 export function likes(rule: Rule, id: ThingId, names: Names): boolean | null {
-  const all = rule.map((taste) => isIt(id, taste, names));
-  return all.includes(false) ? false : all.includes(null) ? null : true;
+  let liked: boolean | null = true;
+  for (const taste of rule) {
+    const is = isIt(id, taste, names);
+    if (is === false) return false;
+    if (is === null) liked = null;
+  }
+  return liked;
 }
