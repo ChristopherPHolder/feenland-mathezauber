@@ -26,11 +26,12 @@ describe('Games hub', () => {
     const games = worlds.filter((world) => world.id !== 'school');
     for (const chapter of games.flatMap((world) => world.chapters))
       expect(page.querySelector(`section#${chapter.id}`), chapter.id).toBeTruthy();
+    // One pass over the page's links: a selector per level is slow on a page of 700 of them.
+    const links = new Map(
+      [...page.querySelectorAll('a[id]')].map((link) => [link.id, link.getAttribute('href') ?? '']),
+    );
     for (const level of games.flatMap((world) => world.chapters).flatMap((c) => c.levels))
-      expect(
-        page.querySelector(`a#${level.id}[href^="/adventure/${level.id}"]`),
-        level.id,
-      ).toBeTruthy();
+      expect(links.get(level.id)?.startsWith(`/adventure/${level.id}`), level.id).toBe(true);
     // The school book has a page of its own and is not on the hub.
     expect(page.querySelector('section#zahlenreise-2')).toBeNull();
     // Eleven magic-wall levels link straight into the wall game.
@@ -40,7 +41,7 @@ describe('Games hub', () => {
     expect(page.querySelector('[aria-label*="unlock" i], .locked')).toBeNull();
     expect(page.querySelector('.recommended')?.id).toBe('defend-fairy-castle');
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
-    // The first visit loads the hub cold and checks every level, which takes a while on CI.
+    // The first visit loads the hub cold, which takes a while on CI.
   }, 20_000);
   it('shows the school book on a page of its own, each lesson in the game its card suggests', async () => {
     const h = await openRoute('/book');
