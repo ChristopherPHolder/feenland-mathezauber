@@ -600,6 +600,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3a5fa8',
     plants: ['lamp', 'bush', 'flowers', 'oak', 'lamp', 'flowers'],
   },
+  /** Fields before the harvest: ripe green and gold, brown earth and a clear pond. */
+  'growing-farm': {
+    grass: '#b9cf4a',
+    lip: '#92ab33',
+    earth: '#9a6a42',
+    sand: '#f3dfa0',
+    path: '#d8bd8c',
+    shallow: '#a9e4f0',
+    deep: '#3a9fce',
+    plants: ['haystack', 'cabbage', 'oak', 'haystack', 'flowers'],
+  },
   /** Deep in the jungle, where an old palace stands: dark green, warm earth and jade water. */
   'sunbeam-palace': {
     grass: '#4f9e56',

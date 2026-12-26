@@ -99,6 +99,8 @@ import { paintLevels } from './pages/paint/paint-levels';
 import { PaintScores } from './pages/paint/paint-scores';
 import { mazeLevels } from './pages/maze/maze-levels';
 import { MazeScores } from './pages/maze/maze-scores';
+import { farmLevels } from './pages/farm/farm-levels';
+import { FarmScores } from './pages/farm/farm-scores';
 import { hotelLevels } from './pages/hotel/hotel-levels';
 import { HotelScores } from './pages/hotel/hotel-scores';
 import { museumLevels } from './pages/museum/museum-levels';
@@ -293,6 +295,13 @@ export const worlds: readonly World[] = [
         description: 'marketChapterHelp',
         emblem: '🛍️',
         levels: marketLevels,
+      },
+      {
+        id: 'growing-farm',
+        title: 'farmChapter',
+        description: 'farmChapterHelp',
+        emblem: '🚜',
+        levels: farmLevels,
       },
       {
         id: 'clock-tower',
@@ -653,6 +662,7 @@ export function provideLevelBests(): Provider {
       inject(HotelScores).best,
       inject(PaintScores).best,
       inject(MazeScores).best,
+      inject(FarmScores).best,
       inject(RayScores).best,
       inject(CogScores).best,
       inject(TubScores).best,

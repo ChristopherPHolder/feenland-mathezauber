@@ -27,6 +27,7 @@ export const SKILL_AREAS = {
   ],
   everyday: [
     'money',
+    'investing',
     'time',
     'calendar',
     'length',

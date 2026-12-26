@@ -1,0 +1,451 @@
+/* A round in play. Upright screens stack the farm over the desk and it keeps one shape, so the
+   camera never jumps when a hint comes. Wide screens have the desk beside the farm. */
+
+/* HUD: a truck for every order, or a row of them for each of the two, points and the help, in one row */
+.hud {
+  --play-bar-accent: #2f6b2a;
+}
+.beads {
+  display: flex;
+  gap: 6px;
+}
+.bead {
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  display: grid;
+  align-items: center;
+  border-radius: 50%;
+  background: #ffffffb3;
+}
+.bead app-farm-truck {
+  filter: grayscale(1) opacity(0.4);
+}
+.bead.now {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #ffc42e;
+}
+.bead.now app-farm-truck,
+.bead.done app-farm-truck {
+  filter: none;
+}
+.bead.clean {
+  background: linear-gradient(#ffe680, #ffc21a);
+}
+.shelf {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 7px 0 4px;
+  border-radius: 20px;
+  background: #ffffffb3;
+}
+.shelf.turn {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #ffc42e;
+}
+.shelf.fox.turn {
+  box-shadow: 0 0 0 3px #1f8fd0;
+}
+app-farm-face {
+  width: 32px;
+}
+.slot {
+  display: grid;
+  align-items: center;
+  width: 32px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 2px dashed #a8743f;
+}
+.slot.full {
+  border: 0;
+}
+.game {
+  --desk: 440px;
+  --least: 240px;
+}
+.play-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  /* The reward card in cream and gold. */
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  /* What the header, the HUD and the controls with a two-line hint leave. */
+  block-size: clamp(var(--least), calc(100dvh - var(--safe-y) - var(--desk)), 122vw);
+  border-radius: var(--radius-panel);
+  background: #8ccf62;
+  container-type: size;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* In a match every truck on the road is a button. */
+.road {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.truck {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 16px;
+  translate: -50% -50%;
+  cursor: pointer;
+}
+.truck.ready::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 3px #fffdf2,
+    0 0 14px 5px #ffd84a;
+}
+.truck:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+/* Under the time track. */
+.board.timed .banner {
+  top: 58px;
+}
+/* Along the top: the animals dance below it. */
+.board ui-reward-burst {
+  inset: 0 0 auto;
+  block-size: 142px;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  background: #3f5f94;
+  color: var(--paper);
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+}
+.banner.gold {
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.status {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.hint {
+  /* On top, so the buttons stay put under the child's finger. */
+  order: -1;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+}
+.after .button {
+  width: 100%;
+  min-height: 58px;
+  font-size: 22px;
+}
+/* Wide and tall: the farm has the whole height, and the desk stands beside it. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 31vw, 380px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+    min-height: 220px;
+  }
+  .controls {
+    gap: 14px;
+  }
+  .status {
+    font-size: 20px;
+  }
+  .hint {
+    font-size: 17px;
+    line-height: 1.3;
+  }
+}
+/* A phone on its side: the farm on the left, the desk beside it, everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-reward-burst {
+    padding-top: 6px;
+    transform: scale(0.72);
+    transform-origin: 50% 0;
+  }
+  .banner {
+    width: max-content;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 16px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+  }
+  .controls {
+    gap: 6px;
+    padding: 10px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .controls > * {
+    flex-shrink: 0;
+  }
+  .status {
+    font-size: 15px;
+  }
+  .hint {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .after .button {
+    min-height: 48px;
+    padding-inline: 10px;
+    font-size: 18px;
+  }
+  /* The time track runs between the trucks of the round and the points. */
+  .board {
+    --beads: calc(var(--n) * 44px + 8px);
+  }
+  .board.versus {
+    --beads: calc(var(--n) * 68px + 104px);
+  }
+  .board ui-time-track {
+    top: -46px;
+    left: var(--beads);
+    right: auto;
+    width: calc(
+      100vw - var(--beads) - 170px - env(safe-area-inset-left, 0px) -
+        env(safe-area-inset-right, 0px)
+    );
+  }
+  .board.timed .banner {
+    top: 4px;
+  }
+}
+@media (max-width: 520px) {
+  .controls {
+    gap: 8px;
+    padding: 10px;
+  }
+  .after .button {
+    padding-inline: 8px;
+    font-size: 19px;
+  }
+  .status {
+    font-size: 16px;
+  }
+}
+/* The table of the lamp takes the place of the task: so the farm keeps its room and
+   the buttons stay in sight. */
+.controls:has(.hint) .says {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 520px) and (orientation: portrait),
+  (max-height: 520px) and (orientation: landscape) {
+  .controls .hint {
+    padding: 4px 10px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}
+@media (max-width: 520px) and (max-height: 740px) and (orientation: portrait) {
+  .controls {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .after .button {
+    min-height: 50px;
+  }
+}
+/* A very low screen: a little less air. */
+@media (max-height: 380px) and (orientation: landscape) {
+  .controls {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .controls .hint {
+    padding: 2px 6px;
+    font-size: 13px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+}
+
+@media (max-height: 560px) and (orientation: portrait) {
+  .controls {
+    gap: 5px;
+    padding: 6px 10px 8px;
+  }
+  .status {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+}
+
+/* Room for the buttons and a hint, so that the farm keeps its size through a whole round. */
+@media (orientation: portrait) and (min-height: 741px) {
+  .play-area {
+    --card-room: 290px;
+  }
+}
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 520px) {
+  .play-area {
+    --card-room: 246px;
+  }
+}
+@media (orientation: portrait) and (max-height: 740px) {
+  .play-area {
+    --card-room: 226px;
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .play-area {
+    --card-room: 172px;
+  }
+}
+
+/* A small phone held sideways: the trucks of the round leave room for the sun. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .bead {
+    width: 32px;
+    height: 32px;
+    padding: 3px 5px;
+  }
+  .beads {
+    gap: 4px;
+  }
+  .slot {
+    width: 23px;
+    height: 18px;
+  }
+  app-farm-face {
+    width: 25px;
+  }
+  .shelf {
+    height: 34px;
+    padding-right: 5px;
+  }
+  .board {
+    --beads: calc(var(--n) * 36px + 6px);
+  }
+  .board.versus {
+    --beads: calc(var(--n) * 50px + 80px);
+  }
+}
+/* On a phone the two rows lie beside the points; on the smallest one below the other. */
+@media (orientation: portrait) and (max-width: 520px) {
+  .slot {
+    width: 23px;
+    height: 18px;
+  }
+  app-farm-face {
+    width: 25px;
+  }
+  .shelf {
+    height: 36px;
+    padding: 0 5px 0 3px;
+    gap: 1px;
+  }
+  .beads:has(.shelf) {
+    gap: 4px;
+  }
+}
+@media (orientation: portrait) and (max-width: 374px) {
+  .beads:has(.shelf) {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .shelf {
+    height: 23px;
+    border-radius: 12px;
+  }
+  .slot {
+    width: 19px;
+    height: 15px;
+    border-width: 1px;
+  }
+  app-farm-face {
+    width: 20px;
+  }
+}
+/* Beside the truck while it is filled. */
+.board .banner.beside {
+  top: var(--y);
+  left: var(--x);
+  translate: 0 -50%;
+  width: max-content;
+  max-width: calc(100% - var(--x) - 6px);
+  padding: 7px 14px;
+  border-radius: 18px;
+  font-size: clamp(15px, 3.6cqw, 24px);
+  line-height: 1.15;
+}
