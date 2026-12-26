@@ -18,6 +18,8 @@ export interface AgentFrame {
   readonly mood: 'play' | 'open' | 'party';
   /** What the chameleon has caught in this round; its colour is that of the last one. */
   readonly caught: readonly ToyId[];
+  /** How much light the torch has left, 1 to 0; null without a timer or when the message is read. */
+  readonly light: number | null;
   /** The torch has gone out. */
   readonly late: boolean;
 }

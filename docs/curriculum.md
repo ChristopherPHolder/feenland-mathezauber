@@ -1113,7 +1113,7 @@ A game about codes (issue #907): one thing stands for another, always the same o
 - **Guessing the word is part of it.** Three letters of five often give the rest away, and that is reading, too. A guess that does not fit falls out and counts as a slip.
 - **No help shows the answer.** The lamp leaves half of the buttons, six letters of the alphabet, one of the four drawings or the signs that matter.
 
-With the optional torch the attic goes dark when time is up and the key glows on. Only the bonus is gone.
+With the optional torch the pool of light on the wall gets smaller and smaller, and the chameleon takes on the colour of the boards from its tail on. When time is up only its eye is left in the dark, and the key glows on. Only the bonus is gone.
 
 ### The Sunbeam Palace: 14 levels (`pages/ray/ray-stages.ts`)
 

@@ -19,13 +19,23 @@ import type { Spread } from '../../shared/three/spread';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
+import { followGone, goneOf } from '../../shared/three/time-gone';
 import { cutout, loadSheet } from '../../shared/toys/toy-cutout';
 import type { ToyId } from '../../shared/toys/toy-list';
 import { type AgentFrame, COLOUR, HATCH, TONGUE } from './agent-frame';
 import { DISTANCE, type Layout, layoutFor, type Shape, STEP } from './agent-layout';
 import { COLOURS, GREEN, LOOK } from './agent-look';
-import { darker, dressBits, gearBits, machineBits, MOUTH, skinBits } from './agent-pictures';
+import {
+  darker,
+  dressBits,
+  eyeBits,
+  gearBits,
+  machineBits,
+  MOUTH,
+  skinBits,
+} from './agent-pictures';
 import { buildClutter, buildRoof, buildTable, buildWall, buildWindow, CLUTTER } from './agent-props'; // prettier-ignore
+import { Torch } from './agent-torch';
 
 export interface AgentState {
   readonly frame: AgentFrame;
@@ -45,6 +55,10 @@ export class AgentWorld extends Stage implements StateWorld<AgentState> {
   private readonly air = new HemisphereLight('#c9d2ff', '#8a6a5a', 1.5);
   private readonly fx = new ParticleSystem({ capacity: 240 });
   private readonly skin: MeshStandardMaterial;
+  private readonly dress: MeshStandardMaterial;
+  private readonly eye = new MeshBasicMaterial({ vertexColors: true, transparent: true });
+  private readonly torch = new Torch();
+  private gone = 0;
   private readonly agent = new Group();
   private readonly lid = new Group();
   private readonly gears: Mesh[] = [];
@@ -89,10 +103,15 @@ export class AgentWorld extends Stage implements StateWorld<AgentState> {
     this.skin = kit.painted.clone();
     const body = made(kit, 'skin', () => skinBits('#ffffff', PALE), true);
     body.material = this.skin;
-    agent.add(
-      body,
-      made(kit, 'dress', () => dressBits(), true),
-    );
+    this.dress = kit.painted.clone();
+    const dress = made(kit, 'dress', () => dressBits(), true);
+    dress.material = this.dress;
+    for (const one of [this.skin, this.dress]) this.torch.camouflage(one);
+    const eye = made(kit, 'eye', () => eyeBits());
+    eye.material = this.eye;
+    // In the dark its eye is still there.
+    eye.renderOrder = this.torch.pool.renderOrder + 1;
+    agent.add(body, dress, eye);
     const pink = kit.mat('#ff7f9f', { roughness: 0.5 });
     this.tongue = new Mesh(kit.shape('tongue', () => new CylinderGeometry(1, 1, 1, 10).translate(0, 0.5, 0)), pink); // prettier-ignore
     this.tip = new Mesh(kit.ball, pink);
@@ -101,7 +120,17 @@ export class AgentWorld extends Stage implements StateWorld<AgentState> {
       this.picture,
     );
     for (const one of [this.tongue, this.tip, this.thing]) one.visible = false;
-    scene.add(this.air, this.room, agent, this.lid, this.tongue, this.tip, this.thing, this.fx);
+    scene.add(
+      this.air,
+      this.room,
+      agent,
+      this.lid,
+      this.tongue,
+      this.tip,
+      this.thing,
+      this.fx,
+      this.torch.pool,
+    );
   }
 
   override spread(around: Spread) {
@@ -183,6 +212,7 @@ export class AgentWorld extends Stage implements StateWorld<AgentState> {
     const at = (px: number, py: number) => ({ x: (px - cx) / scale, y: (cy - py) / scale });
     const wide = Math.ceil(side * 2);
     const board = Math.max(0.8, Math.min(width, 900) / 11 / scale);
+    this.torch.place(this.at, this.around, board);
     const key = `${wide} ${Math.ceil(high)} ${Math.ceil(deep)} ${board.toFixed(1)}`;
     put(kit.bake(`wall ${key}`, () => buildWall(kit, wide, Math.ceil(high), board)), 0, 0, WALL).castShadow = false; // prettier-ignore
     put(
@@ -272,6 +302,8 @@ export class AgentWorld extends Stage implements StateWorld<AgentState> {
     this.dark = calm ? (frame.late ? 1 : 0) : approach(this.dark, frame.late ? 1 : 0, 2.5, dt);
     this.air.intensity = 1.5 - this.dark * 0.95;
     this.sun.intensity = 2.1 - this.dark * 1.7;
+    this.gone = followGone(this.gone, goneOf(frame.light), dt, calm);
+    this.torch.update(frame.late && this.gone > 0.97 ? 1 : this.gone, t, calm);
     this.gear = approach(this.gear, frame.turns * 0.7, 7, dt);
     this.gears.forEach((one, n) => (one.rotation.z = (n ? 1 : -1) * this.gear + n * 0.2));
     const open = t - this.openAt;
@@ -393,7 +425,9 @@ export class AgentWorld extends Stage implements StateWorld<AgentState> {
     super.dispose();
     this.fx.dispose();
     for (const texture of this.textures.values()) texture.dispose();
-    for (const one of [this.picture, this.skin, this.on, this.off]) one.dispose();
+    for (const one of [this.picture, this.skin, this.dress, this.eye, this.on, this.off])
+      one.dispose();
+    this.torch.dispose();
     this.kit.dispose();
   }
 }
