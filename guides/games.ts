@@ -597,6 +597,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'cog-1',
+    'cogChapter',
+    ['Die große Spieldose', 'The Music Box', 'La grande boîte à musique', 'La gran caja de música'],
+    [
+      'wie Zahnräder einander drehen: Nachbarn verschieden herum, kleine schneller als große, und mit Riemen über einen Abstand hinweg',
+      'how cogs turn each other: neighbours go opposite ways, small ones faster than big ones, and belts carry the turning across a gap',
+      'comment les roues dentées s’entraînent : deux voisines tournent en sens contraire, les petites plus vite que les grandes, et une courroie relie celles qui ne se touchent pas',
+      'cómo se mueven entre sí las ruedas dentadas: las vecinas giran al revés, las pequeñas más rápido que las grandes, y una correa une las que no se tocan',
+    ],
+  ),
+  game(
     'ray-1',
     'rayChapter',
     [

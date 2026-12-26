@@ -567,6 +567,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#2f8f94',
     plants: ['bush', 'roundTree', 'lamp', 'bush', 'flowers'],
   },
+  /** The lid of a jewel box: plum velvet lawns, gold sand and rose water. */
+  'music-box': {
+    grass: '#b4588f',
+    lip: '#8c3d6e',
+    earth: '#8a5a3a',
+    sand: '#f3cf7a',
+    path: '#ffe3b0',
+    shallow: '#f7b8d2',
+    deep: '#a8578f',
+    plants: ['flowers', 'bush', 'flowers', 'blossom', 'flowers', 'bush'],
+  },
   /** Deep in the jungle, where an old palace stands: dark green, warm earth and jade water. */
   'sunbeam-palace': {
     grass: '#4f9e56',

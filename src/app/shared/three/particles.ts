@@ -141,7 +141,7 @@ export class ParticleBurst extends Points<BufferGeometry, PointsMaterial> {
 }
 
 /** A round dot with a soft rim, so points read as sparkles rather than squares. */
-function softDot(): CanvasTexture {
+export function softDot(): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const c = canvas.getContext('2d');

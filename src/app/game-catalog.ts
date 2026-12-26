@@ -89,6 +89,8 @@ import { wildLevels } from './pages/wild/wild-levels';
 import { WildScores } from './pages/wild/wild-scores';
 import { voltLevels } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';
+import { cogLevels } from './pages/cogs/cog-levels';
+import { CogScores } from './pages/cogs/cog-scores';
 import { rayLevels } from './pages/ray/ray-levels';
 import { RayScores } from './pages/ray/ray-scores';
 import { paintLevels } from './pages/paint/paint-levels';
@@ -538,6 +540,13 @@ export const worlds: readonly World[] = [
         levels: rayLevels,
       },
       {
+        id: 'music-box',
+        title: 'cogChapter',
+        description: 'cogChapterHelp',
+        emblem: '⚙️',
+        levels: cogLevels,
+      },
+      {
         id: 'ghost-hotel',
         title: 'hotelChapter',
         description: 'hotelChapterHelp',
@@ -626,6 +635,7 @@ export function provideLevelBests(): Provider {
       inject(HotelScores).best,
       inject(PaintScores).best,
       inject(RayScores).best,
+      inject(CogScores).best,
       inject(MuseumScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,

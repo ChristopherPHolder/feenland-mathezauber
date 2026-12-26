@@ -87,6 +87,7 @@ describe('skillMap', () => {
       'xray-1',
       'volt-1',
       'ray-1',
+      'cog-1',
       'museum-1',
       'hotel-1',
     ];
