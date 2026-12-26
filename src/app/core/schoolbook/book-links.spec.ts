@@ -536,7 +536,15 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
         continue;
       }
       const { theme, setting, clues, cars, solution } = riddle;
-      const from = { train: 115, luggage: 115, height: 149, weight: 149, race: 196, you: 196 };
+      const from = {
+        train: 115,
+        luggage: 115,
+        line: 149,
+        height: 149,
+        weight: 149,
+        race: 196,
+        you: 196,
+      };
       if (page < from[theme]) problems.push(`clues about ${theme} before page ${from[theme]}`);
       for (const value of setting.values ?? []) asks.push(shown(value));
       if (!setting.values) continue;

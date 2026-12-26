@@ -14,7 +14,7 @@ import { ANIMALS } from './express-things';
 import { thingName } from './express-words';
 
 const en = expressTranslations.en;
-const LEVELS = Array.from({ length: 13 }, (_, index) => index + 1);
+const LEVELS = Array.from({ length: 20 }, (_, index) => index + 1);
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -123,7 +123,8 @@ function setup(id: string, pace = 'off') {
       );
       click('.clue', wrong ? other : riddle.spare);
     } else {
-      if (Object.keys(game.round().board.seats).length) click('.tool', 1);
+      if (Object.keys(game.round().board.seats).length)
+        click('.tool', riddle.theme === 'you' ? 0 : 1);
       seatAll(wrong);
     }
     go();
@@ -164,7 +165,7 @@ describe('The Riddle Express', () => {
 
   it('opens on the level card with the film, the pace and the line, clock off', () => {
     const { page, start, game } = setup('express-3');
-    expect(page.querySelectorAll('.ui-level')).toHaveLength(13);
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(20);
     expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-express-demo')).not.toBeNull();
     expect(page.querySelector('app-express-line')).not.toBeNull();
@@ -351,6 +352,41 @@ describe('The Riddle Express', () => {
     expect(JSON.stringify(game.round().board.seats)).toBe(before);
   });
 
+  it('says where a level comes in the game, whatever its number is', () => {
+    const { page } = setup('express-14');
+    expect(page.textContent).toContain('Level 5 of 20');
+    expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('5');
+    TestBed.resetTestingModule();
+    expect(setup('express-13').page.textContent).toContain('Level 20 of 20');
+  });
+
+  it('never says who is mixed up before the train is right', () => {
+    const { page, start, click, solve, go, game, hint } = setup('express-20');
+    start();
+    click('.tool', 2);
+    expect(hint()).toContain(en.lampFib);
+    expect(page.querySelectorAll('.clue.is-looked, .clue.is-struck')).toHaveLength(0);
+    solve(true);
+    expect(game.round().slips).toBe(1);
+    expect(hint()).toContain(en.slipFib);
+    go();
+    expect(hint()).toContain(en.hintFib);
+    expect(page.querySelectorAll('.clue.is-looked, .clue.is-struck')).toHaveLength(0);
+    solve();
+    expect(game.round().phase).toBe('ride');
+    expect(page.querySelectorAll('.clue.is-struck')).toHaveLength(1);
+    const { clues, fib } = game.riddle() as SeatRiddle;
+    expect(page.querySelector('.status')!.textContent!.toLowerCase()).toContain(
+      thingName('en', clues[fib!]!.who as 'fox').toLowerCase(),
+    );
+  });
+
+  it('asks for the place before when the race runs backwards', () => {
+    const { page, start } = setup('express-18');
+    start();
+    expect(page.querySelector('.question')!.textContent).toContain(en.askBefore);
+  });
+
   it.each(LEVELS)('level %i can be played to the end', async (level) => {
     const rounds = recordedRounds();
     const { start, solve, goOn, game, page } = setup(`express-${level}`);
@@ -370,7 +406,7 @@ describe('The Riddle Express', () => {
     expect(page.querySelectorAll('app-express-line .is-fresh')).toHaveLength(2);
   });
 
-  it.each([2, 7, 8, 10, 12])(
+  it.each([2, 7, 8, 10, 12, 14, 17, 18, 19, 20])(
     'level %i brings a missed riddle back as another one, and counts first tries only',
     async (level) => {
       const rounds = recordedRounds();

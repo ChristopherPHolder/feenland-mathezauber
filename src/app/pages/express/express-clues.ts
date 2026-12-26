@@ -20,11 +20,24 @@ export type Overtaking =
   /** You are in place `from` and overtake `count` runners. */
   | { readonly type: 'passMany'; readonly from: number; readonly count: number }
   /** You are in place `from` and `count` runners overtake you. */
-  | { readonly type: 'passed'; readonly from: number; readonly count: number };
+  | { readonly type: 'passed'; readonly from: number; readonly count: number }
+  /** You are in place `from`, overtake `up` runners, and then `down` runners overtake you. */
+  | {
+      readonly type: 'chase';
+      readonly from: number;
+      readonly up: number;
+      readonly down: number;
+    }
+  /** You have overtaken `count` runners and are in place `now`: where did you come from? */
+  | { readonly type: 'before'; readonly now: number; readonly count: number };
 
 export type Clue =
   /** In the first carriage, or: not in the first carriage. */
   | { readonly kind: 'at'; readonly who: Thing; readonly place: Place; readonly not?: true }
+  /** In one of these two carriages. */
+  | { readonly kind: 'either'; readonly who: Thing; readonly place: Place; readonly or: Place }
+  /** Exactly so many carriages are between the two, whichever of them is in front. */
+  | { readonly kind: 'apart'; readonly who: Thing; readonly of: Thing; readonly count: 1 | 2 }
   /** Nearer the engine than `of`; `close` is directly in front of it. */
   | { readonly kind: 'before'; readonly who: Thing; readonly of: Thing; readonly close: boolean }
   /** Further from the engine than `of`; `close` is directly behind it. */
@@ -40,6 +53,9 @@ export type Clue =
   /** Taller or heavier than `of`, by so much or by an amount that is not said. */
   | { readonly kind: 'more'; readonly who: Thing; readonly of: Thing; readonly by: number | null }
   | { readonly kind: 'less'; readonly who: Thing; readonly of: Thing; readonly by: number | null }
+  /** Twice as heavy as `of`, or half as heavy. */
+  | { readonly kind: 'double'; readonly who: Thing; readonly of: Thing }
+  | { readonly kind: 'half'; readonly who: Thing; readonly of: Thing }
   /** The tallest or heaviest of all, and the smallest or lightest. */
   | { readonly kind: 'most'; readonly who: Thing }
   | { readonly kind: 'least'; readonly who: Thing }
@@ -80,20 +96,44 @@ export function placeAt(place: Place, size: number): number {
   }
 }
 
+/** The place you begin in, counted from 1. */
+export function startOf(ask: Overtaking, size: number): number {
+  switch (ask.type) {
+    case 'pass':
+      return ask.place + 1;
+    case 'passNextToLast':
+      return size;
+    case 'before':
+      return ask.now;
+    default:
+      return ask.from;
+  }
+}
+/** One place at a time: forwards past somebody (−1), or back when somebody comes past (+1). */
+function stepsOf(ask: Overtaking): readonly number[] {
+  const steps = (count: number, step: number) => Array.from({ length: count }, () => step);
+  switch (ask.type) {
+    case 'passMany':
+      return steps(ask.count, -1);
+    case 'passed':
+    // To find out where you were, the race runs backwards.
+    case 'before':
+      return steps(ask.count, 1);
+    case 'chase':
+      return [...steps(ask.up, -1), ...steps(ask.down, 1)];
+    default:
+      return [-1];
+  }
+}
+
 /** Runs the race of the overtaking riddle and says which place you end up in, counted from 1. */
 export function runRace(ask: Overtaking, size: number): number {
-  const from =
-    ask.type === 'pass' ? ask.place + 1 : ask.type === 'passNextToLast' ? size : ask.from;
-  const steps = ask.type === 'passMany' || ask.type === 'passed' ? ask.count : 1;
-  const forwards = ask.type !== 'passed';
-  const field = Array.from({ length: size }, (_, index) => index + 1 === from);
-  for (let step = 0; step < steps; step++) {
-    const at = field.indexOf(true);
-    const other = forwards ? at - 1 : at + 1;
-    if (at < 0 || other < 0 || other >= size) return -1;
-    [field[at], field[other]] = [field[other]!, field[at]!];
+  let at = startOf(ask, size);
+  for (const step of stepsOf(ask)) {
+    if (at < 1 || at > size) return -1;
+    at += step;
   }
-  return field.indexOf(true) + 1;
+  return at < 1 || at > size ? -1 : at;
 }
 
 /**
@@ -107,6 +147,8 @@ export function status(clue: Clue, seating: Seating, { size, values }: Setting):
   switch (clue.kind) {
     case 'at':
       return kept(at === placeAt(clue.place, size));
+    case 'either':
+      return at === placeAt(clue.place, size) || at === placeAt(clue.or, size);
     case 'value':
       return kept(values?.[at] === clue.value);
     case 'most':
@@ -125,8 +167,14 @@ export function status(clue: Clue, seating: Seating, { size, values }: Setting):
       return clue.close ? at === of + 1 : at > of;
     case 'beside':
       return kept(Math.abs(at - of) === 1);
+    case 'apart':
+      return Math.abs(at - of) === clue.count + 1;
     case 'with':
       return kept(at === of);
+    case 'double':
+      return values![at]! === 2 * values![of]!;
+    case 'half':
+      return 2 * values![at]! === values![of]!;
     case 'more':
     case 'less': {
       const gap = clue.kind === 'more' ? values![at]! - values![of]! : values![of]! - values![at]!;

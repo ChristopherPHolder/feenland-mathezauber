@@ -130,7 +130,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   networks: 'networks',
   foresight: 'foresight',
   logic: 'logic',
-  'puzzle-squares': { sums: 'plus20', some: 'missing', signs: 'missing' },
+  'puzzle-squares': { sums: 'plus20', some: 'missing', signs: 'missing', middle: 'missing' },
   'word-problems': 'stories',
   // The castle's campaign: its numbers go to 10, 30 or 100, whatever the child chose.
   'make-ten': 'mixed',

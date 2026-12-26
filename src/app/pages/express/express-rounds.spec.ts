@@ -40,8 +40,8 @@ describe('points and stars', () => {
   it('masters a level with two stars and the great journey with three', () => {
     expect(isMastered(expressStages[2]!, 2)).toBe(true);
     expect(isMastered(expressStages[2]!, 1)).toBe(false);
-    expect(isMastered(expressStages[12]!, 2)).toBe(false);
-    expect(isMastered(expressStages[12]!, 3)).toBe(true);
+    expect(isMastered(expressStages.at(-1)!, 2)).toBe(false);
+    expect(isMastered(expressStages.at(-1)!, 3)).toBe(true);
   });
 });
 

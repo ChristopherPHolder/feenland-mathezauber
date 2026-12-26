@@ -110,6 +110,18 @@
 .clues.is-story .words {
   font-size: 19px;
 }
+/* Its picture stands under the words, or they would be squeezed into a narrow column. */
+.clues.is-story .clue {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 10px;
+  padding-block: 6px;
+}
+.clues.is-story .speaker {
+  grid-row: span 2;
+}
+.clues.is-story .picture {
+  justify-self: start;
+}
 
 @media (min-width: 600px) and (orientation: portrait) {
   .clues {

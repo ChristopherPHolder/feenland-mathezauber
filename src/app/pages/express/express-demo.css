@@ -57,6 +57,25 @@
   box-shadow: 0 0 0 2px #7d4b00;
   font-size: 6.6cqi;
 }
+.field.is-middle {
+  font-size: 5.2cqi;
+}
+.field.is-middle::before,
+.field.is-middle::after {
+  content: '';
+  position: absolute;
+  width: 0.6em;
+  height: 0.6em;
+  background: #c8372d;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.field.is-middle::before {
+  inset: -0.36em auto auto -0.36em;
+}
+.field.is-middle::after {
+  inset: auto -0.36em -0.36em auto;
+  rotate: 180deg;
+}
 .field.is-active {
   background: #ffe27a;
 }

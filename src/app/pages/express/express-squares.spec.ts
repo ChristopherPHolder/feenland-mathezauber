@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { fillSquare, fits, isFull, squareOf, squareSteps, wrongSides } from './express-squares';
+import {
+  fillSquare,
+  fits,
+  isFull,
+  MIDDLE,
+  squareOf,
+  squareSteps,
+  wrongSides,
+} from './express-squares';
 
 const _ = null;
 
@@ -31,6 +39,15 @@ describe('the puzzle squares', () => {
     for (const way of ways) expect(fits(way)).toBe(true);
     // The sums across must match, or there is no way at all.
     expect(fillSquare([_, _, _, _, 4, 5, 6, 6])).toEqual([]);
+  });
+
+  it('can have a fifth sign in the middle, and then only one answer', () => {
+    const square = squareOf([2, 3, 4, 1], true);
+    expect(square).toEqual([2, 3, 4, 1, 5, 4, 5, 6, 3]);
+    expect(fillSquare([_, _, _, _, 5, 4, 5, 6, 3])).toEqual([square]);
+    // The four sides fit, the middle does not.
+    expect(wrongSides([1, 4, 5, 0, 5, 4, 5, 6, 3])).toEqual([MIDDLE]);
+    expect(isFull([1, 4, 5, 0, 5, 4, 5, 6, _])).toBe(false);
   });
 
   it('goes from side to side, and takes away where a crate is missing', () => {

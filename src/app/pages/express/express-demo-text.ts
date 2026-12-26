@@ -18,6 +18,17 @@ const en = {
   capFollow: 'The other crates follow.',
   capSpare: 'Which clue does nobody need?',
   capCross: 'Everybody still sits like this. Cross it out!',
+  capEither: '“First or last”: two carriages are possible.',
+  capApart: '“Exactly one between”: leave one carriage free.',
+  capLine: 'The tallest sits at the front.',
+  capDouble: '“Twice as much”: two times 12 is 24.',
+  capStart: 'You start in 4th place.',
+  capUp: 'You overtake two: two places forward.',
+  capDown: 'One overtakes you: one place back.',
+  capMiddle: 'The middle sign adds these two crates.',
+  capNotYet: 'The middle doesn’t fit yet. Try another number.',
+  capClash: 'Both in first? They can’t both be right.',
+  capMuddled: 'The owl first? Then the pig has no seat!',
   capGo: 'All aboard! Off goes the train.',
   demoReplay: 'Play the film again',
   demoNext: 'Next picture',
@@ -30,6 +41,10 @@ const en = {
     'Four crates stand in a square. The sign on each side shows the sum of the two crates beside it. Tap an empty place and type the number.',
   summarySpare:
     'Everybody sits as the clues say, but one clue is not needed. Tap that clue, then “Cross it out”.',
+  summaryFib:
+    'Every passenger says a clue, but one of them is mixed up. Look for two clues that can’t both be right: all the others are right. Seat everybody so that only one clue is not kept.',
+  summaryYou:
+    'Five children run a race. Read what happens, tap your figure on the platform and then the place you are in.',
 };
 type Messages = { readonly [K in keyof typeof en]: string };
 export type ExpressDemoKey = keyof typeof en;
@@ -53,6 +68,17 @@ export const expressDemoTranslations: Readonly<Record<Locale, Messages>> = {
     capFollow: 'Die anderen Kisten folgen.',
     capSpare: 'Welchen Hinweis braucht niemand?',
     capCross: 'Alle sitzen trotzdem genau so. Streich ihn!',
+    capEither: '„Erster oder letzter“: Zwei Wagen sind möglich.',
+    capApart: '„Genau einer dazwischen“: Lass einen Wagen frei.',
+    capLine: 'Wer am größten ist, sitzt vorne.',
+    capDouble: '„Doppelt so viel“: zweimal 12 ist 24.',
+    capStart: 'Du startest auf Platz 4.',
+    capUp: 'Du überholst zwei: zwei Plätze nach vorne.',
+    capDown: 'Einer überholt dich: ein Platz zurück.',
+    capMiddle: 'Das Schild in der Mitte zählt diese zwei Kisten.',
+    capNotYet: 'Die Mitte passt noch nicht. Probier eine andere Zahl.',
+    capClash: 'Beide im ersten? Das kann nicht beides stimmen.',
+    capMuddled: 'Die Eule vorne? Dann hat das Schwein keinen Platz!',
     capGo: 'Abfahrt! Der Zug dampft los.',
     demoReplay: 'Film noch mal abspielen',
     demoNext: 'Nächstes Bild',
@@ -65,6 +91,10 @@ export const expressDemoTranslations: Readonly<Record<Locale, Messages>> = {
       'Vier Kisten stehen im Quadrat. Auf dem Schild an jeder Seite steht die Summe der zwei Kisten daneben. Tippe auf einen leeren Platz und gib die Zahl ein.',
     summarySpare:
       'Alle sitzen so, wie die Hinweise es sagen, aber einen Hinweis braucht niemand. Tippe auf diesen Hinweis, dann auf „Streichen“.',
+    summaryFib:
+      'Jeder Fahrgast gibt einen Hinweis, aber einer irrt sich. Such zwei Hinweise, die nicht beide stimmen können: Alle anderen stimmen. Setz alle so, dass nur ein Hinweis nicht passt.',
+    summaryYou:
+      'Fünf Kinder laufen um die Wette. Lies, was passiert, tippe auf deine Figur am Bahnsteig und dann auf deinen Platz.',
   },
   es: {
     capFront: 'La locomotora va delante. El vagón 1 va justo detrás.',
@@ -83,6 +113,17 @@ export const expressDemoTranslations: Readonly<Record<Locale, Messages>> = {
     capFollow: 'Las otras cajas salen solas.',
     capSpare: '¿Qué pista no hace falta?',
     capCross: 'Todos van sentados igual. ¡Táchala!',
+    capEither: '«El primero o el último»: hay dos vagones posibles.',
+    capApart: '«Exactamente uno en medio»: deja un vagón libre.',
+    capLine: 'Quien más mide va delante.',
+    capDouble: '«El doble»: dos veces 12 son 24.',
+    capStart: 'Sales en el puesto 4.',
+    capUp: 'Adelantas a dos: dos puestos hacia delante.',
+    capDown: 'Uno te adelanta: un puesto hacia atrás.',
+    capMiddle: 'El letrero del centro suma estas dos cajas.',
+    capNotYet: 'El centro aún no encaja. Prueba otro número.',
+    capClash: '¿Los dos en el primero? No puede ser.',
+    capMuddled: '¿El búho delante? ¡El cerdito no tendría sitio!',
     capGo: '¡Salida! El tren se va.',
     demoReplay: 'Ver otra vez la película',
     demoNext: 'Siguiente imagen',
@@ -95,6 +136,10 @@ export const expressDemoTranslations: Readonly<Record<Locale, Messages>> = {
       'Hay cuatro cajas en cuadrado. El letrero de cada lado dice cuánto suman las dos cajas de al lado. Toca un hueco y escribe el número.',
     summarySpare:
       'Todos van como dicen las pistas, pero hay una que sobra. Toca esa pista y luego «Tachar».',
+    summaryFib:
+      'Cada pasajero da una pista, pero uno se confunde. Busca dos pistas que no pueden ser ciertas a la vez: todas las demás son ciertas. Sienta a todos de modo que solo una pista no se cumpla.',
+    summaryYou:
+      'Cinco niños hacen una carrera. Lee lo que pasa, toca tu figura en el andén y luego tu puesto.',
   },
   fr: french({
     capFront: 'La locomotive est devant. Le wagon 1 est juste derrière.',
@@ -113,6 +158,17 @@ export const expressDemoTranslations: Readonly<Record<Locale, Messages>> = {
     capFollow: 'Les autres caisses suivent.',
     capSpare: 'Quel indice est en trop ?',
     capCross: 'Tout le monde reste assis pareil. Barre-le !',
+    capEither: '« Le premier ou le dernier » : deux wagons sont possibles.',
+    capApart: '« Exactement un wagon entre » : laisse un wagon libre.',
+    capLine: 'Qui mesure le plus est devant.',
+    capDouble: '« Le double » : deux fois 12, ça fait 24.',
+    capStart: 'Tu pars à la 4e place.',
+    capUp: 'Tu en doubles deux : deux places en avant.',
+    capDown: 'Un enfant te double : une place en arrière.',
+    capMiddle: 'La pancarte du milieu additionne ces deux caisses.',
+    capNotYet: 'Le milieu ne va pas encore. Essaie un autre nombre.',
+    capClash: 'Les deux dans le premier ? C’est impossible.',
+    capMuddled: 'Le hibou devant ? Le cochon n’a plus de place !',
     capGo: 'Départ ! Le train s’en va.',
     demoReplay: 'Revoir le film',
     demoNext: 'Image suivante',
@@ -125,6 +181,10 @@ export const expressDemoTranslations: Readonly<Record<Locale, Messages>> = {
       'Quatre caisses forment un carré. La pancarte de chaque côté montre la somme des deux caisses voisines. Touche une place vide et tape le nombre.',
     summarySpare:
       'Tout le monde est assis comme le disent les indices, mais un indice est en trop. Touche cet indice, puis « Barrer ».',
+    summaryFib:
+      'Chaque passager donne un indice, mais l’un d’eux se trompe. Cherche deux indices qui ne peuvent pas être vrais tous les deux : tous les autres sont vrais. Installe tout le monde pour qu’un seul indice ne soit pas respecté.',
+    summaryYou:
+      'Cinq enfants font la course. Lis ce qui se passe, touche ta figure sur le quai, puis ta place.',
   }),
 };
 

@@ -268,6 +268,31 @@
   background: #fff;
   box-shadow: 0 0 0 3px #ffe27a;
 }
+/* The sign in the middle hangs over the four crates and points at the two it adds up. */
+/* It is only read, so a tap on it reaches the crate below. */
+.field.is-middle {
+  pointer-events: none;
+  border: 2px solid #7d4b00;
+  background: #fffaf0;
+  box-shadow: 0 2px 5px #0005;
+  font-size: clamp(15px, 4.4cqi, 32px);
+}
+.field.is-middle::before,
+.field.is-middle::after {
+  content: '';
+  position: absolute;
+  width: 0.62em;
+  height: 0.62em;
+  background: #c8372d;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.field.is-middle::before {
+  inset: -0.42em auto auto -0.42em;
+}
+.field.is-middle::after {
+  inset: auto -0.42em -0.42em auto;
+  rotate: 180deg;
+}
 /* A sign that does not fit yet wears a wavy line, not only another colour. */
 .field.is-flagged span {
   text-decoration: underline wavy #c1121f 2px;

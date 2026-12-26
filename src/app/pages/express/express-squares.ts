@@ -5,7 +5,12 @@
  */
 export const CRATES = [0, 1, 2, 3] as const;
 export const SIGNS = [4, 5, 6, 7] as const;
-export const FIELDS = [...CRATES, ...SIGNS] as const;
+/**
+ * Some wagons have one more sign in the middle, where the four crates meet: it adds up the crate
+ * at the top left and the one at the bottom right. A square without it has eight fields.
+ */
+export const MIDDLE = 8;
+export const FIELDS = [...CRATES, ...SIGNS, MIDDLE] as const;
 
 /** The two crates each sign adds up. */
 export const SIDES: Readonly<Record<number, readonly [number, number]>> = {
@@ -13,22 +18,25 @@ export const SIDES: Readonly<Record<number, readonly [number, number]>> = {
   5: [1, 3],
   6: [2, 3],
   7: [0, 2],
+  [MIDDLE]: [0, 3],
 };
 
-/** Eight numbers, some of them still missing. */
+/** Eight or nine numbers, some of them still missing. */
 export type Square = readonly (number | null)[];
 
 /** The whole square that belongs to these four crates. */
-export function squareOf(crates: readonly number[]): readonly number[] {
+export function squareOf(crates: readonly number[], middle = false): readonly number[] {
   return [
     ...crates,
-    ...SIGNS.map((sign) => SIDES[sign]!.reduce((sum, at) => sum + crates[at]!, 0)),
+    ...(middle ? [...SIGNS, MIDDLE] : SIGNS).map((sign) =>
+      SIDES[sign]!.reduce((sum, at) => sum + crates[at]!, 0),
+    ),
   ];
 }
 
 /** The signs whose two crates do not make their sum. A side with a number missing is not wrong yet. */
 export function wrongSides(square: Square): readonly number[] {
-  return SIGNS.filter((sign) => {
+  return [...SIGNS, MIDDLE].filter((sign) => {
     const [a, b] = SIDES[sign]!;
     const [one, other, sum] = [square[a], square[b], square[sign]];
     return one != null && other != null && sum != null && one + other !== sum;
@@ -53,7 +61,8 @@ export function fillSquare(given: Square): readonly (readonly number[])[] {
         for (const d of range(3)) {
           if (given[5] != null && b + d !== given[5]) continue;
           if (given[6] != null && c + d !== given[6]) continue;
-          found.push(squareOf([a, b, c, d]));
+          if (given[MIDDLE] != null && a + d !== given[MIDDLE]) continue;
+          found.push(squareOf([a, b, c, d], given.length > MIDDLE));
         }
       }
     }

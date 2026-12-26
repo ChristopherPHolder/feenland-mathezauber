@@ -7,52 +7,94 @@ export type DemoKind =
   | 'behind'
   | 'between'
   | 'not'
+  | 'either'
   | 'order'
+  | 'apart'
   | 'luggage'
+  | 'line'
   | 'compare'
+  | 'double'
   | 'race'
+  | 'chase'
   | 'sums'
   | 'some'
   | 'signs'
-  | 'spare';
+  | 'middle'
+  | 'spare'
+  | 'fib';
 
-/**
- * What the catalog knows about a level. Its riddles are made in `express-riddles.ts`, so the
- * first bundle does not carry them.
- */
-interface ExpressCardInfo {
-  readonly group: MessageKey;
+type ExpressCard = readonly [
+  stage: number,
+  demo: DemoKind,
   /** A little train in letters and signs, for the level's card; the engine is on the left. */
-  readonly example: string;
-  readonly demo: DemoKind;
-  readonly skill: 'logic' | 'puzzle-squares';
-}
-
-export const EXPRESS_CARDS: readonly ExpressCardInfo[] = [
-  { group: 'expressAboard', example: '🚂 1 2 3', demo: 'places', skill: 'logic' },
-  { group: 'expressAboard', example: '🚂 A ← B', demo: 'behind', skill: 'logic' },
-  { group: 'expressAboard', example: '🚂 A ? B', demo: 'between', skill: 'logic' },
-  { group: 'expressTricky', example: '🚂 ✗ A', demo: 'not', skill: 'logic' },
-  { group: 'expressTricky', example: '🚂 ? ? ? ? ?', demo: 'order', skill: 'logic' },
-  { group: 'expressTricky', example: 'A + ☂ ?', demo: 'luggage', skill: 'logic' },
-  { group: 'expressCompare', example: 'A = B − 5 cm', demo: 'compare', skill: 'logic' },
-  { group: 'expressCompare', example: '1 2 3 ? 5', demo: 'race', skill: 'logic' },
-  { group: 'expressFreight', example: '3 + 5 = ?', demo: 'sums', skill: 'puzzle-squares' },
-  { group: 'expressFreight', example: '3 + ? = 8', demo: 'some', skill: 'puzzle-squares' },
-  { group: 'expressFreight', example: '? + ? = 8', demo: 'signs', skill: 'puzzle-squares' },
-  { group: 'expressMasters', example: 'A B C ✂', demo: 'spare', skill: 'logic' },
-  { group: 'expressMasters', example: '★ ★ ★', demo: 'order', skill: 'logic' },
+  example: string,
 ];
 
-export const TOTAL_STAGES = EXPRESS_CARDS.length;
+/**
+ * What the catalog knows about the levels, in the order they are played. The riddles are made in
+ * `express-riddles.ts`, so the first bundle does not carry them. A number is never given to
+ * another level: stars are kept by it.
+ */
+const GROUPS: readonly (readonly [group: MessageKey, cards: readonly ExpressCard[]])[] = [
+  [
+    'expressAboard',
+    [
+      [1, 'places', '🚂 1 2 3'],
+      [2, 'behind', '🚂 A ← B'],
+      [3, 'between', '🚂 A ? B'],
+    ],
+  ],
+  [
+    'expressTricky',
+    [
+      [4, 'not', '🚂 ✗ A'],
+      [14, 'either', '🚂 A · · A'],
+      [5, 'order', '🚂 ? ? ? ? ?'],
+      [15, 'apart', '🚂 A · · B'],
+      [6, 'luggage', 'A + ☂ ?'],
+    ],
+  ],
+  [
+    'expressCompare',
+    [
+      [16, 'line', 'A > B > C'],
+      [7, 'compare', 'A = B − 5 cm'],
+      [17, 'double', 'A = 2 × B'],
+      [8, 'race', '1 2 3 ? 5'],
+      [18, 'chase', '4 → 2 → 3'],
+    ],
+  ],
+  [
+    'expressFreight',
+    [
+      [9, 'sums', '3 + 5 = ?'],
+      [10, 'some', '3 + ? = 8'],
+      [11, 'signs', '? + ? = 8'],
+      [19, 'middle', '? + ? = 8 ⤡'],
+    ],
+  ],
+  [
+    'expressMasters',
+    [
+      [12, 'spare', 'A B C ✂'],
+      [20, 'fib', 'A? B? C!'],
+      [13, 'order', '★ ★ ★'],
+    ],
+  ],
+];
 
-export const expressLevels: readonly Level[] = EXPRESS_CARDS.map(
-  ({ example, group, skill, demo }, index) => ({
-    id: `express-${index + 1}`,
+export const EXPRESS_ORDER = GROUPS.flatMap(([group, cards]) =>
+  cards.map(([stage, demo, example]) => ({ stage, group, demo, example })),
+);
+export const TOTAL_STAGES = EXPRESS_ORDER.length;
+
+export const expressLevels: readonly Level[] = EXPRESS_ORDER.map(
+  ({ stage, group, demo, example }) => ({
+    id: `express-${stage}`,
     example,
-    title: `express${index + 1}` as MessageKey,
-    description: `express${index + 1}Help` as MessageKey,
-    skills: [skill, demo],
+    title: `express${stage}` as MessageKey,
+    description: `express${stage}Help` as MessageKey,
+    skills: [group === 'expressFreight' ? 'puzzle-squares' : 'logic', demo],
     format: 'express',
     group,
   }),

@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 884 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 891 selectable levels across fifty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -497,19 +497,26 @@ The game about area and perimeter (issue #651). The child lays square tiles on a
 
 An order that needed more than one try brings another of its kind back before the big order (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The evening sun (`PASTURE_PACES`: 60, 36 or 22 s for a middling order) only ends the bonus of 15 points. The meadow of the big order stays on the child's hillside, one plot per level, with the dragon that lives there; free building has no order, no points and no stars.
 
-### The Riddle Express: 13 levels (`pages/express/express-riddles.ts`)
+### The Riddle Express: 20 levels (`pages/express/express-riddles.ts`)
 
-| Topic            | Levels, easiest first                                                                                                      |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| All aboard       | first, last and in the middle · directly in front of or behind, and somewhere behind · between and next to                 |
-| Tricky clues     | clues that say "not" · five carriages, and the first clue is not the one to start with · who sits where with which luggage |
-| Clever comparing | heights (1 m 40 cm) and weights matched to children · places in a race, second to last, and "you overtake the second"      |
-| Freight train    | add up the crates on each side · some crates and some sums are there · only the sums, and every answer that fits is right  |
-| Riddle masters   | which clue is not needed? · the great journey, a riddle of every kind (needs three stars)                                  |
+| Topic            | Levels, easiest first                                                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All aboard       | first, last and in the middle · directly in front of or behind, and somewhere behind · between and next to                                                                                                                                                          |
+| Tricky clues     | clues that say "not" · "in the first or the last carriage" (14) · five carriages, and the first clue is not the one to start with · exactly one or two carriages between (15) · who sits where with which luggage                                                   |
+| Clever comparing | a line from tall to small, without numbers (16) · heights (1 m 40 cm) and weights matched to children · twice or half as heavy (17) · places in a race, second to last, and "you overtake the second" · overtaking and being overtaken, and the race backwards (18) |
+| Freight train    | add up the crates on each side · some crates and some sums are there · only the sums, and every answer that fits is right · a fifth sign in the middle, and only one answer (19)                                                                                    |
+| Riddle masters   | which clue is not needed? · one passenger is mixed up (20) · the great journey, a riddle of every kind (needs three stars)                                                                                                                                          |
 
 The game about clue puzzles (Logicals) and puzzle squares (issue #663, with #466 and #465). Passengers on the platform say clues, the child seats them, and only sending the train off counts as a try. Seating, taking out and pencilling "not here" cost nothing.
 
 `express-clues.ts` holds the clues as data, `holds` for one clue and one seating, and `solve`, which lists every seating that keeps them all. The generator (`express-riddles.ts`) keeps a set of clues only if exactly one seating is left and leaving out any clue would allow another. In level 12 exactly one clue can go, and that is the question.
+
+The numbers 14 to 20 came later (issue #908) and stand where they fit in difficulty, so the place in the game is not the number of the level. Each has a rule of its own:
+
+- **One passenger is mixed up (20).** Every animal says one clue and one clue is not true. No seating keeps them all, exactly one seating keeps all but one, and two clues always clash openly ("I'm in the first carriage", twice). That is the way in: one of these two is mixed up, so all the others are right. Before the train is right, the game never says who it is.
+- **Twice as heavy (17)** always has two pairs of weights where one is twice the other. With one pair the clue would give both away.
+- **The sign in the middle (19)** adds the crates at the top left and the bottom right. Four sides alone have several answers, the fifth sign leaves one, and the child gets there by trying and correcting.
+- **The big chase (18)** never goes forwards and back by the same number, and the picture beside it only shows where you are.
 
 **How hard a riddle is** is the number of looks at a clue it takes, not the number of carriages. `deduce` solves a riddle as a child does: it takes one clue at a time and never guesses. A look that seats somebody counts one, a look that only rules a carriage out counts two (`effort`). Every stop has its own range, and the spec holds 250 journeys per level to it:
 
@@ -517,8 +524,9 @@ The game about clue puzzles (Logicals) and puzzle squares (issue #663, with #466
 | ----- | ----- | ----- | ----- | ----- | ----- |
 | 1     | 2–4   | 5     | 5–10  | 12    | 2–9   |
 | 2     | 2–6   | 6     | 3–8   | 13    | 2–9   |
-| 3     | 2–7   | 7     | 2–7   |       |       |
-| 4     | 2–8   | 8     | 1–7   |       |       |
+| 3     | 2–7   | 7     | 2–7   | 16    | 2–10  |
+| 4     | 2–8   | 8     | 1–7   | 17    | 2–8   |
+| 14    | 2–9   | 15    | 3–9   |       |       |
 
 The freight wagons are counted by the sums that take away: none in level 9, one to three in level 10, and in level 11 there is no first sum at all, only trying.
 

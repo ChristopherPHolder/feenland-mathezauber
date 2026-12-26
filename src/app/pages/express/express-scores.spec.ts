@@ -41,7 +41,7 @@ describe('what the express remembers', () => {
     expect(
       parseExpress({
         version: 1,
-        best: { 'express-1': 50, 'express-14': 9, 'post-1': 9, 'express-3': -1, 'express-4': 'a' },
+        best: { 'express-1': 50, 'express-21': 9, 'post-1': 9, 'express-3': -1, 'express-4': 'a' },
         line: 99,
       }),
     ).toEqual({ version: 1, best: { 'express-1': 50 }, line: LINE_PIECES });

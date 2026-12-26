@@ -23,6 +23,14 @@ import { type Box, carBox, fieldBox, plateBox, viewFor, waitBox } from './expres
 import type { DemoKind } from './express-levels';
 import { ExpressMap } from './express-map';
 
+const SUMMARIES: Readonly<Partial<Record<DemoKind, ExpressDemoKey>>> = {
+  compare: 'summaryTags',
+  double: 'summaryTags',
+  chase: 'summaryYou',
+  spare: 'summarySpare',
+  fib: 'summaryFib',
+};
+
 /** The size the film's train is laid out for; it scales with its box. */
 const FILM = { width: 420, height: 252 } as const;
 const FREIGHT = { width: 420, height: 292 } as const;
@@ -53,9 +61,13 @@ const FREIGHT = { width: 420, height: 292 } as const;
           /></span>
         }
         @for (field of fields(); track field.at) {
-          <span class="field" [class.is-active]="field.active" [style]="at(field.box)">{{
-            field.text
-          }}</span>
+          <span
+            class="field"
+            [class.is-middle]="field.at === 8"
+            [class.is-active]="field.active"
+            [style]="at(field.box)"
+            >{{ field.text }}</span
+          >
         }
         @if (tap(); as spot) {
           <svg class="finger" viewBox="0 0 28 37" [style.left.%]="spot.x" [style.top.%]="spot.y">
@@ -144,7 +156,9 @@ export class ExpressDemo {
   /** Places have a number: always in a race, and in the first picture of every other film. */
   protected readonly plates = computed(() => {
     const { riddle } = this.film();
-    if (!riddle || (riddle.theme !== 'race' && this.shot().caption !== 'capFront')) return [];
+    if (!riddle) return [];
+    const race = riddle.theme === 'race' || riddle.theme === 'you';
+    if (!race && this.shot().caption !== 'capFront') return [];
     return Array.from({ length: riddle.setting.size }, (_, car) => ({
       key: car,
       box: plateBox(this.view(), car),
@@ -206,11 +220,7 @@ export class ExpressDemo {
   );
   protected readonly summary = computed((): ExpressDemoKey => {
     if (!this.film().riddle) return 'summarySquare';
-    return this.kind() === 'compare'
-      ? 'summaryTags'
-      : this.kind() === 'spare'
-        ? 'summarySpare'
-        : 'summary';
+    return SUMMARIES[this.kind()] ?? 'summary';
   });
 
   private readonly reduced = signal(false);

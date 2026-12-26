@@ -21,6 +21,7 @@ import {
   viewFor,
   waitBox,
 } from './express-layout';
+import { MIDDLE } from './express-squares';
 
 /** The board on the devices the game is made for, and one before it is measured. */
 const SIZES = [
@@ -103,6 +104,21 @@ describe.each(SIZES)('the station on a %s', (_, width, height) => {
   it('keeps the crates and signs of a freight wagon in the picture', () => {
     for (const view of freight)
       for (let field = 0; field < 8; field++) inside(view, fieldBox(view, field));
+  });
+
+  it('hangs the sign in the middle over the crates without hiding their numbers', () => {
+    for (const view of freight) {
+      const sign = px(view, fieldBox(view, MIDDLE));
+      const digit = 0.2 * (sign.bottom - sign.top);
+      for (let crate = 0; crate < 4; crate++) {
+        const { left, right, top, bottom } = px(view, fieldBox(view, crate));
+        const x = (left + right) / 2;
+        const y = (top + bottom) / 2;
+        const beside = Math.max(sign.left - x, x - sign.right);
+        const above = Math.max(sign.top - y, y - sign.bottom);
+        expect(Math.max(beside, above)).toBeGreaterThan(digit);
+      }
+    }
   });
 
   it('leaves the top free for the time track', () => {

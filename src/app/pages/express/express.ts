@@ -76,7 +76,7 @@ import {
   viewFor,
   waitBox,
 } from './express-layout';
-import { EXPRESS_CARDS, TOTAL_STAGES } from './express-levels';
+import { EXPRESS_ORDER, TOTAL_STAGES } from './express-levels';
 import { ExpressLine } from './express-line';
 import { ExpressMap } from './express-map';
 import { type ExpressMessageKey, expressText } from './express-messages';
@@ -103,7 +103,7 @@ import {
 import { type Arrival, ExpressScores, LINE_PIECES } from './express-scores';
 import { EXPRESS_MUSIC } from './express-music';
 import { ExpressSounds } from './express-sounds';
-import { CRATES, FIELDS, isFull, type Square, wrongSides } from './express-squares';
+import { CRATES, FIELDS, isFull, MIDDLE, type Square, wrongSides } from './express-squares';
 import { isAnimal, isLuggage } from './express-things';
 import { clueText, measureText, theThing, thingName } from './express-words';
 
@@ -219,13 +219,16 @@ export class Express {
     () => expressStage(this.params()?.get('id')) ?? expressStages[0]!,
   );
   protected readonly levelId = computed(() => `express-${this.stage().stage}`);
-  protected readonly info = computed(() => EXPRESS_CARDS[this.stage().stage - 1]!);
-  protected readonly levelLinks = expressStages.map(({ stage }) => ({
+  /** Where the level comes in the game, from 1; its number in the address is only its name. */
+  protected readonly position = computed(() => expressStages.indexOf(this.stage()) + 1);
+  protected readonly info = computed(() => EXPRESS_ORDER[this.position() - 1]!);
+  protected readonly levelLinks = expressStages.map(({ stage }, index) => ({
     stage,
+    position: index + 1,
     route: ['/adventure', `express-${stage}`],
   }));
   protected readonly nextLink = computed(() => {
-    const next = expressStages[this.stage().stage];
+    const next = expressStages[this.position()];
     return next ? ['/adventure', `express-${next.stage}`] : null;
   });
 
@@ -297,18 +300,24 @@ export class Express {
     const freight = this.freight();
     if (freight) {
       if (freight.like !== null) return 'askLike';
+      if (freight.kind === 'middle') return 'askMiddle';
       return freight.kind === 'sums' ? 'askSums' : freight.kind === 'some' ? 'askSome' : 'askSigns';
     }
+    const { theme, fib, clues } = this.seating()!;
+    if (fib !== null) return 'askFib';
+    const [first] = clues;
+    if (first?.kind === 'overtake' && first.ask.type === 'before') return 'askBefore';
     if (this.spare()) return 'askSpare';
     const asks = {
       train: 'askSeat',
       luggage: 'askLuggage',
+      line: 'askLine',
       height: 'askHeight',
       weight: 'askWeight',
       race: 'askRace',
       you: 'askYou',
     } as const;
-    return asks[this.seating()!.theme];
+    return asks[theme];
   });
 
   protected readonly clues = computed(() => {
@@ -324,7 +333,7 @@ export class Express {
       ticked: ticks.has(index),
       look: look === index,
       speaking: look === index && speaking,
-      struck: struck === index,
+      struck: struck === index || (this.riding() && riddle.fib === index),
       needed: needed.includes(index),
     }));
   });
@@ -467,7 +476,7 @@ export class Express {
     if (!freight) return [];
     const view = this.view();
     const { square, field, side } = this.round();
-    return FIELDS.map((at) => {
+    return FIELDS.slice(0, freight.given.length).map((at) => {
       const value = square[at] ?? null;
       const name = this.t(FIELD_KEYS[at]!);
       return {
@@ -478,6 +487,7 @@ export class Express {
         active: field === at,
         flagged: side === at,
         crate: at < 4,
+        middle: at === MIDDLE,
         label:
           value === null
             ? this.t('fieldGap', { field: name })
@@ -818,6 +828,10 @@ export class Express {
       this.patch({ note: { kind: 'lamp', text: this.t('lampSpare') } });
       return;
     }
+    if (riddle.fib !== null) {
+      this.patch({ note: { kind: 'lamp', text: this.t('lampFib') } });
+      return;
+    }
     const look = nextClue(riddle, seatingOf(riddle, this.round().board));
     this.patch({
       look,
@@ -878,11 +892,20 @@ export class Express {
     const riddle = this.riddle();
     if (riddle.mode === 'square') this.sendFreight(riddle);
     else if (riddle.spare !== null) this.strike(riddle);
+    else if (riddle.fib !== null) this.sendMuddled(riddle);
     else {
       const seating = seatingOf(riddle, this.round().board);
       if (riddle.clues.every((clue) => holds(clue, seating, riddle.setting))) this.solved();
       else this.speakUp(riddle);
     }
+  }
+
+  /** One clue may be broken, the one that is mixed up: with it, only one train is left. */
+  private sendMuddled({ clues, setting, ...riddle }: SeatRiddle) {
+    const seating = seatingOf({ clues, setting, ...riddle }, this.round().board);
+    if (clues.filter((clue) => !holds(clue, seating, setting)).length === 1) return this.solved();
+    const text = this.t(this.round().slips > 0 ? 'hintFib' : 'slipFib');
+    this.slip({ look: null, speaking: false, note: { kind: 'slip', text } });
   }
 
   /** Somebody's clue is not kept: they say it again. From the second time on, what it means. */
@@ -926,7 +949,10 @@ export class Express {
     if (side !== undefined) {
       this.slip({
         side,
-        note: { kind: 'slip', text: this.t(slips > 0 ? squareHint(riddle) : 'slipSide') },
+        note: {
+          kind: 'slip',
+          text: this.t(slips > 0 || side === MIDDLE ? squareHint(riddle) : 'slipSide'),
+        },
       });
       return;
     }
@@ -1058,6 +1084,11 @@ export class Express {
   protected readonly status = computed(() => {
     const round = this.round();
     if (this.riding()) {
+      const fib = this.seating()?.fib ?? null;
+      if (fib !== null) {
+        const { who } = this.seating()!.clues[fib]!;
+        if (isAnimal(who)) return this.t('statusFib', { The: theThing(this.i.locale(), who) });
+      }
       if (round.slips === 0) return this.t(this.comeback() ? 'statusBackWon' : 'statusFirst');
       if (round.comebackOf.includes(round.index)) return this.t('statusBack');
       return this.t(this.freight() ? 'statusSquare' : 'statusFit');
@@ -1188,6 +1219,7 @@ const FIELD_KEYS = [
   'sign5',
   'sign6',
   'sign7',
+  'sign8',
 ] as const;
 
 /** The first empty field after `from`, going round; null when every number is there. */

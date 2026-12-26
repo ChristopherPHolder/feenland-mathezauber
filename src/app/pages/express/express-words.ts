@@ -130,19 +130,44 @@ type SeatKey =
   | 'behindFar'
   | 'between'
   | 'beside'
-  | 'notBeside';
+  | 'notBeside'
+  | 'either'
+  | 'apart'
+  | 'apartTwo';
 /** A piece of luggage is somewhere, or somebody sits beside the carriage it is in. */
 type LuggageKey = `thing_${PlaceKey}` | 'beforeThing' | 'behindThing' | 'with' | 'notWith';
 type ValueKey = 'value' | 'notValue' | 'moreBy' | 'lessBy' | 'more' | 'less' | 'most' | 'least';
-type RaceKey = Exclude<SeatKey, 'beside' | 'notBeside' | `${string}_middle`>;
-type OvertakeKey = 'pass' | 'passNextToLast' | 'passMany' | 'passed' | 'passedMany';
+type WeightKey = ValueKey | 'double' | 'half';
+/** In a line from tall to small the same clues speak of who is taller. */
+type LineKey =
+  | 'at_first'
+  | 'at_second'
+  | 'at_nextToLast'
+  | 'at_last'
+  | 'notAt_first'
+  | 'notAt_last'
+  | 'beforeFar'
+  | 'behindFar';
+type RaceKey = Exclude<
+  SeatKey,
+  'beside' | 'notBeside' | 'either' | 'apart' | 'apartTwo' | `${string}_middle`
+>;
+type OvertakeKey =
+  | 'pass'
+  | 'passNextToLast'
+  | 'passMany'
+  | 'passed'
+  | 'passedMany'
+  | 'chase'
+  | 'before';
 
 interface Sentences {
   readonly train: Readonly<Record<SeatKey, string>>;
   readonly luggage: Readonly<Record<LuggageKey, string>>;
   readonly race: Readonly<Record<RaceKey, string>>;
   readonly height: Readonly<Record<ValueKey, string>>;
-  readonly weight: Readonly<Record<ValueKey, string>>;
+  readonly weight: Readonly<Record<WeightKey, string>>;
+  readonly line: Readonly<Record<LineKey, string>>;
   readonly you: Readonly<Record<OvertakeKey, string>>;
 }
 
@@ -168,6 +193,9 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       between: "I'm somewhere between {the} and {the2}.",
       beside: "I'm in the carriage next to {the}.",
       notBeside: "I'm not in the carriage next to {the}.",
+      either: "I'm in the {p} or the {q} carriage.",
+      apart: 'There is exactly one carriage between me and {the}.',
+      apartTwo: 'There are exactly two carriages between me and {the}.',
     },
     luggage: {
       thing_at_first: '{The} is in the first carriage.',
@@ -223,6 +251,18 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       less: 'I weigh less than {the}.',
       most: 'I weigh the most of all.',
       least: 'I weigh the least of all.',
+      double: 'I weigh twice as much as {the}.',
+      half: 'I weigh half as much as {the}.',
+    },
+    line: {
+      at_first: "I'm the tallest.",
+      at_second: 'Only one of us is taller than me.',
+      at_nextToLast: 'Only one of us is shorter than me.',
+      at_last: "I'm the shortest.",
+      notAt_first: "I'm not the tallest.",
+      notAt_last: "I'm not the shortest.",
+      beforeFar: "I'm taller than {the}.",
+      behindFar: "I'm shorter than {the}.",
     },
     you: {
       pass: 'Five children run a race. You overtake the child in {place} place. Which place are you in now?',
@@ -234,6 +274,9 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
         "Five children run a race. You're in {place} place and one child overtakes you. Which place are you in now?",
       passedMany:
         "Five children run a race. You're in {place} place and two children overtake you. Which place are you in now?",
+      chase: "Five children run a race. You're in {place} place and overtake {up}. Then {down}.",
+      before:
+        "Five children run a race. You have just overtaken {up}. Now you're in {place} place.",
     },
   },
   de: {
@@ -257,6 +300,9 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       between: 'Ich sitze irgendwo zwischen {dat} und {dat2}.',
       beside: 'Ich sitze im Wagen neben {dat}.',
       notBeside: 'Ich sitze nicht im Wagen neben {dat}.',
+      either: 'Ich sitze im {p} oder im {q} Wagen.',
+      apart: 'Zwischen mir und {dat} ist genau ein Wagen.',
+      apartTwo: 'Zwischen mir und {dat} sind genau zwei Wagen.',
     },
     luggage: {
       thing_at_first: '{The} ist im ersten Wagen.',
@@ -312,6 +358,18 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       less: 'Ich wiege weniger als {the}.',
       most: 'Ich wiege am meisten von allen.',
       least: 'Ich wiege am wenigsten von allen.',
+      double: 'Ich wiege doppelt so viel wie {the}.',
+      half: 'Ich wiege halb so viel wie {the}.',
+    },
+    line: {
+      at_first: 'Ich bin am größten.',
+      at_second: 'Nur ein Tier ist größer als ich.',
+      at_nextToLast: 'Nur ein Tier ist kleiner als ich.',
+      at_last: 'Ich bin am kleinsten.',
+      notAt_first: 'Ich bin nicht am größten.',
+      notAt_last: 'Ich bin nicht am kleinsten.',
+      beforeFar: 'Ich bin größer als {the}.',
+      behindFar: 'Ich bin kleiner als {the}.',
     },
     you: {
       pass: 'Fünf Kinder laufen um die Wette. Du überholst das Kind auf Platz {place}. Auf welchem Platz bist du jetzt?',
@@ -323,6 +381,10 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
         'Fünf Kinder laufen um die Wette. Du bist auf Platz {place} und ein Kind überholt dich. Auf welchem Platz bist du jetzt?',
       passedMany:
         'Fünf Kinder laufen um die Wette. Du bist auf Platz {place} und zwei Kinder überholen dich. Auf welchem Platz bist du jetzt?',
+      chase:
+        'Fünf Kinder laufen um die Wette. Du bist auf Platz {place} und überholst {up}. Dann {down}.',
+      before:
+        'Fünf Kinder laufen um die Wette. Du hast gerade {up} überholt. Jetzt bist du auf Platz {place}.',
     },
   },
   es: {
@@ -346,6 +408,9 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       between: 'Voy en algún vagón entre {the} y {the2}.',
       beside: 'Voy en el vagón de al lado {del}.',
       notBeside: 'No voy en el vagón de al lado {del}.',
+      either: 'Voy en el {p} o en el {q} vagón.',
+      apart: 'Entre {the} y yo hay exactamente un vagón.',
+      apartTwo: 'Entre {the} y yo hay exactamente dos vagones.',
     },
     luggage: {
       thing_at_first: '{The} va en el primer vagón.',
@@ -401,6 +466,18 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       less: 'Peso menos que {the}.',
       most: 'Soy quien más pesa.',
       least: 'Soy quien menos pesa.',
+      double: 'Peso el doble que {the}.',
+      half: 'Peso la mitad que {the}.',
+    },
+    line: {
+      at_first: 'Soy quien más mide.',
+      at_second: 'Solo un animal mide más que yo.',
+      at_nextToLast: 'Solo un animal mide menos que yo.',
+      at_last: 'Soy quien menos mide.',
+      notAt_first: 'No soy quien más mide.',
+      notAt_last: 'No soy quien menos mide.',
+      beforeFar: 'Mido más que {the}.',
+      behindFar: 'Mido menos que {the}.',
     },
     you: {
       pass: 'Cinco niños hacen una carrera. Adelantas a quien va en el puesto {place}. ¿En qué puesto vas ahora?',
@@ -412,6 +489,10 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
         'Cinco niños hacen una carrera. Vas en el puesto {place} y un niño te adelanta. ¿En qué puesto vas ahora?',
       passedMany:
         'Cinco niños hacen una carrera. Vas en el puesto {place} y dos niños te adelantan. ¿En qué puesto vas ahora?',
+      chase:
+        'Cinco niños hacen una carrera. Vas en el puesto {place} y adelantas a {up}. Luego {down}.',
+      before:
+        'Cinco niños hacen una carrera. Acabas de adelantar a {up}. Ahora vas en el puesto {place}.',
     },
   },
   fr: french({
@@ -435,6 +516,9 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       between: 'Je suis quelque part entre {the} et {the2}.',
       beside: 'Je suis dans le wagon à côté {del}.',
       notBeside: 'Je ne suis pas dans le wagon à côté {del}.',
+      either: 'Je suis dans le {p} ou le {q} wagon.',
+      apart: 'Entre {the} et moi, il y a exactement un wagon.',
+      apartTwo: 'Entre {the} et moi, il y a exactement deux wagons.',
     },
     luggage: {
       thing_at_first: '{The} est dans le premier wagon.',
@@ -490,6 +574,18 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
       less: 'Je pèse moins que {the}.',
       most: 'C’est moi qui pèse le plus.',
       least: 'C’est moi qui pèse le moins.',
+      double: 'Je pèse le double {del}.',
+      half: 'Je pèse la moitié {del}.',
+    },
+    line: {
+      at_first: 'C’est moi qui mesure le plus.',
+      at_second: 'Un seul animal mesure plus que moi.',
+      at_nextToLast: 'Un seul animal mesure moins que moi.',
+      at_last: 'C’est moi qui mesure le moins.',
+      notAt_first: 'Ce n’est pas moi qui mesure le plus.',
+      notAt_last: 'Ce n’est pas moi qui mesure le moins.',
+      beforeFar: 'Je mesure plus que {the}.',
+      behindFar: 'Je mesure moins que {the}.',
     },
     you: {
       pass: 'Cinq enfants font la course. Tu doubles l’enfant à la {place} place. À quelle place es-tu maintenant ?',
@@ -501,8 +597,41 @@ const SENTENCES: Readonly<Record<Locale, Sentences>> = {
         'Cinq enfants font la course. Tu es à la {place} place et un enfant te double. À quelle place es-tu maintenant ?',
       passedMany:
         'Cinq enfants font la course. Tu es à la {place} place et deux enfants te doublent. À quelle place es-tu maintenant ?',
+      chase:
+        'Cinq enfants font la course. Tu es à la {place} place et tu doubles {up}. Ensuite, {down}.',
+      before:
+        'Cinq enfants font la course. Tu viens de doubler {up}. Maintenant, tu es à la {place} place.',
     },
   }),
+};
+
+/** The two carriages of "in the first or the last carriage". */
+const EITHER: Readonly<Record<Locale, Readonly<Partial<Record<Place, string>>>>> = {
+  en: { first: 'first', second: 'second', last: 'last' },
+  de: { first: 'ersten', second: 'zweiten', last: 'letzten' },
+  es: { first: 'primer', second: 'segundo', last: 'último' },
+  fr: { first: 'premier', second: 'deuxième', last: 'dernier' },
+};
+/** Whom you overtake, and how many overtake you, from one on. */
+const RUNNERS: Readonly<
+  Record<Locale, { readonly up: readonly string[]; readonly down: readonly string[] }>
+> = {
+  en: {
+    up: ['one child', 'two children', 'three children'],
+    down: ['one child overtakes you', 'two children overtake you'],
+  },
+  de: {
+    up: ['ein Kind', 'zwei Kinder', 'drei Kinder'],
+    down: ['überholt dich ein Kind', 'überholen dich zwei Kinder'],
+  },
+  es: {
+    up: ['un niño', 'dos niños', 'tres niños'],
+    down: ['te adelanta un niño', 'te adelantan dos niños'],
+  },
+  fr: {
+    up: ['un enfant', 'deux enfants', 'trois enfants'],
+    down: ['un enfant te double', 'deux enfants te doublent'],
+  },
 };
 
 /** "2nd place", "Platz 2", "puesto 2", "2e place". */
@@ -533,16 +662,25 @@ function patternOf(clue: Clue, theme: Theme, sentences: Sentences): string {
     case 'at': {
       const key = `${clue.not ? 'notAt' : 'at'}_${clue.place}` as const;
       if (isLuggage(clue.who)) return sentences.luggage[`thing_${key}`];
+      if (theme === 'line') return sentences.line[key as LineKey];
       return theme === 'race' ? sentences.race[key as RaceKey] : sentences.train[key];
     }
     case 'before':
     case 'behind': {
       if (isLuggage(clue.of)) return sentences.luggage[`${clue.kind}Thing`];
       const key = clue.close ? clue.kind : (`${clue.kind}Far` as const);
+      if (theme === 'line') return sentences.line[key as LineKey];
       return sentences[theme === 'race' ? 'race' : 'train'][key];
     }
     case 'between':
       return sentences[theme === 'race' ? 'race' : 'train'].between;
+    case 'either':
+      return sentences.train.either;
+    case 'apart':
+      return sentences.train[clue.count === 1 ? 'apart' : 'apartTwo'];
+    case 'double':
+    case 'half':
+      return sentences.weight[clue.kind];
     case 'beside':
       return sentences.train[clue.not ? 'notBeside' : 'beside'];
     case 'with':
@@ -579,6 +717,10 @@ export function clueText(locale: Locale, clue: Clue, theme: Theme): string {
     value: clue.kind === 'value' ? measureText(theme, clue.value) : undefined,
     by: 'by' in clue && clue.by !== null ? byText(theme, clue.by) : undefined,
     place: clue.kind === 'overtake' ? ORDINALS[locale][placeSaid(clue.ask) - 1] : undefined,
+    ...(clue.kind === 'either'
+      ? { p: EITHER[locale][clue.place], q: EITHER[locale][clue.or] }
+      : {}),
+    ...(clue.kind === 'overtake' ? runners(locale, clue.ask) : {}),
   };
   return patternOf(clue, theme, SENTENCES[locale]).replace(
     /\{(\w+)\}/g,
@@ -586,8 +728,23 @@ export function clueText(locale: Locale, clue: Clue, theme: Theme): string {
   );
 }
 /** The place the overtaking riddle names. */
-export const placeSaid = (ask: Overtaking): number =>
-  ask.type === 'pass' ? ask.place : ask.type === 'passNextToLast' ? 1 : ask.from;
+export function placeSaid(ask: Overtaking): number {
+  switch (ask.type) {
+    case 'pass':
+      return ask.place;
+    case 'passNextToLast':
+      return 1;
+    case 'before':
+      return ask.now;
+    default:
+      return ask.from;
+  }
+}
+function runners(locale: Locale, ask: Overtaking): Record<string, string | undefined> {
+  const { up, down } = RUNNERS[locale];
+  if (ask.type === 'before') return { up: up[ask.count - 1] };
+  return ask.type === 'chase' ? { up: up[ask.up - 1], down: down[ask.down - 1] } : {};
+}
 
 /** For the specs: every sentence of a language. */
 export const allSentences = (locale: Locale): readonly string[] =>
