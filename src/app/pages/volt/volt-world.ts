@@ -9,16 +9,29 @@ import {
 } from 'three';
 import { ball, type Bit, box, shape } from '../../shared/bits/bits';
 import { made, solid } from '../../shared/bits/bits-solid';
+import { BurningCandle } from '../../shared/three/burning-candle';
 import { aimFarCamera } from '../../shared/three/far-camera';
 import { roundRect } from '../../shared/three/heap';
 import { approach } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
+import { followGone } from '../../shared/three/time-gone';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
+import { candleSpot, lightReach, nightLight } from './volt-candle';
 import type { VoltFrame } from './volt-frame';
 import { ATTIC, type Face, LOOK, residentBits, ROOMS, wattiBits } from './volt-house';
-import { DEEP, DISTANCE, EAVES, eyeLevel, RESIDENT_Z, ROOF, UNIT, voltLayout } from './volt-layout';
+import {
+  DEEP,
+  DISTANCE,
+  EAVES,
+  eyeLevel,
+  RESIDENT_Z,
+  ROOF,
+  UNIT,
+  type VoltLayout,
+  voltLayout,
+} from './volt-layout';
 import { CELLAR, CELLAR_HIGH, houseOf, type RoomCount, roomBox } from './volt-plans';
 import { faceOf, veilOf } from './volt-scene';
 
@@ -27,6 +40,8 @@ export type VoltState = Pick<VoltFrame, 'rooms' | 'mood' | 'late' | 'number'> & 
   readonly lamps: readonly { readonly n: number; readonly glow: number }[];
   readonly residents: readonly { readonly n: number; readonly mood: string }[];
   readonly timed: boolean;
+  /** 0: the candle beside the house is new, at 1 it goes out. */
+  readonly evening: number;
 };
 
 const CONFETTI = ['#ffc21a', '#e7609c', '#8b5cd6', '#5fc6e8', '#8fd05a'];
@@ -74,6 +89,11 @@ export class VoltWorld extends Stage implements StateWorld<VoltState> {
   private readonly attic = new MeshStandardMaterial({ color: LOOK.low, roughness: 0.8 });
   private readonly atticGoal = new Color();
   private readonly watti: Readonly<Record<'glad' | 'shut', Mesh>>;
+  /** The time: a candle on the table that burns down, and its light on the front of the house. */
+  private candle?: BurningCandle;
+  private readonly candlelight = new PointLight('#ffb35c', 0, 20, 1);
+  private reach = 20;
+  private gone = 0;
   private rooms: readonly Room[] = [];
   private state?: VoltState;
   private sized = false;
@@ -94,7 +114,7 @@ export class VoltWorld extends Stage implements StateWorld<VoltState> {
       glad: made(kit, 'watti glad', () => wattiBits('glad')),
       shut: made(kit, 'watti shut', () => wattiBits('shut')),
     };
-    scene.add(this.sky, this.scenery, this.house, this.spray);
+    scene.add(this.sky, this.scenery, this.house, this.spray, this.candlelight);
   }
 
   protected override layout() {
@@ -155,11 +175,47 @@ export class VoltWorld extends Stage implements StateWorld<VoltState> {
     const side = Math.max(roof + 4.2, Math.min(this.half - 2, roof + 9));
     window.position.set(this.half > roof + 3 ? -side : 0, this.half > roof + 3 ? 1 : this.high + 3.6, WALL); // prettier-ignore
     scenery.add(window);
+    this.light(state.rooms, at, cx, table - 0.25);
     if (this.half > roof + 2.6) {
       const blocks = made(kit, 'blocks', () => blockBits);
       blocks.position.set(roof + 2.4, table - 0.25, 0);
       scenery.add(blocks);
     }
+  }
+
+  /** Puts the candle on the table: a new one for every size. */
+  private light(rooms: RoomCount, at: VoltLayout, cx: number, table: number) {
+    const { kit, scenery } = this;
+    const scale = at.scale * UNIT;
+    const spot = candleSpot(at, rooms);
+    const radius = spot.radius / scale;
+    this.candle?.dispose();
+    const candle = new BurningCandle(kit, { radius, tall: spot.tall / scale });
+    const dish = kit.can(kit.mat('#c98a2e'), radius * 1.6, radius * 0.3, 0, radius * 0.1, 0);
+    candle.position.set((spot.x - cx) / scale, table, 1.4);
+    candle.add(dish);
+    scenery.add(candle);
+    this.candle = candle;
+    this.reach = (at.width / 2 / scale) * 1.4 + 12;
+  }
+  /** The candle burns down, its light gets smaller and the night darker. */
+  private burn(state: VoltState, dt: number, t: number) {
+    const { candle, candlelight, calm } = this;
+    this.gone = followGone(this.gone, state.evening, dt, calm);
+    const { gone } = this;
+    const night = nightLight(gone);
+    this.sky.intensity = 1.5 * night;
+    this.sun.intensity = 1.5 * night;
+    this.fill.intensity = 0.7 * night;
+    if (!candle) return;
+    const out = state.late && state.evening >= 1;
+    candle.update(gone, out, t, calm);
+    if (!calm) candle.smoke(this.spray, t);
+    const flick = calm ? 1 : 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 7.3) * 0.03;
+    const { x, y, z } = candle.position;
+    candlelight.position.set(x + 1, y + candle.flameAt, z + 3);
+    candlelight.distance = Math.max(0.01, this.reach * lightReach(gone) * flick);
+    candlelight.intensity = out ? 0 : 16;
   }
 
   /** Builds the house itself: once for each number of rooms. */
@@ -311,6 +367,7 @@ export class VoltWorld extends Stage implements StateWorld<VoltState> {
     const { state, calm, rooms, spray } = this;
     if (!state) return;
     const party = state.mood === 'party';
+    this.burn(state, dt, t);
     for (const room of rooms) {
       const goal = state.lamps[room.n - 1]?.glow ?? 0;
       room.glow = calm ? goal : approach(room.glow, goal, 14, dt);
@@ -353,6 +410,8 @@ export class VoltWorld extends Stage implements StateWorld<VoltState> {
     super.dispose();
     this.spray.dispose();
     this.attic.dispose();
+    this.candle?.dispose();
+    this.candlelight.dispose();
     for (const { veil } of this.rooms) veil.dispose();
     this.kit.dispose();
   }

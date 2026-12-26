@@ -961,7 +961,7 @@ A game about simple electric circuits (issue #869), after building games in whic
 - **Batteries, never a socket.** The line stands on every start page, and there is no socket in the house.
 - **The lamp never points at the answer.** It names what to look at, takes one wrong thing or letter away, and marks the feet of lamps that have no cable yet.
 
-With the optional clock a candle burns down. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
+With the optional clock the big candle beside the house burns down, and its light on the house gets smaller. When it goes out, the bonus is gone and not the star. Every level adds a lamp with something true to tell to the child's collection.
 
 ### The Music Box: 14 levels (`pages/cogs/cog-stages.ts`)
 

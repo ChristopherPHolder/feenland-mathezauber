@@ -250,9 +250,24 @@ export class VoltHouse {
       timed: this.tracked(),
     }),
   );
+  /** 0: the candle beside the house is new, at 1 it goes out. A finished house gets a new one. */
+  protected readonly evening = computed(() => {
+    const { phase, late } = this.round();
+    if (phase !== 'play' && phase !== 'runs') return 0;
+    return late ? 1 : this.timed() && this.clock.total() > 0 ? 1 - this.timeShare() : 0;
+  });
   protected readonly view = computed<VoltState>(() => {
     const { rooms, mood, late, number, lamps, residents } = this.frame();
-    return { rooms, mood, late, number, lamps, residents, timed: this.tracked() };
+    return {
+      rooms,
+      mood,
+      late,
+      number,
+      lamps,
+      residents,
+      timed: this.tracked(),
+      evening: this.evening(),
+    };
   });
   protected readonly loadWorld = earlyWorld<VoltState>(() =>
     import('./volt-world').then((m) => m.VoltWorld),
@@ -432,7 +447,8 @@ export class VoltHouse {
     this.pace.set(pace);
     if (this.started() && pace === 'off') {
       this.clock.clear();
-      this.patch({ late: false });
+      // What was said about the candle does not count any more.
+      if (this.round().late) this.patch({ late: false, said: null });
     }
   }
 
