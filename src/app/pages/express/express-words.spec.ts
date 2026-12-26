@@ -13,6 +13,10 @@ const ASKS: readonly Overtaking[] = [
   { type: 'passNextToLast' },
   ...[3, 4, 5].map((from) => ({ type: 'passMany', from, count: 2 }) as const),
   ...[1, 2, 3].flatMap((from) => [1, 2].map((count) => ({ type: 'passed', from, count }) as const)),
+  ...[1, 2, 3].flatMap((now) => [1, 2].map((count) => ({ type: 'before', now, count }) as const)),
+  ...[1, 2, 3].flatMap((up) =>
+    [1, 2].map((down) => ({ type: 'chase', from: 4, up, down }) as const),
+  ),
 ];
 
 /** Every clue there can be about this passenger, each with the riddle it belongs to. */
@@ -34,6 +38,12 @@ function cluesOf(who: Animal): readonly (readonly [Clue, Theme])[] {
         ...both({ kind: 'behind', who, of, close }, 'train', 'race'),
       ]),
       ...both({ kind: 'beside', who, of }, 'train'),
+      ...both({ kind: 'apart', who, of, count: 1 }, 'train'),
+      ...both({ kind: 'apart', who, of, count: 2 }, 'train'),
+      ...both({ kind: 'before', who, of, close: false }, 'line'),
+      ...both({ kind: 'behind', who, of, close: false }, 'line'),
+      ...both({ kind: 'double', who, of }, 'weight'),
+      ...both({ kind: 'half', who, of }, 'weight'),
       ...both({ kind: 'beside', who, of, not: true }, 'train'),
       ...others
         .filter((and) => and !== of)
@@ -49,6 +59,15 @@ function cluesOf(who: Animal): readonly (readonly [Clue, Theme])[] {
       ...both({ kind: 'before', who, of, close: true }, 'luggage'),
       ...both({ kind: 'behind', who, of, close: true }, 'luggage'),
     ]),
+    ...both({ kind: 'either', who, place: 'first', or: 'last' }, 'train'),
+    ...both({ kind: 'either', who, place: 'first', or: 'second' }, 'train'),
+    ...both({ kind: 'either', who, place: 'second', or: 'last' }, 'train'),
+    ...(['first', 'second', 'nextToLast', 'last'] as const).flatMap((place) =>
+      both({ kind: 'at', who, place }, 'line'),
+    ),
+    ...(['first', 'last'] as const).flatMap((place) =>
+      both({ kind: 'at', who, place, not: true }, 'line'),
+    ),
     ...both({ kind: 'value', who, value: 35 }, 'height', 'weight'),
     ...both({ kind: 'value', who, value: 35, not: true }, 'height', 'weight'),
     ...both({ kind: 'most', who }, 'height', 'weight'),
@@ -75,6 +94,16 @@ const WRONG: Readonly<Record<Locale, RegExp>> = {
   fr: /(?<!\p{L})(de le|à le|que il|le ours|la ours|de la ours|l’hibou|du (souris|grenouille|guitare)|le (souris|grenouille|guitare)|la (renard|hibou|lapin|pingouin|cochon|ballon|parapluie|gâteau|tambour))(?!\p{L})/u,
 };
 
+/** In a line by height "in front of" is said as "taller than", as with the heights themselves. */
+function asCompared(clue: Clue, theme: Theme): Clue {
+  if (theme !== 'line') return clue;
+  if (clue.kind === 'before') return { kind: 'more', who: clue.who, of: clue.of, by: null };
+  if (clue.kind === 'behind') return { kind: 'less', who: clue.who, of: clue.of, by: null };
+  if (clue.kind !== 'at' || clue.not) return clue;
+  if (clue.place === 'first') return { kind: 'most', who: clue.who };
+  return clue.place === 'last' ? { kind: 'least', who: clue.who } : clue;
+}
+
 describe('what the passengers say', () => {
   it.each(LOCALES)('%s: every sentence for every passenger is whole and right', (locale) => {
     const used = new Set<string>();
@@ -91,9 +120,10 @@ describe('what the passengers say', () => {
     const said = new Map<string, string>();
     for (const [clue, theme] of ALL) {
       // An animal says "I", so who speaks is told by the face beside it.
-      const { who, ...rest } = clue as { who: string };
+      const { who, ...rest } = asCompared(clue, theme) as { who: string };
       const about = JSON.stringify([
-        theme === 'luggage' ? 'train' : theme,
+        // "I'm taller than the bear" means the same in a line as with numbers.
+        theme === 'luggage' ? 'train' : theme === 'height' ? 'line' : theme,
         rest,
         theme === 'you' || (LUGGAGE as readonly string[]).includes(who) ? who : null,
       ]);

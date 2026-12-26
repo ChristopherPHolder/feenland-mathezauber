@@ -1,3 +1,5 @@
+import { MIDDLE } from './express-squares';
+
 /**
  * Where everything on the platform goes. The 3D world sets its camera from `viewFor`, the flat
  * fallback draws with `project`, and the page lays its buttons and numbers over the scene with
@@ -156,7 +158,7 @@ export function waitPitch(view: View, count: number): number {
 export const waitX = (view: View, index: number, count: number): number =>
   (index - (count - 1) / 2) * waitPitch(view, count);
 
-/** The middle of a field of the freight wagon: crates 0 to 3, then the signs. */
+/** The middle of a field of the freight wagon: crates 0 to 3, the signs, and the one in the middle. */
 export function fieldSpot(view: View, field: number): { x: number; y: number; z: number } {
   const x = wagonX(view);
   const half = WAGON.crate / 2;
@@ -179,6 +181,8 @@ export function fieldSpot(view: View, field: number): { x: number; y: number; z:
       return { x: x + far, y: middle, z };
     case 6:
       return { x, y: low - WAGON.sign / 2 - 0.05, z: z + 0.12 };
+    case MIDDLE:
+      return { x, y: middle, z: z + 0.1 };
     default:
       return { x: x - far, y: middle, z };
   }
@@ -241,6 +245,8 @@ export function fieldBox(view: View, field: number): Box {
   const { x, y, z } = fieldSpot(view, field);
   const at = project(view, x, y, z);
   const size = field < 4 ? WAGON.crate * 0.94 : WAGON.sign;
+  // The sign in the middle is never tapped, and must leave the four crates around it free.
+  if (field === MIDDLE) return box(view, at, size * 0.92 * at.scale, size * 0.8 * at.scale, 0);
   return box(view, at, (field < 4 ? size : size * 1.16) * at.scale, size * at.scale, FINGER);
 }
 /** The sign that says where the front is, over the roof of the engine. */

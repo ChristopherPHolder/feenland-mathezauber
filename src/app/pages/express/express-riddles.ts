@@ -13,13 +13,15 @@ import {
   runRace,
   type Seating,
   type Setting,
+  solve,
   superfluous,
 } from './express-clues';
-import { type DemoKind, EXPRESS_CARDS, TOTAL_STAGES } from './express-levels';
+import { type DemoKind, EXPRESS_ORDER } from './express-levels';
 import {
   CRATES,
   FIELDS,
   fillSquare,
+  MIDDLE,
   SIGNS,
   type Square,
   squareOf,
@@ -29,7 +31,7 @@ import {
 import { type Animal, ANIMALS, isLuggage, LUGGAGE, type Thing } from './express-things';
 
 /** What a riddle with passengers is about, which is also how its clues are worded. */
-export type Theme = 'train' | 'luggage' | 'height' | 'weight' | 'race' | 'you';
+export type Theme = 'train' | 'luggage' | 'line' | 'height' | 'weight' | 'race' | 'you';
 
 interface RiddleBase {
   /** Tells two riddles apart, so a round never asks the same one twice. */
@@ -53,6 +55,8 @@ export interface SeatRiddle extends RiddleBase {
   readonly waiting: readonly Thing[];
   /** The clue nobody needs, in the level that asks for it: then the train is seated already. */
   readonly spare: number | null;
+  /** The clue of the passenger who mixed something up: the one that is not true. */
+  readonly fib: number | null;
 }
 export interface SquareRiddle extends RiddleBase {
   readonly mode: 'square';
@@ -73,6 +77,8 @@ export type Riddle = SeatRiddle | SquareRiddle;
 export type Tag =
   | 'at'
   | 'notAt'
+  | 'either'
+  | 'apart'
   | 'close'
   | 'far'
   | 'beside'
@@ -84,6 +90,7 @@ export type Tag =
   | 'notValue'
   | 'by'
   | 'than'
+  | 'double'
   | 'top';
 
 type Range = readonly [least: number, most: number];
@@ -106,14 +113,20 @@ export interface SeatOrder {
   /** One clue more than needed, and the child finds out which. */
   readonly spare?: true;
 }
+/** Clues that cannot all be true: one passenger is mixed up. */
+export interface FibOrder {
+  readonly kind: 'fib';
+  readonly theme: 'train';
+  readonly size: number;
+}
 interface YouOrder {
-  readonly kind: 'race';
+  readonly kind: 'race' | 'chase';
   readonly theme: 'you';
   readonly size: number;
   readonly asks: readonly Overtaking['type'][];
 }
 export interface SquareOrder {
-  readonly kind: 'sums' | 'some' | 'signs';
+  readonly kind: 'sums' | 'some' | 'signs' | 'middle';
   /** No sign is bigger. Page 20 of the book goes to about 13. */
   readonly most: number;
   /** Steps that take away, for squares with some crates and some signs. */
@@ -121,7 +134,7 @@ export interface SquareOrder {
   /** The square before this one once more, with other crates. */
   readonly again?: true;
 }
-export type Order = SeatOrder | YouOrder | SquareOrder;
+export type Order = SeatOrder | FibOrder | YouOrder | SquareOrder;
 
 export interface ExpressStage {
   readonly stage: number;
@@ -168,6 +181,51 @@ const NOT = (size: number, clues: Range, effort: Range) =>
     clues,
     effort,
   });
+const EITHER = (size: number, clues: Range, effort: Range) =>
+  seat({
+    kind: 'either',
+    theme: 'train',
+    size,
+    menu: ['at', 'notAt', 'either', 'close', 'far'],
+    must: size > 3 ? [['either'], ['either', 'close']] : [['either']],
+    most: { at: 1, notAt: 1, either: 2, far: 1 },
+    clues,
+    effort,
+  });
+const APART = (size: number, clues: Range, effort: Range) =>
+  seat({
+    kind: 'apart',
+    theme: 'train',
+    size,
+    menu: ['at', 'notAt', 'apart', 'close', 'far', 'beside'],
+    must: size > 4 ? [['apart'], ['apart', 'close']] : [['apart']],
+    most: { at: 1, notAt: 1, apart: 2, far: 1, beside: 1 },
+    clues,
+    effort,
+  });
+const LINE = (size: number, clues: Range, effort: Range) =>
+  seat({
+    kind: 'line',
+    theme: 'line',
+    size,
+    menu: ['at', 'notAt', 'far'],
+    must: [['far'], ...(size > 3 ? [['far'] as const] : [])],
+    most: { at: 1, notAt: 1 },
+    clues,
+    effort,
+  });
+const DOUBLE = (size: number, clues: Range, effort: Range) =>
+  seat({
+    kind: 'double',
+    theme: 'weight',
+    size,
+    menu: ['value', 'by', 'than', 'top', 'double'],
+    must: [['double'], ['value', 'by', 'top']],
+    most: { value: 1, top: 1, than: 1, double: 2 },
+    clues,
+    effort,
+  });
+const FIB = (size: number): FibOrder => ({ kind: 'fib', theme: 'train', size });
 const ORDER = (effort: Range) =>
   seat({
     kind: 'order',
@@ -213,7 +271,7 @@ const RACE = (size: number, clues: Range, effort: Range) =>
     effort,
   });
 const YOU = (...asks: Overtaking['type'][]): YouOrder => ({
-  kind: 'race',
+  kind: asks.some((ask) => ask === 'chase' || ask === 'before') ? 'chase' : 'race',
   theme: 'you',
   size: 5,
   asks,
@@ -230,8 +288,9 @@ const SPARE = (size: number, clues: Range) =>
     spare: true,
   });
 
-const ORDERS: readonly (readonly Order[])[] = [
-  [
+/** What each level asks, by its number. */
+const ORDERS: Readonly<Record<number, readonly Order[]>> = {
+  1: [
     PLACES(3, [2, 2]),
     PLACES(3, [2, 2]),
     PLACES(4, [3, 3]),
@@ -239,42 +298,42 @@ const ORDERS: readonly (readonly Order[])[] = [
     PLACES(4, [3, 3]),
     PLACES(5, [4, 4]),
   ],
-  [
+  2: [
     BEHIND(3, [2, 2], [2, 3]),
     BEHIND(3, [2, 2], [2, 3]),
     BEHIND(4, [3, 3], [3, 4]),
     BEHIND(4, [3, 3], [3, 4]),
     BEHIND(5, [4, 4], [4, 6]),
   ],
-  [
+  3: [
     BETWEEN(3, [2, 2], [2, 4]),
     BETWEEN(4, [3, 3], [3, 5]),
     BETWEEN(4, [3, 3], [3, 5]),
     BETWEEN(4, [3, 4], [4, 6]),
     BETWEEN(5, [4, 4], [4, 7]),
   ],
-  [
+  4: [
     NOT(3, [2, 3], [2, 4]),
     NOT(4, [3, 4], [4, 6]),
     NOT(4, [3, 4], [4, 6]),
     NOT(4, [3, 4], [5, 7]),
     NOT(5, [4, 5], [5, 8]),
   ],
-  [ORDER([5, 7]), ORDER([5, 7]), ORDER([6, 8]), ORDER([7, 10])],
-  [
+  5: [ORDER([5, 7]), ORDER([5, 7]), ORDER([6, 8]), ORDER([7, 10])],
+  6: [
     LUGGAGE_ORDER([3, 4], [3, 5]),
     LUGGAGE_ORDER([3, 4], [4, 6]),
     LUGGAGE_ORDER([4, 4], [4, 7]),
     LUGGAGE_ORDER([4, 5], [5, 8]),
   ],
-  [
+  7: [
     VALUES('height', 3, [2, 3], [2, 4]),
     VALUES('weight', 3, [2, 3], [2, 4]),
     VALUES('height', 4, [3, 4], [3, 6]),
     VALUES('weight', 4, [3, 4], [3, 6]),
     VALUES('weight', 5, [4, 5], [4, 7]),
   ],
-  [
+  8: [
     RACE(4, [3, 3], [3, 4]),
     YOU('pass'),
     RACE(4, [3, 4], [3, 5]),
@@ -282,29 +341,29 @@ const ORDERS: readonly (readonly Order[])[] = [
     YOU('passNextToLast'),
     RACE(5, [4, 5], [4, 7]),
   ],
-  [
+  9: [
     { kind: 'sums', most: 9 },
     { kind: 'sums', most: 10 },
     { kind: 'sums', most: 12 },
     { kind: 'sums', most: 13 },
     { kind: 'sums', most: 13 },
   ],
-  [
+  10: [
     { kind: 'some', most: 9, minus: [1, 1] },
     { kind: 'some', most: 10, minus: [1, 2] },
     { kind: 'some', most: 12, minus: [2, 2] },
     { kind: 'some', most: 13, minus: [2, 3] },
     { kind: 'some', most: 13, minus: [3, 3] },
   ],
-  [
+  11: [
     { kind: 'signs', most: 9 },
     { kind: 'signs', most: 10 },
     { kind: 'signs', most: 10, again: true },
     { kind: 'signs', most: 13 },
     { kind: 'signs', most: 13, again: true },
   ],
-  [SPARE(3, [3, 3]), SPARE(4, [4, 4]), SPARE(4, [4, 5]), SPARE(4, [4, 5])],
-  [
+  12: [SPARE(3, [3, 3]), SPARE(4, [4, 4]), SPARE(4, [4, 5]), SPARE(4, [4, 5])],
+  13: [
     BEHIND(4, [3, 3], [3, 4]),
     { kind: 'some', most: 13, minus: [2, 3] },
     LUGGAGE_ORDER([3, 4], [4, 6]),
@@ -312,12 +371,53 @@ const ORDERS: readonly (readonly Order[])[] = [
     SPARE(4, [4, 4]),
     ORDER([6, 9]),
   ],
-];
+  14: [
+    EITHER(3, [2, 3], [2, 5]),
+    EITHER(4, [3, 4], [3, 6]),
+    EITHER(4, [3, 4], [4, 7]),
+    EITHER(4, [3, 4], [5, 8]),
+    EITHER(5, [4, 5], [5, 9]),
+  ],
+  15: [
+    APART(4, [3, 3], [3, 5]),
+    APART(4, [3, 4], [4, 6]),
+    APART(5, [4, 4], [4, 7]),
+    APART(5, [4, 5], [5, 8]),
+    APART(5, [4, 5], [6, 9]),
+  ],
+  16: [
+    LINE(3, [2, 2], [2, 4]),
+    LINE(4, [3, 3], [3, 6]),
+    LINE(4, [3, 3], [4, 7]),
+    LINE(4, [3, 4], [5, 8]),
+    LINE(5, [4, 4], [5, 10]),
+  ],
+  17: [
+    DOUBLE(3, [2, 3], [2, 4]),
+    DOUBLE(3, [2, 3], [2, 5]),
+    DOUBLE(4, [3, 4], [3, 6]),
+    DOUBLE(4, [3, 4], [4, 7]),
+    DOUBLE(5, [4, 5], [4, 8]),
+  ],
+  18: [YOU('before'), YOU('chase'), YOU('chase'), YOU('before'), YOU('chase')],
+  19: [
+    { kind: 'middle', most: 9 },
+    { kind: 'middle', most: 10 },
+    { kind: 'middle', most: 12 },
+    { kind: 'middle', most: 14 },
+    { kind: 'middle', most: 18 },
+  ],
+  20: [FIB(3), FIB(3), FIB(4), FIB(4), FIB(4)],
+};
 
-export const expressStages: readonly ExpressStage[] = EXPRESS_CARDS.map((_, index) => ({
-  stage: index + 1,
-  orders: ORDERS[index]!,
-  masteryStars: index + 1 === TOTAL_STAGES ? 3 : 2,
+/** A riddle of every kind; the only level that wants three stars. */
+const GREAT_JOURNEY = 13;
+
+/** In the order they are played. */
+export const expressStages: readonly ExpressStage[] = EXPRESS_ORDER.map(({ stage }, index) => ({
+  stage,
+  orders: ORDERS[stage]!,
+  masteryStars: stage === GREAT_JOURNEY ? 3 : 2,
   turns: index >= 3,
 }));
 
@@ -331,6 +431,12 @@ export function tagOf(clue: Clue): Tag {
   switch (clue.kind) {
     case 'at':
       return clue.not ? 'notAt' : 'at';
+    case 'either':
+    case 'apart':
+      return clue.kind;
+    case 'double':
+    case 'half':
+      return 'double';
     case 'before':
     case 'behind':
       return clue.close ? 'close' : 'far';
@@ -358,7 +464,9 @@ function placeNames(theme: Theme, size: number): readonly Place[] {
   const names: readonly Place[] =
     theme === 'race' || theme === 'you'
       ? ['first', 'last', 'nextToLast', 'second', 'third']
-      : ['first', 'last', 'middle', 'second'];
+      : theme === 'line'
+        ? ['first', 'last', 'second', 'nextToLast']
+        : ['first', 'last', 'middle', 'second'];
   const taken = new Set<number>();
   return names.filter((name) => {
     const at = placeAt(name, size);
@@ -375,8 +483,18 @@ function placeNames(theme: Theme, size: number): readonly Place[] {
 const easyGap = (high: number, by: number) =>
   high <= 20 || high % 10 >= by % 10 || (high % 10 === 0 && by < 10);
 
+/** "The first or the last": pairs of places that are said with one word each. */
+const EITHER_PLACES: readonly (readonly [Place, Place])[] = [
+  ['first', 'last'],
+  ['first', 'second'],
+  ['second', 'last'],
+];
+
 /** Every clue the order's menu can put into words. */
-function menuOf({ theme, menu }: SeatOrder, { size, groups, values }: Setting): readonly Clue[] {
+function menuOf(
+  { theme, menu }: Pick<SeatOrder, 'theme' | 'menu'>,
+  { size, groups, values }: Setting,
+): readonly Clue[] {
   const animals = groups[0]!;
   const things = groups.flat();
   const has = (tag: Tag) => menu.includes(tag);
@@ -385,7 +503,15 @@ function menuOf({ theme, menu }: SeatOrder, { size, groups, values }: Setting): 
   const names = placeNames(theme, size);
   for (const who of things)
     for (const place of names)
-      add({ kind: 'at', who, place }, { kind: 'at', who, place, not: true });
+      // In a line by height only the two ends have a word that "not" can go with.
+      add(
+        { kind: 'at', who, place },
+        ...(theme === 'line' && place !== 'first' && place !== 'last'
+          ? []
+          : [{ kind: 'at', who, place, not: true } as const]),
+      );
+  for (const who of animals)
+    for (const [place, or] of EITHER_PLACES) add({ kind: 'either', who, place, or });
   for (const who of animals) {
     for (const of of things) {
       if (of === who) continue;
@@ -396,10 +522,14 @@ function menuOf({ theme, menu }: SeatOrder, { size, groups, values }: Setting): 
         continue;
       }
       add({ kind: 'beside', who, of }, { kind: 'beside', who, of, not: true });
+      // One between in a train of three only says who is at the ends.
+      add({ kind: 'apart', who, of, count: 1 });
+      if (size > 4) add({ kind: 'apart', who, of, count: 2 });
       for (const and of animals)
         if (and !== who && animals.indexOf(and) > animals.indexOf(of))
           add({ kind: 'between', who, of, and });
       if (!values) continue;
+      add({ kind: 'double', who, of }, { kind: 'half', who, of });
       add({ kind: 'more', who, of, by: null }, { kind: 'less', who, of, by: null });
       // Whichever two numbers are that far apart, the step has to be an easy one.
       const gaps = Array.from({ length: 15 }, (_, index) => index + 1).filter((by) => {
@@ -431,11 +561,37 @@ function makeValues(random: Random, theme: 'height' | 'weight', size: number): r
   }
 }
 
+/**
+ * Weights with exactly two pairs of which one is twice the other. With only one such pair the
+ * clue would give both away at once; so there is always something to choose between.
+ */
+function makeDoubles(random: Random, size: number): readonly number[] {
+  for (;;) {
+    const half = randomInt(random, 10, size > 3 ? 20 : 12);
+    const other = size > 3 ? randomInt(random, 10, 20) : 2 * half;
+    const values = [...new Set([half, 2 * half, other, 2 * other])];
+    while (values.length < size) {
+      const near = pick(random, values) + pick(random, [-5, -4, -3, 3, 4, 5]);
+      if (near >= 10 && near <= MOST_DOUBLE && !values.includes(near)) values.push(near);
+    }
+    values.sort((a, b) => a - b);
+    const apart = values.slice(1).every((value, index) => value - values[index]! > 1);
+    const pairs = values.filter((value) => values.includes(2 * value));
+    if (values.length === size && apart && pairs.length === 2) return values;
+  }
+}
+/** The biggest weight in the level about doubles: twice 24. */
+const MOST_DOUBLE = 48;
+
 const inside = (value: number, [least, most]: Range) => value >= least && value <= most;
 
 /** The things of a riddle and where they belong. */
-function makeSetting(random: Random, { theme, size }: SeatOrder): Setting {
+function makeSetting(
+  random: Random,
+  { theme, size, kind }: Pick<SeatOrder, 'theme' | 'size' | 'kind'>,
+): Setting {
   const animals = shuffle(random, ANIMALS).slice(0, size);
+  if (kind === 'double') return { size, groups: [animals], values: makeDoubles(random, size) };
   if (theme === 'height' || theme === 'weight')
     return { size, groups: [animals], values: makeValues(random, theme, size) };
   return {
@@ -491,6 +647,7 @@ function makeSeats(random: Random, order: SeatOrder, slot: number): SeatRiddle {
         cars: setting.values ? shuffle(random, animals) : [],
         waiting: setting.groups.flatMap((group) => waitingFor(random, group, solution)),
         spare,
+        fib: null,
       };
     }
   }
@@ -626,10 +783,23 @@ function overtakings(type: Overtaking['type'], size: number): readonly Overtakin
         { type, from: place, count: 1 } as const,
         { type, from: place, count: 2 } as const,
       ]);
+    case 'before':
+      return from(1, size - 1).flatMap((now) =>
+        from(1, Math.min(2, size - now)).map((count) => ({ type, now, count }) as const),
+      );
+    case 'chase':
+      // Forwards and back by the same number would end where it began, and need no thinking.
+      return from(2, size).flatMap((place) =>
+        from(1, Math.min(3, place - 1)).flatMap((up) =>
+          from(1, Math.min(2, size - place + up))
+            .filter((down) => down !== up)
+            .map((down) => ({ type, from: place, up, down }) as const),
+        ),
+      );
   }
 }
 
-function makeYou(random: Random, { size, asks }: YouOrder, slot: number): SeatRiddle {
+function makeYou(random: Random, { kind, size, asks }: YouOrder, slot: number): SeatRiddle {
   const ask = pick(
     random,
     asks.flatMap((type) => overtakings(type, size)),
@@ -640,7 +810,7 @@ function makeYou(random: Random, { size, asks }: YouOrder, slot: number): SeatRi
     mode: 'seat',
     key: JSON.stringify(ask),
     slot,
-    kind: 'race',
+    kind,
     theme: 'you',
     setting,
     clues,
@@ -649,20 +819,97 @@ function makeYou(random: Random, { size, asks }: YouOrder, slot: number): SeatRi
     cars: [],
     waiting: ['you'],
     spare: null,
+    fib: null,
   };
+}
+
+// ---- One passenger is mixed up --------------------------------------------------------------------------------------
+
+const FIB_MENU: readonly Tag[] = ['at', 'notAt', 'close', 'beside'];
+
+/** Every seating that keeps all the clues but one. */
+export function nearlyKept(
+  clues: readonly Clue[],
+  setting: Setting,
+): readonly { readonly seating: Seating; readonly broken: number }[] {
+  return allSeatings(setting).flatMap((seating) => {
+    const broken = clues.flatMap((clue, at) => (holds(clue, seating, setting) ? [] : [at]));
+    return broken.length === 1 ? [{ seating, broken: broken[0]! }] : [];
+  });
+}
+
+/** Two clues that cannot both be true: the way into the riddle. */
+export function clash(
+  clues: readonly Clue[],
+  setting: Setting,
+): readonly [first: number, second: number] | null {
+  for (let a = 0; a < clues.length; a++)
+    for (let b = a + 1; b < clues.length; b++)
+      if (!solve([clues[a]!, clues[b]!], setting).length) return [a, b];
+  return null;
+}
+
+/**
+ * Everybody says one clue, and one of them is not true. Two of the clues can't both be right, so
+ * all the others are; and only one of the two leaves everybody a seat.
+ */
+function makeFib(random: Random, { theme, size, kind }: FibOrder, slot: number): SeatRiddle {
+  for (;;) {
+    const setting = makeSetting(random, { theme, size, kind });
+    const animals = setting.groups[0] as readonly Animal[];
+    const menu = menuOf({ theme, menu: FIB_MENU }, setting);
+    const solution = pick(random, allSeatings(setting));
+    const speakers = shuffle(random, animals);
+    const clues = speakers.map((who, at) =>
+      pick(
+        random,
+        menu.filter((clue) => clue.who === who && holds(clue, solution, setting) === at > 0),
+      ),
+    );
+    // One "not" at most, and the one who is mixed up says something plain.
+    if (clues.filter((clue) => tagOf(clue) === 'notAt').length > (size > 3 ? 1 : 0)) continue;
+    if (tagOf(clues[0]!) === 'notAt') continue;
+    const ways = nearlyKept(clues, setting);
+    if (ways.length !== 1 || !clash(clues, setting)?.includes(0)) continue;
+    const told = shuffle(random, clues);
+    const fib = told.indexOf(clues[0]!);
+    const honest = told.filter((_, at) => at !== fib);
+    const { steps, solved } = deduce(honest, setting);
+    if (!solved) continue;
+    return {
+      mode: 'seat',
+      key: JSON.stringify([kind, solution, clues.map((clue) => JSON.stringify(clue)).sort()]),
+      slot,
+      kind,
+      theme,
+      setting,
+      clues: told,
+      solution,
+      // The steps count the clues as they are told, the mixed-up one included.
+      deduction: {
+        solved,
+        steps: steps.map((step) => ({ ...step, clue: told.indexOf(honest[step.clue]!) })),
+      },
+      cars: [],
+      waiting: waitingFor(random, animals, solution),
+      spare: null,
+      fib,
+    };
+  }
 }
 
 // ---- Puzzle squares ----------------------------------------------------------------------------------------------------
 
 function makeSquare(random: Random, order: SquareOrder, slot: number): SquareRiddle {
   const { kind, most } = order;
+  const free = kind === 'signs' || kind === 'middle';
   for (;;) {
-    const crates = CRATES.map(() => randomInt(random, kind === 'signs' ? 1 : 0, Math.min(9, most)));
-    const numbers = squareOf(crates);
+    const crates = CRATES.map(() => randomInt(random, free ? 1 : 0, Math.min(9, most)));
+    const numbers = squareOf(crates, kind === 'middle');
     const signs = SIGNS.map((sign) => numbers[sign]!);
     if (signs.some((sum) => sum > most || sum < 3)) continue;
     if (new Set(crates).size < 3 || new Set(signs).size < 3) continue;
-    if (kind !== 'signs' && Math.max(...signs) < most - 2) continue;
+    if (!free && Math.max(...signs) < most - 2) continue;
     const given = blanks(random, order, numbers);
     if (!given) continue;
     const ways = fillSquare(given).length;
@@ -689,7 +936,7 @@ function blanks(
   const keep = (fields: readonly number[]): Square =>
     numbers.map((one, at) => (fields.includes(at) ? one : null));
   if (kind === 'sums') return keep(CRATES);
-  if (kind === 'signs') return keep(SIGNS);
+  if (kind === 'signs' || kind === 'middle') return keep([...SIGNS, MIDDLE]);
   const given = keep(shuffle(random, FIELDS).slice(0, 4));
   const steps = squareSteps(given);
   const crates = CRATES.filter((at) => given[at] !== null).length;
@@ -725,13 +972,18 @@ export function makeRiddle(
     const riddle =
       'theme' in order
         ? order.theme === 'you'
-          ? makeYou(random, attempt < 20 ? order : { ...order, asks: ALL_ASKS }, slot)
-          : makeSeats(random, order, slot)
+          ? makeYou(random, attempt < 20 ? order : { ...order, asks: ALL_ASKS[order.kind] }, slot)
+          : order.kind === 'fib'
+            ? makeFib(random, order as FibOrder, slot)
+            : makeSeats(random, order as SeatOrder, slot)
         : makeSquare(random, order, slot);
     if (!taken.has(riddle.key)) return riddle;
   }
 }
-const ALL_ASKS: YouOrder['asks'] = ['pass', 'passMany', 'passed', 'passNextToLast'];
+const ALL_ASKS: Readonly<Record<YouOrder['kind'], YouOrder['asks']>> = {
+  race: ['pass', 'passMany', 'passed', 'passNextToLast'],
+  chase: ['chase', 'before'],
+};
 
 export function createJourney(stage: ExpressStage, random: Random = Math.random): Journey {
   const riddles: Riddle[] = [];
@@ -783,7 +1035,20 @@ export function withComeback(
 
 /** Whether a riddle is sound; the specs ask this of thousands. */
 export function isSound(riddle: SeatRiddle): boolean {
-  const { clues, setting, solution, spare, deduction } = riddle;
+  const { clues, setting, solution, spare, fib, deduction } = riddle;
+  const same = (one: Seating) =>
+    setting.groups.flat().every((thing) => one[thing] === solution[thing]);
+  if (fib !== null) {
+    const ways = nearlyKept(clues, setting);
+    return (
+      deduction.solved &&
+      ways.length === 1 &&
+      ways[0]!.broken === fib &&
+      same(ways[0]!.seating) &&
+      !solve(clues, setting).length &&
+      !!clash(clues, setting)?.includes(fib)
+    );
+  }
   const right = allSeatings(setting).filter((one) =>
     clues.every((clue) => holds(clue, one, setting)),
   );
@@ -791,7 +1056,7 @@ export function isSound(riddle: SeatRiddle): boolean {
   return (
     deduction.solved &&
     right.length === 1 &&
-    setting.groups.flat().every((thing) => right[0]![thing] === solution[thing]) &&
+    same(right[0]!) &&
     (spare === null ? extra.length === 0 : extra.length === 1 && extra[0] === spare)
   );
 }

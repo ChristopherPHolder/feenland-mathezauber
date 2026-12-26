@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
-import { effort, runRace } from './express-clues';
-import { EXPRESS_CARDS, TOTAL_STAGES } from './express-levels';
+import { effort, holds, runRace } from './express-clues';
+import { EXPRESS_ORDER, TOTAL_STAGES } from './express-levels';
 import {
+  clash,
   createJourney,
   expressStage,
   expressStages,
   isSound,
   type Journey,
   MAX_COMEBACKS,
+  nearlyKept,
   type Riddle,
   type SeatOrder,
   type SeatRiddle,
@@ -19,9 +21,10 @@ import {
   takesAway,
   withComeback,
 } from './express-riddles';
-import { CRATES, fillSquare, fits, SIGNS, squareSteps } from './express-squares';
+import { CRATES, fillSquare, fits, MIDDLE, SIGNS, squareSteps } from './express-squares';
 
 const SEEDS = 250;
+const stageOf = (level: number) => expressStage(`express-${level}`)!;
 const journeys = new Map<number, readonly Journey[]>();
 /** The same 250 journeys of a level for every question asked about it. */
 function journeysOf(stage: number): readonly Journey[] {
@@ -29,7 +32,7 @@ function journeysOf(stage: number): readonly Journey[] {
     journeys.set(
       stage,
       Array.from({ length: SEEDS }, (_, seed) =>
-        createJourney(expressStages[stage - 1]!, seeded(seed * 31 + stage)),
+        createJourney(stageOf(stage), seeded(seed * 31 + stage)),
       ),
     );
   return journeys.get(stage)!;
@@ -57,21 +60,31 @@ const EFFORT: Readonly<Record<number, readonly [least: number, most: number]>> =
   8: [1, 7],
   12: [2, 9],
   13: [2, 9],
+  14: [2, 9],
+  15: [3, 9],
+  16: [2, 10],
+  17: [2, 8],
+  18: [1, 1],
 };
 
 describe('the levels', () => {
   it('has a card for each, from three carriages to the great journey', () => {
     expect(expressStages).toHaveLength(TOTAL_STAGES);
-    expect(EXPRESS_CARDS).toHaveLength(13);
-    expect(expressStage('express-13')?.stage).toBe(13);
-    for (const id of ['express-14', 'express-0', 'express', null])
+    expect(TOTAL_STAGES).toBe(20);
+    expect(expressStages.at(-1)?.stage).toBe(13);
+    // Every number belongs to one level, and those from before keep theirs.
+    expect([...LEVELS].sort((a, b) => a - b)).toEqual(LEVELS.map((_, at) => at + 1));
+    expect(LEVELS.filter((level) => level <= 13)).toEqual(
+      Array.from({ length: 13 }, (_, at) => at + 1),
+    );
+    for (const id of ['express-21', 'express-0', 'express', null])
       expect(expressStage(id)).toBeUndefined();
   });
 
   it.each(LEVELS)('level %i is fully described by its film', (level) => {
-    const { demo } = EXPRESS_CARDS[level - 1]!;
-    const kinds = expressStages[level - 1]!.orders.map(({ kind }) => kind);
-    if (level < TOTAL_STAGES) expect(new Set(kinds)).toEqual(new Set([demo]));
+    const { demo } = EXPRESS_ORDER.find(({ stage }) => stage === level)!;
+    const kinds = stageOf(level).orders.map(({ kind }) => kind);
+    if (level !== 13) expect(new Set(kinds)).toEqual(new Set([demo]));
     else expect(new Set(kinds).size).toBeGreaterThan(4);
   });
 });
@@ -96,7 +109,7 @@ describe('the riddles', () => {
       expect(Math.min(...hard)).toBeGreaterThanOrEqual(least);
       expect(Math.max(...hard)).toBeLessThanOrEqual(most);
       // Each stop keeps to what its own order says.
-      const { orders } = expressStages[level - 1]!;
+      const { orders } = stageOf(level);
       none(
         seats.filter(({ slot, deduction, clues, theme }) => {
           if (theme === 'you') return false;
@@ -114,7 +127,7 @@ describe('the riddles', () => {
   );
 
   it('gets harder on the way: the last stop takes more looks than the first', () => {
-    for (const level of [1, 2, 3, 4, 5, 6, 7]) {
+    for (const level of [1, 2, 3, 4, 5, 6, 7, 14, 15, 16, 17]) {
       const at = (which: number) =>
         journeysOf(level).reduce(
           (sum, { riddles }) => sum + effort((riddles.at(which) as SeatRiddle).deduction),
@@ -125,12 +138,13 @@ describe('the riddles', () => {
   });
 
   it.each(LEVELS)('level %i: says only what it has taught', (level) => {
-    const { orders } = expressStages[level - 1]!;
+    const { orders } = stageOf(level);
     none(
       riddlesOf(level).filter(
         (riddle) =>
           isSeat(riddle) &&
           riddle.theme !== 'you' &&
+          riddle.fib === null &&
           !riddle.clues.every((clue) =>
             (orders[riddle.slot] as SeatOrder).menu.includes(tagOf(clue)),
           ),
@@ -149,6 +163,10 @@ describe('the riddles', () => {
     expect(uses(4, ['notAt', 'notBeside'])).toBe(1);
     expect(uses(6, ['with'])).toBe(1);
     expect(uses(7, ['by'])).toBe(1);
+    expect(uses(14, ['either'])).toBe(1);
+    expect(uses(15, ['apart'])).toBe(1);
+    expect(uses(16, ['far'])).toBe(1);
+    expect(uses(17, ['double'])).toBe(1);
   });
 
   it('mixes the clues of the long train: the first one read is no good to begin with', () => {
@@ -209,6 +227,51 @@ describe('the riddles', () => {
     expect(new Set(compared.map(({ theme }) => theme))).toEqual(new Set(['height', 'weight']));
   });
 
+  it('has two pairs of weights where one is twice the other, so there is one to look for', () => {
+    for (const { setting, clues } of riddlesOf(17).filter(isSeat)) {
+      const values = setting.values!;
+      expect(values.filter((value) => values.includes(2 * value))).toHaveLength(2);
+      expect(values.every((value) => value >= 10 && value <= 48)).toBe(true);
+      expect(new Set(values).size).toBe(values.length);
+      expect(clues.some(({ kind }) => kind === 'double' || kind === 'half')).toBe(true);
+    }
+  });
+
+  it('runs a race in two parts, and one backwards', () => {
+    const types = new Set<string>();
+    for (const riddle of riddlesOf(18).filter(isSeat)) {
+      const [clue] = riddle.clues;
+      if (clue?.kind !== 'overtake') throw new Error('No overtaking');
+      const { ask } = clue;
+      types.add(ask.type);
+      const place = riddle.solution.you! + 1;
+      expect(place).toBeGreaterThanOrEqual(1);
+      expect(place).toBeLessThanOrEqual(5);
+      if (ask.type === 'before') expect(place - ask.count).toBe(ask.now);
+      else if (ask.type === 'chase') {
+        expect(ask.from - ask.up).toBeGreaterThanOrEqual(1);
+        expect(place).toBe(ask.from - ask.up + ask.down);
+        expect(place).not.toBe(ask.from);
+      }
+    }
+    expect(types).toEqual(new Set(['chase', 'before']));
+  });
+
+  it('lets one passenger be mixed up: two clues clash, and only one of them can go', () => {
+    const told = riddlesOf(20).filter(isSeat);
+    for (const { clues, setting, solution, fib } of told) {
+      expect(clues).toHaveLength(setting.size);
+      expect(new Set(clues.map(({ who }) => who)).size).toBe(setting.size);
+      const broken = clues.flatMap((clue, at) => (holds(clue, solution, setting) ? [] : [at]));
+      expect(broken).toEqual([fib]);
+      expect(clash(clues, setting)).toContain(fib);
+      // Whoever thinks another one is mixed up finds no seat for everybody.
+      expect(nearlyKept(clues, setting)).toHaveLength(1);
+    }
+    // It is not always the first one who speaks.
+    expect(new Set(told.map(({ fib }) => fib)).size).toBeGreaterThan(2);
+  });
+
   it('asks the overtaking riddle of page 196, with one right answer each time', () => {
     const asked = riddlesOf(8).filter((riddle) => isSeat(riddle) && riddle.theme === 'you');
     expect(asked.length).toBe(SEEDS * 3);
@@ -226,8 +289,8 @@ describe('the riddles', () => {
 });
 
 describe('the freight train', () => {
-  it.each([9, 10, 11, 13])('level %i: every wagon can be loaded', (level) => {
-    const { orders } = expressStages[level - 1]!;
+  it.each([9, 10, 11, 19, 13])('level %i: every wagon can be loaded', (level) => {
+    const { orders } = stageOf(level);
     for (const riddle of riddlesOf(level).filter(isSquare)) {
       const { given, numbers, ways, kind, slot } = riddle;
       const all = fillSquare(given);
@@ -241,6 +304,11 @@ describe('the freight train', () => {
         // Any crates that fit are right, and there are always several ways.
         expect(ways).toBeGreaterThanOrEqual(3);
         expect(all.every(fits)).toBe(true);
+      } else if (kind === 'middle') {
+        // With a fifth sign there is no first step either, but only one answer.
+        expect(ways).toBe(1);
+        expect(squareSteps(given)).toEqual([]);
+        expect(numbers[MIDDLE]).toBe(numbers[0]! + numbers[3]!);
       } else {
         expect(ways).toBe(1);
         expect(squareSteps(given)).toHaveLength(4);
@@ -271,7 +339,7 @@ describe('the freight train', () => {
 
 describe('the second chance', () => {
   it.each(LEVELS)('level %i: every slip earns one, whichever stop it was', (level) => {
-    const stage = expressStages[level - 1]!;
+    const stage = stageOf(level);
     for (const [seed, journey] of journeysOf(level).entries()) {
       const random = seeded(seed);
       const { length } = journey.riddles;

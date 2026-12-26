@@ -1,4 +1,4 @@
-import { type Clue, named, type Seating, solve, status } from './express-clues';
+import { type Clue, named, type Overtaking, type Seating, solve, status } from './express-clues';
 import type { Theme } from './express-riddles';
 import type { SeatRiddle, SquareRiddle } from './express-riddles';
 import type { ExpressMessageKey } from './express-messages';
@@ -27,11 +27,36 @@ export function nextClue(riddle: SeatRiddle, seating: Seating): number | null {
   return step?.clue ?? null;
 }
 
+const OVERTAKE_HINTS: Readonly<Record<Overtaking['type'], ExpressMessageKey>> = {
+  pass: 'hintPass',
+  passNextToLast: 'hintPass',
+  passMany: 'hintPass',
+  passed: 'hintPassed',
+  chase: 'hintChase',
+  before: 'hintBefore',
+};
+
 /** What the words of a clue mean. */
 export function wordHint(clue: Clue, theme: Theme): ExpressMessageKey {
+  if (theme === 'line')
+    return clue.kind !== 'at'
+      ? 'hintTaller'
+      : clue.not
+        ? 'hintNot'
+        : clue.place === 'first' || clue.place === 'last'
+          ? 'hintTallest'
+          : 'hintOnlyOne';
   switch (clue.kind) {
     case 'at':
       return clue.not ? 'hintNot' : theme === 'race' ? 'hintRacePlace' : 'hintPlace';
+    case 'either':
+      return 'hintEither';
+    case 'apart':
+      return 'hintApart';
+    case 'double':
+      return 'hintDouble';
+    case 'half':
+      return 'hintHalf';
     case 'before':
       return clue.close ? 'hintCloseBefore' : 'hintFarBefore';
     case 'behind':
@@ -52,7 +77,7 @@ export function wordHint(clue: Clue, theme: Theme): ExpressMessageKey {
     case 'least':
       return 'hintTop';
     case 'overtake':
-      return clue.ask.type === 'passed' ? 'hintPassed' : 'hintPass';
+      return OVERTAKE_HINTS[clue.ask.type];
   }
 }
 
@@ -67,5 +92,6 @@ export function otherSeating({ clues, setting, solution }: SeatRiddle, index: nu
 }
 
 export function squareHint({ kind }: SquareRiddle): ExpressMessageKey {
+  if (kind === 'middle') return 'hintMiddle';
   return kind === 'sums' ? 'hintSums' : kind === 'some' ? 'hintSome' : 'hintSigns';
 }

@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { type Clue, placeAt } from './express-clues';
+import { type Clue, placeAt, startOf } from './express-clues';
 import { ExpressFace } from './express-face';
 import type { Side } from './express-layout';
 import type { Theme } from './express-riddles';
@@ -30,6 +30,7 @@ interface Picture {
     readonly high: number;
     readonly who: Thing | null;
     readonly me: boolean;
+    readonly off?: boolean;
   }[];
   readonly text?: string;
   readonly run?: { readonly you: number; readonly hops: number; readonly forward: boolean };
@@ -60,8 +61,10 @@ const ENGINE = 30;
           [attr.transform]="'translate(' + runX(picture().run!.you) + ' 22) scale(.56)'"
           appExpressFace="you"
         />
-        <path class="hop" [attr.d]="hop()" />
-        <path class="tip" [attr.d]="tip()" />
+        @if (picture().run!.hops) {
+          <path class="hop" [attr.d]="hop()" />
+          <path class="tip" [attr.d]="tip()" />
+        }
       }
       @case ('bars') {
         @for (bar of picture().bars; track $index) {
@@ -80,12 +83,15 @@ const ENGINE = 30;
               [appExpressFace]="who"
             />
           }
+          @if (bar.off) {
+            <path
+              class="cross"
+              [attr.transform]="'translate(' + bar.x + ' ' + (26 - bar.high) + ')'"
+              d="M-9-9L9 9M9-9L-9 9"
+            />
+          }
         }
-        <text
-          class="sum"
-          [attr.x]="picture().width - (picture().bars!.length === 1 ? 46 : 32)"
-          y="25"
-        >
+        <text class="sum" [attr.x]="textX()" y="25">
           {{ picture().text }}
         </text>
       }
@@ -246,6 +252,11 @@ export class ExpressCluePicture {
   protected runX(nr: number) {
     return this.side() === 'left' ? 15 + (nr - 1) * 30 : 135 - (nr - 1) * 30;
   }
+  protected readonly textX = computed(() => {
+    const { width, bars } = this.picture();
+    if (this.theme() === 'line') return width / 2;
+    return width - (bars!.length === 1 ? 46 : 32);
+  });
   protected readonly hop = computed(() => {
     const { you, hops, forward } = this.picture().run!;
     // Those who overtake jump over the child; the child jumps over those it overtakes.
@@ -269,7 +280,26 @@ export function pictureOf(clue: Clue, theme: Theme, size: number): Picture {
     gaps,
   });
   const me = clue.who;
+  if (theme === 'line') return lineOf(clue);
   switch (clue.kind) {
+    case 'either': {
+      const places = [placeAt(clue.place, size), placeAt(clue.or, size)];
+      const cells = Array.from({ length: size }, (_, index) => ({
+        x: at(index),
+        who: places.includes(index) ? me : null,
+        maybe: places.includes(index),
+        me: true,
+      }));
+      return train(cells, [], at(size - 1) + 15);
+    }
+    case 'apart': {
+      const cells = Array.from({ length: clue.count + 2 }, (_, index) => ({
+        x: 15 + index * STEP,
+        who: index === 0 ? me : index === clue.count + 1 ? clue.of : null,
+        me: index === 0,
+      }));
+      return { ...train(cells, [], 30 + (clue.count + 1) * STEP), loose: true };
+    }
     case 'at': {
       const place = placeAt(clue.place, size);
       const cells = Array.from({ length: size }, (_, index) => ({
@@ -343,9 +373,14 @@ export function pictureOf(clue: Clue, theme: Theme, size: number): Picture {
     case 'overtake': {
       const { ask } = clue;
       const forward = ask.type !== 'passed';
-      const you =
-        ask.type === 'pass' ? ask.place + 1 : ask.type === 'passNextToLast' ? size : ask.from;
-      const hops = ask.type === 'passMany' || ask.type === 'passed' ? ask.count : 1;
+      const you = startOf(ask, size);
+      // A race in two parts only shows where you are: the running happens in the head.
+      const hops =
+        ask.type === 'passMany' || ask.type === 'passed'
+          ? ask.count
+          : ask.type === 'chase' || ask.type === 'before'
+            ? 0
+            : 1;
       return { kind: 'run', width: 150, cells: [], gaps: [], run: { you, hops, forward } };
     }
     default:
@@ -353,8 +388,49 @@ export function pictureOf(clue: Clue, theme: Theme, size: number): Picture {
   }
 }
 
+/** A line from tall to small, with whoever speaks in it. */
+function lineOf(clue: Clue): Picture {
+  const { who } = clue;
+  const row = (highs: readonly number[], place: number, off = false): Picture => ({
+    kind: 'bars',
+    width: 26 + (highs.length - 1) * 23,
+    cells: [],
+    gaps: [],
+    bars: highs.map((high, index) => ({
+      x: 13 + index * 23,
+      high,
+      who: index === place ? who : null,
+      me: index === place,
+      off: off && index === place,
+    })),
+    text: '',
+  });
+  if (clue.kind === 'at')
+    switch (clue.place) {
+      case 'first':
+        return row([15, 10, 6], 0, clue.not);
+      case 'last':
+        return row([15, 10, 6], 2, clue.not);
+      case 'second':
+        return row([15, 12, 8, 5], 1);
+      default:
+        return row([15, 12, 8, 5], 2);
+    }
+  const other = 'of' in clue ? clue.of : null;
+  const before = clue.kind === 'before';
+  return {
+    ...row([], 0),
+    width: 82,
+    bars: [
+      { x: 14, high: before ? 15 : 6, who, me: true },
+      { x: 68, high: before ? 6 : 15, who: other, me: false },
+    ],
+    text: before ? '>' : '<',
+  };
+}
+
 function barsOf(
-  clue: Extract<Clue, { kind: 'value' | 'more' | 'less' | 'most' | 'least' }>,
+  clue: Extract<Clue, { kind: 'value' | 'more' | 'less' | 'double' | 'half' | 'most' | 'least' }>,
   theme: Theme,
 ): Picture {
   const unit = theme === 'height' ? 'cm' : 'kg';
@@ -367,6 +443,19 @@ function barsOf(
         bars: [{ x: 14, high: 14, who: clue.who, me: true }],
         text: `${clue.not ? '≠' : '='} ${measureText(theme, clue.value)}`,
       };
+    case 'double':
+    case 'half': {
+      const double = clue.kind === 'double';
+      return {
+        ...base,
+        width: 114,
+        bars: [
+          { x: 14, high: double ? 16 : 8, who: clue.who, me: true },
+          { x: 40, high: double ? 8 : 16, who: clue.of, me: false },
+        ],
+        text: double ? '= 2 ×' : '= ½ ×',
+      };
+    }
     case 'more':
     case 'less': {
       const more = clue.kind === 'more';

@@ -2,7 +2,7 @@ import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
 
 const KEY = 'feenland.express.v1';
-const LEVEL_ID = /^express-([1-9]|1[0-3])$/;
+const LEVEL_ID = /^express-([1-9]|1\d|20)$/;
 
 /** The child's own railway line has so many pieces, from the first station to the terminus. */
 export const LINE_PIECES = 24;

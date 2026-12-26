@@ -14,15 +14,19 @@ export function parseExpressPace(value: unknown): ExpressPace {
   return EXPRESS_PACES.find((pace) => pace.id === value)?.id ?? 'off';
 }
 
+const SQUARE_SECONDS = { sums: 40, some: 55, signs: 75, middle: 100 } as const;
+
 /** Seconds for a riddle, five at a time: reading every clue, and each step it takes. */
 export function clockSeconds(pace: ExpressPace, riddle: Riddle): number {
   const share = EXPRESS_PACES.find((item) => item.id === pace)?.share ?? 0;
   const base =
     riddle.mode === 'square'
-      ? { sums: 40, some: 55, signs: 75 }[riddle.kind as 'sums' | 'some' | 'signs']
+      ? SQUARE_SECONDS[riddle.kind as keyof typeof SQUARE_SECONDS]
       : riddle.theme === 'you'
-        ? 35
-        : 12 + riddle.clues.length * 5 + effort(riddle.deduction) * 6;
+        ? riddle.kind === 'chase'
+          ? 50
+          : 35
+        : (riddle.fib === null ? 12 : 40) + riddle.clues.length * 5 + effort(riddle.deduction) * 6;
   return Math.round((base * share) / 5) * 5;
 }
 

@@ -8,11 +8,11 @@ import { holds } from './express-clues';
 import { ExpressDemo } from './express-demo';
 import { type ExpressDemoKey, expressDemoText, expressDemoTranslations } from './express-demo-text';
 import { filmFrame, filmOf } from './express-films';
-import { type DemoKind, EXPRESS_CARDS } from './express-levels';
-import { tagOf } from './express-riddles';
+import { type DemoKind, EXPRESS_ORDER } from './express-levels';
+import { nearlyKept, tagOf } from './express-riddles';
 import { fits } from './express-squares';
 
-const KINDS = [...new Set(EXPRESS_CARDS.map(({ demo }) => demo))];
+const KINDS = [...new Set(EXPRESS_ORDER.map(({ demo }) => demo))];
 const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr'];
 
 describe('the films of the express', () => {
@@ -24,7 +24,10 @@ describe('the films of the express', () => {
     if (riddle) {
       expect(isSeated(ready.board, itemGroups(riddle))).toBe(true);
       const seating = seatingOf(riddle, ready.board);
-      expect(riddle.clues.every((clue) => holds(clue, seating, riddle.setting))).toBe(true);
+      const broken = riddle.clues.flatMap((clue, at) =>
+        holds(clue, seating, riddle.setting) ? [] : [at],
+      );
+      expect(broken).toEqual(riddle.fib === null ? [] : [riddle.fib]);
       expect(riddle.deduction.solved).toBe(true);
     } else
       expect(shots.filter(({ square }) => square).some(({ square }) => fits(square!))).toBe(true);
@@ -42,6 +45,13 @@ describe('the films of the express', () => {
     expect(tags('compare')).toContain('by');
     expect(filmOf('compare').riddle!.setting.values).toBeDefined();
     expect(filmOf('spare').riddle!.spare).not.toBeNull();
+    expect(tags('either')).toContain('either');
+    expect(tags('apart')).toContain('apart');
+    expect(tags('double')).toContain('double');
+    expect(filmOf('line').riddle!.theme).toBe('line');
+    expect(nearlyKept(filmOf('fib').riddle!.clues, filmOf('fib').riddle!.setting)).toHaveLength(1);
+    // The film of the middle sign first tries one that does not fit.
+    expect(filmOf('middle').shots.some(({ caption }) => caption === 'capNotYet')).toBe(true);
     // Only the film of "not" takes out the pencil.
     for (const kind of KINDS)
       expect(filmOf(kind).shots.some(({ board }) => board.notes.size > 0)).toBe(kind === 'not');

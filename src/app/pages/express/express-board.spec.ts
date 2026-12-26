@@ -15,7 +15,7 @@ import {
   toggleNote,
 } from './express-board';
 import { holds } from './express-clues';
-import { createJourney, expressStages, type SeatRiddle } from './express-riddles';
+import { createJourney, expressStage, expressStages, type SeatRiddle } from './express-riddles';
 
 const GROUP = ['fox', 'bear', 'owl'] as const;
 const sit = (board: Board, item: (typeof GROUP)[number], car: number) =>
@@ -63,13 +63,14 @@ describe('the train the child fills', () => {
         const board = boardOf(riddle, riddle.solution);
         expect(isSeated(board, itemGroups(riddle))).toBe(true);
         const seating = seatingOf(riddle, board);
-        expect(riddle.clues.every((clue) => holds(clue, seating, riddle.setting))).toBe(true);
+        const broken = riddle.clues.filter((clue) => !holds(clue, seating, riddle.setting));
+        expect(broken).toEqual(riddle.fib === null ? [] : [riddle.clues[riddle.fib]]);
       }
     }
   });
 
   it('moves tags where everybody sits already, one tag for each number', () => {
-    const riddle = createJourney(expressStages[6]!, seeded(3)).riddles[0] as SeatRiddle;
+    const riddle = createJourney(expressStage('express-7')!, seeded(3)).riddles[0] as SeatRiddle;
     const [tags] = itemGroups(riddle);
     expect([...tags!].sort()).toEqual(['tag0', 'tag1', 'tag2']);
     expect(riddle.cars).toHaveLength(3);

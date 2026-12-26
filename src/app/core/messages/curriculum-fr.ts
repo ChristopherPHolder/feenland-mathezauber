@@ -1067,6 +1067,20 @@ export const curriculumFr: CurriculumMessages = {
   express13: 'Le grand voyage',
   express13Help:
     'Des énigmes de toutes sortes sur un long voyage. Trois étoiles pour le maîtriser.',
+  express14: 'Ici ou là ?',
+  express14Help: '« Je suis dans le premier ou le dernier wagon. » Lequel des deux ?',
+  express15: 'Exactement un wagon entre',
+  express15Help: 'Compte les wagons entre deux passagers. Personne ne dit qui est devant.',
+  express16: 'Du plus grand au plus petit',
+  express16Help: 'Qui mesure le plus est devant. Qui est plus grand que qui ?',
+  express17: 'Deux fois plus lourd',
+  express17Help: '« Je pèse le double de la souris. » Qui pèse combien ?',
+  express18: 'La grande poursuite',
+  express18Help: 'Tu doubles, on te double. Où es-tu maintenant, et où étais-tu avant ?',
+  express19: 'La pancarte du milieu',
+  express19Help: 'Cinq pancartes et une seule solution. Essaie, vérifie, change.',
+  express20: 'Quelqu’un se trompe',
+  express20Help: 'Un indice n’est pas vrai. Trouve les deux qui ne vont pas ensemble.',
 
   // The Penguin Ferry: dividing with a remainder.
   ferryChapter: 'Le ferry des manchots',
