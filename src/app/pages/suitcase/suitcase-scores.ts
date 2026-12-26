@@ -1,6 +1,7 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { suitcaseStage, TOTAL_STAGES } from './suitcase-levels';
+import { isLevelOf } from '../../core/level-cards';
+import { suitcaseLevels, TOTAL_STAGES } from './suitcase-cards';
 
 const KEY = 'feenland.suitcase.v1';
 
@@ -23,14 +24,16 @@ export function parseSuitcase(value: unknown): SuitcaseRecord {
   const best = Object.fromEntries(
     Object.entries(raw['best'] && typeof raw['best'] === 'object' ? raw['best'] : {}).filter(
       (entry): entry is [string, number] =>
-        !!suitcaseStage(entry[0]) && Number.isSafeInteger(entry[1]) && (entry[1] as number) > 0,
+        isLevelOf(suitcaseLevels, entry[0]) &&
+        Number.isSafeInteger(entry[1]) &&
+        (entry[1] as number) > 0,
     ),
   );
   const stickers = Array.isArray(raw['stickers'])
     ? [
         ...new Set(
           raw['stickers'].filter(
-            (id): id is string => typeof id === 'string' && !!suitcaseStage(id),
+            (id): id is string => typeof id === 'string' && isLevelOf(suitcaseLevels, id),
           ),
         ),
       ]

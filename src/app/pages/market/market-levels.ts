@@ -1,5 +1,9 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { marketLevels } from './market-cards';
+export { marketLevels, TOTAL_STAGES } from './market-cards';
+export * from './market-goods';
+import { CENT_GOODS, type GoodId, GOODS } from './market-goods';
 import {
   canPayExactly,
   Denomination,
@@ -69,37 +73,6 @@ export type MarketSkill =
 /** The animals who come to buy when the hero works the till. */
 export const CUSTOMERS = ['fox', 'rabbit', 'hedgehog', 'squirrel'] as const;
 export type Customer = (typeof CUSTOMERS)[number];
-
-/**
- * The treats on Olli's shelves, each with the prices it may carry (whole euros). On cent levels
- * the small ones go on offer: see CENT_GOODS.
- */
-export const GOODS = [
-  { id: 'apple', from: 1, to: 3 },
-  { id: 'cookie', from: 1, to: 3 },
-  { id: 'flower', from: 1, to: 4 },
-  { id: 'cupcake', from: 2, to: 5 },
-  { id: 'ribbon', from: 2, to: 5 },
-  { id: 'honey', from: 3, to: 7 },
-  { id: 'ball', from: 4, to: 8 },
-  { id: 'book', from: 5, to: 10 },
-  { id: 'teddy', from: 6, to: 12 },
-  { id: 'wand', from: 8, to: 15 },
-  { id: 'kite', from: 10, to: 20 },
-  { id: 'dragon', from: 12, to: 20 },
-] as const;
-/** What the small treats cost on the levels with cents, in cents: bakery prices. */
-export const CENT_GOODS = [
-  { id: 'cookie', from: 1, to: 250 },
-  { id: 'apple', from: 1, to: 250 },
-  { id: 'flower', from: 1, to: 350 },
-  { id: 'ribbon', from: 1, to: 480 },
-  { id: 'cupcake', from: 101, to: 480 },
-  { id: 'honey', from: 250, to: 900 },
-  { id: 'ball', from: 400, to: 1000 },
-] as const;
-export type GoodId = (typeof GOODS)[number]['id'];
-export const GOOD_IDS: readonly GoodId[] = GOODS.map((good) => good.id);
 
 /** One treat on a shopping list and its own price, in cents. */
 export interface Item {
@@ -582,87 +555,67 @@ function eachTurn(
   return round;
 }
 
-export const marketStages: readonly MarketStage[] = [
+export const marketStages = stagesFrom<MarketStage>(marketLevels, [
   {
     stage: 1,
-    group: 'marketCoins',
     skill: 'coinByCoin',
-    example: '2 € + 2 € + 1 €',
     turns: 7,
     round: (random) => eachTurn(7, (_, big, previous) => coinByCoinTurn(random, big, previous)),
   },
   {
     stage: 2,
-    group: 'marketCoins',
     skill: 'notes',
-    example: '10 € + 5 € + 2 €',
     turns: 7,
     fewest: true,
     round: (random) => eachTurn(7, (_, big, previous) => notesTurn(random, big, previous)),
   },
   {
     stage: 3,
-    group: 'marketEnough',
     skill: 'enough',
-    example: '9 € · 7 € ✓',
     turns: 8,
     round: (random) =>
       eachTurn(8, (index, big, previous) => enoughTurn(random, index, big, previous)),
   },
   {
     stage: 4,
-    group: 'marketLeft',
     skill: 'left',
-    example: '10 € − 6 €',
     turns: 7,
     round: (random) => eachTurn(7, (_, big, previous) => leftTurn(random, big, previous)),
   },
   {
     stage: 5,
-    group: 'marketLeft',
     skill: 'spree',
-    example: '20 € − 7 € − 5 €',
     turns: 7,
     strict: true,
     round: (random) => spreeRound(random, 7),
   },
   {
     stage: 6,
-    group: 'marketAdding',
     skill: 'twoTreats',
-    example: '4 € + 7 €',
     turns: 7,
     round: (random) => eachTurn(7, (_, big, previous) => twoTreatsTurn(random, big, previous)),
   },
   {
     stage: 7,
-    group: 'marketAdding',
     skill: 'list',
-    example: '3 € + 5 € + 2 €',
     turns: 6,
     round: (random) => eachTurn(6, (_, big, previous) => listTurn(random, big, previous)),
   },
   {
     stage: 8,
-    group: 'marketChange',
     skill: 'change10',
-    example: '10 € − 7 €',
     turns: 7,
     round: (random) => eachTurn(7, (_, big, previous) => change10Turn(random, big, previous)),
   },
   {
     stage: 9,
-    group: 'marketChange',
     skill: 'change20',
-    example: '20 € − 13 €',
     turns: 7,
     round: (random) => eachTurn(7, (_, big, previous) => change20Turn(random, big, previous)),
   },
   {
     stage: 10,
-    group: 'marketChange',
     skill: 'till',
-    example: '7 € → 10 €',
     turns: 7,
     fewest: true,
     strict: true,
@@ -670,25 +623,19 @@ export const marketStages: readonly MarketStage[] = [
   },
   {
     stage: 11,
-    group: 'marketPlan',
     skill: 'party',
-    example: '10 € − 3 € − 4 €',
     turns: 6,
     round: (random) => eachTurn(6, (_, big, previous) => partyTurn(random, big, previous)),
   },
   {
     stage: 12,
-    group: 'marketPlan',
     skill: 'jar',
-    example: '15 € − 9 €',
     turns: 6,
     round: (random) => jarRound(random, 6),
   },
   {
     stage: 13,
-    group: 'marketCents',
     skill: 'cents',
-    example: '50 c + 20 c + 5 c',
     turns: 7,
     fewest: true,
     round: (random) =>
@@ -696,27 +643,21 @@ export const marketStages: readonly MarketStage[] = [
   },
   {
     stage: 14,
-    group: 'marketCents',
     skill: 'fullEuro',
-    example: '1 € − 40 c',
     turns: 7,
     round: (random) =>
       eachTurn(7, (index, big, previous) => fullEuroTurn(random, index, big, previous)),
   },
   {
     stage: 15,
-    group: 'marketCents',
     skill: 'comma',
-    example: '1 € 40 c',
     turns: 8,
     round: (random) =>
       eachTurn(8, (index, big, previous) => commaTurn(random, index, big, previous)),
   },
   {
     stage: 16,
-    group: 'marketCents',
     skill: 'bakery',
-    example: '2 € 70 c',
     turns: 7,
     fewest: true,
     strict: true,
@@ -725,44 +666,26 @@ export const marketStages: readonly MarketStage[] = [
   },
   {
     stage: 17,
-    group: 'marketOffers',
     skill: 'one',
-    example: '3 → 6 €',
     turns: 7,
     round: (random) => eachTurn(7, (index, big, previous) => oneTurn(random, index, big, previous)),
   },
   {
     stage: 18,
-    group: 'marketOffers',
     skill: 'better',
-    example: '4 → 8 € · 5 → 15 €',
     turns: 7,
     round: (random) =>
       eachTurn(7, (index, big, previous) => betterTurn(random, index, big, previous)),
   },
   {
     stage: 19,
-    group: 'marketOffers',
     skill: 'packs',
-    example: '3 + 1 + 1',
     turns: 6,
     strict: true,
     round: (random) =>
       eachTurn(6, (index, big, previous) => packsTurn(random, index, big, previous)),
   },
-];
-
-export const TOTAL_STAGES = marketStages.length;
-
-export const marketLevels: readonly Level[] = marketStages.map((stage) => ({
-  id: `market-${stage.stage}`,
-  example: stage.example,
-  title: `market${stage.stage}` as MessageKey,
-  description: `market${stage.stage}Help` as MessageKey,
-  skills: ['money', stage.skill],
-  format: 'market',
-  group: stage.group,
-}));
+]);
 
 export function marketStage(id: string | null | undefined): MarketStage | undefined {
   const match = /^market-([1-9]\d*)$/.exec(id ?? '');

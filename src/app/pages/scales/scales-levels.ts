@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { scalesLevels } from './scales-cards';
+export { scalesLevels, TOTAL_STAGES } from './scales-cards';
 import { Dial, fewestWeights, sum, Unit } from './scales-math';
 import { pick, randomInt, shuffle, type Random } from '../../core/random';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
@@ -537,101 +539,66 @@ const MIXED = [
   millilitreTask,
 ];
 
-export const scalesStages: readonly ScalesStage[] = [
+export const scalesStages = stagesFrom<ScalesStage>(scalesLevels, [
   {
     stage: 1,
-    group: 'scalesLight',
-    example: '9 kg > 4 kg',
     masteryStars: 2,
     make: compareTask,
   },
   {
     stage: 2,
-    group: 'scalesLight',
-    example: '8 = 5 + 1 + 1 + 1',
     masteryStars: 2,
     make: blockTask,
   },
-  { stage: 3, group: 'scalesKilo', example: '7 kg = 5 kg + 2 kg', masteryStars: 2, make: kiloTask },
+  { stage: 3, masteryStars: 2, make: kiloTask },
   {
     stage: 4,
-    group: 'scalesKilo',
-    example: '0 · 5 · 10 kg',
     masteryStars: 2,
     make: kiloDial,
     master: masterDial('kg'),
   },
-  { stage: 5, group: 'scalesGram', example: '1 kg = 1000 g', masteryStars: 2, make: gramTask },
+  { stage: 5, masteryStars: 2, make: gramTask },
   {
     stage: 6,
-    group: 'scalesGram',
-    example: '0 · 500 · 1000 g',
     masteryStars: 2,
     make: gramDial,
     master: masterDial('g'),
   },
   {
     stage: 7,
-    group: 'scalesBoth',
-    example: '7 + □ = 4 + 5',
     masteryStars: 2,
     make: equationTask,
   },
-  { stage: 8, group: 'scalesBoth', example: '□ + □ = 14', masteryStars: 2, make: missingTask },
-  { stage: 9, group: 'scalesBoth', example: '3 × 4 = □ + 2', masteryStars: 2, make: timesTask },
-  { stage: 10, group: 'scalesPour', example: '1 l + ½ l', masteryStars: 2, make: litreTask },
+  { stage: 8, masteryStars: 2, make: missingTask },
+  { stage: 9, masteryStars: 2, make: timesTask },
+  { stage: 10, masteryStars: 2, make: litreTask },
   {
     stage: 11,
-    group: 'scalesPour',
-    example: '1 l = 1000 ml',
     masteryStars: 2,
     make: millilitreTask,
   },
   {
     stage: 12,
-    group: 'scalesFeast',
-    example: 'kg · g · l · ml',
     masteryStars: 3,
     make: (random, index) =>
       index === LINES ? kiloTask(random, LINES) : pick(random, MIXED)(random, index),
   },
   {
     stage: 13,
-    group: 'scalesDeka',
-    example: '82 dag = 50 + 20 + 10 + 2',
     masteryStars: 2,
     make: dekaTask,
   },
   {
     stage: 14,
-    group: 'scalesDeka',
-    example: '72 dag + □ = 1 kg',
     masteryStars: 2,
     make: fillTask,
   },
   {
     stage: 15,
-    group: 'scalesDeka',
-    example: '□ + □ + □ = 12 dag',
     masteryStars: 2,
     make: dekaRecipeTask,
   },
-];
-
-export const TOTAL_STAGES = scalesStages.length;
-
-export const scalesLevels: readonly Level[] = scalesStages.map((stage) => ({
-  id: `scales-${stage.stage}`,
-  example: stage.example,
-  title: `scales${stage.stage}` as MessageKey,
-  description: `scales${stage.stage}Help` as MessageKey,
-  skills: [
-    'measurement',
-    (stage.stage >= 7 && stage.stage <= 9) || stage.stage === 14 ? 'equality' : 'weight',
-  ],
-  format: 'scales',
-  group: stage.group,
-}));
+]);
 
 export function scalesStage(id: string | null | undefined): ScalesStage | undefined {
   const match = /^scales-([1-9]\d*)$/.exec(id ?? '');

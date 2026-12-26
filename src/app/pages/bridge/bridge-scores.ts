@@ -1,6 +1,7 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { bridgeStage, TOTAL_STAGES } from './bridge-levels';
+import { isLevelOf } from '../../core/level-cards';
+import { bridgeLevels, TOTAL_STAGES } from './bridge-cards';
 
 const KEY = 'feenland.bridge.v1';
 
@@ -22,14 +23,17 @@ export function parseBridge(value: unknown): BridgeRecord {
     raw.best && typeof raw.best === 'object' && !Array.isArray(raw.best)
       ? Object.fromEntries(
           Object.entries(raw.best).filter(
-            ([id, score]) => bridgeStage(id) && Number.isInteger(score) && (score as number) >= 0,
+            ([id, score]) =>
+              isLevelOf(bridgeLevels, id) && Number.isInteger(score) && (score as number) >= 0,
           ),
         )
       : {};
   const lanterns = Array.isArray(raw.lanterns)
     ? [
         ...new Set(
-          raw.lanterns.filter((id): id is string => typeof id === 'string' && !!bridgeStage(id)),
+          raw.lanterns.filter(
+            (id): id is string => typeof id === 'string' && isLevelOf(bridgeLevels, id),
+          ),
         ),
       ]
     : [];

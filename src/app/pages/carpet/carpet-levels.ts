@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { carpetLevels } from './carpet-cards';
+export { carpetLevels, TOTAL_STAGES } from './carpet-cards';
 
 // The level list is in the start bundle, for the catalog. What makes and judges the carpets is in
 // `carpet-tasks.ts`, which loads with the game.
@@ -51,10 +53,9 @@ const tens = (span: Span, knots: Span): Recipe => ({ kind: 'tens', tens: span, k
 const share = (strips: Span, knots: Span): Recipe => ({ kind: 'share', strips, knots });
 const quarters = (strips: Span, knots: Span): Recipe => ({ kind: 'quarters', strips, knots });
 
-export const carpetStages: readonly CarpetStage[] = [
+export const carpetStages = stagesFrom<CarpetStage>(carpetLevels, [
   {
     stage: 1,
-    group: 'carpetFoldTopic',
     turns: folds(
       [
         [6, 6],
@@ -77,13 +78,11 @@ export const carpetStages: readonly CarpetStage[] = [
         [4, 5],
       ],
     ),
-    example: '7 · 4 = 5 · 4 + 2 · 4',
     demo: 'small',
     masteryStars: 2,
   },
   {
     stage: 2,
-    group: 'carpetFoldTopic',
     turns: folds(
       [
         [6, 7],
@@ -106,13 +105,11 @@ export const carpetStages: readonly CarpetStage[] = [
         [7, 9],
       ],
     ),
-    example: '8 · 7 = 5 · 7 + 3 · 7',
     demo: 'small',
     masteryStars: 2,
   },
   {
     stage: 3,
-    group: 'carpetFoldTopic',
     turns: folds(
       [
         [11, 11],
@@ -135,13 +132,11 @@ export const carpetStages: readonly CarpetStage[] = [
         [4, 5],
       ],
     ),
-    example: '12 · 4 = 10 · 4 + 2 · 4',
     demo: 'fold',
     masteryStars: 2,
   },
   {
     stage: 4,
-    group: 'carpetFoldTopic',
     turns: folds(
       [
         [14, 15],
@@ -164,13 +159,11 @@ export const carpetStages: readonly CarpetStage[] = [
         [3, 5],
       ],
     ),
-    example: '16 · 4 = 10 · 4 + 6 · 4',
     demo: 'fold',
     masteryStars: 2,
   },
   {
     stage: 5,
-    group: 'carpetFoldTopic',
     turns: folds(
       [
         [12, 13],
@@ -193,13 +186,11 @@ export const carpetStages: readonly CarpetStage[] = [
         [8, 9],
       ],
     ),
-    example: '14 · 6 = 10 · 6 + 4 · 6',
     demo: 'fold',
     masteryStars: 2,
   },
   {
     stage: 6,
-    group: 'carpetCleverTopic',
     turns: [
       pair([12, 13], [3, 5]),
       pair([14, 16], [4, 6]),
@@ -207,13 +198,11 @@ export const carpetStages: readonly CarpetStage[] = [
       pair([16, 19], [3, 6]),
       pair([15, 18], [6, 9]),
     ],
-    example: '15 · 6 = 10 · 6 + 5 · 6',
     demo: 'pair',
     masteryStars: 2,
   },
   {
     stage: 7,
-    group: 'carpetCleverTopic',
     turns: [
       nearly([1, 1], [4, 6]),
       nearly([2, 2], [3, 5]),
@@ -221,13 +210,11 @@ export const carpetStages: readonly CarpetStage[] = [
       nearly([3, 3], [3, 5]),
       nearly([2, 3], [6, 9]),
     ],
-    example: '19 · 6 = 20 · 6 − 6',
     demo: 'nearly',
     masteryStars: 2,
   },
   {
     stage: 8,
-    group: 'carpetBigTopic',
     turns: [
       tens([2, 2], [3, 4]),
       tens([3, 3], [3, 5]),
@@ -236,13 +223,11 @@ export const carpetStages: readonly CarpetStage[] = [
       tens([5, 8], [7, 8]),
       tens([6, 9], [6, 9]),
     ],
-    example: '30 · 4 = 120',
     demo: 'tens',
     masteryStars: 2,
   },
   {
     stage: 9,
-    group: 'carpetBigTopic',
     turns: folds(
       [
         [21, 24],
@@ -265,13 +250,11 @@ export const carpetStages: readonly CarpetStage[] = [
         [3, 5],
       ],
     ),
-    example: '34 · 5 = 30 · 5 + 4 · 5',
     demo: 'long',
     masteryStars: 2,
   },
   {
     stage: 10,
-    group: 'carpetBigTopic',
     turns: folds(
       [
         [23, 28],
@@ -294,13 +277,11 @@ export const carpetStages: readonly CarpetStage[] = [
         [7, 9],
       ],
     ),
-    example: '67 · 8 = 60 · 8 + 7 · 8',
     demo: 'long',
     masteryStars: 2,
   },
   {
     stage: 11,
-    group: 'carpetLongTopic',
     turns: [
       share([12, 13], [3, 4]),
       share([13, 15], [4, 5]),
@@ -308,13 +289,11 @@ export const carpetStages: readonly CarpetStage[] = [
       share([12, 16], [6, 7]),
       share([16, 19], [4, 8]),
     ],
-    example: '84 : 6 = 10 + 4',
     demo: 'share',
     masteryStars: 2,
   },
   {
     stage: 12,
-    group: 'carpetLongTopic',
     turns: [
       share([22, 24], [3, 4]),
       share([23, 28], [3, 5]),
@@ -322,26 +301,22 @@ export const carpetStages: readonly CarpetStage[] = [
       share([25, 29], [6, 7]),
       share([34, 47], [6, 8]),
     ],
-    example: '96 : 4 = 20 + 4',
     demo: 'chunk',
     masteryStars: 2,
   },
   {
     stage: 13,
-    group: 'carpetTwiceTopic',
     turns: [
       quarters([11, 13], [12, 12]),
       quarters([13, 14], [12, 13]),
       quarters([12, 13], [13, 14]),
       quarters([14, 16], [13, 15]),
     ],
-    example: '14 · 13 = 182',
     demo: 'quarters',
     masteryStars: 2,
   },
   {
     stage: 14,
-    group: 'carpetTwiceTopic',
     mixed: true,
     turns: [
       fold([14, 18], [6, 8]),
@@ -351,26 +326,12 @@ export const carpetStages: readonly CarpetStage[] = [
       share([23, 38], [4, 7]),
       quarters([13, 17], [12, 16]),
     ],
-    example: '39 · 7 = 40 · 7 − 7',
     demo: 'fold',
     masteryStars: 3,
   },
-];
-
-export const TOTAL_STAGES = carpetStages.length;
+]);
 
 export function carpetStage(id: string | null | undefined): CarpetStage | undefined {
   return carpetStages.find((stage) => `carpet-${stage.stage}` === id);
 }
 export const carpetPosition = (stage: CarpetStage): number => carpetStages.indexOf(stage) + 1;
-
-/** The game's levels in the catalog. */
-export const carpetLevels: readonly Level[] = carpetStages.map((stage) => ({
-  id: `carpet-${stage.stage}`,
-  title: `carpet${stage.stage}` as MessageKey,
-  description: `carpet${stage.stage}Help` as MessageKey,
-  skills: ['partial-products', stage.group === 'carpetLongTopic' ? 'long-share' : 'long-times'],
-  format: 'flying-carpets',
-  group: stage.group,
-  example: stage.example,
-}));

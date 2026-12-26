@@ -75,12 +75,20 @@ level (`game-catalog.ts`). Its size limit in `vite.config.ts` fails the build. S
 **levels** (ids, names, groups, examples, how many turns) in one file and whatever **makes puzzles**
 (rounds, choices, checks) in another that only the game imports. The catalog and the game's score
 store import the first. Where the two were one file, the puzzle file re-exports the levels, so the
-game itself still imports from one place: `garden-levels.ts` and `garden-math.ts`,
+game itself still imports from one place:
 `race-levels.ts` and `race-questions.ts`, `firework-stages.ts` and `firework-levels.ts`,
-`star-stages.ts` and `star-levels.ts`, `clock-stages.ts` and `clock-levels.ts`,
+`star-stages.ts` and `star-levels.ts`,
 `comparison-levels.ts` and `comparison.ts`, `duel-levels.ts` and `duel.ts`. In the Gem Mine, the
 Mushroom Drums, the Potion Cauldron and the Treasure Lock (`mine-levels.ts` and `mine-math.ts` and so
 on) the puzzle file adds its rules to each level's card with `...card(3)`, so no name stands twice.
+
+The newest and smallest form is `core/level-cards.ts`: `<game>-cards.ts` holds one short row for each
+level (number, example, skill) and makes the catalog's levels with `levelsFrom`. The game's own file
+gives the rules by number and joins the two with `stagesFrom`, which fails when a level has no rules.
+Use it for a new game, and for an old one when you add levels to it: `bridge-cards.ts` and
+`bridge-levels.ts` show how. Ten games moved to it for issue #908, which took 65 kB off the start.
+
+The notice on the old address (`shared/move-notice.ts`) is in a `@defer` that only loads there.
 
 A page that is in `app.routes.ts` without a route shell comes with everything it shows. The lesson
 page alone once brought the drawings of all games, 54 kB. `page-preload.spec.ts` now fails for a

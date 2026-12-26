@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { pastureStages } from './pasture-levels';
+import { pastureLevels } from './pasture-cards';
 
 const KEY = 'feenland.pasture.v1';
 
@@ -20,7 +20,7 @@ export interface PastureRecord {
   readonly meadows: Readonly<Record<string, Meadow>>;
 }
 
-const LEVEL_IDS = pastureStages.map(({ stage }) => `pasture-${stage}`);
+const LEVEL_IDS = pastureLevels.map(({ id }) => id);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const isCount = (value: unknown, most: number): value is number =>

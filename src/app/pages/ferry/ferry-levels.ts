@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { ferryLevels } from './ferry-cards';
+export { ferryLevels, TOTAL_STAGES } from './ferry-cards';
 
 // The level list is in the start bundle, for the catalog. What makes and judges the trips is in
 // `ferry-tasks.ts`, which loads with the game.
@@ -91,18 +93,15 @@ const fleet = (fleets: readonly (readonly number[])[], span: Span, tricky?: bool
   tricky,
 });
 
-export const ferryStages: readonly FerryStage[] = [
+export const ferryStages = stagesFrom<FerryStage>(ferryLevels, [
   {
     stage: 1,
-    group: 'ferryFullTopic',
     turns: [board(5, 2, 2), board(2, 3, 4), board(5, 2, 3), board(3, 3, 4), board(10, 2, 3)],
-    example: '17 = 3 · 5 + 2',
     demo: 'board',
     masteryStars: 2,
   },
   {
     stage: 2,
-    group: 'ferryFullTopic',
     turns: [
       trips([5], 2, 4),
       trips([2], 3, 7),
@@ -111,13 +110,11 @@ export const ferryStages: readonly FerryStage[] = [
       trips([2], 5, 9),
       trips([10, 5], 5, 8),
     ],
-    example: '38 = 3 · 10 + 8',
     demo: 'trips',
     masteryStars: 2,
   },
   {
     stage: 3,
-    group: 'ferryFullTopic',
     turns: [
       trips([3], 2, 4),
       trips([4], 2, 4),
@@ -126,13 +123,11 @@ export const ferryStages: readonly FerryStage[] = [
       trips([3], 6, 9),
       trips([4], 6, 9),
     ],
-    example: '23 = 5 · 4 + 3',
     demo: 'trips',
     masteryStars: 2,
   },
   {
     stage: 4,
-    group: 'ferryFullTopic',
     turns: [
       trips([6], 2, 4),
       trips([9], 2, 4),
@@ -141,13 +136,11 @@ export const ferryStages: readonly FerryStage[] = [
       trips([6, 7], 4, 7),
       trips([8, 9], 5, 8),
     ],
-    example: '58 = 7 · 8 + 2',
     demo: 'trips',
     masteryStars: 2,
   },
   {
     stage: 5,
-    group: 'ferryHomeTopic',
     turns: [
       home([5], 2, 4),
       home([2], 3, 6),
@@ -156,13 +149,11 @@ export const ferryStages: readonly FerryStage[] = [
       home([4], 3, 6),
       home([5, 4], 5, 8),
     ],
-    example: '17 → 4 · 5',
     demo: 'home',
     masteryStars: 2,
   },
   {
     stage: 6,
-    group: 'ferryHomeTopic',
     mixed: true,
     turns: [
       trips([3, 4], 3, 6),
@@ -172,13 +163,11 @@ export const ferryStages: readonly FerryStage[] = [
       home([7, 8], 2, 4),
       trips([7, 8, 9], 3, 6),
     ],
-    example: '20 = 3 · 6 + 2',
     demo: 'home',
     masteryStars: 2,
   },
   {
     stage: 7,
-    group: 'ferryShareTopic',
     turns: [
       share([2], 3, 5),
       share([3], 2, 4),
@@ -187,13 +176,11 @@ export const ferryStages: readonly FerryStage[] = [
       share([5], 2, 4),
       share([3], 4, 7),
     ],
-    example: '14 = 3 · 4 + 2',
     demo: 'share',
     masteryStars: 2,
   },
   {
     stage: 8,
-    group: 'ferryShareTopic',
     turns: [
       share([4], 3, 6),
       share([5], 3, 6),
@@ -202,13 +189,11 @@ export const ferryStages: readonly FerryStage[] = [
       share([4, 5], 6, 8),
       share([6], 5, 8),
     ],
-    example: '33 = 6 · 5 + 3',
     demo: 'share',
     masteryStars: 2,
   },
   {
     stage: 9,
-    group: 'ferryRightTopic',
     turns: [
       pick([2, 3, 5, 10], [9, 20]),
       pick([2, 3, 4, 5], [9, 24]),
@@ -217,13 +202,11 @@ export const ferryStages: readonly FerryStage[] = [
       pick([4, 5, 6, 7], [16, 42]),
       pick([6, 7, 8, 9], [24, 64]),
     ],
-    example: '18 = 3 · 6 + 0',
     demo: 'pick',
     masteryStars: 2,
   },
   {
     stage: 10,
-    group: 'ferryRightTopic',
     turns: [
       pick([2, 3, 5], [8, 18], [1, 1]),
       pick([3, 4, 5], [10, 24], [1, 2]),
@@ -232,13 +215,11 @@ export const ferryStages: readonly FerryStage[] = [
       pick([5, 6, 7, 8], [20, 48], [1, 4]),
       pick([6, 7, 8, 9], [25, 60], [2, 5]),
     ],
-    example: '26 = 4 · 6 + 2',
     demo: 'leave',
     masteryStars: 2,
   },
   {
     stage: 11,
-    group: 'ferryRightTopic',
     turns: [
       crowd([5], [2, 4], [1, 4]),
       crowd([10], [2, 6], [1, 9]),
@@ -247,13 +228,11 @@ export const ferryStages: readonly FerryStage[] = [
       crowd([7, 8], [2, 5], [1, 6]),
       crowd([8, 9], [4, 8], [1, 7]),
     ],
-    example: '4 · 6 + 3 = 27',
     demo: 'crowd',
     masteryStars: 2,
   },
   {
     stage: 12,
-    group: 'ferryFleetTopic',
     turns: [
       fleet([[2, 5]], [7, 12]),
       fleet([[3, 5]], [11, 16]),
@@ -261,13 +240,11 @@ export const ferryStages: readonly FerryStage[] = [
       fleet([[3, 4]], [10, 18], true),
       fleet([[3, 5]], [14, 23], true),
     ],
-    example: '13 = 5 + 2 + 2 + 2 + 2',
     demo: 'fleet',
     masteryStars: 2,
   },
   {
     stage: 13,
-    group: 'ferryFleetTopic',
     turns: [
       fleet([[3, 4]], [13, 20], true),
       fleet([[4, 5]], [16, 27], true),
@@ -289,13 +266,11 @@ export const ferryStages: readonly FerryStage[] = [
         true,
       ),
     ],
-    example: '23 = 9 + 7 + 7',
     demo: 'fleet',
     masteryStars: 2,
   },
   {
     stage: 14,
-    group: 'ferryFleetTopic',
     mixed: true,
     turns: [
       trips([6, 7, 8, 9], 4, 8),
@@ -313,26 +288,12 @@ export const ferryStages: readonly FerryStage[] = [
         true,
       ),
     ],
-    example: '50 = 5 · 9 + 5',
     demo: 'trips',
     masteryStars: 3,
   },
-];
-
-export const TOTAL_STAGES = ferryStages.length;
+]);
 
 export function ferryStage(id: string | null | undefined): FerryStage | undefined {
   return ferryStages.find((stage) => `ferry-${stage.stage}` === id);
 }
 export const ferryPosition = (stage: FerryStage): number => ferryStages.indexOf(stage) + 1;
-
-/** The game's levels in the catalog. */
-export const ferryLevels: readonly Level[] = ferryStages.map((stage) => ({
-  id: `ferry-${stage.stage}`,
-  title: `ferry${stage.stage}` as MessageKey,
-  description: `ferry${stage.stage}Help` as MessageKey,
-  skills: ['remainder'],
-  format: 'penguin-ferry',
-  group: stage.group,
-  example: stage.example,
-}));

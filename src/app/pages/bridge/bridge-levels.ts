@@ -1,5 +1,7 @@
-import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { stagesFrom } from '../../core/level-cards';
+import { bridgeLevels } from './bridge-cards';
+export { bridgeLevels, TOTAL_STAGES } from './bridge-cards';
 import { pick, randomInt, shuffle, type Random } from '../../core/random';
 
 // ---- Units and rulers ----------------------------------------------------------------------------
@@ -616,125 +618,87 @@ export interface BridgeStage {
   readonly make: (random: Random, index: number) => Task;
 }
 
-export const bridgeStages: readonly BridgeStage[] = [
+export const bridgeStages = stagesFrom<BridgeStage>(bridgeLevels, [
   {
     stage: 1,
-    group: 'bridgeCm',
-    example: '0 → 7 = 7 cm',
     masteryStars: 2,
     demo: 'read',
     make: firstRuler,
   },
   {
     stage: 2,
-    group: 'bridgeCm',
-    example: '0 → 16 = 16 cm',
     masteryStars: 2,
     demo: 'read',
     make: longRuler,
   },
   {
     stage: 3,
-    group: 'bridgeCm',
-    example: '10 + 3 = 13 cm',
     masteryStars: 2,
     demo: 'marks',
     make: countMarks,
   },
   {
     stage: 4,
-    group: 'bridgeCm',
-    example: '2 → 9 = 7 cm',
     masteryStars: 2,
     demo: 'zero',
     make: offRuler,
   },
   {
     stage: 5,
-    group: 'bridgeUnits',
-    example: '1 dm 4 cm = 14 cm',
     masteryStars: 2,
     demo: 'sign',
     make: decimetres,
   },
   {
     stage: 12,
-    group: 'bridgeUnits',
-    example: '10 + 4 = 14 cm',
     masteryStars: 2,
     demo: 'body',
     make: handsAndFingers,
   },
   {
     stage: 6,
-    group: 'bridgeUnits',
-    example: '1 m 30 cm = 130 cm',
     masteryStars: 2,
     demo: 'sign',
     make: metres,
   },
   {
     stage: 7,
-    group: 'bridgeUnits',
-    example: '2 cm 4 mm = 24 mm',
     masteryStars: 2,
     demo: 'fine',
     make: millimetres,
   },
   {
     stage: 8,
-    group: 'bridgeBuild',
-    example: '15 cm = 9 cm + □',
     masteryStars: 2,
     demo: 'rest',
     make: restOfGap,
   },
   {
     stage: 13,
-    group: 'bridgeBuild',
-    example: '2 dm = 8 cm + □',
     masteryStars: 2,
     demo: 'rest',
     make: restInTwoUnits,
   },
-  { stage: 9, group: 'bridgeBuild', example: '≈ 8 cm', masteryStars: 2, demo: 'eye', make: byEye },
+  { stage: 9, masteryStars: 2, demo: 'eye', make: byEye },
   {
     stage: 10,
-    group: 'bridgeBuild',
-    example: '30 mm = 3 cm',
     masteryStars: 3,
     demo: 'sign',
     make: otherUnits,
   },
   {
     stage: 14,
-    group: 'bridgeBuild',
-    example: '1 dm 4 cm = 140 mm',
     masteryStars: 3,
     demo: 'pick',
     make: whichLog,
   },
   {
     stage: 11,
-    group: 'bridgeBuild',
-    example: '1 m = 10 dm = 100 cm',
     masteryStars: 3,
     demo: 'zero',
     make: master,
   },
-];
-
-export const TOTAL_STAGES = bridgeStages.length;
-
-export const bridgeLevels: readonly Level[] = bridgeStages.map((stage) => ({
-  id: `bridge-${stage.stage}`,
-  example: stage.example,
-  title: `bridge${stage.stage}` as MessageKey,
-  description: `bridge${stage.stage}Help` as MessageKey,
-  skills: ['measurement', 'length'],
-  format: 'bridge',
-  group: stage.group,
-}));
+]);
 
 export function bridgeStage(id: string | null | undefined): BridgeStage | undefined {
   const match = /^bridge-([1-9]\d*)$/.exec(id ?? '');

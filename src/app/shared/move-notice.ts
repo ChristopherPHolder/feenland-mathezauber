@@ -1,9 +1,18 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, ElementRef, inject, output, signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../core/locale';
 import { type MoveMessageKey, moveText } from '../core/site/move-messages';
 import { MoveNotice, RETIREMENT_DATE } from '../core/site/move-notice';
+import { hasProgress } from '../core/site/move-package';
 
 /**
  * "We've moved to scoluna.com!" on the old address (issue #597). Not a dialog: it sits at the
@@ -114,7 +123,8 @@ export class MoveNoticeCard {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** The notice went away; the shell moves focus back to the page. */
   readonly closed = output();
-  protected readonly saves = this.notice.hasProgress();
+  /** Whether the device holds players or saves that would stay behind. */
+  protected readonly saves = hasProgress(this.notice.storage());
   protected readonly guests = this.notice.hasGuests();
   protected readonly packing = signal(false);
   protected readonly failed = signal(false);
@@ -131,9 +141,13 @@ export class MoveNoticeCard {
     return moveText(this.i.locale(), key, values);
   }
 
-  /** Moves focus onto the notice, for the footer's link. */
-  focus() {
-    this.host.nativeElement.querySelector<HTMLElement>('.move-notice')?.focus();
+  constructor() {
+    // The footer's link opened it: the notice is at the top of the page, so go there.
+    afterRenderEffect(() => {
+      if (this.notice.asked()) {
+        this.host.nativeElement.querySelector<HTMLElement>('.move-notice')?.focus();
+      }
+    });
   }
 
   protected async keep() {

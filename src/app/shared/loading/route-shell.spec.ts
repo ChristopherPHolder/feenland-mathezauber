@@ -31,7 +31,8 @@ describe('Route shells', () => {
 
     // Manual defer mode steps through what the browser shows on its own: first a blank in the
     // game's colours, then the loader, then the game.
-    const [block] = await fixture.getDeferBlocks();
+    // The first block is the app's own: the notice on the old address.
+    const [, block] = await fixture.getDeferBlocks();
     await block!.render(DeferBlockState.Placeholder);
     expect(shell.querySelector('app-route-blank')?.getAttribute('data-tone')).toBe('pond');
     await block!.render(DeferBlockState.Loading);
@@ -58,7 +59,8 @@ describe('Route shells', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('.site-header')).toBeTruthy();
     expect(page.querySelector('app-games')).toBeNull();
-    const [block] = await fixture.getDeferBlocks();
+    // The first block is the app's own: the notice on the old address.
+    const [, block] = await fixture.getDeferBlocks();
     await block!.render(DeferBlockState.Loading);
     expect(page.querySelector('app-games-route app-route-loader')?.getAttribute('data-tone')).toBe(
       'default',

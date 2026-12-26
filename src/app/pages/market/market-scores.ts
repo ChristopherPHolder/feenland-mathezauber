@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { GOOD_IDS, GoodId } from './market-levels';
+import { GOOD_IDS, GoodId } from './market-goods';
 
 const KEY = 'feenland.market-scores.v1';
 const LEVEL_ID = /^market-\d{1,2}$/;

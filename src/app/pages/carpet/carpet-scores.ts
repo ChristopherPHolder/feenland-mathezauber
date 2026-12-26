@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { carpetStages } from './carpet-levels';
+import { carpetLevels } from './carpet-cards';
 import { isDesign, designOf, type DesignId } from './carpet-designs';
 
 const KEY = 'feenland.carpet.v1';
@@ -13,7 +13,7 @@ export interface CarpetRecord {
   readonly carpets: readonly DesignId[];
 }
 
-const LEVEL_IDS = carpetStages.map(({ stage }) => `carpet-${stage}`);
+const LEVEL_IDS = carpetLevels.map(({ id }) => id);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
