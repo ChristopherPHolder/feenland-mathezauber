@@ -2,16 +2,13 @@ import type { AnimalKind } from '../../shared/animals/animals';
 import {
   BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
   Color,
   CylinderGeometry,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
-  PlaneGeometry,
   PMREMGenerator,
   Vector3,
 } from 'three';
@@ -53,6 +50,7 @@ import {
   viewFor,
 } from './bridge-layout';
 import { Rain } from './bridge-fx';
+import { BridgeRiver } from './bridge-river';
 import { BridgeStorm } from './bridge-storm';
 import type { Verdict } from './bridge-levels';
 import {
@@ -75,7 +73,6 @@ import {
   makeCloud,
   Piece,
   pilingGeometry,
-  rippleTexture,
   TONES,
 } from './bridge-models';
 import {
@@ -106,8 +103,6 @@ const DEG = Math.PI / 180;
 const SIN = Math.sin(CAMERA.tilt * DEG);
 const COS = Math.cos(CAMERA.tilt * DEG);
 const HALF_FOV = Math.tan((CAMERA.fov * DEG) / 2);
-/** From the far bank to under the controls: behind an upright page it is seen all the way down. */
-const RIVER = { wide: 40, middle: 15.6 } as const;
 /** Benno stands behind the log, so the log, the cut mark and the ruler stay in plain view. */
 const BENNO_Z = LOG.z - 0.72;
 /** How high a tossed piece rises above the straight line from the bench to the bridge. */
@@ -199,10 +194,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   private frame?: BridgeFrame;
 
   // The water and the banks
-  private readonly ripples: CanvasTexture[] = [];
   private readonly backdrop = new Group();
-  private readonly surface = new Group();
-  private readonly river: Mesh[] = [];
+  private readonly river: BridgeRiver;
   private readonly waterPaint = new MeshStandardMaterial({ color: TONES.water, roughness: 0.32 });
 
   // The bridge
@@ -310,7 +303,9 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     scene.environmentIntensity = 0.5;
     studio.dispose();
 
-    this.buildWater();
+    this.buildBank();
+    this.river = new BridgeRiver(kit, this.waterPaint);
+    scene.add(this.river);
     scene.add(this.backdrop);
     const tile = makeBackdrop(kit, PITCH);
     const reeds: Mesh[] = [];
@@ -321,7 +316,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
         stretch.castShadow = true;
         stretch.receiveShadow = true;
         this.backdrop.add(stretch);
-        if (part === tile.lilies) this.river.push(stretch);
+        if (part === tile.lilies) this.river.float(stretch);
         if (tile.reeds.includes(part)) reeds.push(stretch);
       }
     }
@@ -392,7 +387,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       scene,
       this.sun,
       this.fill,
-      [this.surface, ...this.river],
+      this.river,
       this.waterPaint,
       reeds,
       this.benno.head,
@@ -402,31 +397,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
 
   // ---- Building ----------------------------------------------------------------------------
 
-  private buildWater() {
-    const water = new Mesh(new PlaneGeometry(170, RIVER.wide), this.waterPaint);
-    water.rotation.x = -Math.PI / 2;
-    water.position.set(0, 0, RIVER.middle);
-    water.receiveShadow = true;
-    this.surface.add(water);
-    this.scene.add(this.surface);
-    const lines = rippleTexture();
-    for (const [size, opacity, lift] of [
-      [4.6, 0.42, 0.012],
-      [8.5, 0.22, 0.02],
-    ]) {
-      const map = this.ripples.length ? lines.clone() : lines;
-      map.repeat.set(170 / size, RIVER.wide / size);
-      map.needsUpdate = true;
-      this.ripples.push(map);
-      const sheet = new Mesh(
-        new PlaneGeometry(170, RIVER.wide),
-        new MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false }),
-      );
-      sheet.rotation.x = -Math.PI / 2;
-      sheet.position.set(0, lift, RIVER.middle);
-      sheet.renderOrder = 1;
-      this.surface.add(sheet);
-    }
+  private buildBank() {
     // The far bank: a meadow rising a little from the water, darker towards the forest.
     const meadow = new Mesh(new BoxGeometry(170, 0.6, 90), this.kit.mat(TONES.grass));
     meadow.position.set(0, -0.16, -4.3 - 45);
@@ -793,10 +764,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   protected update(dt: number, t: number) {
     const frame = this.frame;
     const calm = this.calm;
-    const flow = calm ? 0.25 : 1;
-    this.ripples[0].offset.y += dt * 0.11 * flow;
-    this.ripples[1].offset.y += dt * 0.06 * flow;
-    this.ripples[1].offset.x += dt * 0.015 * flow;
+    this.river.flow(dt, calm);
     if (!frame || !this.site) {
       this.fx.update(dt);
       return;
@@ -991,7 +959,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
         );
       }
     }
-    if (flyer.root.position.y <= 0.02 && fall > 0) {
+    const { level } = this.storm;
+    if (flyer.root.position.y <= level + 0.02 && fall > 0) {
       // Into the water: a splash, and the piece floats off down the river.
       chomp.splashed = true;
       const { x, z } = flyer.root.position;
@@ -1000,7 +969,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       flyer.root.visible = false;
       this.drift.setLength(chomp.length);
       this.drift.setRings([], 0.02, this.ringMaterial);
-      this.drift.root.position.set(x, -0.12, z);
+      this.drift.root.position.set(x, level - 0.12, z);
       this.drift.root.rotation.set(0, 0, 0);
       this.drift.root.scale.setScalar(1);
       this.drift.root.visible = chomp.length > 0.01;
@@ -1021,7 +990,10 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     drift.position.z += dt * 0.95 * (1 - smooth(age / 1.1));
     drift.position.x -= dt * 1.5 * smooth(age / 0.9);
     drift.position.y =
-      -0.13 + Math.sin(age * 5) * 0.03 * Math.max(0, 1 - age) - smooth((age - 0.9) / 0.9) * 0.55;
+      this.storm.level -
+      0.13 +
+      Math.sin(age * 5) * 0.03 * Math.max(0, 1 - age) -
+      smooth((age - 0.9) / 0.9) * 0.55;
     drift.rotation.y = Math.sin(age * 1.3) * 0.06;
     drift.rotation.x += dt * 0.6;
   }
@@ -1409,7 +1381,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     for (let index = 0; index < count; index++)
       this.fx.emit(
         x + (Math.random() - 0.5) * Math.max(0.5, width),
-        0.05,
+        this.storm.level + 0.05,
         z + (Math.random() - 0.5) * 0.4,
         (Math.random() - 0.5) * 2.4,
         2.6 + Math.random() * 3,
@@ -1423,7 +1395,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     spec.alpha = 0.45;
     spec.cover = 1;
     for (let index = 0; index < 3; index++)
-      this.fx.emit(x + ((index - 1) * Math.max(0.5, width)) / 3, 0.06, z + 0.1);
+      this.fx.emit(x + ((index - 1) * Math.max(0.5, width)) / 3, this.storm.level + 0.06, z + 0.1);
   }
 
   override dispose() {
