@@ -175,8 +175,8 @@ export function sizeLayout(
   });
   const best = tried.reduce((one, other) => (other.worth > one.worth ? other : one));
   const { rows } = best;
-  // Never so big that the small ones stop being small.
-  const earth = Math.min(best.earth, 96);
+  // Never so big that the small ones stop being small, but a wide picture is not left empty.
+  const earth = Math.min(best.earth, Math.max(96, Math.min(w * 0.34, h * 0.55)));
   const tall = rows.map((row) => Math.max(...row.map((body) => across(body, earth))) + NAME);
   const spare =
     Math.max(0, h - tall.reduce((sum, one) => sum + one + GAP, -GAP)) / (rows.length + 1);
