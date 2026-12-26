@@ -597,6 +597,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'hotel-1',
+    'hotelChapter',
+    ['Das Geisterhotel', 'The Ghost Hotel', 'L’hôtel des fantômes', 'El hotel de los fantasmas'],
+    [
+      'das sinnentnehmende Lesen: kleine Wörter wie „unter“, „zwischen“ und „nicht“, wen „er“ oder „sie“ meint und was zwischen den Zeilen steht',
+      'reading for meaning: small words such as “under”, “between” and “not”, what “it” stands for, and what is only hinted at',
+      'la compréhension de la lecture : les petits mots comme « sous », « entre » et « pas », ce que désigne « il » ou « elle », et ce qui est dit entre les lignes',
+      'la comprensión lectora: palabras pequeñas como «debajo», «entre» y «no», a qué se refiere cada frase y lo que solo se insinúa',
+    ],
+  ),
+  game(
     'museum-1',
     'museumChapter',
     ['Das Zeitmuseum', 'The Time Museum', 'Le musée du temps', 'El museo del tiempo'],

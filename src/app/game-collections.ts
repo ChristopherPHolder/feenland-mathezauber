@@ -55,6 +55,8 @@ import { TOTAL_STAGES as WILD_PHOTOS } from './pages/wild/wild-levels';
 import { WildScores } from './pages/wild/wild-scores';
 import { TOTAL_STAGES as HOUSE_LAMPS } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';
+import { TOTAL_STAGES as HOTEL_GUESTS } from './pages/hotel/hotel-levels';
+import { HotelScores } from './pages/hotel/hotel-scores';
 import { TOTAL_STAGES as MUSEUM_BONES } from './pages/museum/museum-levels';
 import { MuseumScores } from './pages/museum/museum-scores';
 import { TOTAL_STAGES as SNOW_DOGS } from './pages/snow/snow-levels';
@@ -115,6 +117,7 @@ export function gameCollections(): readonly GameCollection[] {
   const xray = inject(XrayScores);
   const wild = inject(WildScores);
   const volt = inject(VoltScores);
+  const hotel = inject(HotelScores);
   const museum = inject(MuseumScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
@@ -191,6 +194,7 @@ export function gameCollections(): readonly GameCollection[] {
     'xray-clinic': { have: () => xray.found().length, total: XRAY_PHOTOS },
     'little-wilderness': { have: () => wild.found().length, total: WILD_PHOTOS },
     'dark-dollhouse': { have: () => volt.found().length, total: HOUSE_LAMPS },
+    'ghost-hotel': { have: () => hotel.found().length, total: HOTEL_GUESTS },
     'time-museum': { have: () => museum.found().length, total: MUSEUM_BONES },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },
     'around-the-world': { have: () => globe.found().length, total: TRAVEL_PHOTOS },

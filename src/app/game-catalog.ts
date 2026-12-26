@@ -89,6 +89,8 @@ import { wildLevels } from './pages/wild/wild-levels';
 import { WildScores } from './pages/wild/wild-scores';
 import { voltLevels } from './pages/volt/volt-levels';
 import { VoltScores } from './pages/volt/volt-scores';
+import { hotelLevels } from './pages/hotel/hotel-levels';
+import { HotelScores } from './pages/hotel/hotel-scores';
 import { museumLevels } from './pages/museum/museum-levels';
 import { MuseumScores } from './pages/museum/museum-scores';
 import { snowLevels } from './pages/snow/snow-levels';
@@ -518,6 +520,13 @@ export const worlds: readonly World[] = [
         levels: voltLevels,
       },
       {
+        id: 'ghost-hotel',
+        title: 'hotelChapter',
+        description: 'hotelChapterHelp',
+        emblem: '👻',
+        levels: hotelLevels,
+      },
+      {
         id: 'time-museum',
         title: 'museumChapter',
         description: 'museumChapterHelp',
@@ -596,6 +605,7 @@ export function provideLevelBests(): Provider {
       inject(XrayScores).best,
       inject(WildScores).best,
       inject(VoltScores).best,
+      inject(HotelScores).best,
       inject(MuseumScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
